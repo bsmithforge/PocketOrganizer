@@ -9,6 +9,7 @@ PocketOrganizer keeps track of **any kind of thing its users define**. It is sel
 | Question | Read |
 |---|---|
 | What should it do, and why? | [SPEC.md](SPEC.md) |
+| How should it feel to use? | [SPEC.md](SPEC.md), section 9: "Each thing is one thing" and "Ease of use" |
 | What was built first, and what was decided on the way? | [docs/phase-1.md](docs/phase-1.md) |
 | What is being built now? | [docs/phase-2.md](docs/phase-2.md). Finished steps are marked "(done)", and the later ones may still change |
 | How is it run, set up and backed up? | [docs/running.md](docs/running.md) |
@@ -25,6 +26,7 @@ Read the step you are working on, and the "left for later" lists of the steps be
 - **No type is special.** Animals, songs and blog posts are examples. No code may know about one. Templates make ordinary types.
 - **Optional parts stay out of sight.** Someone who doesn't publish never sees the words "channel" or "language". With one brand, nobody sees the word "brand".
 - **Keeping track comes first.** The calendar and sending are light parts beside it, not what the app is about. What calendar apps and publishing tools already do well is left to them.
+- **A thing, not a form.** Each entry is one thing: the same card wherever it shows, and one page that grows as someone adds to it. Working is not enough. A screen also has to be quick and pleasant to use, and someone has to have tried it.
 - **Light.** Think twice before adding a package. The limits are in the spec under "Size budgets".
 - **Never lose what someone wrote,** and never reveal that something hidden exists. Hidden and missing get the same answer: "not found".
 
@@ -55,6 +57,9 @@ Read the step you are working on, and the "left for later" lists of the steps be
 - **Colours** come from `look.css`, where they all follow from one brand colour.
 - **Themes** build on colours, fonts and the names of parts. Use `panel()` for anything with an edge around it and `asButton()` for a link that looks like a button, and keep every `data-slot`. A new or changed name goes into `docs/themes.md`.
 - **Everything works by keyboard,** in dark mode and on a phone.
+- **No empty boxes, no "Are you sure?"** A value has no box until someone reaches for it, and an empty field is a name to add. What can be taken back is done at once, with Undo. Only what can't be taken back asks first.
+- **A hint that explains a button** means the button needs a better name. What is rarely used goes in the "⋯" menu.
+- **An entry shows the same card everywhere.** Search, links, lists and the calendar use the one part for it, never a look of their own.
 
 ## Style
 
@@ -81,10 +86,11 @@ You need Node.js 24 or newer. Older ones fail in confusing ways.
 
 ## Before a step is done
 
-1. Its "Done when" holds, and someone has looked at it in a browser.
-2. New rules have tests. Break the rule on purpose to see that a test notices.
-3. `/security-review` in Claude Code has read the change, and what it found is fixed or explained in the pull request. Anything new that can be reached from outside goes through [docs/security-review.md](docs/security-review.md) too.
-4. These are up to date, in the same change:
+1. Its "Done when" holds, and someone has looked at it in a browser. A screen that is new or changed was tried as a rough version first.
+2. Its journeys passed, tried by someone who hasn't seen the code: a person, or an AI assistant with only a browser and the journey. What still gets in the way is written in the step, with why. What its common tasks take is measured again, as the phase's "Ease of use" says, and the pull request shows the screens that changed, wide and on a phone.
+3. New rules have tests. Break the rule on purpose to see that a test notices.
+4. `/security-review` in Claude Code has read the change, and what it found is fixed or explained in the pull request. Anything new that can be reached from outside goes through [docs/security-review.md](docs/security-review.md) too.
+5. These are up to date, in the same change:
    - `docs/phase-…`: the result, what was decided and why, what was left for later
    - `SPEC.md`, if what it does differs from what was planned
    - `docs/running.md`, if a setting or the way to run it changed

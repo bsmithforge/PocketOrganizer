@@ -10,6 +10,8 @@ Someone who publishes in two languages can see at a glance what went out where, 
 
 **The calendar is one part among others, not the centre of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 3.
 
+**Each entry feels like one thing, not a form to fill in.** Steps 1 to 6 work, but each added to the entry, and it became a long form: twice as tall, with six dialogs to plan one post. Steps 8 and 9 give every entry a card that looks the same wherever it shows, and one page that grows with it, and make what people do most a click or two. From step 8 on, a step is only done when someone who hasn't seen it has tried it. See [Ease of use](#ease-of-use).
+
 **Included**
 
 - The three switches for each type: Languages, Sending and Calendar
@@ -20,6 +22,8 @@ Someone who publishes in two languages can see at a glance what went out where, 
 - A light calendar, as a widget on the home screen that opens to a full month
 - A widget for planned posts, with those that are due at the top
 - Filtering by missing languages and by what was sent
+- An entry as one thing: its card everywhere, and its page with its face, what is on it and its story
+- Adding an entry in one line, from a list or a link
 - Duplicating an entry, and changing several at once
 
 **Not yet**
@@ -45,6 +49,39 @@ Most of this phase adds little to memory or to what people download. The risk is
 5. **The first page stays small.** Its scripts may be up to 275 KB compressed, which a test checks. With the home screen they are 269 KB now, so a widget has to load by itself. Writing in several languages, the grid and the full calendar load only when someone opens them.
 
 What we learned from another app's calendar and home screen is in [Calendar and dashboard](reference/calendar-and-dashboard.md).
+
+## Ease of use
+
+Steps 1 to 6 were each tested and walked through, but one part at a time, so nobody looked at the whole entry. On 18 December 2026 we did. A type like the Blog post template, with nine fields, in English and French, going to three channels, measured this in a browser:
+
+| | Then | Aim |
+|---|---|---|
+| A post in English, on a screen of 1280 × 900 | About 1,870 px tall, two screens | One screen |
+| The same post in French | About 2,000 px, with five fields shown again that can't be translated | Only what can be translated, and one line for the rest |
+| The post on a phone, 390 px wide | About 1,900 px | Half |
+| A new post, before anything is written | Nine empty boxes | Its name, and the names of what can be added |
+| Planning it on three channels in two languages | Six dialogs, each opened, filled in, saved and closed | Under ten clicks |
+| Adding ten posts with only a name | Ten pages | Ten lines in the list, without leaving it |
+| The type, with French names | About 3,150 px, ending with 13 empty boxes | One line that says how many are done |
+
+What was in the way:
+
+- **Every field was an open box of the same weight.** The title looked like the slug, and an empty post was all "Nothing chosen", "yyyy-mm-dd" and "Choose a file".
+- **It read like a form, not like the thing.** Nothing at the top said what the post was, how it stood or what it needed. That was spread over the tabs, the grid, the log and "Still empty" beside each field.
+- **In French, the five fields that every language shares were shown again** at full width, each saying "The same in every language".
+- **Each cell of the grid was a dialog** with about nine controls and a Save button of its own, the only part of the entry that didn't save as it went.
+- **Everything was always open:** the full editor of the log, adding a field to this entry with a hint under it, and the short name.
+- **Hints explained buttons** that could have said it themselves, such as "For something that the others don't need".
+
+How it is done from now on:
+
+- **The rules are in the spec:** "Each thing is one thing" and "Ease of use" in section 9, and principle 14.
+- **Each step names its journeys** before it is built. A journey says who someone is, what they want and what they have, and never where to click. Someone who hasn't seen the code tries it: a person, or an AI assistant with only a browser and the journey. They note what they tried, what they expected and what happened. A separate check through the API confirms the result, because their word isn't proof. A journey passes, passes with friction, or fails, and friction is fixed or written in the step with why it stays.
+- **Each step measures the table above again,** and one that makes a number worse says why.
+- **A rough version comes first** for a new or changed screen, tried in a browser, wide and on a phone, light and dark. The layouts that were turned down are written in the step, with why.
+- **Pull requests show the screens** that changed, wide and on a phone.
+
+What we learned from another app that reworked its forms the same way is in [Admin interface](reference/admin-interface.md).
 
 ## What is ready
 
@@ -438,15 +475,54 @@ The speed of finding dates comes first, as in rule 4 of [Keeping it light](#keep
 
 **Done when** a birthday, an event of three days and a planned post show on the right days in both sizes, also for someone in another time zone.
 
-### 8. Several at once
+### 8. A thing, not a form
 
-Duplicating an entry, and changing several from a list. A copy has no log, no history and no sends.
+Every entry gets its card, and its page becomes the card opened: its face, what is on it and its story, as [SPEC.md](../SPEC.md) says under "Each thing is one thing". This is the biggest change of the phase to what people see. Nothing that is stored changes, so the tests of the rules stay as they are.
 
-**Done when** changing 100 entries either works or says exactly which ones didn't.
+This step and the next were added on 18 December 2026, while step 7 was being built. What step 7 adds to an entry and to the type builder is made to fit here.
 
-### 9. Finish
+In this order:
 
-Templates with the new switches, phone layout, keyboard and screen reader checks, the guide, and updating an install from phase 1.
+1. **A rough version,** with a post in two languages going to three channels, a goat with a photo and a running weight, and a contact with only short fields, wide and on a phone, light and dark. It tries at least two places for the fields: as lines under the face, and in a column beside the text. What is chosen, and why, is written here before the rest is built.
+2. **The card,** one part for the whole app. Search, links, the lists on the home screen and the calendar's items from step 7 show it. Hovering a link shows the whole card.
+3. **One page** to add, read and change an entry. The form for writing and the page for reading become one, and so does the page of something in the trash. A new entry is the same page, empty, with the cursor in its name.
+4. **The face,** with the stage and the **Next** line, worked out from what the page already loads.
+5. **What is on it:** lines instead of boxes, the names of empty fields to add, and **Add…** for any name. For a type with Sending, a line for each channel with a short menu: Plan…, Mark sent, On hold, Not going, and More. The name of a language plans all its channels at once. A cell's dialog keeps only the channel's own text and its sends, and saves as it goes. Mark sent says what is missing in its notice, beside Undo, instead of asking first as step 5 does, because the Next line has said so all along. The send still remembers what was missing. **Linked from** becomes a line.
+6. **The story:** the log, with sends, plans, changes of stage and who changed it when, newest first, and narrowed to one of them as the log is now. A note starts as one line. If this needs a new address that reads them together, it follows the rules for a new address, and reads each kind once per page, never once per item.
+7. **Another language:** the same page, with each field that varies beside the first language, and what all languages share in one line. "Start from English" moves into the heading of the column it fills.
+8. **The "⋯" menu,** with the history, the short name, Duplicate and Delete. Duplicate makes a copy with no log, no history, no sends and no plans, and opens it with its name chosen, so that typing renames it. Delete moves it to the trash at once.
+9. **Undo in a notice,** one part for the whole app, for Delete, Mark sent and removing a field from one entry. Step 5 kept Undo inside the cell's dialog because a notice is harder to reach by keyboard. So the notice has to be as easy to reach as the button that did the work, and a browser test uses it by keyboard alone.
+10. **Themes:** the card, the face, the lines and the story get names in [themes.md](themes.md). Every name that themes use now is kept, or says what replaces it. This also lets a theme tell fields that look like plain text apart from others, which was left from step 1.
+
+**Done when** a post, a goat and a contact each read as one thing, on one page that is built up without meeting an empty box nobody asked for. The entry reaches its aims in [Ease of use](#ease-of-use): one screen for the post in English, only what can be translated in French, half as tall on a phone, a name and the names of what can be added for a new one, and planning in under ten clicks. These journeys pass:
+
+1. *You run a small animal sanctuary. A goat called Juniper arrived today. She weighs 13.1 kg and limps on her front left leg. Keep track of her.*
+2. *You translate for a small museum. The English post "Spring opening hours" is finished. Write its French and leave everything else as it is. The French title is "Horaires de printemps", and its text is "À partir du 1er avril, nous ouvrons à huit heures."*
+3. *You look after a museum's social media. Write a short post about the new café, and plan it for LinkedIn tomorrow and for the newsletter on Friday.*
+4. *On your phone, you see that Ada's phone number is wrong. It is 020 7946 0018. Fix it.*
+
+### 9. Fewer steps
+
+Lists, the home screen and the type builder, the same way as the entry. This takes in what was "Several at once".
+
+- **One line to add,** at the top of every list and every list on the home screen: a name and Enter add the entry, and the line is ready for the next. In a link, typing a name that doesn't exist yet offers to add it, as "New person: Ada". The Add button stays, for someone who wants the whole page.
+- **The same thing when it moves.** Choosing a row grows it into the page, and going back shrinks it into the row, with the browser's own view transitions and no package. Space on a row shows its card. Nothing moves for those whose device asks for less movement.
+- **Changing one value where it shows.** A choice, a toggle, a date or a cell of the grid can be changed in a list without opening the entry. It saves with the entry's version marker, as on the page.
+- **Several at once.** Rows can be chosen in a list, and then a field changed, moved to the trash, planned, held or marked sent, for up to 100 of them. Each entry's permission and version marker is checked, and it says which ones didn't change and why. Only fields that every chosen entry has can be changed. Undo puts back what changed, unless someone changed it again since.
+- **Throwing things at it.** A picture, a file or a web address dropped or pasted on the page goes where it fits, and asks when there is more than one place.
+- **Duplicate** from the menu of a row, as from the page.
+- **The type builder** keeps its fields first. The switches are lines that say how they stand when closed, such as "English and French" or "Blog, LinkedIn, Newsletter". Names in other languages are one line, such as "Names in French: 0 of 13", that opens their list. Delete is in a "⋯" menu, and "Try the form" shows the page of an empty entry.
+
+**Done when** changing 100 entries either works or says exactly which ones didn't, ten entries with only a name take ten lines in their list, and these journeys pass:
+
+1. *You just copied 20 houseplants from a notebook into a list. Add them, then mark the five on the kitchen windowsill as needing a bigger pot. Your plants already have a "Needs a bigger pot" field.*
+2. *Last week's newsletter is a good start for this week's. Make this week's, called "Winter hours", and plan it for the newsletter on Friday.*
+3. *You took a photo of Juniper the goat this morning. Put it on her page.*
+4. *Every post of this week goes out on LinkedIn on Thursday, in English and in French. Plan them all.*
+
+### 10. Finish
+
+Templates with the new switches, phone layout, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
 **Done when** the final check below passes.
 
@@ -459,7 +535,9 @@ As in phase 1, with these added:
 - **Leaks:** hidden types stay hidden in the calendar, the grid, sends and their files.
 - **Time:** days with a change of clocks, 29 February, and people in different time zones.
 - **Speed:** 10,000 posts in two languages with four channels. Lists under 150 ms, and a month of the calendar under 150 ms.
-- **Browser:** two more journeys. Translate, plan, hold and send a post; find a birthday on the calendar.
+- **Browser:** two more tests that go all the way through. Translate, plan, hold and send a post; find a birthday on the calendar.
+- **Ease of use:** a browser test measures the post of [Ease of use](#ease-of-use): how tall it is, wide and on a phone, and how many clicks planning it takes. It fails when one goes past its aim, with a margin, as the test of size does.
+- **Journeys:** the journeys of each step are kept in `test/journeys/`, one file each, with who someone is, what they want and have, and how to check through the API that it worked. People or assistants try them. The checks on GitHub don't run them.
 
 ## Final check
 
@@ -471,6 +549,11 @@ Phase 2 is finished when someone can do all of this using only the interface:
 4. Open the send and find exactly what went out, picture included.
 5. See a birthday, an event and a planned post in the calendar on the home screen, and open it to a full month.
 6. Open a type that uses none of this, and find nothing new in the way.
+7. Add a goat from its list in one line, then give it a photo, a weight and a note, on a page that grows as she does.
+8. See the same post as the same card in its list, in search, in a link and on the calendar, and open it from each.
+9. Plan a post in English and French on two channels in under ten clicks.
+
+Someone who hasn't seen the app does all of this from goals alone, wide and on a phone, without being told where to click. What got in their way is fixed, or written in step 10 with why it stays.
 
 ## Decided
 
@@ -484,3 +567,13 @@ On 16 December 2026:
 | How do you see what is due? | On the home screen, the calendar and the grid. No reminders by email |
 | A calendar screen? | Yes, a light one. It is a widget on the home screen that opens to a full month |
 | What is the home screen? | Widgets: lists of your things, the calendar, and whatever else is useful. It starts in step 11 of phase 1 |
+
+On 18 December 2026:
+
+| Question | Decision |
+|---|---|
+| Does phase 2 stop to make entries easier? | Yes. Steps 8 and 9 come after the calendar, which had already started |
+| What is an entry? | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story |
+| What about empty fields? | They are names to add, not empty boxes. A required one stays a line, and says it is needed |
+| How do we know it is easy? | Journeys tried by someone who hasn't seen the code, and numbers that may only grow with a reason |
+| Undo, or "Are you sure?" | Undo, in a notice, for whatever can be taken back. It comes back in step 8, after step 5 left it out |

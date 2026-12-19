@@ -24,7 +24,7 @@ Each page explains how one part works, then ends with **For PocketOrganizer**: w
 | [The editor](editor.md) | Rich text, saving, history, comments, working together | Phase 1 |
 | [Accounts and security](accounts-and-security.md) | Setup, sign-in, roles, tokens, defences | Phase 1 |
 | [Files](files.md) | Uploads, storage, where files are used | Phase 1 |
-| [Admin interface](admin-interface.md) | Screens, lists, accessibility, translation | Phase 1 |
+| [Admin interface](admin-interface.md) | Screens, lists, accessibility, translation, making forms lighter | Phases 1 and 2 |
 | [Background work](background-work.md) | Scheduling, webhooks, email, search | Phases 2 and 3 |
 | [API and agents](api-and-agents.md) | API rules, command line, AI tools | Phase 3 |
 | [Import and export](import-export.md) | Moving sites, backups, importing from others | Phases 3 and 4 |

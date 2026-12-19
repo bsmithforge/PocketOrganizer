@@ -1,6 +1,6 @@
 # PocketOrganizer specification
 
-Status: draft 6, 16 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md). Decisions are in section 20.
+Status: draft 7, 18 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md). Decisions are in section 20.
 
 ## 1. What it is
 
@@ -34,6 +34,7 @@ That is also what keeps it light. A new kind of thing adds a few rows to the dat
 - **It remembers what went out.** For things you do send, it answers "has the French version gone out on LinkedIn yet, and when?", with a record of every time.
 - **It remembers how things change.** Notes and fields can run over time, on anything.
 - **It accepts mess.** Any single entry can have its own extra fields without changing the type.
+- **Each thing feels like one thing.** It has one card that looks the same wherever it shows, and opening it gives its whole page: its face, what is written on it, and its story. You build it up as you go, instead of filling in a form.
 
 ### Not in version 1
 
@@ -63,6 +64,7 @@ That is also what keeps it light. A new kind of thing adds a few rows to the dat
 11. **No hardcoded brand.** The product name appears only as a default setting.
 12. **The admin has no private powers.** It uses the same API everyone else gets, so any content task you can do by clicking, a script can do too.
 13. **No tracking of you.** The app contacts nothing outside itself unless you set it up to.
+14. **A thing, not a form.** Each entry is one thing, with one card wherever it shows and one page to add, read and change it. It is built up as you go, and keeping track of one more thing takes seconds. Every screen is checked by someone trying to use it (section 9).
 
 ## 3. The built-in backend
 
@@ -209,7 +211,7 @@ A single choice can have an order, so it works as a stage: idea, started, finish
 
 Each field has a label, a key used in files and the API, optional help text, and these settings:
 
-- **Required.** An entry can always be saved unfinished. Missing fields are pointed out, again before anything is marked sent, but never stop it
+- **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
 - **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
 - **Shared with websites.** Whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. When something you send links to a type with nothing shared, such as a post's author, PocketOrganizer asks which fields to share
 - **Running.** New values are added with a date, and the old ones stay (section 6)
@@ -276,7 +278,7 @@ A field can be **running**. Each new value is added with its date instead of rep
 
 ### The log
 
-Running notes and fields appear together on the entry, newest first, and can be narrowed to just one of them. The log is never given to a website.
+Running notes and fields appear together in the entry's story, newest first, and can be narrowed to just one of them. The story also shows sends, plans and changes, which are kept elsewhere (section 9). The log is never given to a website.
 
 - It says what has been, so nothing in it can have a date that is still to come.
 - Nothing is added while someone is still typing, unlike in the rest of an entry. Pressing **Add** does that.
@@ -285,7 +287,7 @@ Running notes and fields appear together on the entry, newest first, and can be 
 
 ### Extra fields
 
-Any entry can have fields of its own, without changing the type. Choose **Add a field**, then a name, a kind, and whether it runs. One person can have "Shirt size" and nobody else needs it.
+Any entry can have fields of its own, without changing the type. **Add…**, after its fields, takes a name that the type doesn't have, then a kind, guessed from the first value, and whether it runs. One person can have "Shirt size" and nobody else needs it.
 
 - If the same extra field turns up on several entries, PocketOrganizer offers to add it to the whole type and moves the values across, with everything in their logs. Entries that count in another unit keep their own, because 5 kg isn't 5 lb.
 - Extra fields can be searched and filtered like any other.
@@ -293,7 +295,7 @@ Any entry can have fields of its own, without changing the type. Choose **Add a 
 
 ### Links
 
-Links work in both directions. An event lists its speakers, and each speaker's page lists their events under **Linked from**, with nothing to set up. Deleting an entry warns about what links to it.
+Links work in both directions. An event lists its speakers, and each speaker's page lists their events in a **Linked from** line, among their fields, with nothing to set up. Moving an entry to the trash says what links to it, beside Undo.
 
 ### History
 
@@ -358,7 +360,7 @@ This section applies only to types with Sending switched on. Other types show no
 
 ### The grid
 
-Each type says which channels it normally goes to, and each entry shows a grid. A type without Languages has a single row.
+Each type says which channels it normally goes to, and each entry has a grid. A type without Languages has a single row. The entry's page shows the row of the language it is read in, as a line for each channel, and the whole grid is a click away.
 
 | | Blog | LinkedIn | Facebook |
 |---|---|---|---|
@@ -373,6 +375,8 @@ Each cell is a release. It can hold:
 - Its sends
 
 The label is worked out from those, so nobody maintains a separate status.
+
+Planning, holding and marking sent are a choice in the short menu of a cell, where it shows, and not a form to fill in. A whole language, or a whole channel, can be planned at once.
 
 ### The record
 
@@ -436,9 +440,9 @@ With a single brand:
 ### Screens
 
 1. **Home:** widgets you choose (see below)
-2. **List:** one type, with its views, filters and search. Types with Sending show the grid condensed into each row
+2. **List:** one type, with its views, filters and search. Each row starts like the entry's card, and types with Sending show the grid condensed into it
 3. **Calendar:** the one from the home screen, at its full size
-4. **Entry:** fields, the log, and what links to it. Types with Languages show them side by side, and types with Sending show the grid
+4. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
 5. **Activity:** who did what, for those who manage people or settings
 6. **Settings:** types, languages, channels, people, look, API tokens, webhooks, import and export
 
@@ -458,6 +462,49 @@ The home screen is made of widgets. Each person arranges their own.
 - It starts with widgets that suit what is there, so nobody has to set it up.
 - Widgets can be added, removed, moved, and made half or full width. On a phone they are one below the other.
 - A widget shows only what you can see. One that can't have anything in it, such as "To send" without Sending, isn't offered.
+
+### Each thing is one thing
+
+A song, a goat or a post should feel like something you hold and add to, not an application you fill in. So every entry looks like itself wherever it shows, and has one page that grows with it.
+
+**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and colour, its first picture, its title, and a summary line made of the fields marked "Show in list". Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen.
+
+**Its page** is the card, opened. Choosing a row grows it into the page, and going back shrinks it into its row again, so that it stays the same thing. The page has three parts:
+
+1. **Its face.** The card, larger. A single choice with an order, which works as a stage, shows as steps under the title. Below that, a **Next** line says in plain words what it needs or what comes next: a required field that is empty, a language not written yet, something due or planned, its next date. When nothing is needed, there is no line.
+2. **What is on it.** Fields are short lines, the name at the start and the value at the end, written on the page rather than in boxes. Long and formatted text run the full width, and the main text comes last, as the body of the page. A type with Sending has a line for each channel, in the language being read. What links to it is a line too, **Linked from**, which is only read there.
+3. **Its story.** Everything that happened to it, newest first: notes, running values, sends, plans, changes of stage, and who changed it when. It can be narrowed to one of those. Writing a note starts as one line.
+
+**Built up, not filled in:**
+
+- A thing starts with a name, from anywhere: the line at the top of a list or a list widget, or a new name typed into a link, such as "New person: Ada". It is saved at once.
+- Fields that are still empty are a row of their names. Choosing one adds its line, so the page grows as the thing does. A required field that is empty stays a line, and says it is needed.
+- **Add…** takes any name. One the type has adds that field, and a new one becomes a field of this thing only, with its kind guessed from its first value.
+- A picture or a file dropped on the page goes where it fits: its first empty field of that kind, or else a new note. A web address that is pasted goes to an empty web address field the same way. Where there is more than one place, it asks which.
+- A value has no box until someone reaches for it. Clicking anything changes it, and it saves as it goes.
+- Someone who can only look sees the same page, without the names to add or the menus. Something in the trash is the same page, faded, with Restore at the top.
+- What is rarely needed is in one "⋯" menu: its history, its short name, Duplicate and Delete. Deleting moves it to the trash at once, with Undo.
+
+**Another language** is the same thing in other words: the same page, with each field that varies written beside the first language on a wide screen. What every language shares stays with the first language and is one line here.
+
+**Nothing new is stored.** The card, the Next line and the story are worked out from the fields, the log, the sends and the history. So the page and the entry's Markdown file still say the same, both ways (section 10).
+
+**No type is special.** The picture, the summary, the stage and the dates come from the kind of each field and the settings it already has. The animal, the song and the contact all get the same page.
+
+### Ease of use
+
+These hold for every screen, and every step of the plan is checked against them.
+
+- **What someone writes comes first.** Settings look quieter than what they set, and the most important text, such as a title, looks it.
+- **The fewest steps.** What people do often is a click or two where it shows, not a dialog. A dialog is for what takes thought. What can be done to one row of a list can be done to several at once.
+- **Out of the way until it is needed.** What is rarely used is in a "⋯" menu, and nothing red shows before someone asks to delete. Something with many parts starts closed, with a line that sums it up. Optional parts stay out of sight (principle 3), and once they are used, they show only where they matter.
+- **Few words.** A hint is for what can't be seen any other way. A button that needs one gets a better name instead.
+- **Undo rather than asking.** What can be taken back is done at once, with Undo in a short notice that the keyboard reaches as easily as the button that did it. Only what can't be taken back asks first, such as deleting for good.
+- **It saves as it goes,** in dialogs too. Only the log has an Add button, because a note says that something happened.
+- **It moves like one thing.** What opens grows out of what was chosen, and closes back into it. Movement is short, and stays still for those who ask their device for less of it.
+- **Checked by trying it.** Each part has a few journeys: who someone is, what they want and what they have, without saying where to click. Someone who hasn't seen the code tries each one, a person or an AI assistant with only a browser. A journey passes, passes with friction, or fails. Friction is fixed, or written down with why it stays.
+- **Counted.** What the common tasks take is measured, such as how tall a page is and how many clicks something needs. A change that makes one grow says why.
+- **Seen before it is built.** A new or changed screen is tried as a rough version in a browser first, wide and on a phone. The layouts that were turned down are written down, with why. Each pull request shows the screens it changed.
 
 ### Writing
 
@@ -493,7 +540,7 @@ Deleted entries go to a trash for 30 days, including those deleted through the A
 
 ### Building types
 
-Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the form can be tried out at any time before saving.
+Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the page of an entry can be tried out at any time before saving. Switches and translations of names are lines that say how they stand, such as "Names in French: 4 of 13", and open when chosen.
 
 ### Everywhere
 
@@ -522,6 +569,8 @@ files/cover.jpg
 ### An entry
 
 Frontmatter holds the fields. The text below it fills the type's main rich text field, if it has one.
+
+The page of an entry (section 9) and its file say the same. Whatever someone can change on the page has a place in the file, and what the page adds, such as its card, its Next line and its story, is worked out from what the file holds.
 
 ```markdown
 ---
@@ -607,7 +656,7 @@ Matching uses `id` first, then type, key and language. Unknown names are never d
 
 ### Exporting
 
-One entry, a view or everything, as a file or zip. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
+One entry, a view or everything, as a file or zip. One entry is downloaded from the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry shows what it would change before anything is saved, like any import. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
 
 ### Working with AI agents
 
@@ -954,9 +1003,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 1: keep track of anything.** The detailed plan is in [docs/phase-1.md](docs/phase-1.md). Two of the riskiest parts are already measured: failed saves undo everything, and filtering by any field is fast. It starts by proving the third, that imported content survives the editor. Then container, a simple backup command, setup, sign-in, people and permissions, types, entries, running notes and fields, extra fields, links, the editor, uploads, history, and saved views. Ends with a check: starting from Blank, people can define several unrelated types, such as songs, craft projects and animals, in a few minutes each. Works as a single brand, with brands and languages already in the database and tests.
 
-**Phase 2: dates and sending.** A first draft of the plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar.
+**Phase 2: dates and sending.** A first draft of the plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), and what people do often takes fewer steps.
 
-**Phase 3: in and out.** Calendar links, API tokens and reference, webhooks, channels read by a website, Markdown export, import with preview, suggested types, guide for AI agents, and a demo with sample data (section 14).
+**Phase 3: in and out.** Calendar links, API tokens and reference, webhooks, channels read by a website, Markdown export, import with preview, suggested types, guide for AI agents, and a demo with sample data (section 14). Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
 
 **Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
 
@@ -1002,6 +1051,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Demo | Its own image, in phase 3. Each visitor gets a copy of the sample data, and real installs hold no demo code |
 | Editor | Visual only. Markdown is never shown |
 | Formatting | Only what Markdown can hold, so no colours, font sizes or columns |
+| An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
+| Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
+| Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Licence | MIT |
 
 ### Open
