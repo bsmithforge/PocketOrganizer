@@ -3,7 +3,7 @@
 import { Popover } from '@base-ui/react/popover'
 import type { Editor, EditorEvents } from '@tiptap/core'
 import { LinkIcon } from 'lucide-react'
-import { type RefObject, useEffect, useId, useRef, useState } from 'react'
+import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { plain } from '../../shared/keys.ts'
 import { blockNames, blocks } from './blocks.ts'
@@ -107,7 +107,8 @@ export function Slash({ editor, onKey, onLink, onFile }: Props) {
     option.run()
   }
 
-  useEffect(() => {
+  // Before the menu is drawn, so that a key pressed as soon as it shows finds what it shows.
+  useLayoutEffect(() => {
     onKey.current = event => {
       const { found, chosen } = latest.current
       const options = optionsFor(found)

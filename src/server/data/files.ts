@@ -221,9 +221,28 @@ export async function usesOf(db: Database, file: string): Promise<Use[]> {
  * Makes other saves wait before they work out whether these files are still used. Otherwise two at
  * once wouldn't see each other's changes. The built-in database only does one save at a time anyway.
  */
-async function holdFiles(db: Database, ids: string[]) {
-  if (isPostgres(db))
-    await db.selectFrom('files').select('id').where('id', 'in', ids).orderBy('id').forNoKeyUpdate().execute()
+async function holdFiles(db: Database, ids: string[]): Promise<string[]> {
+  if (!isPostgres(db)) return []
+  const rows = await db
+    .selectFrom('files')
+    .select(['id', 'remove_at'])
+    .where('id', 'in', ids)
+    .orderBy('id')
+    .forNoKeyUpdate()
+    .execute()
+  // Those that are being deleted now. This may have waited for that.
+  const now = new Date().toISOString()
+  return rows.filter(each => each.remove_at !== null && each.remove_at <= now).map(each => each.id)
+}
+
+/** Takes files out of everything that uses them. */
+async function dropUses(db: Database, ids: string[]) {
+  await db.deleteFrom('file_uses').where('file_id', 'in', ids).execute()
+  await db.deleteFrom('log_files').where('file_id', 'in', ids).execute()
+  await db.deleteFrom('revision_files').where('file_id', 'in', ids).execute()
+  // What went out still describes it, and says it was removed.
+  await db.deleteFrom('send_files').where('file_id', 'in', ids).execute()
+  await db.updateTable('brands').set({ logo: null }).where('logo', 'in', ids).execute()
 }
 
 /**
@@ -247,12 +266,7 @@ export async function giveUpFile(db: Database, id: string) {
     .execute()
   // After the entries, because every other save holds its entry first too. The other way round, both could wait for ever.
   await holdFiles(db, [id])
-  await db.deleteFrom('file_uses').where('file_id', '=', id).execute()
-  await db.deleteFrom('log_files').where('file_id', '=', id).execute()
-  await db.deleteFrom('revision_files').where('file_id', '=', id).execute()
-  // What went out still describes it, and says it was removed.
-  await db.deleteFrom('send_files').where('file_id', '=', id).execute()
-  await db.updateTable('brands').set({ logo: null }).where('logo', '=', id).execute()
+  await dropUses(db, [id])
   await db.updateTable('files').set({ remove_at: new Date().toISOString() }).where('id', '=', id).execute()
 }
 
@@ -268,7 +282,9 @@ export async function settle(db: Database, files: Iterable<string>, how: LetGo) 
       : { remove_at: afterWait(), let_go_by: how.by ?? null }
   for (let i = 0; i < all.length; i += 500) {
     const some = all.slice(i, i + 500)
-    await holdFiles(db, some)
+    // A file that is being deleted for good just now is gone, as if that had come first. Its content may be too.
+    const gone = await holdFiles(db, some)
+    if (gone.length) await dropUses(db, gone)
     await db
       .updateTable('files')
       .set({ remove_at: null, let_go_by: null })
@@ -353,6 +369,8 @@ export const filesToRemove = async (db: Database, limit: number) =>
       .where(from => from.not(isUsed(from)))
       .orderBy('id')
       .limit(limit)
+      // Not those that a save is holding. It may use them again.
+      .$if(isPostgres(db), query => query.forUpdate().skipLocked())
       .execute()
   ).map(each => each.id)
 
