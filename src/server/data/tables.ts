@@ -2,6 +2,7 @@
 
 import type { ColumnType, Generated } from 'kysely'
 import type { Access, Role } from '../../shared/access.ts'
+import type { CalendarDate } from '../../shared/calendar.ts'
 import type { Widget } from '../../shared/home.ts'
 import type { Copy, Missing, TypeChannel } from '../../shared/sending.ts'
 import type { Translations } from '../../shared/translations.ts'
@@ -121,6 +122,9 @@ export interface Tables {
     sending: Generated<number>
     /** Its usual channels, in order. */
     channels: ColumnType<string | TypeChannel[], string | undefined, string>
+    /** Whether its dates are on the calendar, and which. */
+    calendar: Generated<number>
+    dates: ColumnType<string | CalendarDate[], string | undefined, string>
     marker: number
     created_by: string
     created_at: string

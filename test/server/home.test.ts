@@ -56,6 +56,25 @@ test('start with what someone keeps most of, and what changed lately', () => {
   expect(startingWidgets(many).map(each => each.id)).toEqual(['t5', 't4', 't3', 't2', 'recent'])
 })
 
+test('start with the calendar and what is to send, when a type has them', () => {
+  const types = [
+    { id: 'a', entries: 2, calendar: true },
+    { id: 'b', entries: 1, sending: true },
+  ]
+  expect(startingWidgets(types)).toEqual([
+    { id: 'calendar', kind: 'calendar' },
+    { id: 'to_send', kind: 'to_send' },
+    { id: 'a', kind: 'list', type: 'a' },
+    { id: 'b', kind: 'list', type: 'b' },
+    { id: 'recent', kind: 'recent', wide: true },
+  ])
+  expect(startingWidgets(types.slice(0, 1)).map(each => [each.id, each.wide ?? false])).toEqual([
+    ['calendar', false],
+    ['a', false],
+    ['recent', true],
+  ])
+})
+
 test('start with every list, and no recent changes, while nothing has been added', () => {
   const empty = [
     { id: 'a', entries: 0 },
@@ -73,7 +92,11 @@ onBothEngines('the home screen', db => {
     const world = await setUp(db())
     const { sam, vi, goats } = world
     expect((await sam.ask('GET', '/home')).json).toEqual({ widgets: null })
-    const widgets = [recent, list(goats.id, 'b', { wide: true }), list(goats.id, 'a')]
+    const widgets: Widget[] = [
+      ...[recent, list(goats.id, 'b', { wide: true }), list(goats.id, 'a')],
+      { id: 'calendar', kind: 'calendar' },
+      { id: 'to_send', kind: 'to_send', wide: true },
+    ]
     const put = await arrange(sam, widgets)
     expect([put.status, put.json]).toEqual([200, { widgets }])
     expect(await seen(sam)).toEqual(widgets)

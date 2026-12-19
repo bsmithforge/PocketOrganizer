@@ -14,6 +14,8 @@ const draft = (fields: Draft['fields']): Draft => ({
   translations: {},
   sending: false,
   channels: [],
+  calendar: false,
+  dates: [],
   fields,
 })
 const sent = (...fields: Draft['fields']) => toSend(draft(fields)).fields
@@ -50,6 +52,28 @@ test('temporary IDs and empty settings are not sent', () => {
     },
     { id: 'kept', key: 'on', name: 'On', kind: 'toggle', perLanguage: false },
     { name: 'In', kind: 'toggle', running: true, perLanguage: false },
+  ])
+})
+
+test('dates name new fields by their name, and leave out what no longer fits', () => {
+  const born = newField('date', { name: 'Born' })
+  const starts = newField('date_time', { id: 'starts', name: 'Starts' })
+  const ends = newField('date_time', { id: 'ends', name: 'Ends' })
+  const venue = newField('text', { name: 'Venue' })
+  const gone = newField('date', { id: 'gone', name: 'Gone', hidden: true })
+  const notes = newField('long_text', { id: 'notes', name: 'Notes' })
+  const dates = [
+    { field: born.id, end: 'starts', place: venue.id, yearly: true },
+    { field: 'starts', end: 'ends', place: 'notes', yearly: false },
+    { field: 'gone', yearly: false },
+    { field: 'ends', end: 'ends', yearly: false },
+  ]
+  expect(toSend({ ...draft([born, starts, ends, venue, gone, notes]), dates }).dates).toEqual([
+    { field: 'Born', place: 'Venue', yearly: true },
+    { field: 'starts', end: 'ends', yearly: false },
+    // A removed field keeps its date, for when it comes back.
+    { field: 'gone', yearly: false },
+    { field: 'ends', yearly: false },
   ])
 })
 

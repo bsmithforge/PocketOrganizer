@@ -293,6 +293,12 @@ onBothEngines('with 10,000 entries', db => {
     })
     expect(sends.status, String(sends.codes)).toBe(200)
     await fillCells(db(), brand, user, songs, channels)
+    // Every song's day comes back each year, and each place's day is there once.
+    const yearly = { calendar: true, dates: [{ field: 'day', yearly: true }] }
+    const dated = await owner.ask('PATCH', `/types/${main.id}`, { marker: sends.json.marker, ...yearly })
+    expect(dated.status, String(dated.codes)).toBe(200)
+    const once = { calendar: true, dates: [{ field: 'day' }] }
+    expect((await owner.ask('PATCH', `/types/${other.id}`, { marker: other.marker, ...once })).status).toBe(200)
     // PostgreSQL does this by itself after a while. Without it, it has to guess how much there is.
     await sql`analyze`.execute(db())
 
@@ -381,6 +387,9 @@ onBothEngines('with 10,000 entries', db => {
         shape({ group: { field: cellPart(channels[0]!, 'en') }, sort: [{ field: cellPart(channels[0]!, 'fr') }] }),
         150,
       ],
+      ['a month of the calendar', '/calendar?from=2027-03-01&to=2027-03-31', 150],
+      ['a month of the calendar long ago', '/calendar?from=2020-03-01&to=2020-04-11', 150],
+      ['what is to send', '/to-send', 150],
       ['searched in French everywhere', '/search?text=lanterne42', 600],
       ['searched for nothing that is there', '/search?text=elephant', 600],
     ]
@@ -405,6 +414,13 @@ onBothEngines('with 10,000 entries', db => {
     const byTitle = (await owner.ask('GET', `/search?text=${encodeURIComponent(six)}`)).json
     expect(byTitle.items.map((each: { id: string }) => each.id)).toContain(songs[4321])
     expect((await owner.ask('GET', '/search?text=lanterne42')).json.items.length).toBeGreaterThan(0)
+
+    // The calendar is full: more songs than one request gives, and places on the days they happened.
+    const march = (await owner.ask('GET', '/calendar?from=2027-03-01&to=2027-03-31')).json
+    expect([march.items.length, march.until]).toEqual([expect.any(Number), expect.any(String)])
+    const longAgo = (await owner.ask('GET', '/calendar?from=2020-03-01&to=2020-04-11')).json.items
+    expect(longAgo.some((each: { type: string }) => each.type === other.id)).toBe(true)
+    expect((await owner.ask('GET', '/to-send')).json.items.length).toBeGreaterThan(0)
 
     const slow: string[] = []
     const warnings: string[] = []

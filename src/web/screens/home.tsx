@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { LayoutGridIcon } from 'lucide-react'
-import { type ComponentType, useState } from 'react'
+import { type ComponentType, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Home as Arranged, startingWidgets, type Widget } from '../../shared/home.ts'
@@ -81,7 +81,11 @@ export function Home() {
 
 function Shown({ widget }: { widget: Widget }) {
   const Show = shows[widget.kind] as ComponentType<{ widget: Widget }>
-  return <Show widget={widget} />
+  return (
+    <Suspense fallback={<div {...panel('box', 'h-40')} />}>
+      <Show widget={widget} />
+    </Suspense>
+  )
 }
 
 /** Before there is anything to keep track of, or for someone who can't see any of it. */

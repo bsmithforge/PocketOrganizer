@@ -28,7 +28,7 @@ export function formatSize(bytes: number) {
 export const formatDay = (day: string) =>
   new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
-const zoneName = (zone: string) => zone.split('/').at(-1)!.replaceAll('_', ' ')
+export const zoneName = (zone: string) => zone.split('/').at(-1)!.replaceAll('_', ' ')
 
 /** A moment as the clocks in its own time zone show it. The zone is only named when it isn't the usual one. */
 export function formatMoment({ at, zone }: Moment, usual: string) {
@@ -45,9 +45,25 @@ export const formatWhen = (at: string) => (at.includes('T') ? formatTime(at) : f
 export const formatDate = (at: string) =>
   new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(new Date(at))
 
-/** Only the time of day. */
-export const formatClock = (at: string) =>
-  new Intl.DateTimeFormat(locale(), { timeStyle: 'short' }).format(new Date(at))
+/** Only the time of day, by the clock here or in a time zone. */
+export const formatClock = (at: string, zone?: string) =>
+  new Intl.DateTimeFormat(locale(), { timeStyle: 'short', ...(zone ? { timeZone: zone } : {}) }).format(new Date(at))
+
+/** A day such as "18 Dec". */
+export const formatShortDay = (day: string) =>
+  new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${day}T00:00:00Z`),
+  )
+
+/** A day such as "Friday 18 December", with its year when it is wanted. */
+export const formatLongDay = (day: string, withYear = false) =>
+  new Intl.DateTimeFormat(locale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(withYear ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${day}T00:00:00Z`))
 
 /** Such as "Jo, Kim and Sam". */
 export const formatList = (words: string[]) => new Intl.ListFormat(locale()).format(words)

@@ -52,6 +52,17 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 - **Who may plan** is a permission of its own, **Plan, hold and record sends**. Writing text for a channel is writing, so it takes the right to change that type's entries.
 - **An entry brought back from the trash** has lost its planned days, so it can't go out by surprise.
 
+## On a calendar
+
+Turn on **On the calendar** where you change a type, and choose which of its dates show. Each can last **Until** another date, say **Where** it is, and come back **Every year**, such as a birthday.
+
+- **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
+- **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **A birthday on 29 February** shows on 28 February in other years.
+- **A day stays the same day everywhere.** Something with a time shows on the day your own clock says, with the time where it happens when that is somewhere else.
+- **For things that are sent somewhere,** the calendar shows what is planned and what went out. **To send** on the home screen lists what is planned, with what is due at the top.
+- **Choose anything** to open its entry, where its date can be changed. Weeks divided into hours, dragging things to another day, invitations and reminders are left to calendar apps.
+
 ## Notes, and values that change
 
 Every entry has a **log**. Write a note in it whenever something happens, and it keeps the date and your name.
@@ -88,4 +99,4 @@ A type can be **private**. Then only Owners and the people you pick know about i
 
 ## By keyboard
 
-Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well.
+Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well. In the small calendar, the arrow keys move from day to day, Home and End to the start and end of the week, and Page Up and Page Down to the month before and after.

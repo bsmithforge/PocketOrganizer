@@ -1,6 +1,7 @@
 // What a type is: a kind of thing that people define and keep track of.
 
 import type { Level } from './access.ts'
+import type { CalendarDate } from './calendar.ts'
 import type { TypeChannel } from './sending.ts'
 import type { Translations } from './translations.ts'
 
@@ -125,6 +126,10 @@ export interface EntryType {
   sending: boolean
   /** Where its entries usually go, in order. */
   channels: TypeChannel[]
+  /** Whether its dates are on the calendar. */
+  calendar: boolean
+  /** Which of them, kept also while the calendar is off. */
+  dates: CalendarDate[]
   marker: number
   /** What you may do with its entries. */
   level: Level

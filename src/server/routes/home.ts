@@ -15,6 +15,8 @@ const shared = { id, wide: z.boolean().optional() }
 const widget = z.discriminatedUnion('kind', [
   z.strictObject({ ...shared, kind: z.literal('list'), type: id, view: id.optional() }),
   z.strictObject({ ...shared, kind: z.literal('recent') }),
+  z.strictObject({ ...shared, kind: z.literal('calendar') }),
+  z.strictObject({ ...shared, kind: z.literal('to_send') }),
 ])
 const homeShape = z.strictObject({
   widgets: z.array(widget).max(mostWidgets, `can have up to ${mostWidgets} widgets`),

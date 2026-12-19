@@ -5,6 +5,7 @@ import { createLink, Link, Outlet, useRouterState } from '@tanstack/react-router
 import { cn } from 'cn'
 import {
   ArrowLeftIcon,
+  CalendarIcon,
   HistoryIcon,
   HouseIcon,
   LogOutIcon,
@@ -183,6 +184,12 @@ function Menu() {
         <SearchIcon />
         {t('menu.search')}
       </Link>
+      {types.some(each => each.calendar || each.sending) && (
+        <Link to="/calendar" {...item}>
+          <CalendarIcon />
+          {t('menu.calendar')}
+        </Link>
+      )}
       {types.map(type => (
         <Link key={type.id} to="/t/$key" params={{ key: type.key }} {...item}>
           <TypeIcon {...type} className="-mx-0.5 size-5 rounded" />

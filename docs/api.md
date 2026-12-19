@@ -259,6 +259,12 @@ Adds a type.
   - `channels`: a list of objects, optional. Where its entries usually go, in order.
     - `id`: text. The ID of a channel.
     - `since`: null, optional. Null gives a new channel to the entries that are there already too. Left out, it is for entries added from now on.
+  - `calendar`: true or false, optional. Whether its dates are on the calendar.
+  - `dates`: a list of objects, optional. Which of its dates are on the calendar. They are kept while the calendar is off.
+    - `field`: text. A field with a date, or a date and time, by its ID or key, or its name if it is new.
+    - `end`: text or null, optional. Another field of the same kind, where it ends.
+    - `place`: text or null, optional. A field of short text that says where it is.
+    - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `fields`: a list of [FieldInput](#fieldinput).
 - **Gives:** [Type](#type) (201)
 
@@ -289,6 +295,12 @@ Changes a type. Send every field it should have, because one that is left out is
   - `channels`: a list of objects, optional. Where its entries usually go, in order.
     - `id`: text. The ID of a channel.
     - `since`: null, optional. Null gives a new channel to the entries that are there already too. Left out, it is for entries added from now on.
+  - `calendar`: true or false, optional. Whether its dates are on the calendar.
+  - `dates`: a list of objects, optional. Which of its dates are on the calendar. They are kept while the calendar is off.
+    - `field`: text. A field with a date, or a date and time, by its ID or key, or its name if it is new.
+    - `end`: text or null, optional. Another field of the same kind, where it ends.
+    - `place`: text or null, optional. A field of short text that says where it is.
+    - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `fields`: a list of [FieldInput](#fieldinput), optional.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
 - **Gives:** [Type](#type) (200)
@@ -728,6 +740,29 @@ Takes back a send that was a mistake. If it was the last, the plan it cleared co
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Gives:** [Release](#release) (200)
 
+### At /to-send
+
+#### `GET /to-send`
+
+What is planned to go out and has not yet, for types you can see: what is due first, then the rest by when.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `limit`: a whole number from 1 to 50, optional, usually `8`. The most to give.
+- **Gives:** [ToSend](#tosend) (200)
+
+### At /calendar
+
+#### `GET /calendar`
+
+What falls on some days: the dates of types on the calendar, and what is planned and was sent for types that send. Times come with up to two days to spare at each end, because the day they fall on depends on the clock of whoever reads them. Past 1000, it gives whole days, and says up to which one.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `from`: text. The first day.
+  - `to`: text. The last day, at most 61 days after the first.
+- **Gives:** [Calendar](#calendar) (200)
+
 ### At /files
 
 #### `POST /files`
@@ -800,6 +835,14 @@ Arranges your home screen.
       - `id`: text of up to 100 characters.
       - `wide`: true or false, optional.
       - `kind`: `"recent"`.
+    - Or:
+      - `id`: text of up to 100 characters.
+      - `wide`: true or false, optional.
+      - `kind`: `"calendar"`.
+    - Or:
+      - `id`: text of up to 100 characters.
+      - `wide`: true or false, optional.
+      - `kind`: `"to_send"`.
 - **Gives:** [Home](#home) (200)
 
 #### `DELETE /home`
@@ -914,6 +957,45 @@ Who did what, the newest first. Only about what you can see.
 - `person`: [Person](#person), optional.
 - `email`: text, optional.
 - `changed`: a list of text, optional.
+
+### Calendar
+
+- `items`: a list of [CalendarItem](#calendaritem). In order of when they start.
+- `until`: text, optional. When there was too much: the last day that is complete.
+
+### CalendarItem
+
+- Either:
+  - `kind`: `"date"`.
+  - `entry`: text.
+  - `type`: text.
+  - `title`: text. The entry's name, in the language its type was written in first.
+  - `field`: text. Where the date is.
+  - `start`: text. A day, or a moment when it has a time, which is then in its own zone.
+  - `end`: text, optional. A moment, or only a day such as 2026-12-15.
+  - `zone`: text, optional. The time zone of a moment.
+  - `place`: text, optional.
+  - `yearly`: `true`, optional. Every year on the same day.
+- Or:
+  - `kind`: `"planned"`.
+  - `entry`: text.
+  - `type`: text.
+  - `title`: text. The entry's name, in the language its type was written in first.
+  - `channel`: text.
+  - `language`: text. The code of a language.
+  - `day`: text. The day, in the place's time zone.
+  - `at`: text, optional. When it has a time.
+  - `due`: `true`, optional. Its time has come, and it is not on hold.
+  - `hold`: `true`, optional. On hold.
+- Or:
+  - `kind`: `"sent"`.
+  - `entry`: text.
+  - `type`: text.
+  - `title`: text. The entry's name, in the language its type was written in first.
+  - `channel`: text.
+  - `language`: text. The code of a language.
+  - `at`: text. When it went out.
+  - `send`: text.
 
 ### Change
 
@@ -1432,6 +1514,21 @@ It is one of `"contains"`, `"is"`, `"starts_with"`, `"equals"`, `"above"`, `"bel
 - `stylesheet`: text.
 - `sounds`: an object with text under each name.
 
+### ToSend
+
+- `items`: a list of objects. What is due first, then the rest by when it is planned.
+  - `kind`: `"planned"`.
+  - `entry`: text.
+  - `type`: text.
+  - `title`: text. The entry's name, in the language its type was written in first.
+  - `channel`: text.
+  - `language`: text. The code of a language.
+  - `day`: text. The day, in the place's time zone.
+  - `at`: text, optional. When it has a time.
+  - `due`: `true`, optional. Its time has come, and it is not on hold.
+  - `hold`: `true`, optional. On hold.
+- `more`: a whole number. How many more there are.
+
 ### Trace
 
 - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
@@ -1459,6 +1556,12 @@ It is an object with an object with text under each name under each name.
 - `channels`: a list of objects. Where its entries usually go, in order.
   - `id`: text.
   - `since`: text or null. Entries added before this don't have it, unless they were given it.
+- `calendar`: true or false. Whether its dates are on the calendar.
+- `dates`: a list of objects. Which of its dates are on the calendar. They are kept while the calendar is off.
+  - `field`: text. A field with a date, or a date and time.
+  - `end`: text, optional. Another field of the same kind, where it ends.
+  - `place`: text, optional. A field of short text that says where it is.
+  - `yearly`: true or false. Whether it comes back on the same day every year.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.
@@ -1519,3 +1622,11 @@ It is an object with an object with text under each name under each name.
   - `id`: text.
   - `wide`: true or false, optional.
   - `kind`: `"recent"`.
+- Or:
+  - `id`: text.
+  - `wide`: true or false, optional.
+  - `kind`: `"calendar"`.
+- Or:
+  - `id`: text.
+  - `wide`: true or false, optional.
+  - `kind`: `"to_send"`.

@@ -1,5 +1,6 @@
 // A type while someone is working on it, before anything is saved.
 
+import type { CalendarDate } from '../../shared/calendar.ts'
 import { number } from '../../shared/fields/number.ts'
 import type { Translations } from '../../shared/translations.ts'
 import {
@@ -27,6 +28,9 @@ export interface Draft {
   translations: Translations
   sending: boolean
   channels: DraftChannel[]
+  calendar: boolean
+  /** Name the fields by their IDs here, temporary ones too. */
+  dates: CalendarDate[]
   fields: Field[]
 }
 
@@ -96,17 +100,48 @@ export const draftOf = ({
   translations,
   sending,
   channels,
+  calendar,
+  dates,
   fields,
 }: EntryType): Draft => ({
   ...{ key, name, plural, icon, color, private: closed, guidance },
-  ...{ languages, language, translations, sending, channels, fields },
+  ...{ languages, language, translations, sending, channels, calendar, dates, fields },
 })
 
+const isDate = (field: Field | undefined): field is Field =>
+  field !== undefined && (field.kind === 'date' || field.kind === 'date_time')
+
+/**
+ * The dates as their fields are now: without an end or a place that no longer fits, and not at all when its own field
+ * is gone. A removed field keeps its date, which comes back with it.
+ */
+export function datesOf({ dates, fields }: Pick<Draft, 'dates' | 'fields'>): CalendarDate[] {
+  const byId = new Map(fields.map(each => [each.id, each]))
+  return dates.flatMap(date => {
+    const { field, end, place, yearly } = date
+    const start = byId.get(field)
+    if (!isDate(start)) return []
+    const last = end ? byId.get(end) : undefined
+    const fits = isDate(last) && last.kind === start.kind && end !== field
+    const where = place ? byId.get(place)?.kind === 'text' : false
+    if ((fits || !end) && (where || !place)) return [date]
+    return [{ field, ...(fits ? { end } : {}), ...(where ? { place } : {}), yearly }]
+  })
+}
+
 /** The form the API expects. Temporary IDs stay here, and options without a name were never meant. */
-export function toSend({ key, language, fields, channels, ...draft }: Draft) {
+export function toSend({ key, language, fields, channels, dates, ...draft }: Draft) {
+  // A field that isn't saved yet is known by its name.
+  const named = (id: string) => (id.startsWith('new-') ? fields.find(each => each.id === id)!.name : id)
   return {
     ...draft,
     channels: channels.map(({ id, since }) => (since === null ? { id, since } : { id })),
+    dates: datesOf({ dates, fields }).map(({ field, end, place, yearly }) => ({
+      field: named(field),
+      ...(end ? { end: named(end) } : {}),
+      ...(place ? { place: named(place) } : {}),
+      yearly,
+    })),
     ...(key.trim() ? { key: key.trim() } : {}),
     ...(language ? { language } : {}),
     fields: fields.map(field => {

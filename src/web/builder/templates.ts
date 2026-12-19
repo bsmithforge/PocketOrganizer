@@ -78,6 +78,8 @@ export function startFrom(template: Template, t: TFunction, types: EntryType[]):
     translations: {},
     sending: false,
     channels: [],
+    calendar: false,
+    dates: [],
     fields: [
       newField('text', {
         name: t(template === 'post' ? 'templates.fields.title' : 'templates.fields.name'),

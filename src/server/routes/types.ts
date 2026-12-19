@@ -2,6 +2,7 @@
 
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { mostDates } from '../../shared/calendar.ts'
 import { colors, isIcon } from '../../shared/looks.ts'
 import { mostChannels } from '../../shared/sending.ts'
 import { most } from '../../shared/types.ts'
@@ -93,6 +94,21 @@ const typeShape = z.strictObject({
     .max(mostChannels)
     .optional()
     .describe('Where its entries usually go, in order'),
+  calendar: z.boolean().optional().describe('Whether its dates are on the calendar'),
+  dates: z
+    .array(
+      z.strictObject({
+        field: z
+          .string()
+          .describe('A field with a date, or a date and time, by its ID or key, or its name if it is new'),
+        end: z.string().nullable().optional().describe('Another field of the same kind, where it ends'),
+        place: z.string().nullable().optional().describe('A field of short text that says where it is'),
+        yearly: z.boolean().optional().describe('Whether it comes back on the same day every year, such as a birthday'),
+      }),
+    )
+    .max(mostDates)
+    .optional()
+    .describe('Which of its dates are on the calendar. They are kept while the calendar is off'),
   fields: z.array(field).min(1).max(most.fields),
 })
 const changeShape = typeShape

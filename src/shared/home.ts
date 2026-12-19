@@ -16,6 +16,8 @@ export type Widget = {
       view?: string | undefined
     }
   | { kind: 'recent' }
+  | { kind: 'calendar' }
+  | { kind: 'to_send' }
 )
 export type WidgetKind = Widget['kind']
 
@@ -42,13 +44,23 @@ export interface RecentChange extends Trace {
   action: (typeof changes)[number]
 }
 
-/** What a home screen has until someone arranges it: what they keep most of, and what changed lately. */
-export function startingWidgets(types: { id: string; entries: number }[]): Widget[] {
+/**
+ * What a home screen has until someone arranges it: the calendar and what is to send, when any type has them, what
+ * they keep most of, and what changed lately.
+ */
+export function startingWidgets(
+  types: { id: string; entries: number; calendar?: boolean; sending?: boolean }[],
+): Widget[] {
   const used = types.filter(each => each.entries > 0)
   const lists = (used.length ? used.toSorted((a, b) => b.entries - a.entries) : types).slice(0, 4)
-  return [
+  const before: Widget[] = [
+    ...(types.some(each => each.calendar) ? [{ id: 'calendar', kind: 'calendar' as const }] : []),
+    ...(types.some(each => each.sending) ? [{ id: 'to_send', kind: 'to_send' as const }] : []),
     ...lists.map(({ id }) => ({ id, kind: 'list' as const, type: id })),
-    // Without a list beside it, half a line would look as if something were missing.
-    ...(used.length ? [{ id: 'recent', kind: 'recent' as const, ...(lists.length % 2 ? {} : { wide: true }) }] : []),
+  ]
+  return [
+    ...before,
+    // Without a widget beside it, half a line would look as if something were missing.
+    ...(used.length ? [{ id: 'recent', kind: 'recent' as const, ...(before.length % 2 ? {} : { wide: true }) }] : []),
   ]
 }

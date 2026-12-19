@@ -6,6 +6,7 @@ import { levels } from '../../shared/access.ts'
 import type { ActivityItem } from '../../shared/activity.ts'
 import { subjects, told } from '../../shared/activity.ts'
 import type { Look, Settings } from '../../shared/brand.ts'
+import type { CalendarItem, CalendarPage, ToSend } from '../../shared/calendar.ts'
 import type { Entry, Last, LinkBack, Linked, ListedEntry, Opening, SearchResult, Trace } from '../../shared/entries.ts'
 import { errorCodes } from '../../shared/errors.ts'
 import type { FileDetails, FileInfo } from '../../shared/files.ts'
@@ -154,6 +155,17 @@ export const entryType = named<EntryType>()(
         }),
       )
       .describe('Where its entries usually go, in order'),
+    calendar: z.boolean().describe('Whether its dates are on the calendar'),
+    dates: z
+      .array(
+        z.strictObject({
+          field: id.describe('A field with a date, or a date and time'),
+          end: id.optional().describe('Another field of the same kind, where it ends'),
+          place: id.optional().describe('A field of short text that says where it is'),
+          yearly: z.boolean().describe('Whether it comes back on the same day every year'),
+        }),
+      )
+      .describe('Which of its dates are on the calendar. They are kept while the calendar is off'),
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
@@ -568,6 +580,8 @@ const widget = named<Widget>()(
   z.discriminatedUnion('kind', [
     z.strictObject({ ...widgetParts, kind: z.literal('list'), type: id, view: id.optional() }),
     z.strictObject({ ...widgetParts, kind: z.literal('recent') }),
+    z.strictObject({ ...widgetParts, kind: z.literal('calendar') }),
+    z.strictObject({ ...widgetParts, kind: z.literal('to_send') }),
   ]),
 )
 export const home = named<Home>()(
@@ -590,5 +604,58 @@ export const activityItem = named<ActivityItem>()(
     person: by.optional(),
     email: text.optional(),
     changed: z.array(text).optional(),
+  }),
+)
+const about = {
+  entry: id,
+  type: id,
+  title: text.describe("The entry's name, in the language its type was written in first"),
+}
+const planItem = z.strictObject({
+  kind: z.literal('planned'),
+  ...about,
+  channel: id,
+  language: text.describe('The code of a language'),
+  day: text.describe("The day, in the place's time zone"),
+  at: time.optional().describe('When it has a time'),
+  due: z.literal(true).optional().describe('Its time has come, and it is not on hold'),
+  hold: z.literal(true).optional().describe('On hold'),
+})
+const calendarItem = named<CalendarItem>()(
+  'CalendarItem',
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('date'),
+      ...about,
+      field: id.describe('Where the date is'),
+      start: when.describe('A day, or a moment when it has a time, which is then in its own zone'),
+      end: when.optional(),
+      zone: text.optional().describe('The time zone of a moment'),
+      place: text.optional(),
+      yearly: z.literal(true).optional().describe('Every year on the same day'),
+    }),
+    planItem,
+    z.strictObject({
+      kind: z.literal('sent'),
+      ...about,
+      channel: id,
+      language: text.describe('The code of a language'),
+      at: time.describe('When it went out'),
+      send: id,
+    }),
+  ]),
+)
+export const toSend = named<ToSend>()(
+  'ToSend',
+  z.strictObject({
+    items: z.array(planItem).describe('What is due first, then the rest by when it is planned'),
+    more: z.number().int().describe('How many more there are'),
+  }),
+)
+export const calendarPage = named<CalendarPage>()(
+  'Calendar',
+  z.strictObject({
+    items: z.array(calendarItem).describe('In order of when they start'),
+    until: text.optional().describe('When there was too much: the last day that is complete'),
   }),
 )

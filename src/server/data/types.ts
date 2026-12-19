@@ -28,7 +28,7 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   const rows = await db
     .selectFrom('types')
     .select(['id', 'key', 'name', 'plural', 'icon', 'color', 'private', 'fields', 'guidance', 'languages', 'language'])
-    .select(['translations', 'sending', 'channels', 'marker'])
+    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'marker'])
     .where('brand_id', '=', brand)
     .$if(id !== undefined, query => query.where('id', '=', id!))
     .orderBy('id')
@@ -39,6 +39,8 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
     languages: each.languages === 1,
     sending: each.sending === 1,
     channels: readJson(each.channels),
+    calendar: each.calendar === 1,
+    dates: readJson(each.dates),
     fields: readJson(each.fields),
     translations: readJson(each.translations),
   }))
@@ -74,6 +76,8 @@ export async function addType(db: Database, brand: string, type: Omit<StoredType
       languages: type.languages ? 1 : 0,
       sending: type.sending ? 1 : 0,
       channels: JSON.stringify(type.channels),
+      calendar: type.calendar ? 1 : 0,
+      dates: JSON.stringify(type.dates),
       translations: JSON.stringify(type.translations),
       // A type can link to itself before it has an ID.
       fields: JSON.stringify(type.fields).replaceAll('"self"', JSON.stringify(id)),
@@ -96,6 +100,8 @@ export async function changeType(db: Database, brand: string, { id, marker, fiel
       languages: type.languages ? 1 : 0,
       sending: type.sending ? 1 : 0,
       channels: JSON.stringify(type.channels),
+      calendar: type.calendar ? 1 : 0,
+      dates: JSON.stringify(type.dates),
       translations: JSON.stringify(type.translations),
       fields: JSON.stringify(fields),
       title_field: titleOf(fields),

@@ -13,6 +13,7 @@ import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
 import { activityRoutes } from './activity.ts'
 import { brandRoutes } from './brand.ts'
+import { calendarRoutes } from './calendar.ts'
 import { entryRoutes } from './entries.ts'
 import { fileRoutes, lockFiles } from './files.ts'
 import { homeRoutes } from './home.ts'
@@ -67,6 +68,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
     .route('/', logRoutes(tools))
     .route('/', viewRoutes(tools))
     .route('/', sendingRoutes(tools))
+    .route('/', calendarRoutes(tools))
     .route('/', fileRoutes(tools))
     .route('/', homeRoutes(tools))
     .route('/', brandRoutes(tools))

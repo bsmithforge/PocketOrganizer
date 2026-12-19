@@ -106,6 +106,8 @@ const addresses: Record<string, object | null> = {
   'GET /entries/:id/releases/:language/:channel/post': null,
   'PATCH /sends/:id': { marker: 1, note: 'Other' },
   'DELETE /sends/:id': null,
+  'GET /calendar?from=2026-12-01&to=2026-12-31': null,
+  'GET /to-send': null,
 }
 
 onBothEngines('every address', db => {

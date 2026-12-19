@@ -35,7 +35,12 @@ const put = (db: Database, name: string, value: unknown = {}) =>
     .execute()
 /** Makes it an install from before these migrations, without their tables. */
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
-  // The home screens, the settings, the languages, the translations and sending came after history, so they go first.
+  // The home screens, the settings, the languages, the translations, sending and the calendar came after history, so
+  // they go first.
+  if (names.includes('0017-calendar')) {
+    await db.schema.dropIndex('sends_at').execute()
+    for (const column of ['calendar', 'dates']) await db.schema.alterTable('types').dropColumn(column).execute()
+  }
   if (names.includes('0015-sends'))
     for (const table of ['send_files', 'sends'] as const) await db.schema.dropTable(table).execute()
   if (names.includes('0014-sending')) await dropSending(db)
@@ -72,6 +77,7 @@ const ofHome = [
   '0014-sending',
   '0015-sends',
   '0016-sent-cells',
+  '0017-calendar',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -423,10 +429,10 @@ onBothEngines('an install from before there was a history', db => {
           .selectFrom(name as 'entries')
           .selectAll()
           .execute()
-        // The settings, the languages, the translations and sending are only there after the update.
+        // The settings, the languages, the translations, sending and the calendar are only there after the update.
         const later: Record<string, readonly string[]> = {
           brands: ofSettings,
-          types: [...ofLanguages, 'translations', 'sending', 'channels'],
+          types: [...ofLanguages, 'translations', 'sending', 'channels', 'calendar', 'dates'],
           views: ['translations'],
           files: ['translations'],
           log: ['translations'],

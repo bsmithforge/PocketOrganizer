@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import { openAsOwner } from './people.ts'
 
 /** From "Size budgets" in the spec. */
-const most = 275
+const most = 285
 
 test('the first screen needs little to load', async ({ page }) => {
   const sizes = new Map<string, Promise<number>>()

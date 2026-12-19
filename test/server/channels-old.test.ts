@@ -45,6 +45,9 @@ onBothEngines('an install from before channels', db => {
         .where('id', '=', row.id)
         .execute()
     }
+    // The calendar came after, so it goes first.
+    await db().schema.dropIndex('sends_at').execute()
+    for (const column of ['calendar', 'dates']) await db().schema.alterTable('types').dropColumn(column).execute()
     // Sends came after channels, so they go first.
     await db().schema.dropTable('send_files').execute()
     await db().schema.dropTable('sends').execute()
@@ -55,7 +58,7 @@ onBothEngines('an install from before channels', db => {
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0014-sending', '0015-sends', '0016-sent-cells'])
+      .where('name', 'in', ['0014-sending', '0015-sends', '0016-sent-cells', '0017-calendar'])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())

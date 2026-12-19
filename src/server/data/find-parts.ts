@@ -2,6 +2,7 @@
 // Both databases have to give exactly the same answer, so text is always compared by its characters.
 
 import { type RawBuilder, type SqlBool, sql } from 'kysely'
+import { addDays } from '../../shared/calendar.ts'
 import { momentAt } from '../../shared/fields/date.ts'
 import { plain } from '../../shared/keys.ts'
 import { everyWay } from '../../shared/translations.ts'
@@ -88,8 +89,6 @@ export interface Step {
   text?: true
 }
 
-export const addDays = (day: string, days: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 export const words = (text: string) => plain(text).split(/\s+/).filter(Boolean)
 export const listOf = (values: unknown[]) => sql.join(values.map(each => sql`${each}`))
 

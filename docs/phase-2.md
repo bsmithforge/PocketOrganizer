@@ -42,7 +42,7 @@ Most of this phase adds little to memory or to what people download. The risk is
 2. **A short, fixed set of widgets,** half or full width. No free-form grid, no add-ons, and no settings beyond what each one shows. Each loads by itself.
 3. **No package for the calendar or for dates.** Browsers know months, weekdays and time zones in every language.
 4. **Measure before building.** Finding one month of dates among 10,000 entries is tried first, on both engines, with dates that repeat every year. If it is too slow, dates get a small table of their own.
-5. **The first page stays small.** Its scripts may be up to 275 KB compressed, which a test checks. With the home screen they are 269 KB now, so a widget has to load by itself. Writing in several languages, the grid and the full calendar load only when someone opens them.
+5. **The first page stays small.** Its scripts may be up to 285 KB compressed, which a test checks. It was 275 KB until step 7, which raised it, saying why. A widget has to load by itself. Writing in several languages, the grid and the full calendar load only when someone opens them.
 
 What we learned from another app's calendar and home screen is in [Calendar and dashboard](reference/calendar-and-dashboard.md).
 
@@ -432,11 +432,63 @@ Left for later steps:
 - **Later:** filtering by when something was sent, and by what is on hold.
 - **Phase 3:** the shorter addresses of the spec, such as `/entries?type=blog-post&language=fr&channel=linkedin&state=to-do`, with those for fields. Until then the API takes the same as a shape.
 
-### 7. Calendar
+### 7. Calendar (done)
 
 The speed of finding dates comes first, as in rule 4 of [Keeping it light](#keeping-it-light). Then the switch, choosing dates with an end and a place, dates that repeat every year, the widget and its full size, and the widget for planned posts.
 
 **Done when** a birthday, an event of three days and a planned post show on the right days in both sizes, also for someone in another time zone.
+
+How it works:
+
+- **A type says which of its dates show,** with **On the calendar** beside Languages and Sending. Each date is a field with a day, or a day and time. It can last until another field of the same kind, say where it is with a field of short text, and come back every year. A type has up to 10. They are kept while the calendar is off, and the date of a removed field comes back with it.
+- **One address gives what falls on up to 62 days:** the dates, what is planned to go out, and what went out. Past 1,000 things it stops at a whole day, and says which. Times come with two days to spare at each end, because the clock of whoever reads them decides their day.
+- **Dates are found where they are kept,** in the values of entries, with one query for every type, rather than in a table of their own. Every-year dates are found by their month and day, then worked out exactly.
+- **On the home screen,** the calendar is a small month with a dot on each day that has something. The chosen day shows what is on it, and below that comes what is next, two a day at most. It works by keyboard, and opens to the whole month.
+- **The whole month** has the names in each day, in the colour of their type, with "+3 more" when a day is full, and a list of the days beside it. On a phone it is only the list. Buttons above it hide a type, what is planned, or what was sent.
+- **To send** lists the cells that are planned, with what is due at the top.
+- **A new home screen** starts with the calendar when a type is on it, and with To send when a type sends. The menu has a Calendar link once either is so.
+
+**Result:** it holds. In a real browser, a birthday, an event of three days and a planned post were on their days in the widget and the whole month, on a wide screen and a phone, for readers in Paris, Tokyo and Los Angeles. Plain days stayed where they were, and a time moved to the reader's day. A birthday on 29 February was on 28 February 2027 and 29 February 2028. Weeks started on Sunday for American English and Monday for British English. It was used by keyboard alone and in dark mode. 16 new tests in the browser do the same. On both engines, 10 new tests of the rules pass. 12 more check how days are worked out, the dates the builder sends, and what a new home screen starts with. One more counts queries: the calendar and To send take as many for 32 entries as for 2. GitHub runs every test before this reaches `main`. Each new rule was broken on purpose, 21 times in all, and a test noticed each break. The tests found one fault: something every year that lasts longer than a year only showed the time that started last, and now shows each time that is still going. The walk through it found these, all fixed:
+
+- A month that doesn't exist in the address made the screen fail.
+- The date of a removed field was lost once the type was saved.
+- **Add another date** picked a field that was already where another date ends.
+- On a phone, names were squeezed by what was said beside them.
+- One full day filled what comes next.
+- The year was given for some days and not others.
+
+Removing the field that says where something is took the whole date off the calendar; now only the place goes. Two tests of older installs failed on GitHub, because they didn't undo the calendar's update; they do now.
+
+Measured on 19 December 2026, on the same laptop, as in step 3. The 10,000 songs now each have a day that comes every year, and the 20,000 places a day that comes once:
+
+| | SQLite | PostgreSQL | Limit |
+|---|---|---|---|
+| A month of the calendar | 49 ms | 46 ms | 150 ms |
+| Six weeks of the calendar, years ago | 51 ms | 44 ms | 150 ms |
+| To send | 39 ms | 50 ms | 150 ms |
+| Slowest list | 97 ms | 102 ms | 150 ms |
+| Slowest search | 199 ms | 214 ms | 600 ms |
+
+Measured the same way on `main` and on this step, the first visit grew from 227.5 KB to 228.4 KB, mostly the new words, which come with the first page. The home screen grew by 0.4 KB. The calendar and To send load by themselves, about 5 KB, only for those who have them. The limit was 275 KB and the home screen was at 274.0 KB, so it is now 285 KB, as the spec says.
+
+Decisions made along the way:
+
+- **No table for dates.** A month among 30,000 entries takes under 90 ms read from where the values are kept, so a table that would have to follow every save isn't needed.
+- **Something every year that lasts** is as long each year as the first time. One that lasts longer than a year shows each time that is still going.
+- **A time keeps its own clock.** A meeting at 9:00 in Paris every year is at 9:00 in Paris, also after the clocks change. Which day it is on is the reader's, so the server gives two days to spare, and the browser decides.
+- **No address for every send by date,** which step 4 planned for the calendar. The calendar's own address gives the sends with the rest, in one request.
+- **A removed field keeps its date** with its type, off the calendar until the field is back. A removed end or place leaves the date on the calendar without it.
+- **To send and the calendar only count the cells the grid shows:** the languages a channel takes, and channels that weren't removed.
+- **A type that only sends** starts the home screen with To send, not the calendar. Arrange can add the calendar, which then shows what is planned and sent.
+- **The small month is a table of buttons** with one stop for Tab and arrow keys between days. The whole month's names aren't stops of their own, because the list beside it has the same links, and "+3 more" leads there.
+- **What comes next shows two a day,** and says how many more, so that one full day doesn't hide the days after it.
+- **The limit of the first page is 285 KB,** because the words of every part come with it. They are a few hundred bytes for each part.
+
+Left for later:
+
+- **Step 9:** templates with the calendar on, for people and events.
+- **Phase 3:** links and files for Google, Apple and Outlook calendars.
+- **Later, if people ask:** a list shown as a calendar, remembering what the whole month hides, and hiding one channel rather than everything planned.
 
 ### 8. Several at once
 

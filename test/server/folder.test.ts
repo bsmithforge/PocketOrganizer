@@ -181,7 +181,7 @@ describe('backups', () => {
     const opened = await openFolder(folder)
     for (const table of ['send_files', 'sends', 'releases', 'channels'])
       await opened.db.schema.dropTable(table).execute()
-    for (const column of ['sending', 'channels'])
+    for (const column of ['sending', 'channels', 'calendar', 'dates'])
       await opened.db.schema.alterTable('types').dropColumn(column).execute()
     for (const table of ['types', 'views', 'files', 'log'])
       await opened.db.schema.alterTable(table).dropColumn('translations').execute()
@@ -204,6 +204,7 @@ describe('backups', () => {
       '0014-sending',
       '0015-sends',
       '0016-sent-cells',
+      '0017-calendar',
     ]
     await migration.where('name', 'in', ended).execute()
     const backup = await makeBackup(folder)

@@ -94,3 +94,50 @@ test('GET /entries of a type that sends does not depend on the number of entries
   expect([await list(), await list('&language=fr')]).toEqual(few)
   console.info(JSON.stringify({ few }))
 })
+
+test('GET /calendar and GET /to-send do not depend on the number of entries, plans or sends', async () => {
+  const sqlite = new Counting(':memory:')
+  const db = connect(new NodeSqliteDialect(sqlite))
+  await update(db)
+  const world = await setUp(db)
+  const { owner, make, write, mark, plan, blog, social } = world
+  const person = await owner.ask('POST', '/types', {
+    ...{ name: 'Person', plural: 'People', icon: 'user', color: 'teal', private: false, calendar: true },
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Born', kind: 'date' },
+      { name: 'Met', kind: 'date_time' },
+    ],
+    dates: [{ field: 'Born', yearly: true }, { field: 'Met' }],
+  })
+  expect(person.status).toBe(201)
+  const add = async (count: number) => {
+    for (let i = 0; i < count; i++) {
+      const values = {
+        name: `Kim ${i}`,
+        born: `1990-12-${10 + (i % 9)}`,
+        met: { at: '2030-01-02T09:00:00.000Z', zone: 'Europe/Paris' },
+      }
+      expect((await owner.ask('POST', '/entries', { type: person.json.id, values })).status).toBe(201)
+      const entry = await make({ name: `Post ${i}`, code: 'C' })
+      await write(entry.id, { name: `Billet ${i}`, code: 'CF' }, 'fr')
+      await mark(entry.id, 'en', blog.id)
+      await plan(owner, entry.id, 'fr', social.id, { planned: '2030-01-01' })
+    }
+  }
+  const ask = async () => {
+    sqlite.asked = []
+    const calendar = await owner.ask('GET', '/calendar?from=2029-12-01&to=2030-01-31')
+    const toSend = await owner.ask('GET', '/to-send?limit=50')
+    expect([calendar.status, toSend.status]).toEqual([200, 200])
+    const queries = sqlite.asked.filter(each => !/^(begin|commit|rollback)/i.test(each)).length
+    return [queries, calendar.json.items.length, toSend.json.items.length]
+  }
+  await add(2)
+  const [few, ...found] = await ask()
+  // A birthday, a meeting and a plan for each.
+  expect(found).toEqual([6, 2])
+  await add(30)
+  expect(await ask()).toEqual([few, 96, 32])
+  console.info(JSON.stringify({ few }))
+})

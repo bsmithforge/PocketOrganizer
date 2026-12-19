@@ -25,6 +25,7 @@ import {
 } from '../data/types.ts'
 import { moveField, placeOf, usedOptions } from '../data/values.ts'
 import type { Tools } from '../tools.ts'
+import { checkDates, type DateInput } from './calendar.ts'
 import { reprint } from './copy.ts'
 import { checkFields, type FieldInput } from './field-check.ts'
 
@@ -44,6 +45,8 @@ export interface TypeInput {
   sending?: boolean | undefined
   /** "since: null" also gives a channel to the entries that are there already. */
   channels?: { id: string; since?: null | undefined }[] | undefined
+  calendar?: boolean | undefined
+  dates?: DateInput[] | undefined
   fields: FieldInput[]
 }
 
@@ -187,7 +190,15 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
     const language = await checkLanguage(db, person, input.language)
     const translations = checkTranslations(input.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, input.channels)
-    refuse([...checkNames(person, input, others), ...language, ...translations, ...channels.problems, ...problems])
+    const dated = checkDates(input.dates, input.fields, fields)
+    refuse([
+      ...checkNames(person, input, others),
+      ...language,
+      ...translations,
+      ...channels.problems,
+      ...problems,
+      ...dated.problems,
+    ])
     const taken = others.map(each => each.key)
     const key = input.key ?? freeKey(makeKey(input.name, '-').replace(/^[\d-]+/, '') || 'type', taken, '-')
     const type = {
@@ -197,6 +208,8 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       translations: mergeTranslations({}, input.translations),
       sending: input.sending ?? false,
       channels: channels.channels,
+      calendar: input.calendar ?? false,
+      dates: dated.dates,
       key,
       fields,
     }
@@ -227,16 +240,26 @@ export async function editType(
     const language = await checkLanguage(db, person, change.language, before)
     const translated = checkTranslations(change.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, change.channels, before)
+    const dated = checkDates(change.dates, change.fields, fields, before.dates)
     refuse([
       ...checkNames(person, change, others),
       ...language,
       ...translated,
       ...channels.problems,
       ...checked.problems,
+      ...dated.problems,
     ])
     const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
     const translations = mergeTranslations(before.translations, change.translations)
-    const after: StoredType = { ...before, ...given, fields, translations, channels: channels.channels, marker }
+    const after: StoredType = {
+      ...before,
+      ...given,
+      fields,
+      translations,
+      channels: channels.channels,
+      dates: dated.dates,
+      marker,
+    }
     await saveType(db, person, after)
     for (const field of fields) {
       const old = before.fields.find(each => each.id === field.id)

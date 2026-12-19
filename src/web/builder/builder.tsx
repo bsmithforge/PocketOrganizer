@@ -22,6 +22,7 @@ import { Reorder } from '../parts/reorder.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { useUnsaved } from '../unsaved.ts'
+import { TypeCalendar } from './calendar.tsx'
 import { ChangeKind } from './change-kind.tsx'
 import { type Draft, draftOf, isNew, moved, newField, pluralOf, toSend } from './draft.ts'
 import { FieldRow } from './field-row.tsx'
@@ -141,7 +142,7 @@ export function Builder({
   const general = problems.filter(
     each =>
       !['name', 'plural', 'key', 'guidance', 'language'].includes(each.field ?? '') &&
-      !/^(fields\.\d+\.|channels)/.test(each.field ?? ''),
+      !/^(fields\.\d+\.|channels|dates\.)/.test(each.field ?? ''),
   )
 
   return (
@@ -276,6 +277,12 @@ export function Builder({
         draft={draft}
         saved={saved}
         problems={problems.filter(each => each.field?.startsWith('channels'))}
+        onChange={change}
+      />
+
+      <TypeCalendar
+        draft={draft}
+        problems={problems.filter(each => each.field?.startsWith('dates.'))}
         onChange={change}
       />
 
