@@ -34,6 +34,23 @@ describe('the label of a cell', () => {
     expect(labelOf(cell({ planned: { day: '2026-12-19' } }), { ...paris, zone: 'UTC', now }).is).toBe('planned')
   })
 
+  test('says due from the first moment of a day on which the clocks change', () => {
+    // In Santiago the clocks go from midnight to 1:00 when summer time starts, so 6 September 2026 starts at 1:00.
+    const santiago = { ...paris, zone: 'America/Santiago' }
+    const spring = { day: '2026-09-06' }
+    expect(labelOf(cell({ planned: spring }), { ...santiago, now: at('2026-09-06T03:59:59Z') }).is).toBe('planned')
+    expect(labelOf(cell({ planned: spring }), { ...santiago, now: at('2026-09-06T04:00:00Z') }).is).toBe('due')
+    // In Paris, 25 October 2026 has 25 hours, so it starts at 22:00 UTC and the next day at 23:00.
+    for (const [day, starts] of [
+      ['2026-10-25', '2026-10-24T22:00:00Z'],
+      ['2026-10-26', '2026-10-25T23:00:00Z'],
+    ] as const) {
+      const before = new Date(Date.parse(starts) - 1000)
+      expect(labelOf(cell({ planned: { day } }), { ...paris, now: before }).is, day).toBe('planned')
+      expect(labelOf(cell({ planned: { day } }), { ...paris, now: at(starts) }).is, day).toBe('due')
+    }
+  })
+
   test('says due once a moment is reached, whatever its day says', () => {
     const planned = { day: '2026-12-18', at: '2026-12-18T15:00:00.000Z' }
     expect(labelOf(cell({ planned }), { ...paris, now: at('2026-12-18T14:59:59Z') }).is).toBe('planned')

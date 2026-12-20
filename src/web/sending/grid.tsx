@@ -2,13 +2,15 @@
 // with Sending.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { can } from '../../shared/access.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { canPlan, canWriteFor, type Grid, labelOf, takes, untouched } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, queries, send } from '../api.ts'
-import { Button } from '../parts/button.tsx'
+import { asButton, Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
@@ -40,7 +42,14 @@ export default function SendGrid({ type, entry }: { type: EntryType; entry: Entr
         {t('sending.title')}
       </h2>
       {shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('sending.none')}</p>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-muted-foreground">{t('sending.none')}</p>
+          {can(access, 'types') && mayWrite && (
+            <Link to="/types/$id" params={{ id: type.id }} {...asButton({ variant: 'outline', size: 'sm' })}>
+              {t('sending.chooseChannels', { name: type.plural })}
+            </Link>
+          )}
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <table data-slot="send-grid" className="text-sm">

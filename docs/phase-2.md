@@ -634,6 +634,35 @@ Templates with the new switches, phone layout, keyboard and screen reader checks
 
 **Done when** the final check below passes.
 
+**Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 10.
+
+- **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields Shared. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
+- **An entry of a type that sends to nowhere** says so, and someone who may change types gets a button, "Choose channels for Blog posts", that leads to the builder.
+- **Updating from phase 1** is tested from what phase 1 really stored. Its own code made an install with made-up data and recorded what its API answered, in `test/server/phase-1/`, which says how to make it again. On both engines, the test runs every update of phase 2 on it and compares 42 answers.
+
+**Result so far:** an install made by phase 1 opens after the update with every value, note, link, file and earlier version as it was, on both engines. The only difference is on purpose: owners may also plan, hold and record sends. Nothing of phase 2 is switched on, and languages, sending and the calendar work on it straight away. The same was done with real containers, from the image of phase 1 to this one: the update saved a copy of the database first, and nothing was lost. A planned day is due from the first moment of that day where the place is, also on a day whose midnight doesn't exist (Santiago, 6 September 2026) and on a day of 25 hours (Paris, 25 October 2026). 4 new browser tests, 7 tests of the templates, the test of updating and one of the clocks pass. Rules were broken on purpose 15 times, and 14 were noticed. The other, skipping the new search copies, changes nothing that a phase 1 install can hold, and is tested where it was added, in step 3.
+
+Measured on 19 December 2026, on the same laptop, as in step 3. The 10,000 songs, in English and French, now go to four channels:
+
+| | SQLite | PostgreSQL | Limit |
+|---|---|---|---|
+| Slowest list | 86 ms | 97 ms | 150 ms |
+| Slowest list by a channel | 46 ms | 41 ms | 150 ms |
+| A month of the calendar | 48 ms | 43 ms | 150 ms |
+| To send | 9 ms | 30 ms | 150 ms |
+| Slowest search | 196 ms | 199 ms | 600 ms |
+| Changing 100 entries | 52 ms | 193 ms | 1,000 ms |
+
+The first visit went from 229.0 KB to 226.4 KB, and with the home screen from 281.6 KB to 279.3 KB, because the templates load only when someone adds a type.
+
+Decisions made along the way:
+
+- **The Blog post template sends.** Step 4 left Sending off, because a new type has no channels yet. The builder now has "Add a channel" right below the switch, and an entry with nowhere to go says how to choose some.
+- **The Person template is on the calendar,** with the birthday every year, as step 7 planned. The spec had it off.
+- **An update is tested from what the old version stored,** recorded once by its own code, rather than rebuilt by today's code with its tables removed, which can't show whether today's code reads what phase 1 wrote.
+- **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 3 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
+- **No setup wizard.** The spec planned languages and channels as steps of the first run. Setup ends on the home screen, which points to adding a type, and the builder asks for languages and channels where a type needs them. The spec now says so. The first run may still change with the ease of use of steps 9 and 10.
+
 ## Tests
 
 As in phase 1, with these added:

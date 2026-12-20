@@ -1,0 +1,18 @@
+How install.json and answers.json were made
+
+The code of phase 1 made them itself, so that the test sees what that version really stored and answered.
+Everything in them is made up, and every address is at example.com.
+
+1. Unpack the code of phase 1 outside this folder:
+     git archive c346fed | tar -x -C /tmp/phase-1
+2. Let it use the packages that are here. Phase 1 asked for the same ones, apart from @types/node:
+     ln -s "$PWD/node_modules" /tmp/phase-1/node_modules
+3. Copy make.ts.txt to /tmp/phase-1/test/server/make-phase-1.test.ts
+4. In /tmp/phase-1, with Node 24 or newer:
+     PHASE_1_OUT=/tmp/phase-1-out npx vitest run --project tests make-phase-1
+5. Copy install.json and answers.json from /tmp/phase-1-out to here, then:
+     npx biome check --write test/server/phase-1
+
+IDs and times are new each time. The test reads them from these files, so it needs no change.
+
+Made on 19 December 2026, with Node 26.

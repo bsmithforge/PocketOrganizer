@@ -4,20 +4,24 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
-import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
 import { Builder } from '../builder/builder.tsx'
-import { lookOf, startFrom, type Template, templates } from '../builder/templates.ts'
+import { lookOf, type Place, startFrom } from '../builder/from-template.ts'
+import { type Template, templates } from '../builder/templates.ts'
 import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
+import { useChannels } from '../sending/read.ts'
 import { Back, Page, useMe } from './shell.tsx'
 
 export function NewType() {
   const { t } = useTranslation()
-  const { access } = useMe()
+  const { access, languages } = useMe()
   const { from } = useSearch({ from: '/inside/types/new' })
   const { data: types, error } = useTypes()
+  // Only a type that sends starts with the channels.
+  const sends = from !== undefined && lookOf(from).sending === true
+  const { data: channels = sends ? undefined : [], error: noChannels } = useChannels(sends)
   if (!can(access, 'types'))
     return (
       <Page title={t('newType.title')}>
@@ -52,19 +56,23 @@ export function NewType() {
         </Back>
       }
     >
-      {types ? <Start key={from} template={from} types={types} /> : <ProblemText error={error} />}
+      {types && channels ? (
+        <Start key={from} template={from} place={{ types, channels, languages }} />
+      ) : (
+        <ProblemText error={error ?? noChannels} />
+      )}
     </Page>
   )
 }
 
-function Start({ template, types }: { template: Template; types: EntryType[] }) {
+function Start({ template, place }: { template: Template; place: Place }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [start] = useState(() => startFrom(template, t, types))
+  const [start] = useState(() => startFrom(template, t, place))
   return (
     <Builder
       start={start}
-      types={types}
+      types={place.types}
       onSaved={type => navigate({ to: '/t/$key', params: { key: type.key }, replace: true })}
     />
   )

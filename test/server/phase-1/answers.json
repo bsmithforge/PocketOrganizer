@@ -1,0 +1,2283 @@
+{
+  "sam /session": {
+    "state": "signed_in",
+    "place": "Harbour",
+    "look": { "color": "#2a7a5e", "logo": null },
+    "themes": [],
+    "timeZone": "Europe/Paris",
+    "person": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam", "email": "sam@example.com" },
+    "access": {
+      "role": "owner",
+      "usual": "edit",
+      "permissions": ["types", "purge", "people", "settings"],
+      "types": {}
+    },
+    "mostUpload": 1048576
+  },
+  "sam /brand": {
+    "name": "Harbour",
+    "timeZone": "Europe/Paris",
+    "versions": 40,
+    "marker": 2,
+    "color": "#2a7a5e",
+    "logo": null
+  },
+  "sam /types": {
+    "items": [
+      {
+        "id": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "goat",
+        "name": "Goat",
+        "plural": "Goats",
+        "icon": "star",
+        "color": "green",
+        "private": false,
+        "guidance": "",
+        "marker": 2,
+        "level": "edit",
+        "entries": 2,
+        "fields": [
+          {
+            "id": "01a28f99-baad-7000-ad4b-30522a1d982e",
+            "key": "name",
+            "name": "Name",
+            "kind": "text",
+            "title": true,
+            "help": "",
+            "required": true,
+            "inList": true,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7001-a75d-945a37a72c20",
+            "key": "nick",
+            "name": "Nick",
+            "kind": "text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7002-96c2-4049675c353c",
+            "key": "story",
+            "name": "Story",
+            "kind": "long_text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7003-907a-2a78c2cb7c22",
+            "key": "body",
+            "name": "Body",
+            "kind": "rich_text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7004-8400-809cb8f737b4",
+            "key": "weight",
+            "name": "Weight",
+            "kind": "number",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "unit": "kg"
+          },
+          {
+            "id": "01a28f99-baad-7005-9ef5-fcd78b7ebda1",
+            "key": "fed",
+            "name": "Fed",
+            "kind": "toggle",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7006-a525-efc0dd9cab1d",
+            "key": "born",
+            "name": "Born",
+            "kind": "date",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7007-a596-c4365227ba41",
+            "key": "seen",
+            "name": "Seen",
+            "kind": "date_time",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7008-914f-1b264d42369e",
+            "key": "status",
+            "name": "Status",
+            "kind": "choice",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "options": [
+              { "id": "01a28f99-baad-7009-9695-1dee116e80dc", "name": "Wild", "hidden": false },
+              { "id": "01a28f99-baad-700a-b552-3fb001444aa9", "name": "Calm", "hidden": false }
+            ]
+          },
+          {
+            "id": "01a28f99-baad-700b-aba6-c9060291f6bd",
+            "key": "colours",
+            "name": "Colours",
+            "kind": "choices",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "options": [
+              { "id": "01a28f99-baad-700c-89bf-c948fadd5873", "name": "Black", "hidden": false },
+              { "id": "01a28f99-baad-700d-b210-7590b9acf97a", "name": "White", "hidden": false },
+              { "id": "01a28f99-baad-700e-bc56-cfe187b763ec", "name": "Brown", "hidden": false }
+            ]
+          },
+          {
+            "id": "01a28f99-baad-700f-a1c9-757664a99e9f",
+            "key": "words",
+            "name": "Words",
+            "kind": "tags",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7010-9aab-8cdf42c4d86a",
+            "key": "friends",
+            "name": "Friends",
+            "kind": "link",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": true,
+            "to": []
+          },
+          {
+            "id": "01a28f99-baad-7011-b190-c2d8843f0bfd",
+            "key": "home",
+            "name": "Home",
+            "kind": "link",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": false,
+            "to": []
+          },
+          {
+            "id": "01a28f99-baad-7012-ad48-08dee02f23e6",
+            "key": "photos",
+            "name": "Photos",
+            "kind": "file",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": true
+          },
+          {
+            "id": "01a28f99-baad-7013-8f82-7976c6461a18",
+            "key": "site",
+            "name": "Site",
+            "kind": "url",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7014-90d6-a62b407a22fa",
+            "key": "mail",
+            "name": "Mail",
+            "kind": "email",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7015-8692-0be948b755b2",
+            "key": "call",
+            "name": "Call",
+            "kind": "phone",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": true
+          },
+          {
+            "id": "01a28f99-baad-7016-a769-f8a0a5d19ef3",
+            "key": "mood",
+            "name": "Mood",
+            "kind": "text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "running": true
+          },
+          {
+            "id": "01a28f99-baad-7017-afbf-22566f1e14c4",
+            "key": "scans",
+            "name": "Scans",
+            "kind": "file",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "running": true,
+            "many": true
+          }
+        ]
+      },
+      {
+        "id": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "key": "vault",
+        "name": "Vault",
+        "plural": "Vaults",
+        "icon": "star",
+        "color": "green",
+        "private": true,
+        "guidance": "",
+        "marker": 1,
+        "level": "edit",
+        "entries": 1,
+        "fields": [
+          {
+            "id": "01a28f99-bab0-7000-ae85-cf4ea1e8a15a",
+            "key": "name",
+            "name": "Name",
+            "kind": "text",
+            "title": true,
+            "help": "",
+            "required": true,
+            "inList": true,
+            "hidden": false
+          }
+        ]
+      }
+    ],
+    "next": null
+  },
+  "sam /types/01a28f99-baad-7018-83d2-fafeb204c9f8": {
+    "id": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "key": "goat",
+    "name": "Goat",
+    "plural": "Goats",
+    "icon": "star",
+    "color": "green",
+    "private": false,
+    "guidance": "",
+    "marker": 2,
+    "level": "edit",
+    "entries": 2,
+    "fields": [
+      {
+        "id": "01a28f99-baad-7000-ad4b-30522a1d982e",
+        "key": "name",
+        "name": "Name",
+        "kind": "text",
+        "title": true,
+        "help": "",
+        "required": true,
+        "inList": true,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7001-a75d-945a37a72c20",
+        "key": "nick",
+        "name": "Nick",
+        "kind": "text",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7002-96c2-4049675c353c",
+        "key": "story",
+        "name": "Story",
+        "kind": "long_text",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7003-907a-2a78c2cb7c22",
+        "key": "body",
+        "name": "Body",
+        "kind": "rich_text",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7004-8400-809cb8f737b4",
+        "key": "weight",
+        "name": "Weight",
+        "kind": "number",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "unit": "kg"
+      },
+      {
+        "id": "01a28f99-baad-7005-9ef5-fcd78b7ebda1",
+        "key": "fed",
+        "name": "Fed",
+        "kind": "toggle",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7006-a525-efc0dd9cab1d",
+        "key": "born",
+        "name": "Born",
+        "kind": "date",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7007-a596-c4365227ba41",
+        "key": "seen",
+        "name": "Seen",
+        "kind": "date_time",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7008-914f-1b264d42369e",
+        "key": "status",
+        "name": "Status",
+        "kind": "choice",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "options": [
+          { "id": "01a28f99-baad-7009-9695-1dee116e80dc", "name": "Wild", "hidden": false },
+          { "id": "01a28f99-baad-700a-b552-3fb001444aa9", "name": "Calm", "hidden": false }
+        ]
+      },
+      {
+        "id": "01a28f99-baad-700b-aba6-c9060291f6bd",
+        "key": "colours",
+        "name": "Colours",
+        "kind": "choices",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "options": [
+          { "id": "01a28f99-baad-700c-89bf-c948fadd5873", "name": "Black", "hidden": false },
+          { "id": "01a28f99-baad-700d-b210-7590b9acf97a", "name": "White", "hidden": false },
+          { "id": "01a28f99-baad-700e-bc56-cfe187b763ec", "name": "Brown", "hidden": false }
+        ]
+      },
+      {
+        "id": "01a28f99-baad-700f-a1c9-757664a99e9f",
+        "key": "words",
+        "name": "Words",
+        "kind": "tags",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7010-9aab-8cdf42c4d86a",
+        "key": "friends",
+        "name": "Friends",
+        "kind": "link",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "many": true,
+        "to": []
+      },
+      {
+        "id": "01a28f99-baad-7011-b190-c2d8843f0bfd",
+        "key": "home",
+        "name": "Home",
+        "kind": "link",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "many": false,
+        "to": []
+      },
+      {
+        "id": "01a28f99-baad-7012-ad48-08dee02f23e6",
+        "key": "photos",
+        "name": "Photos",
+        "kind": "file",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "many": true
+      },
+      {
+        "id": "01a28f99-baad-7013-8f82-7976c6461a18",
+        "key": "site",
+        "name": "Site",
+        "kind": "url",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7014-90d6-a62b407a22fa",
+        "key": "mail",
+        "name": "Mail",
+        "kind": "email",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false
+      },
+      {
+        "id": "01a28f99-baad-7015-8692-0be948b755b2",
+        "key": "call",
+        "name": "Call",
+        "kind": "phone",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": true
+      },
+      {
+        "id": "01a28f99-baad-7016-a769-f8a0a5d19ef3",
+        "key": "mood",
+        "name": "Mood",
+        "kind": "text",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "running": true
+      },
+      {
+        "id": "01a28f99-baad-7017-afbf-22566f1e14c4",
+        "key": "scans",
+        "name": "Scans",
+        "kind": "file",
+        "title": false,
+        "help": "",
+        "required": false,
+        "inList": false,
+        "hidden": false,
+        "running": true,
+        "many": true
+      }
+    ]
+  },
+  "sam /types/01a28f99-bab0-7001-bd85-ea228b41f12f": {
+    "id": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+    "key": "vault",
+    "name": "Vault",
+    "plural": "Vaults",
+    "icon": "star",
+    "color": "green",
+    "private": true,
+    "guidance": "",
+    "marker": 1,
+    "level": "edit",
+    "entries": 1,
+    "fields": [
+      {
+        "id": "01a28f99-bab0-7000-ae85-cf4ea1e8a15a",
+        "key": "name",
+        "name": "Name",
+        "kind": "text",
+        "title": true,
+        "help": "",
+        "required": true,
+        "inList": true,
+        "hidden": false
+      }
+    ]
+  },
+  "sam /views": {
+    "items": [
+      {
+        "id": "01a28f99-bd5b-7000-9d45-57fc6e962ca5",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "name": "Old goats at the mill",
+        "shared": true,
+        "shape": {
+          "match": "all",
+          "conditions": [
+            {
+              "field": "01a28f99-baad-7011-b190-c2d8843f0bfd",
+              "is": "any_of",
+              "value": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"]
+            },
+            { "field": "01a28f99-baad-7006-a525-efc0dd9cab1d", "is": "before", "value": "2020-01-01" }
+          ],
+          "sort": [{ "field": "01a28f99-baad-7000-ad4b-30522a1d982e" }],
+          "group": { "field": "01a28f99-baad-7008-914f-1b264d42369e" },
+          "columns": [
+            "01a28f99-baad-7004-8400-809cb8f737b4",
+            "01a28f99-baad-7006-a525-efc0dd9cab1d",
+            "01a28f99-baad-7011-b190-c2d8843f0bfd"
+          ]
+        },
+        "marker": 1,
+        "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" },
+        "canChange": true
+      }
+    ],
+    "next": null
+  },
+  "sam /home": {
+    "widgets": [
+      {
+        "id": "w1",
+        "wide": true,
+        "kind": "list",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "view": "01a28f99-bd5b-7000-9d45-57fc6e962ca5"
+      },
+      { "id": "w2", "kind": "recent" }
+    ]
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0": {
+    "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "key": "juniper",
+    "title": "Juniper",
+    "values": {
+      "name": "Juniper",
+      "nick": "June",
+      "story": "Came in the spring.\nLikes the old mill.",
+      "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+      "weight": 42,
+      "fed": false,
+      "born": "2019-04-12",
+      "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+      "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+      "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+      "words": ["shy", "old", "brave"],
+      "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+      "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+      "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+      "site": "https://example.com/juniper",
+      "mail": "juniper@example.com",
+      "mood": "restless",
+      "scans": ["01a28f99-bd24-7000-b725-1815197a7ec9"]
+    },
+    "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+    "last": {
+      "mood": { "at": "2026-12-01", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }, "count": 2 },
+      "scans": { "at": "2026-12-02", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }, "count": 1 }
+    },
+    "lastNote": {
+      "at": "2026-12-19T18:39:07.082Z",
+      "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+      "count": 2
+    },
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+        "name": "juniper.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "A white goat in the snow",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.036Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd20-7000-9245-2383dd549079",
+        "name": "letter.txt",
+        "type": "text/plain",
+        "size": 31,
+        "description": "",
+        "added": {
+          "at": "2026-12-19T18:39:07.040Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+        "name": "scan.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.044Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      }
+    ],
+    "marker": "6-1",
+    "added": {
+      "at": "2026-12-19T18:39:07.057Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    },
+    "changed": {
+      "at": "2026-12-19T18:39:07.090Z",
+      "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+    }
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/log": {
+    "items": [
+      {
+        "id": "01a28f99-bd4b-7000-8d6f-ff906c4e3c32",
+        "at": "2026-12-19T18:39:07.082Z",
+        "text": "Played with [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+        "links": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+        "added": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd44-7000-ab80-c7e69a1bcb2a",
+        "at": "2026-12-19T18:39:07.076Z",
+        "text": "Ate *most* of the hay.",
+        "links": [],
+        "added": {
+          "at": "2026-12-19T18:39:07.076Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [
+          {
+            "at": "2026-12-19T18:39:07.076Z",
+            "text": "Ate **all** the hay.",
+            "links": [],
+            "corrected": {
+              "at": "2026-12-19T18:39:07.080Z",
+              "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+            }
+          }
+        ],
+        "marker": 2
+      },
+      {
+        "id": "01a28f99-bd53-7000-bfef-960e5bb65c51",
+        "at": "2026-12-02",
+        "value": ["01a28f99-bd24-7000-b725-1815197a7ec9"],
+        "text": "",
+        "links": [],
+        "field": "scans",
+        "added": {
+          "at": "2026-12-19T18:39:07.090Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd50-7000-9ae8-8ac9058f5de0",
+        "at": "2026-12-01",
+        "value": "restless",
+        "text": "Storm",
+        "links": [],
+        "field": "mood",
+        "added": {
+          "at": "2026-12-19T18:39:07.088Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd4e-7000-8776-f7243f418079",
+        "at": "2026-11-20",
+        "value": "calm",
+        "text": "",
+        "links": [],
+        "field": "mood",
+        "added": {
+          "at": "2026-12-19T18:39:07.085Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      }
+    ],
+    "linked": [
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+        "name": "scan.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.044Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      }
+    ],
+    "next": null
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/linked-from": { "items": [], "next": null },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/history": {
+    "title": "Juniper",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "items": [
+      {
+        "id": "01a28f99-bd41-7000-99ce-6946c6c8aaee",
+        "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+        "since": "2026-12-19T18:39:07.074Z",
+        "at": "2026-12-19T18:39:07.074Z",
+        "kind": "changed",
+        "changes": [
+          {
+            "id": "01a28f99-baad-7005-9ef5-fcd78b7ebda1",
+            "name": "Fed",
+            "kind": "toggle",
+            "how": "changed",
+            "was": true,
+            "now": false
+          },
+          {
+            "id": "01a28f99-baad-700f-a1c9-757664a99e9f",
+            "name": "Words",
+            "kind": "tags",
+            "how": "changed",
+            "was": ["shy", "old"],
+            "now": ["shy", "old", "brave"]
+          }
+        ]
+      },
+      {
+        "id": "01a28f99-bd3d-7000-a53b-acc4cf334417",
+        "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+        "since": "2026-12-19T17:39:07.069Z",
+        "at": "2026-12-19T17:39:07.069Z",
+        "kind": "changed",
+        "changes": [
+          {
+            "id": "01a28f99-baad-7001-a75d-945a37a72c20",
+            "name": "Nick",
+            "kind": "text",
+            "how": "changed",
+            "was": "Juni",
+            "now": "June"
+          },
+          {
+            "id": "01a28f99-baad-7004-8400-809cb8f737b4",
+            "name": "Weight",
+            "kind": "number",
+            "unit": "kg",
+            "how": "changed",
+            "was": 41.5,
+            "now": 42
+          }
+        ]
+      },
+      {
+        "id": "01a28f99-bd34-7000-be25-a6b6e4fb3fec",
+        "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" },
+        "since": "2026-12-19T15:39:07.060Z",
+        "at": "2026-12-19T15:39:07.060Z",
+        "kind": "added",
+        "changes": []
+      }
+    ],
+    "next": null,
+    "most": 40,
+    "isCut": false,
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ]
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/history/01a28f99-bd41-7000-99ce-6946c6c8aaee": {
+    "id": "01a28f99-bd41-7000-99ce-6946c6c8aaee",
+    "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+    "since": "2026-12-19T18:39:07.074Z",
+    "at": "2026-12-19T18:39:07.074Z",
+    "kind": "changed",
+    "changes": [
+      {
+        "id": "01a28f99-baad-7005-9ef5-fcd78b7ebda1",
+        "name": "Fed",
+        "kind": "toggle",
+        "how": "changed",
+        "was": true,
+        "now": false
+      },
+      {
+        "id": "01a28f99-baad-700f-a1c9-757664a99e9f",
+        "name": "Words",
+        "kind": "tags",
+        "how": "changed",
+        "was": ["shy", "old"],
+        "now": ["shy", "old", "brave"]
+      }
+    ],
+    "values": {
+      "name": "Juniper",
+      "nick": "June",
+      "story": "Came in the spring.\nLikes the old mill.",
+      "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+      "weight": 42,
+      "fed": false,
+      "born": "2019-04-12",
+      "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+      "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+      "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+      "words": ["shy", "old", "brave"],
+      "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+      "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+      "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+      "site": "https://example.com/juniper",
+      "mail": "juniper@example.com"
+    },
+    "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+    "was": {
+      "values": {
+        "name": "Juniper",
+        "nick": "June",
+        "story": "Came in the spring.\nLikes the old mill.",
+        "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+        "weight": 42,
+        "fed": true,
+        "born": "2019-04-12",
+        "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+        "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+        "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+        "words": ["shy", "old"],
+        "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+        "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+        "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+        "site": "https://example.com/juniper",
+        "mail": "juniper@example.com"
+      },
+      "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }]
+    },
+    "title": "Juniper",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "isNow": true,
+    "mayRestore": false,
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+        "name": "juniper.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "A white goat in the snow",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.036Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd20-7000-9245-2383dd549079",
+        "name": "letter.txt",
+        "type": "text/plain",
+        "size": 31,
+        "description": "",
+        "added": {
+          "at": "2026-12-19T18:39:07.040Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      }
+    ],
+    "marker": "6-1"
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/history/01a28f99-bd3d-7000-a53b-acc4cf334417": {
+    "id": "01a28f99-bd3d-7000-a53b-acc4cf334417",
+    "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+    "since": "2026-12-19T17:39:07.069Z",
+    "at": "2026-12-19T17:39:07.069Z",
+    "kind": "changed",
+    "changes": [
+      {
+        "id": "01a28f99-baad-7001-a75d-945a37a72c20",
+        "name": "Nick",
+        "kind": "text",
+        "how": "changed",
+        "was": "Juni",
+        "now": "June"
+      },
+      {
+        "id": "01a28f99-baad-7004-8400-809cb8f737b4",
+        "name": "Weight",
+        "kind": "number",
+        "unit": "kg",
+        "how": "changed",
+        "was": 41.5,
+        "now": 42
+      }
+    ],
+    "values": {
+      "name": "Juniper",
+      "nick": "June",
+      "story": "Came in the spring.\nLikes the old mill.",
+      "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+      "weight": 42,
+      "fed": true,
+      "born": "2019-04-12",
+      "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+      "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+      "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+      "words": ["shy", "old"],
+      "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+      "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+      "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+      "site": "https://example.com/juniper",
+      "mail": "juniper@example.com"
+    },
+    "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+    "was": {
+      "values": {
+        "name": "Juniper",
+        "nick": "Juni",
+        "story": "Came in the spring.\nLikes the old mill.",
+        "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+        "weight": 41.5,
+        "fed": true,
+        "born": "2019-04-12",
+        "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+        "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+        "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+        "words": ["shy", "old"],
+        "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+        "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+        "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+        "site": "https://example.com/juniper",
+        "mail": "juniper@example.com"
+      },
+      "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }]
+    },
+    "title": "Juniper",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "isNow": false,
+    "mayRestore": true,
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+        "name": "juniper.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "A white goat in the snow",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.036Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd20-7000-9245-2383dd549079",
+        "name": "letter.txt",
+        "type": "text/plain",
+        "size": 31,
+        "description": "",
+        "added": {
+          "at": "2026-12-19T18:39:07.040Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      }
+    ],
+    "marker": "6-1"
+  },
+  "sam /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/history/01a28f99-bd34-7000-be25-a6b6e4fb3fec": {
+    "id": "01a28f99-bd34-7000-be25-a6b6e4fb3fec",
+    "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" },
+    "since": "2026-12-19T15:39:07.060Z",
+    "at": "2026-12-19T15:39:07.060Z",
+    "kind": "added",
+    "changes": [],
+    "values": {
+      "name": "Juniper",
+      "nick": "Juni",
+      "story": "Came in the spring.\nLikes the old mill.",
+      "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+      "weight": 41.5,
+      "fed": true,
+      "born": "2019-04-12",
+      "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+      "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+      "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+      "words": ["shy", "old"],
+      "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+      "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+      "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+      "site": "https://example.com/juniper",
+      "mail": "juniper@example.com"
+    },
+    "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+    "title": "Juniper",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "isNow": false,
+    "mayRestore": true,
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+        "name": "juniper.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "A white goat in the snow",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.036Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd20-7000-9245-2383dd549079",
+        "name": "letter.txt",
+        "type": "text/plain",
+        "size": 31,
+        "description": "",
+        "added": {
+          "at": "2026-12-19T18:39:07.040Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      }
+    ],
+    "marker": "6-1"
+  },
+  "sam /entries/01a28f99-bd25-7000-8422-70919da68f0d": {
+    "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "key": "pip",
+    "title": "Pip",
+    "values": { "name": "Pip", "born": "2024-02-29" },
+    "extra": [],
+    "last": {},
+    "lastNote": {
+      "at": "2026-12-19T18:39:07.082Z",
+      "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+      "count": 1
+    },
+    "linked": [],
+    "files": [],
+    "marker": "1-1",
+    "added": { "at": "2026-12-19T18:39:07.045Z", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" } },
+    "changed": {
+      "at": "2026-12-19T18:39:07.045Z",
+      "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+    }
+  },
+  "sam /entries/01a28f99-bd25-7000-8422-70919da68f0d/log": {
+    "items": [
+      {
+        "id": "01a28f99-bd4b-7000-8d6f-ff906c4e3c32",
+        "at": "2026-12-19T18:39:07.082Z",
+        "text": "Played with [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+        "links": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+        "added": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" }
+        },
+        "earlier": [],
+        "marker": 1,
+        "from": {
+          "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+          "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+          "title": "Juniper",
+          "trashed": false
+        }
+      }
+    ],
+    "linked": [
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      },
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false
+      }
+    ],
+    "files": [],
+    "next": null
+  },
+  "sam /entries/01a28f99-bd25-7000-8422-70919da68f0d/linked-from": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "fields": ["Body", "Friends"]
+      }
+    ],
+    "next": null
+  },
+  "sam /entries/01a28f99-bd25-7000-8422-70919da68f0d/history": {
+    "title": "Pip",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "items": [
+      {
+        "id": "01a28f99-bd26-7000-b4c1-5315f02b04e9",
+        "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+        "since": "2026-12-19T18:39:07.046Z",
+        "at": "2026-12-19T18:39:07.046Z",
+        "kind": "added",
+        "changes": []
+      }
+    ],
+    "next": null,
+    "most": 40,
+    "isCut": false,
+    "linked": []
+  },
+  "sam /entries/01a28f99-bd25-7000-8422-70919da68f0d/history/01a28f99-bd26-7000-b4c1-5315f02b04e9": {
+    "id": "01a28f99-bd26-7000-b4c1-5315f02b04e9",
+    "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+    "since": "2026-12-19T18:39:07.046Z",
+    "at": "2026-12-19T18:39:07.046Z",
+    "kind": "added",
+    "changes": [],
+    "values": { "name": "Pip", "born": "2024-02-29" },
+    "extra": [],
+    "title": "Pip",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "isNow": true,
+    "mayRestore": false,
+    "linked": [],
+    "files": [],
+    "marker": "1-1"
+  },
+  "sam /entries/01a28f99-bd57-7000-8606-96f1a8b942bb": {
+    "id": "01a28f99-bd57-7000-8606-96f1a8b942bb",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "key": "binned",
+    "title": "Binned",
+    "values": { "name": "Binned" },
+    "extra": [],
+    "last": {},
+    "linked": [],
+    "files": [],
+    "marker": "2-1",
+    "added": { "at": "2026-12-19T18:39:07.095Z", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" } },
+    "changed": {
+      "at": "2026-12-19T18:39:07.095Z",
+      "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+    },
+    "trashed": "2026-12-19T18:39:07.097Z"
+  },
+  "sam /entries/01a28f99-bd57-7000-8606-96f1a8b942bb/log": { "items": [], "linked": [], "files": [], "next": null },
+  "sam /entries/01a28f99-bd57-7000-8606-96f1a8b942bb/linked-from": { "items": [], "next": null },
+  "sam /entries/01a28f99-bd57-7000-8606-96f1a8b942bb/history": {
+    "title": "Binned",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "items": [
+      {
+        "id": "01a28f99-bd57-7001-9193-ee173aa031d0",
+        "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+        "since": "2026-12-19T18:39:07.095Z",
+        "at": "2026-12-19T18:39:07.095Z",
+        "kind": "added",
+        "changes": []
+      }
+    ],
+    "next": null,
+    "most": 40,
+    "isCut": false,
+    "linked": []
+  },
+  "sam /entries/01a28f99-bd57-7000-8606-96f1a8b942bb/history/01a28f99-bd57-7001-9193-ee173aa031d0": {
+    "id": "01a28f99-bd57-7001-9193-ee173aa031d0",
+    "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+    "since": "2026-12-19T18:39:07.095Z",
+    "at": "2026-12-19T18:39:07.095Z",
+    "kind": "added",
+    "changes": [],
+    "values": { "name": "Binned" },
+    "extra": [],
+    "title": "Binned",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "isNow": true,
+    "mayRestore": false,
+    "linked": [],
+    "files": [],
+    "marker": "2-1"
+  },
+  "sam /entries/01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd": {
+    "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+    "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+    "key": "old-mill",
+    "title": "Old mill",
+    "values": { "name": "Old mill" },
+    "extra": [],
+    "last": {},
+    "linked": [],
+    "files": [],
+    "marker": "1-1",
+    "added": {
+      "at": "2026-12-19T18:39:07.020Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    },
+    "changed": {
+      "at": "2026-12-19T18:39:07.020Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    }
+  },
+  "sam /entries/01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd/log": { "items": [], "linked": [], "files": [], "next": null },
+  "sam /entries/01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd/linked-from": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "fields": ["Home"]
+      }
+    ],
+    "next": null
+  },
+  "sam /entries/01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd/history": {
+    "title": "Old mill",
+    "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+    "items": [
+      {
+        "id": "01a28f99-bd0c-7001-8561-320abca64c2c",
+        "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" },
+        "since": "2026-12-19T18:39:07.020Z",
+        "at": "2026-12-19T18:39:07.020Z",
+        "kind": "added",
+        "changes": []
+      }
+    ],
+    "next": null,
+    "most": 40,
+    "isCut": false,
+    "linked": []
+  },
+  "sam /entries/01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd/history/01a28f99-bd0c-7001-8561-320abca64c2c": {
+    "id": "01a28f99-bd0c-7001-8561-320abca64c2c",
+    "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" },
+    "since": "2026-12-19T18:39:07.020Z",
+    "at": "2026-12-19T18:39:07.020Z",
+    "kind": "added",
+    "changes": [],
+    "values": { "name": "Old mill" },
+    "extra": [],
+    "title": "Old mill",
+    "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+    "isNow": true,
+    "mayRestore": false,
+    "linked": [],
+    "files": [],
+    "marker": "1-1"
+  },
+  "sam /entries?type=01a28f99-baad-7018-83d2-fafeb204c9f8": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "juniper",
+        "title": "Juniper",
+        "values": {
+          "name": "Juniper",
+          "nick": "June",
+          "story": "Came in the spring.\nLikes the old mill.",
+          "weight": 42,
+          "fed": false,
+          "born": "2019-04-12",
+          "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+          "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+          "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+          "words": ["shy", "old", "brave"],
+          "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+          "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+          "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+          "site": "https://example.com/juniper",
+          "mail": "juniper@example.com",
+          "mood": "restless",
+          "scans": ["01a28f99-bd24-7000-b725-1815197a7ec9"]
+        },
+        "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+        "last": {
+          "mood": {
+            "at": "2026-12-01",
+            "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+            "count": 2
+          },
+          "scans": {
+            "at": "2026-12-02",
+            "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+            "count": 1
+          }
+        },
+        "lastNote": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+          "count": 2
+        },
+        "linked": [
+          {
+            "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+            "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+            "title": "Old mill",
+            "trashed": false
+          },
+          {
+            "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+            "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+            "title": "Pip",
+            "trashed": false
+          }
+        ],
+        "files": [
+          {
+            "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+            "name": "juniper.png",
+            "type": "image/png",
+            "size": 70,
+            "description": "A white goat in the snow",
+            "width": 1,
+            "height": 1,
+            "added": {
+              "at": "2026-12-19T18:39:07.036Z",
+              "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+            }
+          },
+          {
+            "id": "01a28f99-bd20-7000-9245-2383dd549079",
+            "name": "letter.txt",
+            "type": "text/plain",
+            "size": 31,
+            "description": "",
+            "added": {
+              "at": "2026-12-19T18:39:07.040Z",
+              "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+            }
+          },
+          {
+            "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+            "name": "scan.png",
+            "type": "image/png",
+            "size": 70,
+            "description": "",
+            "width": 1,
+            "height": 1,
+            "added": {
+              "at": "2026-12-19T18:39:07.044Z",
+              "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+            }
+          }
+        ],
+        "marker": "6-1",
+        "added": {
+          "at": "2026-12-19T18:39:07.057Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        },
+        "changed": {
+          "at": "2026-12-19T18:39:07.090Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      },
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "pip",
+        "title": "Pip",
+        "values": { "name": "Pip", "born": "2024-02-29" },
+        "extra": [],
+        "last": {},
+        "lastNote": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+          "count": 1
+        },
+        "linked": [],
+        "files": [],
+        "marker": "1-1",
+        "added": {
+          "at": "2026-12-19T18:39:07.045Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "changed": {
+          "at": "2026-12-19T18:39:07.045Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      }
+    ],
+    "next": null,
+    "groups": [],
+    "total": 2,
+    "linked": []
+  },
+  "sam /entries?type=01a28f99-baad-7018-83d2-fafeb204c9f8&shape=%7B%22match%22%3A%22all%22%2C%22conditions%22%3A%5B%7B%22field%22%3A%22home%22%2C%22is%22%3A%22any_of%22%2C%22value%22%3A%5B%2201a28f99-bd0c-7000-b1bd-b0d8a3b22bcd%22%5D%7D%2C%7B%22field%22%3A%22born%22%2C%22is%22%3A%22before%22%2C%22value%22%3A%222020-01-01%22%7D%5D%2C%22sort%22%3A%5B%7B%22field%22%3A%22name%22%7D%5D%2C%22group%22%3A%7B%22field%22%3A%22status%22%7D%2C%22columns%22%3A%5B%22weight%22%2C%22born%22%2C%22home%22%5D%7D": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "juniper",
+        "title": "Juniper",
+        "values": {
+          "name": "Juniper",
+          "nick": "June",
+          "story": "Came in the spring.\nLikes the old mill.",
+          "weight": 42,
+          "fed": false,
+          "born": "2019-04-12",
+          "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+          "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+          "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+          "words": ["shy", "old", "brave"],
+          "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+          "home": ["01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd"],
+          "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+          "site": "https://example.com/juniper",
+          "mail": "juniper@example.com",
+          "mood": "restless",
+          "scans": ["01a28f99-bd24-7000-b725-1815197a7ec9"]
+        },
+        "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+        "last": {
+          "mood": {
+            "at": "2026-12-01",
+            "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+            "count": 2
+          },
+          "scans": {
+            "at": "2026-12-02",
+            "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" },
+            "count": 1
+          }
+        },
+        "lastNote": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+          "count": 2
+        },
+        "linked": [
+          {
+            "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+            "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+            "title": "Old mill",
+            "trashed": false
+          },
+          {
+            "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+            "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+            "title": "Pip",
+            "trashed": false
+          }
+        ],
+        "files": [
+          {
+            "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+            "name": "juniper.png",
+            "type": "image/png",
+            "size": 70,
+            "description": "A white goat in the snow",
+            "width": 1,
+            "height": 1,
+            "added": {
+              "at": "2026-12-19T18:39:07.036Z",
+              "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+            }
+          },
+          {
+            "id": "01a28f99-bd20-7000-9245-2383dd549079",
+            "name": "letter.txt",
+            "type": "text/plain",
+            "size": 31,
+            "description": "",
+            "added": {
+              "at": "2026-12-19T18:39:07.040Z",
+              "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+            }
+          },
+          {
+            "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+            "name": "scan.png",
+            "type": "image/png",
+            "size": 70,
+            "description": "",
+            "width": 1,
+            "height": 1,
+            "added": {
+              "at": "2026-12-19T18:39:07.044Z",
+              "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+            }
+          }
+        ],
+        "marker": "6-1",
+        "added": {
+          "at": "2026-12-19T18:39:07.057Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        },
+        "changed": {
+          "at": "2026-12-19T18:39:07.090Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "group": "01a28f99-baad-700a-b552-3fb001444aa9"
+      }
+    ],
+    "next": null,
+    "groups": [{ "value": "01a28f99-baad-700a-b552-3fb001444aa9", "entries": 1 }],
+    "total": 1,
+    "linked": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "title": "Old mill",
+        "trashed": false
+      }
+    ]
+  },
+  "sam /entries?type=01a28f99-baad-7018-83d2-fafeb204c9f8&trashed=true": {
+    "items": [
+      {
+        "id": "01a28f99-bd57-7000-8606-96f1a8b942bb",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "binned",
+        "title": "Binned",
+        "values": { "name": "Binned" },
+        "extra": [],
+        "last": {},
+        "linked": [],
+        "files": [],
+        "marker": "2-1",
+        "added": {
+          "at": "2026-12-19T18:39:07.095Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "changed": {
+          "at": "2026-12-19T18:39:07.095Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "trashed": "2026-12-19T18:39:07.097Z"
+      }
+    ],
+    "next": null,
+    "groups": [],
+    "total": 1,
+    "linked": []
+  },
+  "sam /entries?type=01a28f99-bab0-7001-bd85-ea228b41f12f": {
+    "items": [
+      {
+        "id": "01a28f99-bd0c-7000-b1bd-b0d8a3b22bcd",
+        "type": "01a28f99-bab0-7001-bd85-ea228b41f12f",
+        "key": "old-mill",
+        "title": "Old mill",
+        "values": { "name": "Old mill" },
+        "extra": [],
+        "last": {},
+        "linked": [],
+        "files": [],
+        "marker": "1-1",
+        "added": {
+          "at": "2026-12-19T18:39:07.020Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        },
+        "changed": {
+          "at": "2026-12-19T18:39:07.020Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      }
+    ],
+    "next": null,
+    "groups": [],
+    "total": 1,
+    "linked": []
+  },
+  "sam /search?text=hay": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "found": {
+          "field": "Body",
+          "text": "… She is calm and curious. eats hay climbs A white goat Best friend: Pip."
+        }
+      }
+    ],
+    "next": null
+  },
+  "sam /search?text=juniper": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false
+      }
+    ],
+    "next": null
+  },
+  "sam /files/01a28f99-bd1c-7000-975a-8d3fd8680d18": {
+    "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+    "name": "juniper.png",
+    "type": "image/png",
+    "size": 70,
+    "description": "A white goat in the snow",
+    "width": 1,
+    "height": 1,
+    "added": {
+      "at": "2026-12-19T18:39:07.036Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    },
+    "uses": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "fields": ["Body", "Photos"],
+        "inNotes": false,
+        "isPast": false
+      }
+    ],
+    "entries": 1,
+    "elsewhere": false,
+    "canChange": true,
+    "canDelete": true
+  },
+  "sam /files/01a28f99-bd20-7000-9245-2383dd549079": {
+    "id": "01a28f99-bd20-7000-9245-2383dd549079",
+    "name": "letter.txt",
+    "type": "text/plain",
+    "size": 31,
+    "description": "",
+    "added": {
+      "at": "2026-12-19T18:39:07.040Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    },
+    "uses": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "fields": ["Photos"],
+        "inNotes": false,
+        "isPast": false
+      }
+    ],
+    "entries": 1,
+    "elsewhere": false,
+    "canChange": true,
+    "canDelete": true
+  },
+  "sam /files/01a28f99-bd24-7000-b725-1815197a7ec9": {
+    "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+    "name": "scan.png",
+    "type": "image/png",
+    "size": 70,
+    "description": "",
+    "width": 1,
+    "height": 1,
+    "added": { "at": "2026-12-19T18:39:07.044Z", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" } },
+    "uses": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "fields": ["Scans"],
+        "inNotes": false,
+        "isPast": false
+      }
+    ],
+    "entries": 1,
+    "elsewhere": false,
+    "canChange": true,
+    "canDelete": true
+  },
+  "vi /types": {
+    "items": [
+      {
+        "id": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "key": "goat",
+        "name": "Goat",
+        "plural": "Goats",
+        "icon": "star",
+        "color": "green",
+        "private": false,
+        "guidance": "",
+        "marker": 2,
+        "level": "view",
+        "entries": 2,
+        "fields": [
+          {
+            "id": "01a28f99-baad-7000-ad4b-30522a1d982e",
+            "key": "name",
+            "name": "Name",
+            "kind": "text",
+            "title": true,
+            "help": "",
+            "required": true,
+            "inList": true,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7001-a75d-945a37a72c20",
+            "key": "nick",
+            "name": "Nick",
+            "kind": "text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7002-96c2-4049675c353c",
+            "key": "story",
+            "name": "Story",
+            "kind": "long_text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7003-907a-2a78c2cb7c22",
+            "key": "body",
+            "name": "Body",
+            "kind": "rich_text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7004-8400-809cb8f737b4",
+            "key": "weight",
+            "name": "Weight",
+            "kind": "number",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "unit": "kg"
+          },
+          {
+            "id": "01a28f99-baad-7005-9ef5-fcd78b7ebda1",
+            "key": "fed",
+            "name": "Fed",
+            "kind": "toggle",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7006-a525-efc0dd9cab1d",
+            "key": "born",
+            "name": "Born",
+            "kind": "date",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7007-a596-c4365227ba41",
+            "key": "seen",
+            "name": "Seen",
+            "kind": "date_time",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7008-914f-1b264d42369e",
+            "key": "status",
+            "name": "Status",
+            "kind": "choice",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "options": [
+              { "id": "01a28f99-baad-7009-9695-1dee116e80dc", "name": "Wild", "hidden": false },
+              { "id": "01a28f99-baad-700a-b552-3fb001444aa9", "name": "Calm", "hidden": false }
+            ]
+          },
+          {
+            "id": "01a28f99-baad-700b-aba6-c9060291f6bd",
+            "key": "colours",
+            "name": "Colours",
+            "kind": "choices",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "options": [
+              { "id": "01a28f99-baad-700c-89bf-c948fadd5873", "name": "Black", "hidden": false },
+              { "id": "01a28f99-baad-700d-b210-7590b9acf97a", "name": "White", "hidden": false },
+              { "id": "01a28f99-baad-700e-bc56-cfe187b763ec", "name": "Brown", "hidden": false }
+            ]
+          },
+          {
+            "id": "01a28f99-baad-700f-a1c9-757664a99e9f",
+            "key": "words",
+            "name": "Words",
+            "kind": "tags",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7010-9aab-8cdf42c4d86a",
+            "key": "friends",
+            "name": "Friends",
+            "kind": "link",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": true,
+            "to": []
+          },
+          {
+            "id": "01a28f99-baad-7011-b190-c2d8843f0bfd",
+            "key": "home",
+            "name": "Home",
+            "kind": "link",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": false,
+            "to": []
+          },
+          {
+            "id": "01a28f99-baad-7012-ad48-08dee02f23e6",
+            "key": "photos",
+            "name": "Photos",
+            "kind": "file",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "many": true
+          },
+          {
+            "id": "01a28f99-baad-7013-8f82-7976c6461a18",
+            "key": "site",
+            "name": "Site",
+            "kind": "url",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7014-90d6-a62b407a22fa",
+            "key": "mail",
+            "name": "Mail",
+            "kind": "email",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false
+          },
+          {
+            "id": "01a28f99-baad-7016-a769-f8a0a5d19ef3",
+            "key": "mood",
+            "name": "Mood",
+            "kind": "text",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "running": true
+          },
+          {
+            "id": "01a28f99-baad-7017-afbf-22566f1e14c4",
+            "key": "scans",
+            "name": "Scans",
+            "kind": "file",
+            "title": false,
+            "help": "",
+            "required": false,
+            "inList": false,
+            "hidden": false,
+            "running": true,
+            "many": true
+          }
+        ]
+      }
+    ],
+    "next": null
+  },
+  "vi /entries/01a28f99-bd31-7001-b666-3e5f4af479a0": {
+    "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+    "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+    "key": "juniper",
+    "title": "Juniper",
+    "values": {
+      "name": "Juniper",
+      "nick": "June",
+      "story": "Came in the spring.\nLikes the old mill.",
+      "body": "# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:01a28f99-bd1c-7000-975a-8d3fd8680d18)\n\nBest friend: [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+      "weight": 42,
+      "fed": false,
+      "born": "2019-04-12",
+      "seen": { "at": "2026-11-02T08:30:00.000Z", "zone": "Europe/Paris" },
+      "status": "01a28f99-baad-700a-b552-3fb001444aa9",
+      "colours": ["01a28f99-baad-700d-b210-7590b9acf97a", "01a28f99-baad-700e-bc56-cfe187b763ec"],
+      "words": ["shy", "old", "brave"],
+      "friends": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+      "home": ["other"],
+      "photos": ["01a28f99-bd1c-7000-975a-8d3fd8680d18", "01a28f99-bd20-7000-9245-2383dd549079"],
+      "site": "https://example.com/juniper",
+      "mail": "juniper@example.com",
+      "mood": "restless",
+      "scans": ["01a28f99-bd24-7000-b725-1815197a7ec9"]
+    },
+    "extra": [{ "id": "01a28f99-bd31-7000-93e2-aaf4facec45e", "name": "Horns", "kind": "number", "value": 2 }],
+    "last": {
+      "mood": { "at": "2026-12-01", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }, "count": 2 },
+      "scans": { "at": "2026-12-02", "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }, "count": 1 }
+    },
+    "lastNote": {
+      "at": "2026-12-19T18:39:07.082Z",
+      "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" },
+      "count": 2
+    },
+    "linked": [
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd1c-7000-975a-8d3fd8680d18",
+        "name": "juniper.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "A white goat in the snow",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.036Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd20-7000-9245-2383dd549079",
+        "name": "letter.txt",
+        "type": "text/plain",
+        "size": 31,
+        "description": "",
+        "added": {
+          "at": "2026-12-19T18:39:07.040Z",
+          "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+        }
+      },
+      {
+        "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+        "name": "scan.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.044Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      }
+    ],
+    "marker": "6-1",
+    "added": {
+      "at": "2026-12-19T18:39:07.057Z",
+      "by": { "id": "01a28f99-ba64-7000-8cac-23e75a90baca", "name": "Sam" }
+    },
+    "changed": {
+      "at": "2026-12-19T18:39:07.090Z",
+      "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+    }
+  },
+  "vi /entries/01a28f99-bd31-7001-b666-3e5f4af479a0/log": {
+    "items": [
+      {
+        "id": "01a28f99-bd4b-7000-8d6f-ff906c4e3c32",
+        "at": "2026-12-19T18:39:07.082Z",
+        "text": "Played with [Pip](entry:01a28f99-bd25-7000-8422-70919da68f0d).",
+        "links": ["01a28f99-bd25-7000-8422-70919da68f0d"],
+        "added": {
+          "at": "2026-12-19T18:39:07.082Z",
+          "by": { "id": "01a28f99-bb6a-7000-910c-cff97a369ad1", "name": "Jo" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd44-7000-ab80-c7e69a1bcb2a",
+        "at": "2026-12-19T18:39:07.076Z",
+        "text": "Ate *most* of the hay.",
+        "links": [],
+        "added": {
+          "at": "2026-12-19T18:39:07.076Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [
+          {
+            "at": "2026-12-19T18:39:07.076Z",
+            "text": "Ate **all** the hay.",
+            "links": [],
+            "corrected": {
+              "at": "2026-12-19T18:39:07.080Z",
+              "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+            }
+          }
+        ],
+        "marker": 2
+      },
+      {
+        "id": "01a28f99-bd53-7000-bfef-960e5bb65c51",
+        "at": "2026-12-02",
+        "value": ["01a28f99-bd24-7000-b725-1815197a7ec9"],
+        "text": "",
+        "links": [],
+        "field": "scans",
+        "added": {
+          "at": "2026-12-19T18:39:07.090Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd50-7000-9ae8-8ac9058f5de0",
+        "at": "2026-12-01",
+        "value": "restless",
+        "text": "Storm",
+        "links": [],
+        "field": "mood",
+        "added": {
+          "at": "2026-12-19T18:39:07.088Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      },
+      {
+        "id": "01a28f99-bd4e-7000-8776-f7243f418079",
+        "at": "2026-11-20",
+        "value": "calm",
+        "text": "",
+        "links": [],
+        "field": "mood",
+        "added": {
+          "at": "2026-12-19T18:39:07.085Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        },
+        "earlier": [],
+        "marker": 1
+      }
+    ],
+    "linked": [
+      {
+        "id": "01a28f99-bd25-7000-8422-70919da68f0d",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Pip",
+        "trashed": false
+      }
+    ],
+    "files": [
+      {
+        "id": "01a28f99-bd24-7000-b725-1815197a7ec9",
+        "name": "scan.png",
+        "type": "image/png",
+        "size": 70,
+        "description": "",
+        "width": 1,
+        "height": 1,
+        "added": {
+          "at": "2026-12-19T18:39:07.044Z",
+          "by": { "id": "01a28f99-baf1-7000-adbe-1d8fd1166b79", "name": "Ed" }
+        }
+      }
+    ],
+    "next": null
+  },
+  "vi /search?text=mill": {
+    "items": [
+      {
+        "id": "01a28f99-bd31-7001-b666-3e5f4af479a0",
+        "type": "01a28f99-baad-7018-83d2-fafeb204c9f8",
+        "title": "Juniper",
+        "trashed": false,
+        "found": { "field": "Story", "text": "… in the spring. Likes the old mill." }
+      }
+    ],
+    "next": null
+  }
+}

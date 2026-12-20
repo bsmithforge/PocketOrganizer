@@ -1,0 +1,186 @@
+// Makes the install that test/server/update-from-phase-1.test.ts updates. It runs in the code of phase 1 (c346fed),
+// and writes what it made into the folder given as PHASE_1_OUT.
+
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { sql } from 'kysely'
+import { expect, test } from 'vitest'
+import { connect, update } from '../../src/server/data/database.ts'
+import { places } from '../../src/server/data/folder.ts'
+import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
+import type { Browser } from './browser.ts'
+import { folderOf } from './browser.ts'
+import { upload } from './file-tools.ts'
+import { edit, field, longAgo, make, option, setField, setUp } from './history-tools.ts'
+
+const out = process.env.PHASE_1_OUT ?? ''
+const picture = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+test('makes an install of phase 1', { timeout: 60_000 }, async () => {
+  expect(out).not.toBe('')
+  const db = connect(new NodeSqliteDialect(new DatabaseSync(':memory:')))
+  await update(db)
+  const world = await setUp(db)
+  const { sam, ed, jo, vi, goats, vault } = world
+  const must = async (asked: Promise<{ status: number; codes: string[]; json: { id: string } }>) => {
+    const { status, codes, json } = await asked
+    if (status >= 300) throw new Error(`${status} ${codes}`)
+    return json
+  }
+
+  // Brand settings, and a place with a private type.
+  const brand = (await sam.ask('GET', '/brand')).json
+  await must(sam.ask('PATCH', '/brand', { marker: brand.marker, color: '#2a7a5e', versions: 40 }))
+  const mill = await make(sam, vault, { name: 'Old mill' })
+
+  // Files: a picture and a text file, and a scan for a running field.
+  const photo = await upload(world, sam, 'juniper.png', picture)
+  const letter = await upload(world, sam, 'letter.txt', 'Dear Juniper,\nthe hay is late.\n')
+  const scan = await upload(world, ed, 'scan.png', picture)
+
+  // A goat with every kind of field, a link to the private place, an extra field, and formatted text with a
+  // picture and a link to another entry.
+  const pip = await make(ed, goats, { name: 'Pip', born: '2024-02-29' })
+  // Sam makes it, since only Sam can see the private place.
+  const juniper = await make(
+    sam,
+    goats,
+    {
+      name: 'Juniper',
+      nick: 'Juni',
+      story: 'Came in the spring.\nLikes the old mill.',
+      body: `# Notes\n\nShe is **calm** and _curious_.\n\n- eats hay\n- climbs\n\n![A white goat](file:${photo.id})\n\nBest friend: [Pip](entry:${pip.id}).\n`,
+      weight: 41.5,
+      fed: true,
+      born: '2019-04-12',
+      seen: { at: '2026-11-02T09:30:00+01:00', zone: 'Europe/Paris' },
+      status: option(goats, 'Status', 'Calm'),
+      colours: [option(goats, 'Colours', 'White'), option(goats, 'Colours', 'Brown')],
+      words: ['shy', 'old'],
+      friends: [pip.id],
+      home: mill.id,
+      photos: [photo.id, letter.id],
+      site: 'https://example.com/juniper',
+      mail: 'juniper@example.com',
+      call: '+33 1 23 45 67 89',
+    },
+    { extra: [{ name: 'Horns', kind: 'number', value: 2 }] },
+  )
+  await must(ed.ask('PATCH', `/files/${photo.id}`, { description: 'A white goat in the snow' }))
+  // Earlier versions, by two people, each long enough after the one before to be its own.
+  await longAgo(db, juniper.id, 120)
+  await edit(jo, juniper, { nick: 'June', weight: 42 })
+  await longAgo(db, juniper.id, 60)
+  await edit(ed, juniper, { words: ['shy', 'old', 'brave'], fed: false })
+
+  // The log: notes, one of them corrected, one that links, and running values with remarks.
+  const note = await must(ed.ask('POST', `/entries/${juniper.id}/log`, { text: 'Ate **all** the hay.' }))
+  const said = (await ed.ask('GET', `/entries/${juniper.id}/log`)).json.items.find(
+    (each: { id: string }) => each.id === note.id,
+  )
+  await must(
+    ed.ask('PATCH', `/entries/${juniper.id}/log/${note.id}`, { marker: said.marker, text: 'Ate *most* of the hay.' }),
+  )
+  await must(
+    jo.ask('POST', `/entries/${juniper.id}/log`, { text: `Played with [Pip](entry:${pip.id}).`, links: [pip.id] }),
+  )
+  await must(ed.ask('POST', `/entries/${juniper.id}/log`, { field: 'mood', value: 'calm', at: '2026-11-20' }))
+  await must(
+    ed.ask('POST', `/entries/${juniper.id}/log`, { field: 'mood', value: 'restless', at: '2026-12-01', text: 'Storm' }),
+  )
+  await must(ed.ask('POST', `/entries/${juniper.id}/log`, { field: 'scans', value: [scan.id], at: '2026-12-02' }))
+
+  // A field that was removed, which keeps what was written in it.
+  await setField(world, goats, 'Call', { hidden: true })
+
+  // One in the trash.
+  const binned = await make(ed, goats, { name: 'Binned' })
+  expect((await ed.ask('DELETE', `/entries/${binned.id}`)).status).toBe(204)
+
+  // Views: one shared that filters by a link and a date, and one of Ed's own.
+  const shape = {
+    conditions: [
+      { field: 'home', is: 'any_of', value: [mill.id] },
+      { field: 'born', is: 'before', value: '2020-01-01' },
+    ],
+    sort: [{ field: 'name' }],
+    group: { field: 'status' },
+    columns: ['weight', 'born', 'home'],
+  }
+  const view = await must(
+    sam.ask('POST', '/views', { type: goats.id, name: 'Old goats at the mill', shared: true, shape }),
+  )
+  await must(
+    ed.ask('POST', '/views', { type: goats.id, name: 'Mine', shape: { sort: [{ field: 'born', down: true }] } }),
+  )
+
+  // A home screen of Sam's own.
+  await must(
+    sam.ask('PUT', '/home', {
+      widgets: [
+        { id: 'w1', kind: 'list', type: goats.id, view: view.id, wide: true },
+        { id: 'w2', kind: 'recent' },
+      ],
+    }),
+  )
+
+  // What phase 1 answers, to compare with what the next version answers.
+  const answers: Record<string, unknown> = {}
+  const record = async (who: Browser, name: string, path: string) => {
+    const { status, json } = await who.ask('GET', path)
+    if (status !== 200) throw new Error(`${path}: ${status}`)
+    answers[`${name} ${path}`] = json
+  }
+  const entries = [juniper, pip, binned, mill]
+  for (const path of ['/session', '/brand', '/types', `/types/${goats.id}`, `/types/${vault.id}`, '/views', '/home'])
+    await record(sam, 'sam', path)
+  for (const { id } of entries) {
+    for (const path of [`/entries/${id}`, `/entries/${id}/log`, `/entries/${id}/linked-from`, `/entries/${id}/history`])
+      await record(sam, 'sam', path)
+    for (const each of (answers[`sam /entries/${id}/history`] as { items: { id: string }[] }).items)
+      await record(sam, 'sam', `/entries/${id}/history/${each.id}`)
+  }
+  await record(sam, 'sam', `/entries?type=${goats.id}`)
+  const full = { match: 'all', ...shape }
+  await record(sam, 'sam', `/entries?type=${goats.id}&shape=${encodeURIComponent(JSON.stringify(full))}`)
+  await record(sam, 'sam', `/entries?type=${goats.id}&trashed=true`)
+  await record(sam, 'sam', `/entries?type=${vault.id}`)
+  await record(sam, 'sam', '/search?text=hay')
+  await record(sam, 'sam', '/search?text=juniper')
+  for (const { id } of [photo, letter, scan]) await record(sam, 'sam', `/files/${id}`)
+  await record(vi, 'vi', '/types')
+  await record(vi, 'vi', `/entries/${juniper.id}`)
+  await record(vi, 'vi', `/entries/${juniper.id}/log`)
+  await record(vi, 'vi', '/search?text=mill')
+  // Every table as it is stored, apart from sign-ins, which run out.
+  const tables: Record<string, unknown[]> = {}
+  const names = await sql<{ name: string }>`
+    select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by rowid`.execute(db)
+  for (const { name } of names.rows) {
+    if (name === 'sessions' || name.startsWith('kysely_')) continue
+    tables[name] = (await sql`select * from ${sql.table(name)}`.execute(db)).rows
+  }
+  const migrations = (await sql<{ name: string }>`select name from kysely_migration order by name`.execute(db)).rows
+  const root = places(folderOf(world.tools)).files
+  const files: Record<string, string> = {}
+  const walk = (folder: string) => {
+    for (const name of readdirSync(folder)) {
+      const path = join(folder, name)
+      if (statSync(path).isDirectory()) walk(path)
+      else files[relative(root, path)] = readFileSync(path).toString('base64')
+    }
+  }
+  walk(root)
+  mkdirSync(out, { recursive: true })
+  const ids = { juniper: juniper.id, pip: pip.id, binned: binned.id, mill: mill.id, goats: goats.id, vault: vault.id }
+  writeFileSync(
+    join(out, 'install.json'),
+    JSON.stringify({ migrations: migrations.map(each => each.name), ids, tables, files }),
+  )
+  writeFileSync(join(out, 'answers.json'), JSON.stringify(answers))
+  expect(field(goats, 'Call').kind).toBe('phone')
+})

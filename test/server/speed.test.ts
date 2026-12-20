@@ -161,9 +161,16 @@ async function fill(db: Database, brand: string, user: string, typeId: string, c
 
 /**
  * Plans, sends and "not going" for many songs, stored as planning and marking sent store them:
- * a third planned in French on the first channel, a quarter sent in English, some of them changed since.
+ * a third planned in French on the first channel, a quarter sent in English, some of them changed since, and
+ * fewer on the others.
  */
-async function fillCells(db: Database, brand: string, user: string, songs: string[], [first, second]: string[]) {
+async function fillCells(
+  db: Database,
+  brand: string,
+  user: string,
+  songs: string[],
+  [first, second, third, fourth]: string[],
+) {
   const at = new Date().toISOString()
   const start = Date.parse(`${today('Europe/Paris')}T00:00:00Z`)
   const day = (days: number) => new Date(start + days * 86_400_000).toISOString().slice(0, 10)
@@ -189,6 +196,23 @@ async function fillCells(db: Database, brand: string, user: string, songs: strin
           ]
         : []),
       ...(i % 7 === 0 ? [{ ...cell, ...none, language: 'main', channel_id: second!, going: 0, print: null }] : []),
+      ...(i % 5 === 0
+        ? [{ ...cell, ...none, language: 'main', channel_id: third!, planned_on: day((i % 30) - 10), print: null }]
+        : []),
+      ...(i % 6 === 0
+        ? [
+            {
+              ...cell,
+              ...none,
+              language: 'fr',
+              channel_id: fourth!,
+              sent_times: 1,
+              sent_last: at,
+              sent_print: 'a',
+              print: 'a',
+            },
+          ]
+        : []),
     ]
   })
   for (let i = 0; i < rows.length; i += 500)
@@ -284,11 +308,10 @@ onBothEngines('with 10,000 entries', db => {
         .map((each: { key: string }) => each.key),
     ).toEqual(['name', 'text'])
     await fillFrench(db(), brand, main.id, songs)
-    // Songs are sent to two channels, and a list shows each song's grid.
-    const channels = [
-      (await owner.ask('POST', '/channels', { name: 'Radio' })).json.id as string,
-      (await owner.ask('POST', '/channels', { name: 'Stream' })).json.id as string,
-    ]
+    // Songs are sent to four channels, and a list shows each song's grid.
+    const channels: string[] = []
+    for (const name of ['Radio', 'Stream', 'Podcast', 'Newsletter'])
+      channels.push((await owner.ask('POST', '/channels', { name })).json.id)
     const sends = await owner.ask('PATCH', `/types/${main.id}`, {
       marker: turnedOn.json.marker,
       sending: true,

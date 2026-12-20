@@ -188,9 +188,9 @@ A slug is an ordinary field on blog posts that varies by language, because the F
 
 | Switch | What it adds | Person | Event | Blog post |
 |---|---|---|---|---|
-| **Languages** | A version per language, for the fields that vary | Off | Off | On |
-| **Sending** | Channels, the grid and the record of sends (section 8) | Off | Off | On |
-| **Calendar** | Its dates on the calendar, and in your own one (section 7) | Off | On | Off |
+| **Languages** | A version per language, for the fields that vary | Off | Off | On once you write in a second language |
+| **Sending** | Channels, the grid and the record of sends (section 8) | Off | Off | On, to the channels you have |
+| **Calendar** | Its dates on the calendar, and in your own one (section 7) | On: the birthday, every year | On: from start until end, at its location | Off |
 
 These are the templates' starting points. Any type can use any mix, and switches can change at any time:
 
@@ -213,7 +213,7 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 - **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
 - **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
-- **Shared with websites.** Whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. When something you send links to a type with nothing shared, such as a post's author, PocketOrganizer asks which fields to share
+- **Shared.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
 - **Show in list.** A starting column, which any view can change
@@ -808,14 +808,12 @@ Addresses on private networks are blocked by default, so a webhook can't be used
 
 Goal: two clicks to a running app, then a setup that takes a few minutes.
 
-1. **Create the owner account.** On a public address, whoever arrives first could claim the app, so this step asks for the setup code.
-2. **Make it yours.** Name, logo, colour. Only the name is required.
-3. **What do you keep track of?** Define your first type, pick a template, or import Markdown.
-4. **Languages.** Only asked if something you picked uses them. Pick a default, add others.
-5. **Channels.** Only asked if something you picked is sent. Blog, LinkedIn and Facebook suggested, all editable.
-6. **Done.** Lands on the home screen with the first entry ready to fill in.
+1. **Create the owner account.** On a public address, whoever arrives first could claim the app, so this asks for the setup code, with the name of the place.
+2. **Add a first type.** The home screen points to it: from nothing, or from a template. Importing Markdown joins it in phase 3.
+3. **Languages and channels are added where they are needed.** A type that is written in several languages, or sent somewhere, adds them in the type builder. The settings list them from then on. Someone who needs neither is never asked.
+4. **Make it yours** in the settings, at any time: name, logo, colour and time zone.
 
-Adding another brand later repeats steps 2 to 5, or copies the setup of an existing one without its content.
+Adding another brand later starts the same way, or copies the setup of an existing one without its content.
 
 ## 14. Hosting
 

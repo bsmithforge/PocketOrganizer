@@ -1,8 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addType, openAsOwner, otherPerson, removeTypes } from './people.ts'
+import { addChannel, addType, invite, openAsOwner, otherPerson, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
-test.afterEach(({ page }) => removeTypes(page))
+test.afterEach(async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en'], language: 'en' } })
+  await removeTypes(page)
+  await removeOthers(page)
+})
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const names = (page: Page) =>
@@ -154,4 +158,115 @@ test('a private type is only there for the people who were picked', async ({ pag
   await button(page, 'Remove Kim Roy').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Remove Kim Roy' }).click()
   await expect(page.getByRole('heading', { name: 'Members' })).toBeVisible()
+})
+
+const typeNamed = async (page: Page, name: string) =>
+  (await (await page.request.get('/api/v1/types')).json()).items.find((each: { name: string }) => each.name === name)
+const channelsNow = async (page: Page) =>
+  (await (await page.request.get('/api/v1/channels')).json()).items as {
+    id: string
+    name: string
+    removed: boolean
+    marker: number
+  }[]
+/** Only channels of these tests are put away, so that the others stay as they were. */
+const putAway = async (page: Page, names: string[]) => {
+  for (const each of await channelsNow(page))
+    if (names.includes(each.name) && !each.removed)
+      await page.request.patch(`/api/v1/channels/${each.id}`, { data: { marker: each.marker, removed: true } })
+}
+
+test('a person starts on the calendar with a birthday every year', async ({ page }) => {
+  await page.goto('/types/new?from=person')
+  await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue(/./)
+  await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Birthday')
+  await expect(page.getByRole('checkbox', { name: 'Every year, such as a birthday' })).toBeChecked()
+  await button(page, 'Add this type').click()
+  await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
+  const saved = await typeNamed(page, 'Person')
+  const birthday = saved.fields.find((each: { name: string }) => each.name === 'Birthday')
+  expect(saved.calendar).toBe(true)
+  expect(saved.dates).toEqual([{ field: birthday.id, yearly: true }])
+})
+
+test('an event starts on the calendar from start until end, at its location', async ({ page }) => {
+  await page.goto('/types/new?from=event')
+  await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Start')
+  await expect(page.getByLabel('Until').locator('option:checked')).toHaveText('End')
+  await expect(page.getByLabel('Where').locator('option:checked')).toHaveText('Location')
+  await expect(page.getByRole('checkbox', { name: 'Every year, such as a birthday' })).not.toBeChecked()
+  await button(page, 'Add this type').click()
+  await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible()
+  const saved = await typeNamed(page, 'Event')
+  const id = (name: string) => saved.fields.find((each: { name: string }) => each.name === name).id
+  expect(saved.dates).toEqual([{ field: id('Start'), end: id('End'), place: id('Location'), yearly: false }])
+})
+
+test('a blog post starts with the channels of the place, and saves without any', async ({ page, browser }) => {
+  const mine = ['Zed Wire', 'Zed Letter', 'Zed Gone']
+  await addChannel(page, { name: mine[0]! })
+  await addChannel(page, { name: mine[1]! })
+  // A removed one is left out.
+  await addChannel(page, { name: mine[2]! })
+  await putAway(page, [mine[2]!])
+  try {
+    const now = (await channelsNow(page)).filter(each => !each.removed).map(each => each.name)
+    await page.goto('/types/new?from=post')
+    await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'On the calendar' })).not.toBeChecked()
+    const listed = () =>
+      page
+        .getByRole('button', { name: /^Take .* away from this type$/ })
+        .evaluateAll(all =>
+          all.map(each => (each.getAttribute('aria-label') ?? '').replace(/^Take (.*) away.*$/, '$1')),
+        )
+    await expect.poll(listed).toEqual(now)
+    await button(page, 'Add this type').click()
+    await expect(page.getByRole('heading', { name: 'Blog posts' })).toBeVisible()
+    const saved = await typeNamed(page, 'Blog post')
+    const all = await channelsNow(page)
+    expect(saved.channels.map((each: { id: string }) => all.find(one => one.id === each.id)?.name)).toEqual(now)
+
+    // Without any channel it still saves, and says where to choose them.
+    await page.getByRole('link', { name: 'Change this type' }).click()
+    for (const name of now) await button(page, `Take ${name} away from this type`).click()
+    await expect(page.getByRole('button', { name: /^Take .* away from this type$/ })).toHaveCount(0)
+    await button(page, 'Save').click()
+    await expect(button(page, 'Save')).toHaveCount(0)
+    const bare = await typeNamed(page, 'Blog post')
+    expect(bare.channels).toEqual([])
+    const { id } = await (
+      await page.request.post('/api/v1/entries', { data: { type: bare.id, values: { title: 'Tide' }, extra: [] } })
+    ).json()
+
+    await page.goto(`/entries/${id}`)
+    await expect(page.getByText('There is nowhere to send this yet.')).toBeVisible()
+    await page.getByRole('link', { name: 'Choose channels for Blog posts' }).click()
+    await expect(page).toHaveURL(new RegExp(`/types/${bare.id}$`))
+    await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
+
+    // Someone who may only read or write entries sees the sentence, but not the way to change the type.
+    const vera = await invite(page, browser, 'Vera', { role: 'viewer', usual: 'view', permissions: [] })
+    const eli = await invite(page, browser, 'Eli', { role: 'editor', usual: 'edit', permissions: [] })
+    for (const other of [vera, eli]) {
+      await other.goto(`/entries/${id}`)
+      await expect(other.getByText('There is nowhere to send this yet.')).toBeVisible()
+      await expect(other.getByRole('link', { name: /^Choose channels/ })).toHaveCount(0)
+    }
+  } finally {
+    await putAway(page, mine)
+  }
+})
+
+test('a blog post is written in several languages only when the place has more than one', async ({ page }) => {
+  await page.goto('/types/new?from=post')
+  await expect(page.getByRole('switch', { name: 'Written in several languages' })).not.toBeChecked()
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  await page.goto('/types/new?from=post')
+  await expect(page.getByRole('switch', { name: 'Written in several languages' })).toBeChecked()
+  // A person has no use for them, whatever the place does.
+  await page.goto('/types/new?from=person')
+  await expect(page.getByRole('switch', { name: 'Written in several languages' })).not.toBeChecked()
 })
