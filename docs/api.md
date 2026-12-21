@@ -437,7 +437,7 @@ Changes an entry in one language. Only send the values that change, and null to 
 - **After the question mark:**
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
 - **Takes:** an object
-  - `marker`: text. From your copy of it. Refused if someone changed it since.
+  - `marker`: text. From your copy of it, in the language you read it in. Refused if someone changed it since.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
   - `values`: an object with anything under each name, optional. Values by the key of their field.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
@@ -519,7 +519,7 @@ Goes back to a version. What it says now becomes a version as well.
 - **After the question mark:**
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
 - **Takes:** an object
-  - `marker`: text. From your copy of it. Refused if someone changed it since.
+  - `marker`: text. From your copy of it, in the language you read it in. Refused if someone changed it since.
 - **Gives:** [Entry](#entry) (200)
 
 #### `GET /entries/{id}/linked-from`
@@ -1286,6 +1286,11 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `field`: text, optional.
   - `text`: text.
   - `language`: text, optional. The code of the language, when the words are only in another one.
+- `card`: an object, optional. What its card shows, as in a list, without formatted text. Left out when only titles are looked at.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+  - `linked`: a list of [Linked](#linked). Everything its links point at.
+  - `files`: a list of [File](#file). The files in its fields.
+  - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
 
 ### Grid
 

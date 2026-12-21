@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next'
 import { type ListedEntry, mostAtOnce } from '../../shared/entries.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { Group, GroupValue, Order, Shape } from '../../shared/views.ts'
+import { CardPicture } from '../card/card.tsx'
+import { pictureOf } from '../card/content.ts'
 import { panel } from '../parts/panel.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
 import { findPart, type Named, startingColumns, useCell } from './parts.ts'
@@ -102,12 +104,15 @@ export function Table({ choice, type, parts, shape, onSort, items, groups, label
                     // The whole row leads there.
                     className="block outline-none after:absolute after:inset-0 focus-visible:underline"
                   >
-                    <span lang={entry.titleIn} className="line-clamp-2 break-words">
-                      {entry.title || t('entry.untitled')}
+                    <span className="flex items-start gap-2">
+                      <CardPicture type={type} {...pictureOf(entry, type)} size="small" />
+                      <span lang={entry.titleIn} className="line-clamp-2 break-words">
+                        {entry.title || t('entry.untitled')}
+                      </span>
                     </span>
                     {/* Below a long title, which may be cut short, and read as words of their own. */}
                     {entry.titleIn && (
-                      <span className="block text-xs font-normal text-muted-foreground">
+                      <span className="ms-7 block text-xs font-normal text-muted-foreground">
                         {' '}
                         {t('list.titleIn', { language: languageName(entry.titleIn) })}
                       </span>

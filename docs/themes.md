@@ -121,6 +121,8 @@ To change more than colours, find a part by its name:
 | `panel` | Whatever lies on the page. `data-kind` says which: `box`, `list`, `tile`, `row`, `bar` or `empty`. `data-invalid` marks one with a problem |
 | `table` | The table of a list. It is inside a panel |
 | `line` | A line that leads to an entry: in a table, on the home screen and in search results. In a table, `data-chosen` marks one that is chosen, to change several at once |
+| `[data-card]` | The card of an entry, which looks the same wherever it shows. Its value is its size: `row` in a line, on the home screen and in search results; `tile` in a grid of cards, which is also a `panel` of the kind `tile`; or `peek`, the whole card that shows above the page while someone points at a link to an entry |
+| `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the colour in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
 | `tab` | A view above a list. The one you see has `aria-current="page"` |
 | `languages` | The languages above an entry and its history, for types that use them. The one you see has `aria-current="page"` |
 | `send-grid` | Where an entry goes, for types that send: a row for each language and a column for each channel. What each cell says is in its `data-label`: `due`, `planned`, `changed`, `sent`, `not_going`, `no_text` or `to_do` |
@@ -143,7 +145,7 @@ Kinds of widgets on the home screen can be told apart by `data-widget`.
 
 - **The focus ring is a `box-shadow`.** If you give a button or a field a shadow of its own, draw a ring for `:focus-visible` as well.
 - **Use `::before` for decoration.** Many parts need their `::after`, to make a whole line or a small button easier to press.
-- **Don't give a link in a `line` or a `tile` a `position`.** It covers the whole line, and would then cover only itself.
+- **Don't give a link in a `line` or a `tile`, such as `card-title`, a `position`.** It covers the whole line, and would then cover only itself.
 - **Some languages are read from right to left.** Write `margin-inline-start` instead of `margin-left`, and turn arrows around with `[dir="rtl"]`.
 
 ### Sounds

@@ -135,7 +135,12 @@ export interface SearchResult extends Linked {
    * another language name it.
    */
   found?: { field?: string; text: string; language?: string } | undefined
+  /** What its card shows, as in a list. Left out when only titles are looked at. */
+  card?: Carded
 }
+
+/** What a card needs of an entry, apart from its name: its values without formatted text, links and files. */
+export type Carded = Pick<Entry, 'values' | 'linked' | 'files' | 'extra'>
 
 /** Something that links to an entry, and the names of the fields it does that with. */
 export interface LinkBack extends Linked {

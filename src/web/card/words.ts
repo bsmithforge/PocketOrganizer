@@ -1,0 +1,87 @@
+// What a card says, in words.
+
+import { useTranslation } from 'react-i18next'
+import { daysFrom } from '../../shared/calendar.ts'
+import type { Entry } from '../../shared/entries.ts'
+import { type Grid, today } from '../../shared/sending.ts'
+import { translated } from '../../shared/translations.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
+import { hereZone } from '../calendar/days.ts'
+import { useWords } from '../entry/words.ts'
+import { useMe } from '../screens/shell.tsx'
+import { channelName, useChannels } from '../sending/read.ts'
+import { languageName, locale } from '../text/format.ts'
+import { type Card, type CardEntry, cardOf, type Next } from './content.ts'
+
+interface Whole {
+  whole?: boolean
+  grid?: Grid | undefined
+}
+
+export interface Said extends Card {
+  /** The values of the summary, joined. */
+  line: string
+  /** Each thing that comes next, in words. */
+  said: string[]
+}
+
+type Of = CardEntry & Partial<Pick<Entry, 'language'>> & { grid?: Grid | undefined }
+
+/**
+ * An entry's card, and what it says. Lists and search leave formatted text out, and lists give where it goes.
+ * The page and its card read both, so they give "whole" and its grid.
+ */
+export function useCard(entry: Of, type: EntryType, { whole = false, grid = entry.grid } = {} as Whole): Said {
+  const { t } = useTranslation()
+  const words = useWords()
+  const { timeZone } = useMe()
+  const { data: channels } = useChannels(type.sending)
+  // Sends are due by the place's clock, and dates fall on days by the reader's, as on the calendar.
+  const zone = hereZone()
+  const card = cardOf(entry, type, { zone: timeZone, here: zone, grid, channels, listed: !whole })
+  const now = today(timeZone)
+  const here = entry.language ?? type.language
+  const name = (field: Field) => translated(field, 'name', here)
+
+  const say = (next: Next) => {
+    switch (next.is) {
+      case 'needed':
+        return t('card.needed', { name: name(next.field) })
+      case 'unwritten':
+        return t('card.unwritten', { language: languageName(next.language) })
+      case 'date':
+        return next.days < 2
+          ? t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) })
+          : t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
+    }
+    const channel = channels?.find(each => each.id === next.channel)
+    const called = channel ? channelName(channel) : ''
+    const where =
+      next.language === here ? called : t('card.inLanguage', { channel: called, language: languageName(next.language) })
+    if (next.is === 'due') return t('card.due', { where })
+    const { day, at } = next.planned
+    const days = daysFrom(now, day)
+    const when = days === 0 ? t('card.today') : days === 1 ? t('card.tomorrow') : t('card.on', { day: dayIn(day, now) })
+    const time = at && new Intl.DateTimeFormat(locale(), { timeStyle: 'short', timeZone }).format(new Date(at))
+    return t('card.planned', { where, when: time ? t('card.at', { when, time }) : when })
+  }
+
+  return {
+    ...card,
+    line: card.summary
+      .map(field => words(field, entry.values[field.key], entry.linked))
+      .filter(Boolean)
+      .join(' · '),
+    // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
+    said: card.next.filter(each => !('channel' in each) || channels).map(say),
+  }
+}
+
+/** A day in few letters: with its weekday within a week, and with its year when that isn't this one. */
+function dayIn(day: string, now: string) {
+  const days = daysFrom(now, day)
+  const style: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: 'UTC' }
+  if (days > 0 && days < 7) style.weekday = 'short'
+  if (day.slice(0, 4) !== now.slice(0, 4)) style.year = 'numeric'
+  return new Intl.DateTimeFormat(locale(), style).format(new Date(`${day}T00:00:00Z`))
+}

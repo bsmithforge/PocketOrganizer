@@ -1,12 +1,13 @@
 // The calendar at its full size: a month with the names of things in it, and a list of its days beside it.
 
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CalendarItem } from '../../shared/calendar.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
 import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
@@ -142,16 +143,15 @@ export function CalendarScreen() {
                           return (
                             // biome-ignore lint/suspicious/noArrayIndexKey: the same entry can be there twice
                             <li key={i} data-tone={item.kind === 'date' ? type?.color : undefined}>
-                              <Link
-                                to="/entries/$id"
-                                params={{ id: item.entry }}
+                              <PeekLink
+                                entry={{ id: item.entry, type: item.type, title: item.title }}
                                 tabIndex={-1}
                                 className={`block truncate rounded px-1 text-xs outline-none hover:underline ${
                                   item.kind === 'date' ? 'bg-(--tone-soft) text-(--tone)' : 'border border-dashed'
                                 } ${item.kind === 'planned' && item.due ? 'border-destructive text-destructive' : ''}`}
                               >
                                 {item.title || t('entry.untitled')}
-                              </Link>
+                              </PeekLink>
                             </li>
                           )
                         })}

@@ -250,6 +250,15 @@ export const searchResult = named<SearchResult>()(
       })
       .optional()
       .describe('Where the words are, unless its title has them all'),
+    card: z
+      .strictObject({
+        values,
+        linked: z.array(linked).describe('Everything its links point at'),
+        files: z.array(fileInfo).describe('The files in its fields'),
+        extra: z.array(extraField).describe('Fields that only this one has'),
+      })
+      .optional()
+      .describe('What its card shows, as in a list, without formatted text. Left out when only titles are looked at'),
   }),
 )
 export const linkBack = named<LinkBack>()(

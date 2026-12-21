@@ -1,9 +1,9 @@
 // One thing on the calendar, in words: what it is, and when, where or to where it goes.
 
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { CalendarItem } from '../../shared/calendar.ts'
 import { useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
 import { lead, line } from '../home/frame.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { useMe } from '../screens/shell.tsx'
@@ -81,9 +81,9 @@ export function ItemLine({
       )}
       {type && <TypeIcon {...type} className="size-5 shrink-0 self-start rounded" />}
       <span className="flex min-w-0 flex-1 flex-col">
-        <Link to="/entries/$id" params={{ id: item.entry }} className={lead}>
+        <PeekLink entry={{ id: item.entry, type: item.type, title: item.title }} className={lead}>
           {item.title || t('entry.untitled')}
-        </Link>
+        </PeekLink>
         {said && <span className="truncate text-xs text-muted-foreground">{said}</span>}
       </span>
     </li>

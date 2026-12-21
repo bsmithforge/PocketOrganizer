@@ -42,7 +42,9 @@ const extra = z
   .meta({ id: 'ExtraFieldInput' })
 const values = z.record(z.string(), z.unknown()).default({}).describe('Values by the key of their field')
 const extras = z.array(extra).default([]).describe('Fields that only this one has')
-const entryMarker = z.string().describe('From your copy of it. Refused if someone changed it since')
+const entryMarker = z
+  .string()
+  .describe('From your copy of it, in the language you read it in. Refused if someone changed it since')
 const newShape = z.strictObject({
   type: z.string().describe('The ID of a type'),
   key,

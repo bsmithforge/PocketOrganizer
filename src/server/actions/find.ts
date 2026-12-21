@@ -1,6 +1,6 @@
 // Lists of entries: filtered, sorted, grouped and searched, and never with anything someone can't see.
 
-import type { Entry, Linked, SearchResult } from '../../shared/entries.ts'
+import type { Carded, Entry, Linked, SearchResult } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { inWords, rules } from '../../shared/fields/index.ts'
 import { startValue } from '../../shared/fields/start.ts'
@@ -380,11 +380,33 @@ export async function searchEntries(
   )
   const quotes = new Map([...elsewhere, ...logged])
   return {
-    items: items.map(({ entry: { id, type, title }, found = quotes.get(id) }) => ({
-      ...{ id, type, title, trashed: false },
+    items: items.map(({ entry, type, found = quotes.get(entry.id) }) => ({
+      ...{ id: entry.id, type: entry.type, title: entry.title, trashed: false },
       ...(found ? { found } : {}),
+      card: cardOf(type, entry),
     })),
     next: writePlace(found.next),
+  }
+}
+
+/** What the card of something found shows. Its formatted text was read to find words in, so it is left out here. */
+function cardOf(type: StoredType, { values, linked, files, extra }: Entry): Carded {
+  const of = (kind: Field['kind']) =>
+    new Set(
+      [
+        ...type.fields.filter(each => each.kind === kind).map(each => values[each.key]),
+        ...extra.filter(each => each.kind === kind).map(each => each.value),
+      ].flat(),
+    )
+  const links = of('link')
+  const shown = of('file')
+  return {
+    values: Object.fromEntries(
+      Object.entries(values).filter(([key]) => type.fields.find(each => each.key === key)?.kind !== 'rich_text'),
+    ),
+    linked: linked.filter(each => links.has(each.id)),
+    files: files.filter(each => shown.has(each.id)),
+    extra,
   }
 }
 

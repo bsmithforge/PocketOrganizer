@@ -1,0 +1,138 @@
+// The card of an entry, the same wherever it shows: its picture, its name, a line of what is in it, and what
+// comes next. A row in lists of lines, a tile in a grid of cards, and the face at the top of its page.
+
+import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { contentOf, type FileInfo } from '../../shared/files.ts'
+import type { EntryType } from '../../shared/types.ts'
+import { panel } from '../parts/panel.tsx'
+import { TypeIcon } from '../parts/type-icon.tsx'
+
+export interface Shown {
+  id: string
+  type: Pick<EntryType, 'icon' | 'color'>
+  picture?: FileInfo | undefined
+  title: string
+  /** The language of its title, when it has none yet in the one the rest is in. */
+  titleIn?: string | undefined
+  /** The line under its name. */
+  line: string
+  /** What comes next, if anything. */
+  next?: string | undefined
+  /** The language the entry opens in. */
+  language?: string | undefined
+}
+
+const sizes = {
+  small: ['size-5 rounded-[5px]', '[&_svg]:size-3! text-sm'],
+  row: ['size-10 rounded-[10px]', '[&_svg]:size-5! text-2xl'],
+  peek: ['size-13 rounded-xl', '[&_svg]:size-6! text-3xl'],
+  tile: ['aspect-[3/2] w-full', '[&_svg]:size-8! text-4xl'],
+  face: [
+    'size-[104px] rounded-[20px] max-sm:size-[72px] max-sm:rounded-2xl',
+    '[&_svg]:size-11! max-sm:[&_svg]:size-8! text-5xl max-sm:text-4xl',
+  ],
+}
+
+/** Its first picture, or the icon of its type in the type's colour. Only decoration: its name is beside it. */
+export function CardPicture({ type, picture, size }: Pick<Shown, 'type' | 'picture'> & { size: keyof typeof sizes }) {
+  return (
+    <span
+      data-slot="card-picture"
+      data-tone={type.color}
+      className={`relative grid shrink-0 place-items-center overflow-hidden bg-(--tone-soft) ${sizes[size][0]}`}
+    >
+      {picture ? (
+        <img
+          src={contentOf(picture.id)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : (
+        <TypeIcon
+          icon={type.icon}
+          color={type.color}
+          className={`size-full rounded-none bg-transparent ${sizes[size][1]}`}
+        />
+      )}
+    </span>
+  )
+}
+
+function Title({ id, title, titleIn, language, className }: Shown & { className: string }) {
+  const { t } = useTranslation()
+  return (
+    <Link
+      to="/entries/$id"
+      params={{ id }}
+      search={language ? { language } : {}}
+      data-slot="card-title"
+      lang={titleIn}
+      // The whole card leads there.
+      className={`block truncate outline-none after:absolute after:inset-0 focus-visible:underline ${className}`}
+    >
+      {title || t('entry.untitled')}
+    </Link>
+  )
+}
+
+const Line = ({ line, className }: { line: string; className: string }) => (
+  <span data-slot="card-summary" className={`truncate text-muted-foreground ${className}`}>
+    {/* Cards stay the same height, also with nothing to say. */}
+    {line || ' '}
+  </span>
+)
+
+function Next({ next, className }: { next: string; className: string }) {
+  const { t } = useTranslation()
+  return (
+    <span data-slot="next" className={`flex min-w-0 items-center gap-1 text-link ${className}`}>
+      <ArrowRightIcon aria-hidden className="size-[1.1em] shrink-0" />
+      <span className="truncate">
+        <span className="sr-only">{t('card.next')} </span>
+        {next}
+      </span>
+    </span>
+  )
+}
+
+/** A card as one line among others. What "children" say comes below its line, and "end" stands at its end. */
+export function CardRow({ children, end, ...shown }: Shown & { children?: ReactNode; end?: ReactNode }) {
+  return (
+    <div data-card="row" className="relative flex min-w-0 flex-1 items-center gap-3">
+      <CardPicture {...shown} size="row" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <Title {...shown} className="font-medium" />
+        <Line line={shown.line} className="text-[13px]" />
+        {shown.next && <Next next={shown.next} className="text-[12.5px]" />}
+        {children}
+      </span>
+      {end}
+    </div>
+  )
+}
+
+/** A card in a grid of them. "Corner" lies on its picture, above the link, such as a box to choose it with. */
+export function CardTile({ corner, ...shown }: Shown & { corner?: ReactNode }) {
+  return (
+    <div
+      data-card="tile"
+      {...panel(
+        'tile',
+        'relative flex h-full flex-col overflow-hidden p-0 has-focus-visible:ring-2 has-focus-visible:ring-ring',
+      )}
+    >
+      <CardPicture {...shown} size="tile" />
+      {corner && <div className="absolute start-2 top-2 z-10">{corner}</div>}
+      <span className="flex min-w-0 flex-col px-2.5 pt-1.5 pb-2">
+        <Title {...shown} className="text-[14.5px] font-semibold" />
+        <Line line={shown.line} className="text-[13px]" />
+        {shown.next && <Next next={shown.next} className="mt-0.5 text-[12.5px]" />}
+      </span>
+    </div>
+  )
+}

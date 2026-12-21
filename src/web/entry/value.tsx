@@ -1,10 +1,10 @@
 // Shows what was written in a field, for reading.
 
-import { Link } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
 import { Files } from '../files/view.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { Formatted } from '../write/formatted.tsx'
@@ -92,9 +92,9 @@ export function LinkedName({ id, linked }: { id: string; linked: Linked[] }) {
   return (
     <span className="flex min-w-0 max-w-full items-center gap-2">
       {type && <TypeIcon {...type} className="size-5 rounded" />}
-      <Link to="/entries/$id" params={{ id }} className="min-w-0 truncate text-link hover:underline">
+      <PeekLink entry={found} className="min-w-0 truncate text-link hover:underline">
         {found.title || t('entry.untitled')}
-      </Link>
+      </PeekLink>
       {found.trashed && <span className="shrink-0 text-sm text-muted-foreground">{t('entry.inTrash')}</span>}
     </span>
   )

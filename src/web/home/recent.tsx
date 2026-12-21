@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { RecentChange } from '../../shared/home.ts'
 import type { List } from '../../shared/people.ts'
 import { ask, useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { formatAgo, formatTime } from '../text/format.ts'
@@ -38,9 +39,9 @@ export function RecentWidget() {
             return (
               <li key={id} data-slot="line" className={line}>
                 {type && <TypeIcon {...type} className="size-5 shrink-0 rounded" />}
-                <Link to="/entries/$id" params={{ id }} className={lead}>
+                <PeekLink entry={{ id, type: typeId, title }} className={lead}>
                   {title || t('entry.untitled')}
-                </Link>
+                </PeekLink>
                 <span className="flex max-w-3/5 min-w-0 gap-1">
                   <span className="truncate">{t(`home.did.${action}`, { name: by.name })}</span>
                   <time dateTime={at} title={formatTime(at)} className="shrink-0">
