@@ -1,10 +1,11 @@
 // Shows what was written in a field, for reading.
 
-import { Link } from '@tanstack/react-router'
+import { useSearch } from '@tanstack/react-router'
 import { LockIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
 import { Files } from '../files/view.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { Formatted } from '../write/formatted.tsx'
@@ -79,6 +80,7 @@ export function Value({ field, value, linked = [] }: { field: Kindly; value: unk
 /** Something that is linked to, which leads there. What someone can't see is only mentioned. */
 export function LinkedName({ id, linked }: { id: string; linked: Linked[] }) {
   const { t } = useTranslation()
+  const { language } = useSearch({ strict: false })
   const { data: types = [] } = useTypes()
   const found = linked.find(each => each.id === id)
   const type = types.find(each => each.id === found?.type)
@@ -92,9 +94,12 @@ export function LinkedName({ id, linked }: { id: string; linked: Linked[] }) {
   return (
     <span className="flex min-w-0 max-w-full items-center gap-2">
       {type && <TypeIcon {...type} className="size-5 rounded" />}
-      <Link to="/entries/$id" params={{ id }} className="min-w-0 truncate text-link hover:underline">
+      <PeekLink
+        entry={{ ...found, language: type?.languages && language !== type.language ? language : undefined }}
+        className="min-w-0 truncate text-link hover:underline"
+      >
         {found.title || t('entry.untitled')}
-      </Link>
+      </PeekLink>
       {found.trashed && <span className="shrink-0 text-sm text-muted-foreground">{t('entry.inTrash')}</span>}
     </span>
   )

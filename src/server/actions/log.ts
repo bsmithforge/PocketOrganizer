@@ -51,7 +51,7 @@ const fieldsOf = ({ fields }: StoredType, { extra }: StoredEntry): (Field & { ca
   })),
 ]
 
-function findField(type: StoredType, entry: StoredEntry, name: string) {
+export function findField(type: StoredType, entry: StoredEntry, name: string) {
   const all = fieldsOf(type, entry)
   const field = all.find(each => each.id === name) ?? all.find(each => each.called === name)
   if (!field)
@@ -87,7 +87,7 @@ export async function logOf(
   }
 }
 
-async function showItems(db: Db, person: Person, type: StoredType, entry: StoredEntry, items: StoredItem[]) {
+export async function showItems(db: Db, person: Person, type: StoredType, entry: StoredEntry, items: StoredItem[]) {
   const ids = items.flatMap(each => [
     ...(each.entry === entry.id ? [] : [each.entry]),
     ...each.links,

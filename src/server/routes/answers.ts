@@ -26,6 +26,7 @@ import type { Languages } from '../../shared/languages.ts'
 import type { Log, LogItem } from '../../shared/log.ts'
 import type { Invitation, LinkPurpose, Member, NewLink, Session } from '../../shared/people.ts'
 import type { Channel, Copy, Grid, Post, Release, Send } from '../../shared/sending.ts'
+import type { Story, StoryItem } from '../../shared/story.ts'
 import type { Theme } from '../../shared/themes.ts'
 import type { Conversion, EntryType, Field } from '../../shared/types.ts'
 import type { EntryList, ExtraPart, Shape, View } from '../../shared/views.ts'
@@ -133,6 +134,7 @@ const field = named<Field>()(
     title: z.boolean().describe('The one field that names an entry'),
     help: text,
     required: z.boolean(),
+    steps: z.boolean().optional().describe('Show a single choice as steps on each entry'),
     inList: z.boolean().describe('A starting column in lists'),
     hidden: z.boolean().describe('Removed from entries, with its values kept'),
     running: z.boolean().optional().describe('Each new value is added with its date'),
@@ -250,6 +252,17 @@ export const searchResult = named<SearchResult>()(
       })
       .optional()
       .describe('Where the words are, unless its title has them all'),
+    card: z
+      .strictObject({
+        values,
+        linked: z.array(linked).describe('Everything its links point at'),
+        files: z.array(fileInfo).describe('The files in its fields'),
+        extra: z.array(extraField).describe('Fields that only this one has'),
+      })
+      .optional()
+      .describe(
+        'List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone',
+      ),
   }),
 )
 export const linkBack = named<LinkBack>()(
@@ -301,6 +314,34 @@ export const log = named<Log>()(
     linked: z.array(linked),
     files: z.array(fileInfo),
   }),
+)
+
+const storyItem = named<StoryItem>()(
+  'StoryItem',
+  z.union([
+    z.strictObject({ kind: z.enum(['note', 'reading']), item: logItem }),
+    z.strictObject({ kind: z.literal('edit'), id, ...trace.shape, fields: z.array(text) }),
+    z.strictObject({
+      kind: z.literal('stage'),
+      id,
+      ...trace.shape,
+      field: id,
+      was: id.nullable(),
+      now: id.nullable(),
+    }),
+    z.strictObject({
+      kind: z.enum(['plan', 'send']),
+      id,
+      at: when,
+      by,
+      channel: text.describe('The name of the channel'),
+      language: text,
+    }),
+  ]),
+)
+export const story = named<Story>()(
+  'Story',
+  z.strictObject({ ...listOf(storyItem).shape, linked: z.array(linked), files: z.array(fileInfo) }),
 )
 
 const change = z
@@ -361,6 +402,7 @@ const viewShape = named<Shape>()(
     sort: z.array(order),
     group: order.nullable(),
     columns: z.array(text).nullable(),
+    display: z.enum(['table', 'cards']).optional().describe('A table when left out'),
   }),
 )
 export const view = named<View>()(
@@ -543,6 +585,7 @@ export const send = named<Send>()(
 export const post = named<Post>()(
   'Post',
   z.strictObject({
+    version: text.describe('Give this as "copied" when recording what went out'),
     formatted: z.boolean().describe('Whether the channel takes formatted text'),
     parts: z
       .array(z.strictObject({ markdown: z.boolean().describe('Formatted text, as Markdown'), text }))

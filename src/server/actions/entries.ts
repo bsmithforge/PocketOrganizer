@@ -445,7 +445,13 @@ export async function saveChange(
   for (const [language, { fields }, before] of sides) {
     // What it said before this person started, kept once for all they write now.
     const last = await lastRevision(db, entry.id, language)
-    const goesOn = last && last.kind !== 'restored' && !from && !isOver(person, last.made_by, last.ended_at)
+    // Moving to a new stage needs a point of its own in the story, even during one editing session.
+    const moved = fields.some(({ id, kind, steps, perLanguage }) => {
+      if (kind !== 'choice' || !steps || (perLanguage && language !== at.key)) return false
+      const side = perLanguage ? 'own' : 'shared'
+      return writing[side][id] !== before[side][id]
+    })
+    const goesOn = last && last.kind !== 'restored' && !from && !moved && !isOver(person, last.made_by, last.ended_at)
     if (goesOn) await goOnWith(db, last.id)
     else
       await addRevision(db, person.brand.id, {

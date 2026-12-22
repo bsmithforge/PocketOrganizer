@@ -35,6 +35,7 @@ const most: Record<string, number> = {
   'GET /types': 9,
   'GET /entries': 15,
   'GET /search': 16,
+  'GET /search?compact=true': 16,
   'GET /entries/:id': 14,
   'GET /entries/:id/log': 15,
   'GET /entries/:id/linked-from': 15,
@@ -87,6 +88,7 @@ test('are as few for many entries as for few', async () => {
     await count('GET /types', 'GET', '/types')
     await count('GET /entries', 'GET', `/entries?type=${type.id}`)
     await count('GET /search', 'GET', '/search?text=entry')
+    await count('GET /search?compact=true', 'GET', '/search?text=entry&compact=true')
     await count('GET /entries/:id', 'GET', `/entries/${first}`)
     await owner.ask('PUT', '/home', {
       widgets: [

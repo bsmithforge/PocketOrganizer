@@ -42,7 +42,9 @@ const extra = z
   .meta({ id: 'ExtraFieldInput' })
 const values = z.record(z.string(), z.unknown()).default({}).describe('Values by the key of their field')
 const extras = z.array(extra).default([]).describe('Fields that only this one has')
-const entryMarker = z.string().describe('From your copy of it. Refused if someone changed it since')
+const entryMarker = z
+  .string()
+  .describe('From your copy of it, in the language you read it in. Refused if someone changed it since')
 const newShape = z.strictObject({
   type: z.string().describe('The ID of a type'),
   key,
@@ -100,6 +102,10 @@ const searchQuery = z.strictObject({
     .optional()
     .describe('The IDs of types, with commas between them. All of them if left out'),
   title: z.stringbool().default(false).describe('"true" only looks at what entries are called'),
+  compact: z
+    .stringbool()
+    .default(false)
+    .describe('Only the summary and first picture on each card. Ignored for titles alone'),
   after,
   limit,
 })

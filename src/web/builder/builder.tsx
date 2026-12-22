@@ -107,7 +107,11 @@ export function Builder({
   const hidden = draft.fields.filter(each => each.hidden)
   const setFields = (shown: Field[], rest = hidden) => change({ fields: [...shown, ...rest] })
   const changeField = (field: Field, more: Partial<Field>) =>
-    change({ fields: draft.fields.map(each => (each.id === field.id ? { ...each, ...more } : each)) })
+    change({
+      fields: draft.fields.map(each =>
+        each.id === field.id ? { ...each, ...more } : more.steps ? { ...each, steps: false } : each,
+      ),
+    })
   const nameOf = (field: string) => form.current?.querySelector<HTMLElement>(`[data-field="${field}"] input`)
   const add = (kind: Kind) => {
     const field = newField(kind, { shared: sharedFirst(kind, draft.sending) })

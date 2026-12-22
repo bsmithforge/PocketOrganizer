@@ -86,6 +86,7 @@ A field can also remember. Turn on **Keep every value** in its settings, for a w
 - **A list** can be filtered, sorted and grouped by any field, and you choose its columns.
 - **Save as a new view** keeps that way of looking at it. Share it, and everyone who can see the type has it too.
 - **Home** shows the lists you want to see first. Press **Arrange** to add, move or remove them. Yours is only for you.
+- **Preview an entry** by pointing at its name in **Recent changes** or moving to it with Tab. The name shows while the card loads. Press Escape to close the card or Enter to open the entry.
 
 ## Nothing is lost by accident
 

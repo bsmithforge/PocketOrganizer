@@ -2,6 +2,7 @@
 // The words here are examples, so they aren't translated.
 
 import { PlusIcon, Trash2Icon } from 'lucide-react'
+import { CardPicture, CardRow, CardTile, type Shown } from '../card/card.tsx'
 import { Button } from '../parts/button.tsx'
 import {
   Dialog,
@@ -28,6 +29,24 @@ import { Mark } from '../parts/mark.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Switch } from '../parts/switch.tsx'
 import { ThemeMenu } from '../parts/theme-menu.tsx'
+
+const cards: Shown[] = [
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    type: { icon: 'music', color: 'blue' },
+    title: 'Harbour lights',
+    line: 'Demo · 3:40',
+    next: 'Tempo is needed',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    type: { icon: '🐐', color: 'green' },
+    title: 'Juniper, the goat who came on the last ferry of the year',
+    line: 'Goat · 13.1 kg · limps on her front left leg',
+    next: 'Birthday in 9 days, on 28 Dec',
+  },
+  { id: '00000000-0000-4000-8000-000000000003', type: { icon: 'user', color: 'orange' }, title: 'Ada', line: '' },
+]
 
 const brands = ['oklch(0.47 0.085 220)', '#b3261e', '#e9a23b', '#2f6b2f', '#6b4fa0', '#222222']
 
@@ -134,6 +153,24 @@ export default function Parts() {
           <div {...panel('empty', 'w-full')}>Nothing here yet</div>
         </div>
       </div>
+      <section className="flex flex-col gap-3">
+        <h2 className="font-medium">Cards: a row, tiles and the face's picture</h2>
+        <ul {...panel('list')}>
+          {cards.map(card => (
+            <li key={card.id} data-slot="line" className="flex px-4 py-2">
+              <CardRow {...card} />
+            </li>
+          ))}
+        </ul>
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2">
+          {cards.map(card => (
+            <li key={card.id}>
+              <CardTile {...card} />
+            </li>
+          ))}
+        </ul>
+        <CardPicture {...cards[1]!} size="face" />
+      </section>
       <div {...panel('bar')}>
         <Button>A bar at the bottom</Button>
       </div>

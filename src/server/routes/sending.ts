@@ -2,7 +2,8 @@
 
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { changeRelease, channelsOf, editChannel, gridOf, makeChannel } from '../actions/sending.ts'
+import { mostChannels } from '../../shared/sending.ts'
+import { changeRelease, channelsOf, editChannel, gridOf, makeChannel, planTogether } from '../actions/sending.ts'
 import { correctSend, markSent, postFor, removeSend, sendsOf } from '../actions/sends.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
@@ -51,6 +52,20 @@ const releaseShape = z.strictObject({
     .describe("Text of its own for this channel, which takes Edit. Null to take the entry's again"),
 })
 
+const together = z.strictObject({
+  planned: releaseShape.shape.planned.unwrap(),
+  cells: z
+    .array(
+      z.strictObject({
+        language: z.string().min(1).max(40),
+        channel: z.string().min(1).max(100),
+        marker: releaseShape.shape.marker,
+      }),
+    )
+    .min(1)
+    .max(mostChannels),
+})
+
 export const at = z
   .string()
   .max(40)
@@ -59,6 +74,12 @@ const link = z.string().max(2000).nullable().describe('Where it can be seen, suc
 export const note = z.string().max(2000)
 const sendShape = z.strictObject({
   marker: z.number().int().min(0).describe('Of the cell, from the grid. 0 for one that nobody has changed yet'),
+  copied: z
+    .string()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe('The version from the post you copied. Refuses a different copy'),
   at: at.optional(),
   link: link.optional(),
   note: note.optional(),
@@ -90,6 +111,14 @@ export function sendingRoutes(tools: Tools) {
         gives: grid,
       }),
       async c => c.json(await gridOf(tools, c.get('person'), c.req.param('id'))),
+    )
+    .patch(
+      '/entries/:id/releases',
+      about('send', 'Plans the given cells together. All must still be going and have the markers you saw.', {
+        body: together,
+        gives: grid,
+      }),
+      async c => c.json(await planTogether(tools, c.get('person'), c.req.param('id'), await readBody(c, together))),
     )
     .patch(
       '/entries/:id/releases/:language/:channel',

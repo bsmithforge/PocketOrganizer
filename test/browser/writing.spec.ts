@@ -54,7 +54,7 @@ test('text is formatted with the buttons and the "/" menu, and opens again as it
 
   // By another word for it, and without the mouse.
   await page.keyboard.type('/todo')
-  await expect(page.getByRole('option')).toHaveText(['Checklist'])
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Checklist'])
   await page.keyboard.press('Enter')
   await page.keyboard.type('Hay')
   await body(page).getByRole('checkbox', { name: 'Hay' }).check()
@@ -423,7 +423,7 @@ test('a note is not offered what its text already links to', async ({ page }) =>
   await more.click()
   await expect(page.getByLabel('Find something to link to').last()).toBeFocused()
   await page.keyboard.type('mara')
-  await expect(page.getByRole('option')).toHaveText([/Mara Quinn/])
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([/Mara Quinn/])
   await page.keyboard.press('Escape')
   // Once the link is gone from the text, it can be chosen here.
   await note.getByRole('link', { name: 'Mara' }).click()
@@ -431,7 +431,7 @@ test('a note is not offered what its text already links to', async ({ page }) =>
   await more.click()
   await expect(page.getByLabel('Find something to link to').last()).toBeFocused()
   await page.keyboard.type('mara')
-  await expect(page.getByRole('option')).toHaveText([/Mara Quinn/, /Mara Quill/])
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText([/Mara Quinn/, /Mara Quill/])
 })
 
 test('the small window of a link is reached with Tab, and works from the keyboard', async ({ page }) => {

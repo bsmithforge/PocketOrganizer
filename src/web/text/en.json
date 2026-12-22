@@ -96,6 +96,7 @@
     "emptyHintOthers": "There's nothing here that you can see yet. Someone who can change types or manage members can help.",
     "invite": "Invite people",
     "arrange": "Arrange",
+    "arrangeFailed": "Arrange couldn't load. Reload the page when you have a connection again.",
     "arrangeHint": "Only you see your home screen. Choose what is on it, and drag it into order.",
     "bare": "Your home screen is empty. Press Arrange to put something on it.",
     "more": "Something else to show",
@@ -495,6 +496,39 @@
     "kept_one": "{{count}} entry counts in another unit, so it keeps its own.",
     "kept_other": "{{count}} entries count in another unit, so they keep their own."
   },
+  "cardViews": {
+    "show": "Show entries as",
+    "table": "Table",
+    "cards": "Cards"
+  },
+  "card": {
+    "next": "Next:",
+    "needed": "{{name}} is needed",
+    "unwritten": "{{language}} isn't written yet",
+    "due": "Due on {{where}}",
+    "planned": "{{where}} {{when}}",
+    "inLanguage": "{{channel}} in {{language}}",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "on": "on {{day}}",
+    "at": "{{when}} at {{time}}",
+    "dateToday": "{{name}} today",
+    "dateTomorrow": "{{name}} tomorrow",
+    "dateIn_one": "{{name}} in {{count}} day, on {{day}}",
+    "dateIn_other": "{{name}} in {{count}} days, on {{day}}"
+  },
+  "thing": {
+    "undo": "Undo",
+    "more": "More entry options",
+    "trashed": "Moved {{name}} to the trash",
+    "removed": "Removed {{name}}",
+    "pending": "Finish your other changes first.",
+    "steps": "Show these choices as steps on each entry",
+    "planned": "Planned, not written",
+    "suggest": "Use {{kind}}",
+    "only": "Just for this entry",
+    "add": "Add…"
+  },
   "entry": {
     "untitled": "Unnamed",
     "new": "New: {{name}}",
@@ -606,6 +640,21 @@
     "deleteUsed_one": "It will disappear from {{count}} entry that uses it.",
     "deleteUsed_other": "It will disappear from {{count}} entries that use it.",
     "deleteHint": "It can't be brought back. Backups you made earlier still have it."
+  },
+  "story": {
+    "readings": "Readings",
+    "stages": "Stage changes",
+    "edits": "Edits",
+    "plans": "Plans",
+    "sends": "Sends",
+    "sent": "Sent to {{channel}}",
+    "planned": "Planned for {{channel}}",
+    "changed": "Changed {{fields}}",
+    "edited": "Edited this entry",
+    "moved": "{{field}} changed from {{was}} to {{now}}",
+    "started": "{{field}} set to {{now}}",
+    "cleared": "{{field}} cleared",
+    "waiting": "Waiting to attach {{files}}"
   },
   "log": {
     "title": "Log",
@@ -1239,6 +1288,29 @@
     "formattedHint": "Switch this off for a channel that only takes plain text, such as most social networks.",
     "only": "Only {{languages}}",
     "plain": "Plain text"
+  },
+  "planning": {
+    "plan": "Plan…",
+    "planFor": "Plan {{name}}",
+    "planAll": "Plan all",
+    "planAllIn": "Plan all in {{language}}",
+    "allLanguages": "All languages",
+    "showOne": "Only {{language}}",
+    "unwritten": "Planned without text in {{languages}}",
+    "details": "More",
+    "actions": "More for {{name}}",
+    "resume": "Take off hold",
+    "going": "Send here again",
+    "planChannel": "Plan all languages",
+    "include": "For {{names}}",
+    "mark": "{{action}} for {{name}}",
+    "fresh": "The post changed after you copied it. Copy it again before marking it sent.",
+    "saveFirst": "Finish saving the entry before continuing.",
+    "another": "The channel text changed elsewhere. Your text is still here.",
+    "keep": "Keep my text",
+    "take": "Use the saved text",
+    "latest": "Saved text",
+    "newPost": "The text changed. Check it and copy again."
   },
   "sending": {
     "title": "Where it goes",

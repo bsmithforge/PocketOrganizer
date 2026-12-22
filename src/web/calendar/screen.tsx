@@ -1,12 +1,13 @@
 // The calendar at its full size: a month with the names of things in it, and a list of its days beside it.
 
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CalendarItem } from '../../shared/calendar.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
+import { PeekLink } from '../card/peek.tsx'
+import { usePageState } from '../list/return.ts'
 import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
@@ -14,7 +15,7 @@ import { TypeIcon } from '../parts/type-icon.tsx'
 import { Page } from '../screens/shell.tsx'
 import { formatDay, formatLongDay, formatMonth, locale } from '../text/format.ts'
 import { addMonths, byDay, isMonth, todayHere, useMonth, weekStart, weeksOf } from './days.ts'
-import { ItemLine, useWords } from './item.tsx'
+import { ItemLine, linkTo, useWords } from './item.tsx'
 
 /** How many things a day of the month shows before it says how many more there are. */
 const most = 3
@@ -32,7 +33,7 @@ export function CalendarScreen() {
   const { from, page, error } = useMonth(weeks)
   const { data: types = [] } = useTypes()
   const words = useWords()
-  const [hidden, setHidden] = useState<Hidden>(new Set())
+  const [hidden, setHidden] = usePageState<Hidden>('hidden', new Set())
   const items = (page?.items ?? []).filter(each => !hidden.has(keyOf(each)))
   const last = weeks.at(-1)!.at(-1)!
   const days = byDay(items, from, last)
@@ -142,16 +143,15 @@ export function CalendarScreen() {
                           return (
                             // biome-ignore lint/suspicious/noArrayIndexKey: the same entry can be there twice
                             <li key={i} data-tone={item.kind === 'date' ? type?.color : undefined}>
-                              <Link
-                                to="/entries/$id"
-                                params={{ id: item.entry }}
+                              <PeekLink
+                                entry={linkTo(item, type)}
                                 tabIndex={-1}
                                 className={`block truncate rounded px-1 text-xs outline-none hover:underline ${
                                   item.kind === 'date' ? 'bg-(--tone-soft) text-(--tone)' : 'border border-dashed'
                                 } ${item.kind === 'planned' && item.due ? 'border-destructive text-destructive' : ''}`}
                               >
                                 {item.title || t('entry.untitled')}
-                              </Link>
+                              </PeekLink>
                             </li>
                           )
                         })}

@@ -145,7 +145,7 @@ function targetField(
   values: FieldValue[],
   zone: string,
 ): StoredField {
-  const { options, unit: _, default: start, ...same } = from
+  const { options, unit: _, default: start, steps: __, ...same } = from
   const to: StoredField = { ...same, kind, perLanguage: from.perLanguage || kind === 'rich_text' }
   if (kind === 'number' && unit) to.unit = unit
   if (kind === 'choice' || kind === 'choices') to.options = options ?? optionsFrom(from, kind, values, zone)

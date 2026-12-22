@@ -185,8 +185,10 @@ test('search finds words that are only in French, and opens the entry in French'
   await page.getByRole('searchbox').fill('lanterne')
   const result = page.getByRole('link', { name: /Tide/ })
   await expect(result).toHaveCount(1)
-  await expect(result).toContainText('in French:')
-  await expect(result).toContainText('Une lanterne dans la baie')
+  // Where the words are is said below its card, outside the link.
+  const line = page.getByRole('listitem').filter({ has: result })
+  await expect(line).toContainText('in French:')
+  await expect(line).toContainText('Une lanterne dans la baie')
   await expect(page.getByRole('link', { name: /Salt/ })).toHaveCount(0)
 
   // Words in the first language read as they always did.

@@ -36,6 +36,9 @@ async function addPosts(page: Page, extra: object = {}) {
   return addType(page, { name: 'Post', plural: 'Posts', fields: [name, { name: 'Body', kind: 'long_text' }], ...extra })
 }
 const cell = (page: Page, label: string | RegExp) => page.getByRole('button', { name: label })
+const groupWith = (page: Page, label: string | RegExp) => page.getByRole('group').filter({ has: cell(page, label) })
+const planButton = (page: Page, label: string | RegExp) =>
+  groupWith(page, label).getByRole('button', { name: /^Plan / })
 
 // This test comes first on purpose: once a channel exists, even a removed one, the list shows in the settings.
 test('a type without Sending shows nothing about channels or sending, to anyone', async ({ page }) => {
@@ -131,10 +134,11 @@ test('every label of a cell appears when it should, with a row for each language
   await page.goto(`/entries/${entry.id}`)
   await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
   await expect(cell(page, 'Blog, English: To do')).toBeVisible()
+  await button(page, 'All languages').click()
   await expect(cell(page, 'Blog, French: No text yet')).toBeVisible()
 
   const plan = async (label: string | RegExp, change: (page: Page) => Promise<void>, after: string | RegExp) => {
-    await cell(page, label).click()
+    await planButton(page, label).click()
     await change(page)
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -150,59 +154,57 @@ test('every label of a cell appears when it should, with a row for each language
     () => dialog.getByLabel('Time, if you like').fill('14:30'),
     /Planned .*, 2:30 PM/,
   )
-  // A hold.
-  await plan(
-    /^Blog, English: Planned/,
-    () => dialog.getByRole('switch', { name: 'On hold' }).click(),
-    /Planned .*, on hold/,
-  )
+  // A hold is a quick action beside the cell.
+  await groupWith(page, /^Blog, English: Planned/)
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'On hold', exact: true }).click()
+  await expect(cell(page, /Planned .*, on hold/)).toBeVisible()
   // A past day is due.
+  await groupWith(page, /Planned .*, on hold/)
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Take off hold', exact: true }).click()
   await plan(
     /^Blog, English: Planned/,
-    async () => {
-      await dialog.getByLabel('Day').fill(day(-3))
-      await dialog.getByLabel('Time, if you like').fill('')
-      await dialog.getByRole('switch', { name: 'On hold' }).click()
-    },
+    () => dialog.getByLabel('Day').fill(day(-3)),
     /^Blog, English: Due since \w+ \d+/,
   )
-  await plan(
-    /^Blog, English: Due since/,
-    async () => dialog.getByRole('switch', { name: 'On hold' }).click(),
-    /Planned .*, on hold/,
-  )
+  await groupWith(page, /^Blog, English: Due since/)
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'On hold', exact: true }).click()
+  await expect(cell(page, /Planned .*, on hold/)).toBeVisible()
   // On hold is never due.
   await expect(cell(page, /Due/)).toHaveCount(0)
-  await plan(
-    /^Blog, English: Planned/,
-    async () => {
-      await dialog.getByRole('switch', { name: 'On hold' }).click()
-      await dialog.getByLabel('Day').fill(day(0))
-    },
-    'Blog, English: Due today',
-  )
+  await groupWith(page, /Planned .*, on hold/)
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Take off hold', exact: true }).click()
+  await plan(/^Blog, English: Planned/, () => dialog.getByLabel('Day').fill(day(-1)), /^Blog, English: Due/)
   // Clear the plan.
-  await plan(
-    'Blog, English: Due today',
-    () => dialog.getByRole('button', { name: 'No plan' }).click(),
-    'Blog, English: To do',
-  )
+  await planButton(page, /^Blog, English: Due/).click()
+  await dialog.getByRole('button', { name: 'No plan' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(cell(page, 'Blog, English: To do')).toBeVisible()
   // Not going.
-  await plan(
-    'Blog, French: No text yet',
-    () => dialog.getByRole('switch', { name: 'Goes here' }).click(),
-    'Blog, French: Not going',
-  )
+  await groupWith(page, 'Blog, French: No text yet')
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Not going', exact: true }).click()
+  await expect(cell(page, 'Blog, French: Not going')).toBeVisible()
   // Text of its own makes "No text yet" into "To do".
-  await plan(
-    'Blog, French: Not going',
-    async () => {
-      await dialog.getByRole('switch', { name: 'Goes here' }).click()
-      await dialog.getByLabel('Text for Blog').fill('Marée')
-    },
-    'Blog, French: To do',
-  )
+  await groupWith(page, 'Blog, French: Not going')
+    .getByRole('button', { name: /^More for/ })
+    .click()
+  await page.getByRole('menuitem', { name: 'Send here again', exact: true }).click()
+  await cell(page, 'Blog, French: Not going').click()
+  await dialog.getByLabel('Text for Blog').fill('Marée')
+  await expect(dialog.getByText('Saved', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(cell(page, 'Blog, French: To do')).toBeVisible()
   await page.reload()
+  await button(page, 'All languages').click()
   await expect(cell(page, 'Blog, French: To do')).toBeVisible()
   await cell(page, 'Blog, French: To do').click()
   await expect(dialog.getByLabel('Text for Blog')).toHaveValue('Marée')
@@ -216,7 +218,7 @@ test('a cell saves by itself, and Enter in it does not send the entry', async ({
   const title = page.getByRole('textbox', { name: 'Name', exact: true })
   await expect(title).toBeVisible()
   await title.fill('Tide, half typed')
-  await cell(page, 'Blog: To do').click()
+  await planButton(page, 'Blog: To do').click()
   await page.getByRole('dialog').getByLabel('Day').fill(day(5))
   await page.getByRole('dialog').getByLabel('Day').press('Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -240,10 +242,10 @@ test('a channel added later is for new entries, unless the older ones are ticked
   await expect(button(page, 'Save')).toHaveCount(0)
   const recent = await addEntry(page, type, { name: 'New' })
   await page.goto(`/entries/${old.id}`)
-  await expect(page.getByRole('columnheader', { name: 'Blog' })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'Social' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Blog' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Social' })).toHaveCount(0)
   await page.goto(`/entries/${recent.id}`)
-  await expect(page.getByRole('columnheader', { name: 'Social' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Social' })).toBeVisible()
   // The type remembers from when.
   await page.goto(`/types/${type.id}`)
   await expect(page.getByText(/Only for entries added since/)).toBeVisible()
@@ -251,7 +253,7 @@ test('a channel added later is for new entries, unless the older ones are ticked
   await button(page, 'Save').click()
   await expect(button(page, 'Save')).toHaveCount(0)
   await page.goto(`/entries/${old.id}`)
-  await expect(page.getByRole('columnheader', { name: 'Social' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Social' })).toBeVisible()
   expect(social.id).toBeTruthy()
 
   // "Also send to" on one entry
@@ -259,9 +261,9 @@ test('a channel added later is for new entries, unless the older ones are ticked
   await page.goto(`/entries/${recent.id}`)
   await page.getByLabel('Also send to').selectOption('Podcast')
   await page.getByRole('button', { name: 'Add', exact: true }).click()
-  await expect(page.getByRole('columnheader', { name: 'Podcast' })).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Podcast' })).toBeVisible()
   await page.goto(`/entries/${old.id}`)
-  await expect(page.getByRole('columnheader', { name: 'Podcast' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Podcast' })).toHaveCount(0)
   expect(third.id).toBeTruthy()
 })
 
@@ -290,9 +292,12 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
 
   const editor = await invite(page, browser, 'Eli', { role: 'editor', usual: 'edit', permissions: ['send'] })
   await editor.goto(`/entries/${entry.id}`)
-  await editor.getByRole('button', { name: 'Blog: To do' }).click()
+  await editor
+    .getByRole('group', { name: 'Blog' })
+    .getByRole('button', { name: /^Plan / })
+    .click()
   await editor.getByRole('dialog').getByLabel('Day').fill(day(4))
-  await expect(editor.getByRole('dialog').getByLabel('Text for Blog')).toBeVisible()
+  await expect(editor.getByRole('dialog').getByLabel('Text for Blog')).toHaveCount(0)
   await editor.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await expect(editor.getByRole('button', { name: /^Blog: Planned/ })).toBeVisible()
 
@@ -300,10 +305,11 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
   const poster = await invite(page, browser, 'Pia', { role: 'editor', usual: 'view', permissions: ['send'] })
   await poster.goto(`/entries/${entry.id}`)
   await poster.getByRole('button', { name: /^Blog: Planned/ }).click()
-  await expect(poster.getByRole('dialog').getByLabel('Day')).toBeVisible()
+  await expect(poster.getByRole('dialog').getByLabel('Day')).toHaveCount(0)
   await expect(poster.getByRole('dialog').getByLabel('Text for Blog')).toHaveCount(0)
-  await poster.getByRole('dialog').getByRole('switch', { name: 'On hold' }).click()
-  await poster.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  await poster.keyboard.press('Escape')
+  await poster.getByRole('button', { name: /^More for Blog/ }).click()
+  await poster.getByRole('menuitem', { name: 'On hold' }).click()
   await expect(poster.getByRole('button', { name: /Planned .*, on hold/ })).toBeVisible()
 })
 
@@ -312,7 +318,7 @@ test('a restored entry has lost its planned days', async ({ page }) => {
   const type = await addPosts(page, { sending: true, channels: [{ id: blog.id }] })
   const entry = await addEntry(page, type, { name: 'Tide' })
   await page.goto(`/entries/${entry.id}`)
-  await cell(page, 'Blog: To do').click()
+  await planButton(page, 'Blog: To do').click()
   await page.getByRole('dialog').getByLabel('Day').fill(day(6))
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
   await expect(cell(page, /^Blog: Planned/)).toBeVisible()

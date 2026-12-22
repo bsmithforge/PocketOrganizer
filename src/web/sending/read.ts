@@ -16,3 +16,6 @@ export const useChannels = (enabled = true) =>
   })
 
 export const channelName = (channel: Channel, language?: string) => translated(channel, 'name', language)
+
+/** Where an entry goes. Its page and its card read it the same way. */
+export const gridKey = (entry: string) => ['releases', entry]

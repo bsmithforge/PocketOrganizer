@@ -89,6 +89,7 @@ export const shape = z
     sort: z.array(order).default([]),
     group: order.nullable().default(null),
     columns: z.array(z.string().max(200)).nullable().default(null).describe('Null for those of the type'),
+    display: z.enum(['table', 'cards']).optional().describe('A table when left out'),
   })
   .meta({ id: 'ShapeInput' })
 

@@ -31,12 +31,13 @@ export function Frame({
   )
 }
 
-/** Keeps the place of lines that are on their way, so that nothing jumps. */
-export const Waiting = ({ lines }: { lines: number }) => (
+/** Keeps the place of lines that are on their way, so that nothing jumps. Cards are taller, with a picture. */
+export const Waiting = ({ lines, tall = false }: { lines: number; tall?: boolean }) => (
   <div aria-hidden className="flex flex-col">
     {Array.from({ length: lines }, (_, i) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: they are all the same
-      <div key={i} className="flex h-9 items-center px-4">
+      <div key={i} className={`flex items-center gap-3 px-4 ${tall ? 'h-13' : 'h-9'}`}>
+        {tall && <div className="size-10 shrink-0 rounded-[10px] bg-muted" />}
         <div className="h-3 w-1/2 rounded-full bg-muted" />
       </div>
     ))}

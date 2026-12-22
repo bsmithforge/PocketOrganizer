@@ -17,6 +17,7 @@ import { atOf, codeOf, mayNotPlan, type OpenGrid, openCell, openGrid } from './s
 
 export interface SendInput {
   marker: number
+  copied?: string | undefined
   /** When it went out, if not now. */
   at?: string | undefined
   link?: string | null | undefined
@@ -92,12 +93,18 @@ export async function markSent(
   return save(db, async db => {
     const grid = await openGrid(db, person, id)
     mayRecord(person, grid)
-    const { key, release } = await openCell(db, person, grid, language, channel)
+    const { key, release, channel: destination } = await openCell(db, person, grid, language, channel)
     if (release.marker !== input.marker) throw changed()
     const at = momentOf(input.at, person)
     const link = linkOf(input.link)
     const { type } = grid
     const entry = (await heldIn(db, id, [atOf(type, key)])).get(key)!
+    if (input.copied !== undefined && input.copied !== postOf(type, entry, release.text, destination.formatted).version)
+      throw new Refused({
+        code: 'changed',
+        field: 'copied',
+        message: 'This changed after it was copied. Copy it again.',
+      })
     const missing = missingIn(type, entry, language)
     if (missing.length && !input.anyway)
       throw new Refused(

@@ -69,6 +69,8 @@ export interface Field {
   to?: string[]
   /** Whether it can hold several. */
   many?: boolean
+  /** Whether a single choice shows on each entry as steps, one after the other, such as a stage. */
+  steps?: boolean
 }
 
 /** Whether a new field varies by language, until someone says otherwise. */

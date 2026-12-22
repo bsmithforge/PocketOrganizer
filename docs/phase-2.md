@@ -611,6 +611,23 @@ In this order:
 4. *On your phone, you see that Ada's phone number is wrong. It is 020 7946 0018. Fix it.*
 5. *You help at an animal sanctuary on Saturdays, and know the animals by sight better than by name. Find the hen and add today's weight: 2.2 kg.* The animals have photos.
 
+#### Opening the home screen with cards (20 December 2026)
+
+The first visit with all four widgets went over the 285 KiB limit when the cards arrived. A home list already has its summary from the columns, so it now looks up only the picture. The widgets still load independently. Arrange loads when pressed. A link starts loading its preview on hover or keyboard focus, and shows the name it already knows while it waits. Even if the preview fails, the link opens.
+
+On a slow connection, replacing Arrange with a message left the keyboard at the top of the page. The button now keeps focus until the controls arrive. Tab moves through the controls and Done brings focus back. If the download fails, the widgets stay usable.
+
+Chrome checked the built app twice with cold caches. The test counts scripts until the network is idle and compresses each with gzip the same way each time. Both visits now fit under 285 KiB.
+
+| Home | With cards before this change | Now |
+|---|---:|---:|
+| Ordinary first visit | 281.89 KiB | 275.25 KiB |
+| A list with an entry, Recent changes, Calendar and To send | 285.62 KiB | 279.83 KiB |
+
+We tried Home, the preview and Arrange at 1280 and 390 px in light and dark. Browser tests cover the first hover and Tab, Escape, the order of the controls, Done, and slow or failed downloads.
+
+The list switch, the entry page and the journeys above are still to come.
+
 ### 10. Fewer steps
 
 Lists, the home screen and the type builder, the same way as the entry.

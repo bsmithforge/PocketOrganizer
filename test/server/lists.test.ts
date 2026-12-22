@@ -629,6 +629,22 @@ onBothEngines('views', db => {
   const shape: Partial<Shape> = { conditions: [{ field: 'size', is: 'above', value: 3 }], sort: [{ field: 'size' }] }
   const fields = [name, { name: 'Size', kind: 'number' }, { name: 'About', kind: 'link', many: true }]
 
+  test('remember cards or a table without changing the list', async () => {
+    const { owner } = await setUpInstall(db())
+    const type = await makeType(owner, { fields })
+    const save = (display: string) =>
+      owner.ask('POST', '/views', { type: type.id, name: 'Big ones', shape: { ...shape, display } })
+    expect((await save('grid')).codes).toEqual(['invalid_value shape.display'])
+    const { json: cards } = await save('cards')
+    expect(cards.shape).toMatchObject({ display: 'cards', sort: [{ field: type.fields[1]!.id }] })
+    const views = async () => (await owner.ask('GET', `/views?type=${type.id}`)).json.items
+    expect((await views())[0].shape).toEqual(cards.shape)
+    const table = { ...cards.shape, display: 'table' }
+    const patched = await owner.ask('PATCH', `/views/${cards.id}`, { marker: cards.marker, shape: table })
+    expect(patched.status).toBe(200)
+    expect((await views())[0].shape).toEqual(table)
+  })
+
   test('are for whoever made them until they share them', async () => {
     const { owner, add: addPerson } = await setUpInstall(db())
     const type = await makeType(owner, { fields })

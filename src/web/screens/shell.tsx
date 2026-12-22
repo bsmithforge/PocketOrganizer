@@ -22,9 +22,11 @@ import { can } from '../../shared/access.ts'
 import type { Session } from '../../shared/people.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { refreshSession, send, useSession, useTypes } from '../api.ts'
+import { Peek } from '../card/peek.tsx'
 import { Button } from '../parts/button.tsx'
 import { Entrance, Unreachable, useTitle } from '../parts/entrance.tsx'
 import { Mark } from '../parts/mark.tsx'
+import { Notices } from '../parts/notice.tsx'
 import { ThemeMenu } from '../parts/theme-menu.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { hasUnsaved, letGo } from '../unsaved.ts'
@@ -146,6 +148,8 @@ function Inside() {
           </Arrival>
         </main>
       </div>
+      <Peek />
+      <Notices />
     </>
   )
 }

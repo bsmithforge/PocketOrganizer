@@ -92,6 +92,45 @@ async function setUp(page: Page) {
   return { type, linkedin, blog }
 }
 
+test('a plan previews and opens in its own language, from home or either part of the calendar', async ({ page }) => {
+  const { type } = await setUp(page)
+  const { items } = await (await page.request.get(`/api/v1/entries?type=${type.id}&text=Tide`)).json()
+  const tide = items[0]
+  const french = `/entries/${tide.id}?language=fr`
+  const preview = page.locator('[data-card="peek"] [data-slot="card-title"]')
+  await page.goto('/')
+  const todo = page.locator('[data-widget="to_send"]')
+  const englishLink = todo.locator(`a[href="/entries/${tide.id}"]`)
+  await englishLink.hover()
+  await expect(preview).toHaveText('Tide')
+  const frenchLink = todo.locator(`a[href="${french}"]`)
+  await frenchLink.hover()
+  await expect(preview).toHaveText('Marée')
+  await frenchLink.click()
+  await expect(page).toHaveURL(french)
+  await page.goBack()
+  await expect(frenchLink).toBeFocused()
+
+  const month = `/calendar?month=${day(2).slice(0, 7)}`
+  await page.goto(month)
+  const links = page.locator(`main a[href="${french}"]`)
+  await expect(links).toHaveCount(2)
+  await links.last().focus()
+  await expect(preview).toHaveText('Marée')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(french)
+  await page.goBack()
+  await expect(page).toHaveURL(month)
+  await expect(links.last()).toBeFocused()
+
+  await page.goto('/t/post?language=fr')
+  await button(page, 'Cards').click()
+  const card = page.locator('[data-card="tile"]').getByRole('link', { name: 'Marée' })
+  await expect(card).toHaveAttribute('href', french)
+  await card.click()
+  await expect(page).toHaveURL(french)
+})
+
 test('a list has a column for each channel, in the language it is shown in', async ({ page }) => {
   await setUp(page)
   await page.goto('/t/post')

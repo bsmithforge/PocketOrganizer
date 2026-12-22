@@ -35,6 +35,7 @@ import { panel } from '../parts/panel.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
 import type { Named } from './parts.ts'
+import { usePageState } from './return.ts'
 
 /** Which entries of a list are chosen. */
 export interface Choice {
@@ -46,7 +47,7 @@ export interface Choice {
 
 /** What is chosen is forgotten once the list shows something else. */
 export function useChoice(items: ListedEntry[] = [], list: string) {
-  const [state, setState] = useState({ list, ids: new Set<string>() })
+  const [state, setState] = usePageState('selection', { list, ids: new Set<string>() })
   const anchor = useRef<string>(undefined)
   const ids = state.list === list ? state.ids : new Set<string>()
   const byId = new Map(items.map(each => [each.id, each]))

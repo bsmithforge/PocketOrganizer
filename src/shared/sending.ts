@@ -119,6 +119,8 @@ export interface Send {
 
 /** What a cell would send now, for posting it by hand: the title first, then each text. */
 export interface Post {
+  /** Send this back when recording a copy, so a later edit can't be recorded in its place. */
+  version: string
   /** Whether the channel takes formatted text. */
   formatted: boolean
   /** Formatted text is Markdown, and any other is plain. */

@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, XIcon } from 'lucide-react'
-import { type ReactNode, useId, useRef } from 'react'
+import { type ReactNode, type PointerEvent as ReactPointerEvent, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type ExtraField, extraKinds, isTranslatable, type Linked, mostExtra } from '../../shared/entries.ts'
@@ -17,19 +17,18 @@ import { kindIcons } from '../builder/kinds.tsx'
 import { type Newest, Running } from '../log/running.tsx'
 import type { Saying } from '../log/say.tsx'
 import { Button } from '../parts/button.tsx'
-import { DialogTrigger } from '../parts/dialog.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { problemText } from '../parts/form.tsx'
 import { goTo } from '../parts/go-to.ts'
 import { Input } from '../parts/input.tsx'
+import { notify } from '../parts/notice.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Switch } from '../parts/switch.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { languageName } from '../text/format.ts'
 import { current, type Draft, type ExtraPart, extrasOf, newId } from './draft.ts'
 import { ValueInput } from './input.tsx'
-import { Sure } from './trash.tsx'
 import { Value } from './value.tsx'
 
 export interface FormState {
@@ -166,16 +165,27 @@ function Clash({ part, form, children }: { part: string; form: FormState; childr
       <p className="font-medium">{t(shown ? 'entry.clash' : 'entry.clashEmptied', { name })}</p>
       {shown && <div className="max-h-60 overflow-y-auto rounded-md bg-muted px-3 py-2">{shown}</div>}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" onClick={() => form.onDecide(part, 'mine')}>
+        <Button type="button" size="sm" variant="outline" onPointerDown={press('mine')} onClick={click('mine')}>
           {t('entry.keepMine')}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => form.onDecide(part, 'theirs')}>
+        <Button type="button" size="sm" variant="outline" onPointerDown={press('theirs')} onClick={click('theirs')}>
           {t('entry.useTheirs')}
         </Button>
       </div>
       <p className="text-muted-foreground">{t('entry.clashKept')}</p>
     </div>
   )
+
+  function click(whose: 'mine' | 'theirs') {
+    return () => form.onDecide(part, whose)
+  }
+
+  function press(whose: 'mine' | 'theirs') {
+    return (event: ReactPointerEvent) => {
+      event.preventDefault()
+      form.onDecide(part, whose)
+    }
+  }
 }
 
 /** Fields that only this entry has, for what doesn't come up often enough to belong to the type. */
@@ -291,7 +301,11 @@ function ExtraRow({
     // Its newest value is the one it goes on with.
     form.onChange(part, on ? { ...rest, running: true } : { ...rest, value: newest.value })
   }
-  const remove = () => form.onChange(part, undefined)
+  const remove = () => {
+    const name = value?.name || t('field.unnamed')
+    form.onChange(part, undefined)
+    notify({ text: t('thing.removed', { name }), undo: async () => form.onChange(part, value) })
+  }
   const cross = {
     variant: 'ghost',
     size: 'icon-sm',
@@ -364,24 +378,9 @@ function ExtraRow({
           )}
           {children}
           {/* Last, so that Tab goes from the name to the value. */}
-          {newest.last ? (
-            <Sure
-              trigger={
-                <DialogTrigger render={<Button {...cross} />}>
-                  <XIcon />
-                </DialogTrigger>
-              }
-              title={t('person.removeSure', { name: value.name })}
-              hint={<p>{t('log.removeExtraHint', { count: newest.last.count })}</p>}
-              action={t('log.removeExtra')}
-              work={async () => remove()}
-              onDone={() => {}}
-            />
-          ) : (
-            <Button {...cross} onClick={remove}>
-              <XIcon />
-            </Button>
-          )}
+          <Button {...cross} onClick={remove}>
+            <XIcon />
+          </Button>
           <Refusal id={id} refused={refused} as={aboutName ? 'extra_name' : `value_${value.kind}`} />
         </>
       )}

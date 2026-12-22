@@ -2,10 +2,11 @@
 
 import { Link } from '@tanstack/react-router'
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addDays, type CalendarItem } from '../../shared/calendar.ts'
 import { Frame, Waiting } from '../home/frame.tsx'
+import { usePageState } from '../list/return.ts'
 import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { formatLongDay, formatMonth, formatShortDay, locale } from '../text/format.ts'
@@ -20,7 +21,7 @@ export default function CalendarWidget() {
   const { t } = useTranslation()
   const id = useId()
   const today = todayHere()
-  const [chosen, setChosen] = useState(today)
+  const [chosen, setChosen] = usePageState('day', today)
   const month = chosen.slice(0, 7)
   const weeks = weeksOf(month, weekStart(locale()))
   const { from, to, page, error } = useMonth(weeks)

@@ -18,6 +18,7 @@ export interface FieldInput {
   title: boolean
   help: string
   required: boolean
+  steps?: boolean | undefined
   inList: boolean
   hidden: boolean
   running?: boolean | undefined
@@ -62,6 +63,9 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
   const titles = inputs.filter(each => each.title)
   if (titles.length !== 1) wrong('invalid_value', 'fields', 'Exactly one field must be the title.')
 
+  if (inputs.filter(each => each.steps && !each.hidden).length > 1)
+    wrong('invalid_value', 'fields', 'Only one visible choice can show steps.')
+
   const keys = new Set([...reserved, ...before.map(each => each.key)])
   const seen = { ids: new Set<string>(), keys: new Set<string>(), names: new Set<string>() }
   const fields: StoredField[] = []
@@ -76,6 +80,8 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
       wrong('invalid_value', `${at}.title`, 'The title must be short text, and not hidden.')
     if (input.running && (input.title || !canRun(input.kind)))
       wrong('invalid_value', `${at}.running`, "The title and long text can't keep every value.")
+    if (input.steps && input.kind !== 'choice')
+      wrong('invalid_value', `${at}.steps`, 'Only a single choice can show steps.')
     if (old) seen.ids.add(old.id)
 
     const key = input.key ?? old?.key ?? freeKey(makeKey(input.name, '_').replace(/^[\d_]+/, '') || 'field', keys, '_')
@@ -103,6 +109,7 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
       required: input.required || input.title,
       inList: input.inList || input.title,
       hidden: input.hidden,
+      ...(input.steps ? { steps: true } : {}),
       ...(input.running ? { running: true } : {}),
       // A title is always looked up in the same place, so a field that becomes one moves there.
       // The log belongs to the whole entry, so a field that keeps every value is the same in every language.

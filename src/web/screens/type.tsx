@@ -1,7 +1,17 @@
 // The entries of one type, and those in its trash.
 
+import { hashKey } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ArrowUpDownIcon, Columns3Icon, ListFilterIcon, LockIcon, PlusIcon, Rows3Icon } from 'lucide-react'
+import {
+  ArrowUpDownIcon,
+  Columns3Icon,
+  LayoutGridIcon,
+  ListFilterIcon,
+  LockIcon,
+  PlusIcon,
+  Rows3Icon,
+  TableIcon,
+} from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
@@ -11,7 +21,6 @@ import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { emptyShape, type Shape } from '../../shared/views.ts'
 import { isAbout, useTypes } from '../api.ts'
-import { same } from '../entry/draft.ts'
 import { typeIn, useLanguages } from '../entry/languages.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from '../entry/trash.tsx'
 import { ColumnPanel, GroupPanel, SortPanel } from '../list/arrange.tsx'
@@ -21,7 +30,7 @@ import { ListLanguages } from '../list/languages.tsx'
 import { isShaped, useParts } from '../list/parts.ts'
 import { SearchBox } from '../list/search-box.tsx'
 import { ChosenBar, useChoice } from '../list/several.tsx'
-import { Table } from '../list/table.tsx'
+import { EntryList } from '../list/table.tsx'
 import { useViews, ViewActions, ViewTabs } from '../list/views.tsx'
 import { asButton, Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
@@ -46,13 +55,36 @@ export const TrashScreen = () => (
 
 type Panel = 'filter' | 'sort' | 'group' | 'columns'
 
+// A type ID belongs to this install. The browser keeps a separate choice for each one.
+function displayOf(type: EntryType, choice?: Shape['display']) {
+  const key = `display:${type.id}`
+  try {
+    if (choice) localStorage.setItem(key, choice)
+    return localStorage.getItem(key) === 'cards' ? 'cards' : 'table'
+  } catch {
+    return 'table'
+  }
+}
+
+const sameShape = (a: Shape, b: Shape) =>
+  hashKey([{ display: 'table', ...a }]) === hashKey([{ display: 'table', ...b }])
+
 /** A list in another language than its type's first calls everything by its name there. */
 function Shown({ type }: { type: EntryType }) {
-  const { language } = useSearch({ from: '/inside/t/$key' })
+  const { language, view, shape } = useSearch({ from: '/inside/t/$key' })
   const languages = useLanguages(type)
   // A language that was removed, a type that is written in one language now, or its first one.
   if (language && (language === type.language || !languages.includes(language)))
     return <Navigate to="/t/$key" params={{ key: type.key }} search={({ language: _, ...rest }) => rest} replace />
+  if (!view && !shape && displayOf(type) === 'cards')
+    return (
+      <Navigate
+        to="/t/$key"
+        params={{ key: type.key }}
+        search={previous => ({ ...previous, shape: { ...emptyShape, display: 'cards' } })}
+        replace
+      />
+    )
   return <Entries type={language ? typeIn(type, language) : type} language={language} />
 }
 
@@ -76,7 +108,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
   const linked = [...picked, ...list.linked]
   const canEdit = type.level === 'edit'
   const canChoose = canEdit || (type.sending && canPlan(access, type.level))
-  const several = useChoice(list.items, JSON.stringify([shape, text, language]))
+  const several = useChoice(list.items, JSON.stringify([viewId, list.query]))
 
   const go = (next: { shape?: Shape; text?: string }) => {
     const shape = 'shape' in next ? next.shape : changed
@@ -86,16 +118,17 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
       params: { key: type.key },
       search: {
         ...(viewId ? { view: viewId } : {}),
-        ...(shape && !same(shape, usual) ? { shape } : {}),
+        ...(shape && !sameShape(shape, usual) ? { shape } : {}),
         ...(words ? { text: words } : {}),
         ...(language ? { language } : {}),
       },
       // Otherwise the back button would go through every letter that was typed.
       replace: true,
+      resetScroll: false,
     })
   }
   const reshape = (change: Partial<Shape>) => go({ shape: { ...shape, ...change } })
-  const isChanged = changed !== undefined && !same(changed, usual)
+  const isChanged = changed !== undefined && !sameShape(changed, usual)
   const shaped = isShaped(shape, text)
   const { conditions, sort, group } = shape
   const buttons: [Panel, typeof ListFilterIcon, number][] = [
@@ -186,7 +219,29 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
             </section>
           )}
           <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-            <p role="status" className="text-sm text-muted-foreground">
+            <fieldset className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+              <legend className="sr-only">{t('cardViews.show')}</legend>
+              {(['table', 'cards'] as const).map(display => {
+                const active = (shape.display ?? 'table') === display
+                const Icon = display === 'table' ? TableIcon : LayoutGridIcon
+                return (
+                  <Button
+                    key={display}
+                    size="sm"
+                    variant={active ? 'outline' : 'ghost'}
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (!viewId) displayOf(type, display)
+                      reshape({ display })
+                    }}
+                  >
+                    <Icon data-icon="inline-start" />
+                    {t(`cardViews.${display}`)}
+                  </Button>
+                )
+              })}
+            </fieldset>
+            <p role="status" className="me-auto text-sm text-muted-foreground">
               {list.total !== undefined && !list.error && t('type.entries', { count: list.total })}
             </p>
             <ViewActions
@@ -195,7 +250,10 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
               view={view}
               shape={shape}
               changed={isChanged}
-              onReset={() => go({ shape: usual })}
+              onReset={() => {
+                if (!viewId) displayOf(type, 'table')
+                go({ shape: usual })
+              }}
               language={language}
             />
           </div>
@@ -210,7 +268,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
             </div>
           ) : (
             list.items && (
-              <Table
+              <EntryList
                 choice={canChoose ? several.choice : undefined}
                 type={type}
                 parts={parts}

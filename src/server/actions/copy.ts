@@ -164,11 +164,13 @@ export async function copyOf(
 
 /** What a cell would send now, to post by hand: the channel's own text, or the entry's shared texts. */
 export function postOf(type: StoredType, entry: Held, text: string | null, formatted: boolean): Post {
-  if (text) return { formatted, parts: [{ markdown: false, text }] }
+  const version = `${formatted ? 'rich' : 'plain'}-${fingerprintOf(type, entry, text)}`
+  if (text) return { version, formatted, parts: [{ markdown: false, text }] }
   const texts = sharedIn(type, entry)
     .filter(({ field }) => field.title || field.kind === 'long_text' || field.kind === 'rich_text')
     .sort((a, b) => Number(b.field.title) - Number(a.field.title))
   return {
+    version,
     formatted,
     parts: texts.map(({ field, value }) => ({ markdown: field.kind === 'rich_text', text: value as string })),
   }

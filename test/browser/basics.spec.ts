@@ -235,10 +235,9 @@ test('every word is translated', async ({ page }) => {
   }
 
   await page.goto(`/entries/${linked.id}?lang=test`)
-  await page.locator('[data-slot=dialog-trigger]').click()
-  await expect(page.getByRole('dialog').getByRole('paragraph')).toHaveCount(2)
+  await page.locator('button:has(svg.lucide-trash-2)').click()
+  await expect(page.locator('section[role="status"]')).toBeVisible()
   await check('deleting')
-  await page.locator('[data-slot=dialog-footer] button').last().click()
   await expect(page).toHaveURL(/t\/knot/)
   for (const path of ['/t/knot/trash', `/entries/${linked.id}`]) {
     await page.goto(`${path}?lang=test`)
@@ -302,8 +301,12 @@ test('every word about the log is translated', async ({ page }) => {
   await expect(page.locator('input[type=time]')).toBeVisible()
   await check('choosing when')
   await page.keyboard.press('Escape')
-  await page.locator('[data-part^=extra] [data-slot=dialog-trigger]').click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.locator('[data-part^=extra] button:has(svg.lucide-x)').click()
+  const removed = page.locator('section[role="status"]')
+  await expect(removed).toBeFocused()
+  await expect(page.locator('[data-part^=extra]')).toHaveCount(0)
+  await removed.locator('button').first().click()
+  await expect(page.locator('[data-part^=extra]')).toHaveCount(1)
   await check('removing a field with a log')
   await page.keyboard.press('Escape')
   await section.locator('li [aria-haspopup=menu]').first().click()

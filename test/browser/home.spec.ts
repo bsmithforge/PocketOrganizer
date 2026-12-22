@@ -207,6 +207,7 @@ test('someone who may see one type sees nothing of the others', async ({ page, b
   await jo.goto('/')
   await expect(titles(jo)).toHaveText(['Songs', 'Recent changes'])
   await jo.getByRole('button', { name: 'Arrange' }).click()
+  await expect(arranging(jo)).toBeVisible()
   await expect(arranging(jo).getByLabel('Something else to show')).toHaveCount(0)
   // Not in the screen, and not in the choices.
   for (const each of ['Tool', 'hammer', 'Heavy']) await expect(jo.locator('body')).not.toContainText(each)
@@ -276,20 +277,54 @@ test('every control has a name and the headings are in order', async ({ page }) 
   await expect(widget(page, 'Songs')).toBeVisible()
   await reads(page, 'home')
   await page.getByRole('button', { name: 'Arrange' }).click()
+  await expect(arranging(page)).toBeVisible()
   await reads(page, 'arranging')
   await page.goto('/settings')
   await expect(page.getByLabel('Time zone')).toBeVisible()
   await reads(page, 'settings')
 })
 
-test('pressing Arrange moves the focus into the list that opens', async ({ page }) => {
+test('Arrange keeps focus while loading and Done brings it back', async ({ page }) => {
+  await addType(page, { name: 'Song', plural: 'Songs', fields: [name] })
+  const load = Promise.withResolvers<void>()
+  await page.route('**/assets/arrange-*.js', async route => {
+    await load.promise
+    await route.continue()
+  })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Arrange' })
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-busy', 'true')
+  await expect(button).toBeFocused()
+  await expect(widget(page, 'Songs')).toBeVisible()
+  load.resolve()
+  const panel = arranging(page)
+  await expect(panel).toBeFocused()
+  for (const control of [
+    panel.getByRole('button', { name: 'Move Songs' }),
+    panel.getByRole('switch', { name: 'Songs: full width' }),
+    panel.getByRole('button', { name: 'Take Songs off the home screen' }),
+    panel.getByLabel('Something else to show'),
+    panel.getByRole('button', { name: 'Add it' }),
+    panel.getByRole('button', { name: 'Done' }),
+  ]) {
+    await page.keyboard.press('Tab')
+    await expect(control).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(button).toBeFocused()
+})
+
+test('the widgets still work if Arrange cannot load', async ({ page }) => {
   const { songs } = await twoTypes(page)
   await addEntry(page, songs, { name: 'One' })
+  await page.route('**/assets/arrange-*.js', route => route.abort())
   await page.goto('/')
-  await page.getByRole('button', { name: 'Arrange' }).focus()
-  await page.keyboard.press('Enter')
-  // Something inside the new list has the focus, not the top of the page.
-  await expect
-    .poll(() => page.evaluate(() => document.activeElement?.closest('[aria-label="Arrange"]') !== null))
-    .toBe(true)
+  const button = page.getByRole('button', { name: 'Arrange' })
+  await button.press('Enter')
+  await expect(page.getByRole('alert')).toContainText("Arrange couldn't load")
+  await expect(button).toBeFocused()
+  await widget(page, 'Songs').getByRole('link', { name: 'One' }).click()
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('One')
 })

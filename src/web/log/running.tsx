@@ -74,20 +74,14 @@ export function Running({
     <Value field={field} value={value} linked={form.linked} />
   )
   return (
-    <div className={`flex flex-col gap-3 ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
+    <div className={`flex flex-col gap-2 ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div aria-live="polite" className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
           <div className="min-w-0">{now}</div>
           {last && <Since last={last} {...(onShow ? { onShow } : {})} />}
         </div>
         {!open && !isLeft && (
-          <Button
-            id={id}
-            variant="outline"
-            size="sm"
-            aria-labelledby={`${id}-label ${id}`}
-            onClick={() => setOpen(true)}
-          >
+          <Button id={id} variant="ghost" size="sm" aria-labelledby={`${id}-label ${id}`} onClick={() => setOpen(true)}>
             <PlusIcon data-icon="inline-start" />
             {t('log.newValue')}
           </Button>

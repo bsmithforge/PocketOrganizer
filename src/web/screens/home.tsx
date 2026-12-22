@@ -8,9 +8,9 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Home as Arranged, startingWidgets, type Widget } from '../../shared/home.ts'
 import { ask, queries, send, useTypes } from '../api.ts'
-import { Arrange } from '../home/arrange.tsx'
 import { shows } from '../home/widgets.ts'
 import { asButton, Button } from '../parts/button.tsx'
+import { FieldError } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Page, useMe } from './shell.tsx'
@@ -19,7 +19,17 @@ export function Home() {
   const { t } = useTranslation()
   const { data: types, error } = useTypes()
   const home = useQuery({ queryKey: ['home'], queryFn: () => ask<Arranged>('/home') })
-  const [isArranging, setArranging] = useState<boolean>()
+  // Keep the button and its focus until the controls are ready.
+  const [arrange, setArrange] = useState<typeof import('../home/arrange.tsx') | 'loading' | 'failed' | 'done'>()
+  const Arrange = typeof arrange === 'object' && arrange.Arrange
+  const open = async () => {
+    setArrange('loading')
+    try {
+      setArrange(await import('../home/arrange.tsx'))
+    } catch {
+      setArrange('failed')
+    }
+  }
   const keep = useMutation({
     // One at a time, so that the last change is also the last to arrive.
     scope: { id: 'home' },
@@ -40,8 +50,16 @@ export function Home() {
       actions={
         hasTypes &&
         widgets &&
-        !isArranging && (
-          <Button variant="outline" autoFocus={isArranging === false} onClick={() => setArranging(true)}>
+        !Arrange && (
+          <Button
+            variant="outline"
+            className="aria-busy:cursor-wait aria-busy:bg-muted"
+            autoFocus={arrange === 'done'}
+            aria-busy={arrange === 'loading'}
+            disabled={arrange === 'loading'}
+            focusableWhenDisabled
+            onClick={open}
+          >
             <LayoutGridIcon data-icon="inline-start" />
             {t('home.arrange')}
           </Button>
@@ -49,13 +67,14 @@ export function Home() {
       }
     >
       <ProblemText error={problem ?? keep.error} />
+      {arrange === 'failed' && <FieldError>{t('home.arrangeFailed')}</FieldError>}
       {types?.length === 0 && <Nothing />}
-      {hasTypes && widgets && isArranging && (
+      {hasTypes && widgets && Arrange && (
         <Arrange
           widgets={widgets}
           onChange={widgets => keep.mutate({ widgets })}
           onStartAgain={home.data?.widgets ? () => keep.mutate({ widgets: null }) : undefined}
-          onDone={() => setArranging(false)}
+          onDone={() => setArrange('done')}
         />
       )}
       {hasTypes &&
@@ -69,7 +88,7 @@ export function Home() {
             ))}
           </div>
         ) : (
-          !isArranging && (
+          !Arrange && (
             <div {...panel('empty')}>
               <p className="max-w-prose text-sm text-muted-foreground">{t('home.bare')}</p>
             </div>

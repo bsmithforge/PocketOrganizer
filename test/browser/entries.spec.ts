@@ -152,8 +152,8 @@ test('two people can write in the same entry, and decide where they disagree', a
 
   // Someone deletes it while it is being written in.
   await button(page, 'Delete').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('heading', { name: 'Songs' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Moved High tide to the trash' })).toBeFocused()
   await jo.getByLabel('Lyrics').fill('Too late')
   await expect(jo.getByText('Someone put this in the trash')).toBeVisible()
   await expect(jo.getByLabel('Lyrics')).toHaveText('Too late')
@@ -273,8 +273,6 @@ test('the trash gives entries back, or lets go of them for good', async ({ page 
   await addEntry(page, type, { name: 'Moon', see: tide.id })
   await page.goto(`/entries/${tide.id}`)
   await page.getByRole('button', { name: 'Delete' }).click()
-  await expect(page.getByRole('dialog')).toContainText('1 other entry links to it.')
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('link', { name: 'Moon' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Tide' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Moon' }).click()

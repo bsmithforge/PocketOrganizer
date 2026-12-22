@@ -1,14 +1,16 @@
 // Searching through everything someone can see.
 
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { SearchResult } from '../../shared/entries.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
+import { CardRow } from '../card/card.tsx'
+import { useRow } from '../card/words.ts'
 import { SearchBox } from '../list/search-box.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { ShowMore, useList } from '../parts/list.tsx'
 import { panel } from '../parts/panel.tsx'
-import { TypeIcon } from '../parts/type-icon.tsx'
 import { languageName } from '../text/format.ts'
 import { Page } from './shell.tsx'
 
@@ -17,7 +19,7 @@ export function SearchScreen() {
   const navigate = useNavigate()
   const { text = '' } = useSearch({ from: '/inside/search' })
   const { data: types = [] } = useTypes()
-  const list = useList<SearchResult>('search', `/search?${new URLSearchParams({ text })}`, text !== '')
+  const list = useList<SearchResult>('search', `/search?${new URLSearchParams({ text, compact: 'true' })}`, text !== '')
   return (
     <Page title={t('search.title')}>
       <div className="flex flex-col gap-2">
@@ -36,39 +38,12 @@ export function SearchScreen() {
           {list.items.map(each => {
             const type = types.find(({ id }) => id === each.type)
             return (
-              <li key={each.id} data-slot="line">
-                <Link
-                  to="/entries/$id"
-                  params={{ id: each.id }}
-                  // Where the words were found.
-                  search={each.found?.language ? { language: each.found.language } : {}}
-                  className="flex items-start gap-3 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:bg-muted"
-                >
-                  {type && <TypeIcon {...type} className="mt-0.5 size-6 rounded-md" />}
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-medium">{each.title || t('entry.untitled')}</span>
-                    {each.found && (
-                      <span className="line-clamp-2 text-sm break-words text-muted-foreground">
-                        {each.found.language ? (
-                          <>
-                            {each.found.field
-                              ? t('search.foundIn', {
-                                  field: each.found.field,
-                                  language: languageName(each.found.language),
-                                })
-                              : t('search.foundInNoteIn', { language: languageName(each.found.language) })}{' '}
-                            <span lang={each.found.language}>{each.found.text}</span>
-                          </>
-                        ) : each.found.field ? (
-                          t('search.found', { field: each.found.field, text: each.found.text })
-                        ) : (
-                          t('search.foundInNote', { text: each.found.text })
-                        )}
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-sm text-muted-foreground">{type?.name}</span>
-                </Link>
+              <li
+                key={each.id}
+                data-slot="line"
+                className="flex px-4 py-2.5 focus-within:bg-muted/60 hover:bg-muted/60"
+              >
+                {type && <Found result={each} type={type} />}
               </li>
             )
           })}
@@ -76,5 +51,37 @@ export function SearchScreen() {
       )}
       {text && <ShowMore list={list} />}
     </Page>
+  )
+}
+
+/** Its card, with where the words are below it. */
+function Found({ result, type }: { result: SearchResult; type: EntryType }) {
+  const { t } = useTranslation()
+  const { id, title, found, card = { values: {}, linked: [], files: [], extra: [] } } = result
+  const { picture, line } = useRow(card, type)
+  return (
+    <CardRow
+      {...{ id, title, type, picture, line }}
+      // Where the words were found.
+      language={found?.language}
+      end={<span className="shrink-0 self-start text-sm text-muted-foreground">{type.name}</span>}
+    >
+      {found && (
+        <span className="line-clamp-2 text-[13px] break-words text-muted-foreground">
+          {found.language ? (
+            <>
+              {found.field
+                ? t('search.foundIn', { field: found.field, language: languageName(found.language) })
+                : t('search.foundInNoteIn', { language: languageName(found.language) })}{' '}
+              <span lang={found.language}>{found.text}</span>
+            </>
+          ) : found.field ? (
+            t('search.found', { field: found.field, text: found.text })
+          ) : (
+            t('search.foundInNote', { text: found.text })
+          )}
+        </span>
+      )}
+    </CardRow>
   )
 }

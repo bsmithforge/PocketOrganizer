@@ -6,7 +6,8 @@ import { join } from 'node:path'
 import { defineConfig } from '@playwright/test'
 import { setupCode } from './test/browser/people.ts'
 
-const port = 3918
+// TEST_PORT lets two copies of the code test at the same time.
+const port = Number(process.env.TEST_PORT) || 3918
 // Set in this process before the workers start, so that they all find the same folder. Tests of themes put theirs in it.
 process.env.TEST_DATA_DIR ||= mkdtempSync(join(tmpdir(), 'pocketorganizer-browser-'))
 const dataDir = process.env.TEST_DATA_DIR
