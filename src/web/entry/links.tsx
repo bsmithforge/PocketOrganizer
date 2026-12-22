@@ -24,6 +24,8 @@ interface Props {
   linked: Linked[]
   /** Keeps what something is called, until the server says it. */
   onPicked: (picked: Linked) => void
+  /** Makes a new target when the person types a name that is not there yet. */
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   /** This entry, which can't link to itself. */
   self: string | undefined
   /** Others that aren't offered, because they are linked to in another way. */
@@ -33,7 +35,18 @@ interface Props {
   words?: { button: string; search: string } | undefined
 }
 
-export function Links({ field, value, onChange, linked, onPicked, self, without = [], attributes, words }: Props) {
+export function Links({
+  field,
+  value,
+  onChange,
+  linked,
+  onPicked,
+  onCreate,
+  self,
+  without = [],
+  attributes,
+  words,
+}: Props) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-2">
@@ -69,6 +82,7 @@ export function Links({ field, value, onChange, linked, onPicked, self, without 
             onPicked(picked)
             onChange([...value, picked.id])
           }}
+          onCreate={onCreate}
         />
       )}
     </div>
@@ -128,35 +142,58 @@ function Picker({
   attributes,
   words,
   onPick,
+  onCreate,
 }: {
   to: string[]
   without: string[]
   attributes: Props['attributes']
   words: NonNullable<Props['words']>
   onPick: (picked: Linked) => void
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
+  const [createError, setCreateError] = useState<unknown>()
   const { items, error, nothing, types } = useFound({ text, to, without, enabled: open })
+  const newType = onCreate && types.length === 1 && text.trim() && nothing ? types[0] : undefined
+  const options: (Linked | NewLink)[] = newType
+    ? [...items, { newLink: true, type: newType, title: text.trim() }]
+    : items
   // "Nothing found" would be wrong when there may be something that this person just can't see.
   if (!types.length) return <p className="text-sm text-muted-foreground">{t('entry.linkNotAllowed')}</p>
   return (
     <Combobox.Root
-      items={items}
+      items={options}
       filter={null}
       autoHighlight
       value={null}
       open={open}
       onOpenChange={open => {
         setOpen(open)
-        if (!open) setText('')
+        if (!open) {
+          setText('')
+          setCreateError(undefined)
+        }
       }}
       inputValue={text}
       onInputValueChange={(text, { reason }) => setText(reason === 'item-press' ? '' : text)}
-      itemToStringLabel={(each: Linked) => each.title}
-      onValueChange={(picked: Linked | null) => {
-        if (picked) onPick(picked)
+      itemToStringLabel={(each: Linked | NewLink) => each.title}
+      onValueChange={async (picked: Linked | NewLink | null) => {
+        if (!picked) return
+        if ('newLink' in picked) {
+          try {
+            setCreateError(undefined)
+            onPick(await onCreate!(picked.type, picked.title))
+            setOpen(false)
+            setText('')
+          } catch (error) {
+            setCreateError(error)
+            setText(picked.title)
+          }
+          return
+        }
+        onPick(picked)
         setText('')
       }}
     >
@@ -188,16 +225,41 @@ function Picker({
               />
             </div>
             <Combobox.Status className="px-2 py-1.5 text-muted-foreground empty:hidden">
-              {error ? (
+              {createError ? (
+                <ProblemText error={createError} />
+              ) : error ? (
                 <ProblemText error={error} />
               ) : (
                 nothing && t(text.trim() ? 'entry.linkNothing' : 'entry.linkEmpty')
               )}
             </Combobox.Status>
-            <Combobox.List>{(each: Linked) => <EntryOption key={each.id} entry={each} types={types} />}</Combobox.List>
+            <Combobox.List>
+              {(each: Linked | NewLink) =>
+                'newLink' in each ? (
+                  <Combobox.Item
+                    value={each}
+                    data-slot="option"
+                    className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-accent"
+                  >
+                    <LinkIcon aria-hidden />
+                    <span className="min-w-0 flex-1 truncate">
+                      {t('entry.newLink', { name: each.type.name, title: each.title })}
+                    </span>
+                  </Combobox.Item>
+                ) : (
+                  <EntryOption key={each.id} entry={each} types={types} />
+                )
+              }
+            </Combobox.List>
           </Combobox.Popup>
         </Combobox.Positioner>
       </Combobox.Portal>
     </Combobox.Root>
   )
+}
+
+interface NewLink {
+  newLink: true
+  type: EntryType
+  title: string
 }

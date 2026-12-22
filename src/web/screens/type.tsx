@@ -23,6 +23,7 @@ import { emptyShape, type Shape } from '../../shared/views.ts'
 import { isAbout, useTypes } from '../api.ts'
 import { typeIn, useLanguages } from '../entry/languages.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from '../entry/trash.tsx'
+import { AddEntryLine } from '../list/add.tsx'
 import { ColumnPanel, GroupPanel, SortPanel } from '../list/arrange.tsx'
 import { useEntries } from '../list/entries.ts'
 import { FilterPanel } from '../list/filter.tsx'
@@ -168,6 +169,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
       <ProblemText error={viewsError} />
       <ListLanguages type={type} />
       {views && (views.length > 0 || viewId) && <ViewTabs type={type} views={views} language={language} />}
+      {canEdit && <AddEntryLine type={type} />}
       {viewId && views && !view ? (
         <p className="text-muted-foreground">{t('views.gone')}</p>
       ) : isEmptyType ? (

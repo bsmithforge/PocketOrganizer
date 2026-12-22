@@ -6,14 +6,19 @@ import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type ListedEntry, mostAtOnce } from '../../shared/entries.ts'
+import { canPlan, untouched } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { Group, GroupValue, Order, Shape } from '../../shared/views.ts'
+import { cellOf } from '../../shared/views.ts'
 import { CardPicture, CardTile } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
 import { PeekLink } from '../card/peek.tsx'
 import { useCard } from '../card/words.ts'
 import { panel } from '../parts/panel.tsx'
+import { useMe } from '../screens/shell.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
+import { InlineValue, inlineEditable } from './inline.tsx'
+import { InlineCell } from './inline-cell.tsx'
 import { findPart, type Named, startingColumns, useCell } from './parts.ts'
 import type { Choice } from './several.tsx'
 
@@ -33,6 +38,7 @@ interface Props {
 
 export function EntryList({ choice, type, parts, shape, onSort, items, groups, label, language }: Props) {
   const { t } = useTranslation()
+  const { access } = useMe()
   const cell = useCell(type)
   const groupName = useGroupName(parts, shape, cell)
   const title = parts.find(each => each.title)!
@@ -169,6 +175,16 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                 </td>
                 {columns.map(part => {
                   const text = cell(part, entry)
+                  const field = type.fields.find(each => each.id === part.ref)
+                  const canEdit =
+                    type.level === 'edit' && field && !field.hidden && !field.running && inlineEditable(field)
+                  const cellRef = cellOf(part.ref)
+                  const canChangeCell = Boolean(cellRef && canPlan(access, type.level) && entry.grid)
+                  const release = cellRef
+                    ? (entry.grid?.releases.find(
+                        each => each.channel === cellRef.channel && each.language === cellRef.language,
+                      ) ?? untouched(cellRef.language, cellRef.channel))
+                    : undefined
                   return (
                     <td
                       key={part.ref}
@@ -176,7 +192,11 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                       className={`max-w-64 truncate px-4 py-2.5 text-muted-foreground max-sm:max-w-full max-sm:p-0 max-sm:empty:hidden ${part.kind === 'number' ? 'sm:text-end sm:tabular-nums' : ''}`}
                       title={text}
                     >
-                      {text && (
+                      {canChangeCell && release ? (
+                        <InlineCell entry={entry} release={release} label={part.name} text={text} />
+                      ) : canEdit ? (
+                        <InlineValue field={field} entry={entry} language={language} />
+                      ) : text ? (
                         <Fragment>
                           {/* On a phone, a state says nothing without its channel. */}
                           <span className={part.kind === 'cell' ? 'sm:hidden' : 'sr-only sm:hidden'}>
@@ -184,7 +204,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                           </span>
                           {text}
                         </Fragment>
-                      )}
+                      ) : null}
                     </td>
                   )
                 })}

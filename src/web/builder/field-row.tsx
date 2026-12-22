@@ -21,6 +21,8 @@ export function FieldRow({
   onChange,
   onRemove,
   problems,
+  languages,
+  sharing,
   children,
 }: {
   field: Field
@@ -30,6 +32,8 @@ export function FieldRow({
   onChange: (change: Partial<Field>) => void
   onRemove: () => void
   problems: Problem[]
+  languages: boolean
+  sharing: boolean
   /** Its settings. */
   children: ReactNode
 }) {
@@ -42,6 +46,9 @@ export function FieldRow({
     field.title && t('field.isTitle'),
     field.running && t('field.runs'),
     !field.title && field.required && t('field.required'),
+    !field.title && languages && field.perLanguage && t('field.varies'),
+    !field.title && sharing && field.shared && t('field.sharedShort'),
+    !field.title && field.steps && t('field.stepsShort'),
   ]
   return (
     <div

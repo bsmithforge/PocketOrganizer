@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { EllipsisIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
@@ -18,8 +19,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '../parts/dialog.tsx'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Back, NotFound, Page, useMe } from './shell.tsx'
 
@@ -39,11 +40,10 @@ export function EditType() {
           {type.plural}
         </Back>
       }
+      actions={<Delete type={type} />}
     >
       {can(access, 'types') && type.level === 'edit' ? (
-        <Builder key={id} type={type} start={draftOf(type)} types={types} onSaved={() => {}}>
-          <Delete type={type} />
-        </Builder>
+        <Builder key={id} type={type} start={draftOf(type)} types={types} onSaved={() => {}} />
       ) : (
         <p>{t('type.notAllowed')}</p>
       )}
@@ -64,20 +64,24 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
     },
   })
   return (
-    <section className="flex flex-col items-start gap-3 border-t pt-8">
-      <h2 className="text-lg font-medium">{t('type.delete')}</h2>
-      <p className="max-w-prose text-sm text-muted-foreground">
-        {entries ? t('type.notEmpty', { count: entries }) : t('type.deleteHint')}
-      </p>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('type.more')} />}>
+          <EllipsisIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem variant="destructive" disabled={entries > 0} onClick={() => setOpen(true)}>
+            {t('type.delete')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="destructive" />} disabled={entries > 0}>
-          {t('type.delete')}
-        </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="pe-8 leading-snug">{t('type.deleteSure', { name })}</DialogTitle>
             <DialogDescription>{t('type.deleteSureHint')}</DialogDescription>
           </DialogHeader>
+          {entries > 0 && <p className="text-sm text-muted-foreground">{t('type.notEmpty', { count: entries })}</p>}
           <ProblemText error={remove.error} />
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>{t('removed.keep')}</DialogClose>
@@ -87,6 +91,6 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   )
 }

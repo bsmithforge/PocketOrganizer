@@ -12,6 +12,7 @@ import { problemText } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
 import { SwitchRow } from '../parts/switch-row.tsx'
 import { type Draft, datesOf } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 export function TypeCalendar({
   draft,
@@ -36,8 +37,12 @@ export function TypeCalendar({
     const next = unused.find(each => !dates.some(one => one.end === each.id)) ?? unused[0]!
     setDates([...dates, { field: next.id, yearly: false }])
   }
+  const nameOf = (field: Field) => field.name.trim() || t('field.unnamed')
+  const summary = draft.calendar
+    ? dates.map(date => nameOf(dated.find(each => each.id === date.field)!)).join(', ') || t('type.noDates')
+    : t('type.off')
   return (
-    <section className="flex max-w-xl flex-col gap-4">
+    <BuilderSection label={t('type.calendar')} summary={summary} className="max-w-xl">
       <SwitchRow
         label={t('type.calendar')}
         hint={t('type.calendarHint')}
@@ -79,7 +84,7 @@ export function TypeCalendar({
         ) : (
           <p className="text-sm text-muted-foreground">{t('type.noDates')}</p>
         ))}
-    </section>
+    </BuilderSection>
   )
 }
 

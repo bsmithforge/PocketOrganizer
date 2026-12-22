@@ -10,6 +10,7 @@ import { canShow, emptyShape, type Shape, type View } from '../../shared/views.t
 import { ask, useTypes } from '../api.ts'
 import { CardRow } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
+import { AddEntryLine } from '../list/add.tsx'
 import { useEntries } from '../list/entries.ts'
 import { findPart, startingColumns, useCell, useParts } from '../list/parts.ts'
 import { asButton } from '../parts/button.tsx'
@@ -87,6 +88,11 @@ function Entries({ type, view }: { type: EntryType; view: View | undefined }) {
         )
       }
     >
+      {canEdit && (
+        <div className="px-4 pb-2">
+          <AddEntryLine type={type} />
+        </div>
+      )}
       {list.error ? (
         <div className="px-4">
           <ProblemText error={list.error} />

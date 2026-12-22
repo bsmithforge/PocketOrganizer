@@ -12,7 +12,7 @@ import { startValue } from '../../shared/fields/start.ts'
 import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, findType, isAbout, onFileDeleted, onRefused, queries, send, useTypes } from '../api.ts'
-import { current, type ExtraPart, type Parts, partsOf, unsaved } from '../entry/draft.ts'
+import { current, type ExtraPart, newId, type Parts, partsOf, unsaved } from '../entry/draft.ts'
 import { CopyNote, Duplicate } from '../entry/duplicate.tsx'
 import { EntryField, Extras, type FormState } from '../entry/fields.tsx'
 import { fieldIn, LanguageTabs, useEntryIn } from '../entry/languages.tsx'
@@ -231,6 +231,17 @@ function Writing({
     onDecide: saver.decide,
     linked: [...(state.entry?.linked ?? []), ...picked],
     onPicked: each => setPicked(all => [...all, each]),
+    onCreate: async (linkedType, name) => {
+      const title = linkedType.fields.find(each => each.title)!
+      const made = await send<Entry>('POST', '/entries', {
+        type: linkedType.id,
+        values: { [title.key]: name },
+        extra: [],
+        once: newId(),
+      })
+      await refreshLists()
+      return { id: made.id, type: made.type, title: made.title, trashed: false }
+    },
     self: state.entry?.id,
     newest(id) {
       const field = fields.find(each => each.id === id)

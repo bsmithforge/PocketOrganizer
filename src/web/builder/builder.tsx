@@ -211,6 +211,8 @@ export function Builder({
               onChange={more => changeField(field, more)}
               onRemove={() => remove(field)}
               problems={aboutField(field)}
+              languages={draft.languages}
+              sharing={sharing}
             >
               <Settings
                 field={field}

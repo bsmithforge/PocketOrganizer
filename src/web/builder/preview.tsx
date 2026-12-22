@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
-import { startValue } from '../../shared/fields/start.ts'
 import type { Field } from '../../shared/types.ts'
 import { change, draftFrom } from '../entry/draft.ts'
 import { EntryField } from '../entry/fields.tsx'
@@ -33,10 +32,8 @@ export function Preview({ fields }: { fields: Field[] }) {
 
 function Form({ fields }: { fields: Field[] }) {
   const { t } = useTranslation()
-  const { timeZone, person } = useMe()
-  const [draft, setDraft] = useState(() =>
-    draftFrom(Object.fromEntries(fields.map(each => [each.id, startValue(each, timeZone)]))),
-  )
+  const { person } = useMe()
+  const [draft, setDraft] = useState(() => draftFrom(Object.fromEntries(fields.map(each => [each.id, undefined]))))
   const [linked, setLinked] = useState<Linked[]>([])
   const [added, setAdded] = useState<Record<string, Newest>>({})
   return (

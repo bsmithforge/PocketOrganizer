@@ -11,6 +11,7 @@ import { useMe } from '../screens/shell.tsx'
 import { AddLanguage } from '../settings/languages.tsx'
 import { languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 export function TypeLanguages({
   draft,
@@ -26,8 +27,11 @@ export function TypeLanguages({
   const { languages, language } = useMe()
   // A new type starts in the default language.
   const first = draft.language || language
+  const shown = draft.languages
+    ? [first, ...languages.filter(code => code !== first)].map(languageName).join(' and ')
+    : t('type.off')
   return (
-    <section className="flex max-w-xl flex-col gap-4">
+    <BuilderSection label={t('type.languages')} summary={shown} className="max-w-xl">
       <SwitchRow
         label={t('type.languages')}
         hint={t('type.languagesHint')}
@@ -62,6 +66,6 @@ export function TypeLanguages({
           <AddLanguage />
         </div>
       )}
-    </section>
+    </BuilderSection>
   )
 }

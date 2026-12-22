@@ -11,6 +11,7 @@ import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 /** One name to translate, with where it is kept. */
 interface Line {
@@ -74,8 +75,15 @@ export function TypeNames({
       })
   }
 
+  const summary = others
+    .map(code => {
+      const filled = lines.filter(each => Boolean(each.translations?.[code]?.[each.part]?.trim())).length
+      return t('names.summary', { language: languageName(code), filled, total: lines.length })
+    })
+    .join(' · ')
+
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
+    <BuilderSection label={t('names.title')} summary={summary}>
       <div className="flex flex-col gap-1">
         <h2 id={id} className="font-medium">
           {t('names.title')}
@@ -97,7 +105,7 @@ export function TypeNames({
           </li>
         ))}
       </ul>
-    </section>
+    </BuilderSection>
   )
 }
 

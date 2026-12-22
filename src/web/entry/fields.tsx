@@ -39,6 +39,8 @@ export interface FormState {
   onDecide: (part: string, whose: 'mine' | 'theirs') => void
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  /** Makes a linked entry from a name typed into a link picker. */
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   /** The entry, once it was saved. */
   self: string | undefined
   /** What a running field says now. */
@@ -83,6 +85,7 @@ export function EntryField({
       onHold={form.onHold && (read => form.onHold!(field.id, read))}
       linked={form.linked}
       onPicked={form.onPicked}
+      onCreate={form.onCreate}
       self={form.self}
       attributes={describe(id, refused, field.help, autoFocus)}
     />
@@ -357,6 +360,7 @@ function ExtraRow({
               onChange={value => change({ value })}
               linked={form.linked}
               onPicked={form.onPicked}
+              onCreate={form.onCreate}
               self={form.self}
               attributes={{ ...describe(id, aboutName ? undefined : refused), 'aria-label': value.name }}
             />

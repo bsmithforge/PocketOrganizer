@@ -92,7 +92,8 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ has: button(page, 'Move Stage') })).toContainText('Short text')
 
-  await button(page, 'Delete this type').click()
+  await button(page, 'More type actions').click()
+  await page.getByRole('menuitem', { name: 'Delete this type' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete this type' }).click()
   await expect(page.getByText('Nothing to keep track of yet')).toBeVisible()
 })

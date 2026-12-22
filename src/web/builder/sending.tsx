@@ -16,6 +16,7 @@ import { ChannelDialog } from '../sending/channels.tsx'
 import { useChannels } from '../sending/read.ts'
 import { formatDate } from '../text/format.ts'
 import { type Draft, type DraftChannel, moved } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 export function TypeSending({
   draft,
@@ -42,8 +43,14 @@ export function TypeSending({
   const add = (channel: string) => setChannels([...chosen, { id: channel, since: 'new', added: true }])
   const change = (channel: DraftChannel, since: string | null) =>
     setChannels(chosen.map(each => (each === channel ? { ...each, since } : each)))
+  const summary = draft.sending
+    ? chosen
+        .map(each => nameOf(each.id))
+        .filter(Boolean)
+        .join(', ') || t('type.noChannels')
+    : t('type.off')
   return (
-    <section className="flex max-w-xl flex-col gap-4">
+    <BuilderSection label={t('type.sending')} summary={summary} className="max-w-xl">
       <SwitchRow
         label={t('type.sending')}
         hint={t('type.sendingHint')}
@@ -148,6 +155,6 @@ export function TypeSending({
           <FieldError errors={problems.map(each => ({ message: problemText(t, each) }))} />
         </div>
       )}
-    </section>
+    </BuilderSection>
   )
 }

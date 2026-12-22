@@ -56,6 +56,7 @@ export function PeekLink({
           to="/entries/$id"
           params={{ id: entry.id }}
           search={entry.language ? { language: entry.language } : {}}
+          viewTransition
           onClick={rememberLink}
         />
       }

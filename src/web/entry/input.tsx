@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { localTime, type Moment, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
-import type { Field } from '../../shared/types.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
 import { FileField } from '../files/field.tsx'
 import { Button } from '../parts/button.tsx'
 import { Input } from '../parts/input.tsx'
@@ -36,6 +36,7 @@ export interface InputProps {
   attributes: InputAttributes
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   /** The entry this is in, once it was saved. */
   self: string | undefined
   /** Says when a file is still on its way. */
@@ -110,6 +111,7 @@ export function ValueInput(props: InputProps) {
           onChange={onChange}
           linked={props.linked}
           onPicked={props.onPicked}
+          onCreate={props.onCreate}
           self={props.self}
           attributes={attributes}
           words={props.linkWords}
@@ -124,6 +126,7 @@ export function ValueInput(props: InputProps) {
             attributes={attributes}
             linked={props.linked}
             onPicked={props.onPicked}
+            onCreate={props.onCreate}
             self={props.self}
           />
         </Suspense>
