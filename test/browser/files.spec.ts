@@ -241,12 +241,13 @@ test('a running field keeps every picture', async ({ page }) => {
 test('a file goes into the text while writing goes on, and opens again as it was', async ({ page }) => {
   const id = await open(page, { story: 'One\n\nTwo' })
   const arrive = await hold(page)
+  // Asked for early: Playwright starts to catch the chooser a moment after this call, and a key pressed right away can beat it.
+  const chooser = page.waitForEvent('filechooser')
   await story(page).getByText('One').click()
   await page.keyboard.press('End')
   await page.keyboard.type(' /photo')
   // On a slow machine Enter could arrive before the menu, and start a new line instead.
   await expect(page.getByRole('listbox', { name: 'Add' }).getByRole('option')).toHaveText(['Picture or file'])
-  const chooser = page.waitForEvent('filechooser')
   await page.keyboard.press('Enter')
   await (await chooser).setFiles(await picture(page, 'snow.png'))
   await expect(story(page).getByText('snow.png …')).toBeVisible()
