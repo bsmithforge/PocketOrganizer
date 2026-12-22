@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import type { EntryType } from '../../src/shared/types.ts'
-import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
+import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
@@ -24,6 +24,33 @@ test('adds names from a list and keeps the line ready for the next one', async (
   await add.fill('Willow')
   await add.press('Enter')
   await expect(page.getByRole('link', { name: 'Willow' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Added Willow' })).toBeVisible()
+
+  // Names typed one after the other, without waiting, are all added.
+  await page.keyboard.type('Aloe')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Fern')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('link', { name: 'Aloe' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Fern' })).toBeVisible()
+  await expect(add).toHaveValue('')
+})
+
+test('a name that could not be added comes back to the line', async ({ page }) => {
+  await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  await page.goto('/t/plant')
+  await page.route('**/api/v1/entries', route =>
+    route.request().method() === 'POST' ? route.abort('connectionfailed') : route.fallback(),
+  )
+  const add = page.getByLabel('Add a Plant')
+  await add.fill('Juniper')
+  await add.press('Enter')
+  await expect(add).toHaveValue('Juniper')
+  await expect(add).toBeFocused()
 })
 
 test('adds a name from a home list', async ({ page }) => {
@@ -69,25 +96,113 @@ test('offers to make a missing entry while choosing a link', async ({ page }) =>
     .toBe(1)
 })
 
-test('changes a list value where it shows', async ({ page }) => {
-  const type = await addType(page, {
+/** A song with a stage, a day and whether it is finished, shown as a table. */
+async function songs(page: Page) {
+  const type: EntryType = await addType(page, {
     name: 'Song',
     plural: 'Songs',
     fields: [
       { name: 'Name', kind: 'text', title: true },
       { name: 'Stage', kind: 'choice', options: [{ name: 'Idea' }, { name: 'Finished' }], inList: true },
+      { name: 'Due', kind: 'date', inList: true },
+      { name: 'Live', kind: 'toggle', inList: true },
     ],
   })
   const entry = await addEntry(page, type, { name: 'Harbour lights', stage: 'Idea' })
-  const stageField = (type as EntryType).fields.find(each => each.name === 'Stage')!
-  const idea = stageField.options!.find(each => each.name === 'Idea')!.id
-  const finished = stageField.options!.find(each => each.name === 'Finished')!.id
+  const option = (name: string) =>
+    type.fields.find(each => each.name === 'Stage')!.options!.find(each => each.name === name)!.id
+  const values = async () => (await (await page.request.get(`/api/v1/entries/${entry.id}`)).json()).values
   await page.goto('/t/song')
-  const stage = page.getByLabel('Change Stage')
-  await expect(stage).toHaveValue(idea)
-  await stage.selectOption({ label: 'Finished' })
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
-  await expect
-    .poll(async () => (await (await page.request.get(`/api/v1/entries/${entry.id}`)).json()).values.stage)
-    .toBe(finished)
+  return { type, entry, option, values, row: page.getByRole('row').filter({ hasText: 'Harbour lights' }) }
+}
+
+test('a value in a list is text until someone reaches for it, and saves when it is picked', async ({ page }) => {
+  const { option, values, row } = await songs(page)
+  // At rest there are no boxes, only what the table says, and an empty value is a name to add.
+  await expect(row.getByRole('combobox')).toHaveCount(0)
+  await expect(row.getByRole('switch')).toHaveCount(0)
+  await expect(row.locator('input')).toHaveCount(1)
+  const stage = row.getByRole('button', { name: 'Change Stage, now Idea' })
+  await expect(stage).toHaveText('Idea')
+  await expect(row.getByRole('button', { name: 'Add Due' })).toBeVisible()
+
+  await stage.click()
+  const select = row.getByRole('combobox', { name: 'Stage' })
+  await expect(select).toBeFocused()
+  await select.selectOption({ label: 'Finished' })
+  await expect(row.getByRole('combobox')).toHaveCount(0)
+  await expect(row.getByRole('button', { name: 'Change Stage, now Finished' })).toBeFocused()
+  await expect.poll(async () => (await values()).stage).toBe(option('Finished'))
+
+  // A toggle saves when it is switched.
+  await row.getByRole('button', { name: 'Add Live' }).click()
+  await row.getByRole('switch', { name: 'Live' }).click()
+  await expect(row.getByRole('button', { name: 'Change Live, now Yes' })).toBeVisible()
+  await expect.poll(async () => (await values()).live).toBe(true)
+})
+
+test('a value in a list changes by keyboard: Enter saves it and Escape puts it back', async ({ page }) => {
+  const { values, row } = await songs(page)
+  const due = row.getByRole('button', { name: 'Add Due' })
+  await due.focus()
+  await page.keyboard.press('Enter')
+  const box = row.getByLabel('Due', { exact: true })
+  await expect(box).toBeFocused()
+  await box.fill('2026-12-24')
+  await page.keyboard.press('Escape')
+  await expect(due).toBeFocused()
+  await expect(row.getByLabel('Due', { exact: true })).toHaveCount(0)
+  expect((await values()).due).toBeUndefined()
+
+  await page.keyboard.press('Enter')
+  await row.getByLabel('Due', { exact: true }).fill('2026-12-24')
+  await page.keyboard.press('Enter')
+  const saved = row.getByRole('button', { name: /^Change Due, now / })
+  await expect(saved).toBeFocused()
+  await expect(saved).toHaveText(/24/)
+  await expect.poll(async () => (await values()).due).toBe('2026-12-24')
+
+  // Leaving saves too.
+  await page.keyboard.press('Enter')
+  await row.getByLabel('Due', { exact: true }).fill('2026-12-31')
+  await page.getByRole('heading', { name: 'Songs' }).click()
+  await expect(row.getByLabel('Due', { exact: true })).toHaveCount(0)
+  await expect.poll(async () => (await values()).due).toBe('2026-12-31')
+})
+
+test('a value changed in a list by two people at once asks which to keep, as on the page', async ({
+  page,
+  browser,
+}) => {
+  const { entry, option, values, row } = await songs(page)
+  const jo = await invite(page, browser, 'Jo', { role: 'editor', usual: 'edit' })
+  await row.getByRole('button', { name: 'Change Stage, now Idea' }).click()
+  const theirs = await jo.request.patch(`/api/v1/entries/${entry.id}`, {
+    data: { marker: entry.marker, values: { stage: option('Finished') } },
+  })
+  expect(theirs.status(), await theirs.text()).toBe(200)
+  await row.getByRole('combobox', { name: 'Stage' }).selectOption({ label: 'Idea' })
+  // Nothing changes when what was picked is what it was.
+  await expect(row.getByRole('combobox')).toHaveCount(0)
+  await row.getByRole('button', { name: 'Change Stage, now Idea' }).click()
+  await row.getByRole('combobox', { name: 'Stage' }).selectOption({ label: 'Nothing chosen' })
+  await expect(row.getByRole('alert')).toContainText('Jo changed this too, to: Finished')
+  // What was picked stays until someone decides.
+  await expect(row.getByRole('combobox', { name: 'Stage' })).toHaveValue('')
+  expect((await values()).stage).toBe(option('Finished'))
+  await row.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(row.getByRole('alert')).toHaveCount(0)
+  await expect(row.getByRole('button', { name: 'Add Stage' })).toBeFocused()
+  await expect.poll(async () => (await values()).stage).toBeUndefined()
+  await removeOthers(page)
+})
+
+test('someone who may only look sees the same text, with nothing to change', async ({ page, browser }) => {
+  await songs(page)
+  const viewer = await invite(page, browser, 'Ola', { role: 'viewer', usual: 'view' })
+  await viewer.goto('/t/song')
+  const row = viewer.getByRole('row').filter({ hasText: 'Harbour lights' })
+  await expect(row.getByRole('cell').filter({ hasText: 'Idea' })).toBeVisible()
+  await expect(row.getByRole('button')).toHaveCount(0)
+  await removeOthers(page)
 })

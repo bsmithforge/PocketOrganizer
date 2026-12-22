@@ -9,7 +9,7 @@ import { Select } from '../parts/select.tsx'
 import { SwitchRow } from '../parts/switch-row.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { AddLanguage } from '../settings/languages.tsx'
-import { languageName } from '../text/format.ts'
+import { formatList, languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
 import { BuilderSection } from './section.tsx'
 
@@ -28,7 +28,7 @@ export function TypeLanguages({
   // A new type starts in the default language.
   const first = draft.language || language
   const shown = draft.languages
-    ? [first, ...languages.filter(code => code !== first)].map(languageName).join(' and ')
+    ? formatList([first, ...languages.filter(code => code !== first)].map(languageName))
     : t('type.off')
   return (
     <BuilderSection label={t('type.languages')} summary={shown} className="max-w-xl">
