@@ -48,7 +48,7 @@ There is no bulk import of Markdown files.
 
 **Different on purpose**
 
-- Markdown files are our main way in and out, and they have none. This is one of our real differences.
+- Markdown files are our main way in and out. A live collection is also a tidy folder of Markdown entities that can be mounted locally or through a provider.
 - Our import applies completely or not at all. Ours are small enough for one transaction, and theirs aren't.
 - We separate a **backup**, which is complete and includes people, from an **export**, which is only content. They have one portable format without people, so it can't restore a site fully.
 - One command makes a complete backup.

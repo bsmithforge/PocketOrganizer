@@ -9,7 +9,7 @@
 
 You define the kinds of things that exist and what to record about each, whether that's contacts, events, blog posts, songs or craft projects. Small, self-hosted and open source.
 
-**Status: early development.** You can set it up, invite people, define what you want to keep track of, and add entries that link to each other. Text is written in an editor with formatting, and can link to other entries. Any entry can have running notes, and fields that remember every past value. Pictures, sound, video and other files can be added to fields, texts and notes. Lists can be filtered, sorted, grouped, searched and saved as views to share. Every entry keeps its earlier versions, which say what changed and can be brought back. The home screen shows what each person puts on it, and the name, logo and colour are yours to choose. That is everything planned for the first phase. Entries can now also be written in several languages, and a type can be sent to channels, with a grid on each entry for planning where each language goes and when, and a record of each time it went out, with an exact copy. Lists show the grid too, and can be filtered by it, such as what goes out this week on one channel in one language. Dates can show on a calendar, a small month on the home screen that opens to a whole one, together with what is planned to go out. An entry can be duplicated, and up to 100 changed together from a list. You can preview an entry from Recent changes by pointing at its name or moving to it with Tab. Import and export come next. The full design is in [SPEC.md](SPEC.md), and it is built in the order set out in [docs/phase-1.md](docs/phase-1.md) and [docs/phase-2.md](docs/phase-2.md).
+**Status: early development.** You can set it up, invite people, define what you want to keep track of, and add entries that link to each other. Text is written in an editor with formatting, and can link to other entries. Any entry can have running notes, and fields that remember every past value. Pictures, sound, video and other files can be added to fields, texts and notes. Lists can be filtered, sorted, grouped, searched and saved as views to share. Every entry keeps its earlier versions, which say what changed and can be brought back. The home screen shows what each person puts on it, and the name, logo and colour are yours to choose. That is everything planned for the first phase. Entries can now also be written in several languages, and a type can be sent to channels, with a grid on each entry for planning where each language goes and when, and a record of each time it went out, with an exact copy. Lists show the grid too, and can be filtered by it, such as what goes out this week on one channel in one language. Dates can show on a calendar, a small month on the home screen that opens to a whole one, together with what is planned to go out. An entry can be duplicated, and up to 100 changed together from a list. You can preview an entry from Recent changes by pointing at its name or moving to it with Tab. Boards, Markdown collections, import and export come next. The full design is in [SPEC.md](SPEC.md), and it is built in the order set out in [docs/phase-1.md](docs/phase-1.md), [docs/phase-2.md](docs/phase-2.md) and [docs/phase-3.md](docs/phase-3.md).
 
 ## What it will do
 
@@ -21,9 +21,11 @@ You define the kinds of things that exist and what to record about each, whether
 - Feed dates to Google, Apple or Outlook calendars
 - For things you publish, show languages against channels, with a record of every time each one was sent
 - Import and export everything as Markdown
+- Sync tidy Markdown collections with the app, a local folder or Google Drive
 - Connect to other tools through a read/write API and webhooks
 - Keep one brand simple, and hold several if you need them, with permissions set for each person
 - Run as a single Docker container with its own database built in
+- Run as a bundled desktop app through Electron
 - Carry your branding instead of ours
 
 ## Run it

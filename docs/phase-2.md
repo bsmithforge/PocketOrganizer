@@ -1,6 +1,6 @@
-# Phase 2 plan: dates and sending
+# Phase 2 plan: dates, sending and the working interface
 
-**Started 17 December 2026.** Phase 1 is finished. Steps 1 to 6 are done, and the steps after them may still change.
+**Started 17 December 2026.** Phase 1 is finished. Steps 1 to 8 are done, and the steps after them may still change.
 
 This turns the parts of [SPEC.md](../SPEC.md) about languages, sending and dates into steps we can build. Like [phase 1](phase-1.md), it says what comes first, in what order, and how we know each part is finished.
 
@@ -10,7 +10,14 @@ Someone who publishes in two languages can see at a glance what went out where, 
 
 **The calendar is one part among others, not the centre of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 3.
 
+**The board is a view, not a new kind of thing.** It uses the same entries and cards as every other list, with one lane for each value of a single choice field. Moving a card changes that field, so the board works for projects, animals, songs or anything else with stages.
+
 **Each entry feels like one thing, not a form to fill in.** Steps 1 to 6 work, but each added to the entry, and it became a long form: twice as tall, with six dialogs to plan one post. Steps 9 and 10 give every entry a card that looks the same wherever it shows, and one page that grows with it, and make what people do most a click or two. From step 9 on, a step is only done when someone who hasn't seen it has tried it. See [Ease of use](#ease-of-use).
+
+The approved visual and interaction decisions from the rough version are the
+[Phase 2 interface contract](phase-2-ui.md). Steps 9 to 12 implement and
+measure that contract; they do not reinterpret it as a form or as a Markdown
+editor.
 
 **Included**
 
@@ -25,6 +32,7 @@ Someone who publishes in two languages can see at a glance what went out where, 
 - An entry as one thing: its card everywhere, and its page with its face, what is on it and its story
 - Adding an entry in one line, from a list or a link
 - Duplicating an entry, and changing several at once
+- A board view, with the same cards, keyboard rules and mobile layout as the rest of the interface
 
 **Not yet**
 
@@ -33,6 +41,7 @@ Someone who publishes in two languages can see at a glance what went out where, 
 | Websites that read from PocketOrganizer, and sends recorded by themselves | Phase 3 |
 | Webhooks, so that other tools can post something when it is due | Phase 3 |
 | Calendar links for Google, Apple and Outlook, and calendar files | Phase 3 |
+| Markdown collections, folder mounts and the desktop edition | Phase 3 |
 | A list shown as a calendar | Later, if people ask for it |
 | Reminders by email | Later |
 
@@ -78,7 +87,7 @@ How it is done from now on:
 - **The rules are in the spec:** "Each thing is one thing" and "Ease of use" in section 9, and principle 14.
 - **Each step names its journeys** before it is built. A journey says who someone is, what they want and what they have, and never where to click. Someone who hasn't seen the code tries it: a person, or an AI assistant with only a browser and the journey. They note what they tried, what they expected and what happened. A separate check through the API confirms the result, because their word isn't proof. A journey passes, passes with friction, or fails, and friction is fixed or written in the step with why it stays.
 - **Each step measures the table above again,** and one that makes a number worse says why.
-- **A rough version comes first** for a new or changed screen, tried in a browser, wide and on a phone, light and dark. The layouts that were turned down are written in the step, with why.
+- **A rough version comes first** for a new or changed screen, tried in a browser, wide and on a phone, light and dark. The layouts that were turned down are written in the step, with why. Once approved, the [Phase 2 interface contract](phase-2-ui.md) is the handoff for implementation and acceptance.
 - **Pull requests show the screens** that changed, wide and on a phone.
 
 What we learned from another app that reworked its forms the same way is in [Admin interface](reference/admin-interface.md).
@@ -586,6 +595,8 @@ Left for later:
 
 Every entry gets its card, and its page becomes the card opened: its face, what is on it and its story, as [SPEC.md](../SPEC.md) says under "Each thing is one thing". This is the biggest change of the phase to what people see. Nothing that is stored changes, so the tests of the rules stay as they are.
 
+The exact approved result is recorded in the [Phase 2 interface contract](phase-2-ui.md). The items below give the step's order and acceptance boundary; the contract gives the concrete sizes, states and interactions.
+
 This step and the next were added on 18 December 2026, while step 7 was being built, and come after step 8, which was planned before them. What steps 7 and 8 added is made to fit here: the calendar's dates in the entry and the type builder, and the boxes, the bar and Duplicate of several at once.
 
 In this order:
@@ -602,6 +613,12 @@ In this order:
 8. **The "⋯" menu,** with the history, the short name, Duplicate from step 8, and Delete. Delete moves it to the trash at once.
 9. **Undo in a notice,** one part for the whole app, for Delete, Mark sent and removing a field from one entry. Step 5 kept Undo inside the cell's dialog because a notice is harder to reach by keyboard. So the notice has to be as easy to reach as the button that did the work, and a browser test uses it by keyboard alone. The bar of step 8 already says what happened, with Undo after Delete. The notice uses the same words, and is reached the same way.
 10. **Themes:** the card and its tile, the face, the lines and the story get names in [themes.md](themes.md). Every name that themes use now is kept, or says what replaces it. This also lets a theme tell fields that look like plain text apart from others, which was left from step 1.
+
+The rough version's concrete decisions are part of this step: the face uses a
+104 px picture (72 px on a phone), fields are lines under the face, the page
+uses up to three field columns on a wide screen and one on a phone, the Next
+band is actionable, the story combines notes and activity, and read-only mode
+keeps the same page without editors. See the contract for the full behavior.
 
 **Done when** a post, a goat and a contact each read as one thing, on one page that is built up without meeting an empty box nobody asked for. The entry reaches its aims in [Ease of use](#ease-of-use): one screen for the post in English, only what can be translated in French, half as tall on a phone, a name and the names of what can be added for a new one, and planning in under ten clicks. These journeys pass:
 
@@ -632,6 +649,11 @@ The list switch, the entry page and the journeys above are still to come.
 
 Lists, the home screen and the type builder, the same way as the entry.
 
+The one-line add, row-to-page transition, inline values, drop/paste behavior
+and link preview are the Step 10 parts of the [Phase 2 interface
+contract](phase-2-ui.md). They keep the common card and the entry page from
+Step 9 rather than introducing alternate list or entry designs.
+
 - **One line to add,** at the top of every list and every list on the home screen: a name and Enter add the entry, and the line is ready for the next. In a link, typing a name that doesn't exist yet offers to add it, as "New person: Ada". The Add button stays, for someone who wants the whole page.
 - **The same thing when it moves.** Choosing a row grows it into the page, and going back shrinks it into the row, with the browser's own view transitions and no package. Space on a row shows its card. Nothing moves for those whose device asks for less movement.
 - **Changing one value where it shows.** A choice, a toggle, a date or a cell of the grid can be changed in a list without opening the entry. It saves with the entry's version marker, as on the page.
@@ -645,13 +667,37 @@ Lists, the home screen and the type builder, the same way as the entry.
 3. *You took a photo of Juniper the goat this morning. Put it on her page.*
 4. *Every post of this week goes out on LinkedIn on Thursday, in English and in French. Plan them all.*
 
-### 11. Finish
+### 11. Boards
 
-Templates with the new switches, phone layout, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
+A board is another layout of a saved view, built from the same card and the same entry actions. It is not a status system of its own. A view chooses one single-value choice field as its lane field, and the field's option order gives the lanes their order.
+
+The board also follows the [Phase 2 interface contract](phase-2-ui.md): it has
+no board-only card, status or summary, and a move uses the ordinary field save,
+history, activity, conflict and Undo behavior.
+
+In this order:
+
+1. **A rough version** comes first, with enough entries to show several lanes, an empty value and a long card. It is tried wide and on a phone, in light and dark, by pointer and keyboard.
+2. **The board uses the card from step 9.** It never grows a second card or a board-only summary. Choosing a card opens the same entry page, and the view's filters and search still apply.
+3. **Moving a card changes its lane field.** Dragging and the keyboard choose the next or previous lane. The save uses the entry's version marker, writes history and activity, and offers Undo in the same notice as the rest of the app.
+4. **The lanes are quiet when empty.** The option name is the heading, and an empty value is called Unassigned. A card is in exactly one lane. There are no lane-specific rules, WIP counts or special fields.
+5. **The board works everywhere the list does.** It respects access, hidden entries, sharing, dark mode, reduced motion, phone width and screen readers. A wide board scrolls by lane without using left or right in names or messages.
+
+**Done when** someone can make a board from a type that has a choice field, move entries between stages by pointer and keyboard, open the same entry from a card, and see the change in the entry's story. These journeys pass:
+
+1. *You are taking three craft projects from an idea to finished. Make a board with Idea, Making and Done, then move each project to the stage it is in.*
+2. *You work at an animal sanctuary. On your phone, move Juniper from Needs care to Vet booked with the keyboard, then Undo it.*
+3. *You can only see two of a team's projects. Open their board and make sure no hidden project or count gives the other one away.*
+
+The tests check a board with filters, a shared view, an empty lane, a conflict and 10,000 entries without one query per item. Browser journeys cover pointer, keyboard, phone, dark mode, reduced motion and a screen reader's names.
+
+### 12. Finish
+
+Templates with the new switches, the [Phase 2 interface contract](phase-2-ui.md), phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
 **Done when** the final check below passes.
 
-**Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 10.
+**Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
 - **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields Shared. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
 - **An entry of a type that sends to nowhere** says so, and someone who may change types gets a button, "Choose channels for Blog posts", that leads to the builder.
@@ -690,6 +736,7 @@ As in phase 1, with these added:
 - **Time:** days with a change of clocks, 29 February, and people in different time zones.
 - **Speed:** 10,000 posts in two languages with four channels. Lists under 150 ms, and a month of the calendar under 150 ms.
 - **Browser:** two more tests that go all the way through. Translate, plan, hold and send a post; find a birthday on the calendar.
+- **Board:** a saved board moves a card by pointer and keyboard, saves the choice field, records the story, respects access and works on a phone in dark mode.
 - **Ease of use:** a browser test measures the post of [Ease of use](#ease-of-use): how tall it is, wide and on a phone, and how many clicks planning it takes. It fails when one goes past its aim, with a margin, as the test of size does.
 - **Journeys:** the journeys of each step are kept in `test/journeys/`, one file each, with who someone is, what they want and have, and how to check through the API that it worked. People or assistants try them. The checks on GitHub don't run them.
 
@@ -706,8 +753,9 @@ Phase 2 is finished when someone can do all of this using only the interface:
 7. Add a goat from its list in one line, then give it a photo, a weight and a note, on a page that grows as she does.
 8. See the same post as the same card in its list, in search, in a link and on the calendar, and open it from each.
 9. Plan a post in English and French on two channels in under ten clicks.
+10. Make a board from a choice field, move a card to another lane by keyboard, open it, and undo the move.
 
-Someone who hasn't seen the app does all of this from goals alone, wide and on a phone, without being told where to click. What got in their way is fixed, or written in step 11 with why it stays.
+Someone who hasn't seen the app does all of this from goals alone, wide and on a phone, without being told where to click. What got in their way is fixed, or written in step 12 with why it stays.
 
 ## Decided
 
@@ -736,6 +784,17 @@ On 19 December 2026:
 
 | Question | Decision |
 |---|---|
-| Can a list show cards? | Yes, beside the table, with a switch above every list. It comes in step 9, where the card is made, rather than later as the spec first said. A view keeps it. A board with a column per stage still comes later |
+| Can a list show cards? | Yes, beside the table, with a switch above every list. It comes in step 9, where the card is made, rather than later as the spec first said |
 | Where do an entry's fields go? | Lines under the face, for every type. A column beside the text was tried in the rough version and left out |
 | How big are cards? | Tight: about 160 px wide, two to a row on a phone, one line each for the summary and what comes next |
+| How is the approved rough version carried into the build? | By the [Phase 2 interface contract](phase-2-ui.md), which fixes the face, Next line, field lines, story, language layout, send controls, read-only mode, card sizes and list switch |
+| Which choice shows as steps? | A single-value choice field with the type setting **Show as steps**, off by default; a type may have one, and its option order is the step order |
+| Do lists with pictures start as Cards? | No. Lists start as Tables. The person can switch to Cards, and the choice is remembered per type on that device |
+
+On 22 December 2026:
+
+| Question | Decision |
+|---|---|
+| Does the board wait for a later phase? | No. It is step 11 of phase 2, alongside the rest of the working-interface rework and before the phase's final check |
+| What makes a lane? | One single-value choice field. Its options set the lane order, and an empty value is Unassigned |
+| Does a board have its own card or status system? | No. It uses the common card and changes the chosen field with the normal save, history, activity and Undo |
