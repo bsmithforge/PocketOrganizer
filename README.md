@@ -21,11 +21,11 @@ You define the kinds of things that exist and what to record about each, whether
 - Feed dates to Google, Apple or Outlook calendars
 - For things you publish, show languages against channels, with a record of every time each one was sent
 - Import and export everything as Markdown
-- Sync tidy Markdown collections with the app, a local folder or Google Drive
+- Keep collections of entries as tidy folders of Markdown files, for you or an AI agent to work in
 - Connect to other tools through a read/write API and webhooks
 - Keep one brand simple, and hold several if you need them, with permissions set for each person
 - Run as a single Docker container with its own database built in
-- Run as a bundled desktop app through Electron
+- Run on your own computer, with no hosting
 - Carry your branding instead of ours
 
 ## Run it

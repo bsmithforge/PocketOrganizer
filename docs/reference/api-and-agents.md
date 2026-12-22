@@ -35,7 +35,7 @@ A server for MCP, the common way to give AI tools access to an app, is built in.
 
 - One set of validation rules produces the checks and the API description.
 - Markdown is accepted and returned on request.
-- A collection gives an agent a tidy folder of Markdown entities that it can read and change; sync applies those changes through the same rules as the API.
+- A collection gives an agent a tidy folder of Markdown files to read and change, and the changes come back through the same rules as the API.
 - Our guide for AI agents fills the same need as their type definitions.
 
 **Different on purpose**

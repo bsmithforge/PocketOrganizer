@@ -12,6 +12,8 @@ PocketOrganizer keeps track of **any kind of thing its users define**. It is sel
 | How should it feel to use? | [SPEC.md](SPEC.md), section 9: "Each thing is one thing" and "Ease of use" |
 | What was built first, and what was decided on the way? | [docs/phase-1.md](docs/phase-1.md) |
 | What is being built now? | [docs/phase-2.md](docs/phase-2.md). Finished steps are marked "(done)", and the later ones may still change |
+| How should an entry and its card look and work? | [docs/phase-2-ui.md](docs/phase-2-ui.md), from the approved rough version |
+| What comes after? | [docs/phase-3.md](docs/phase-3.md), a first draft |
 | How is it run, set up and backed up? | [docs/running.md](docs/running.md) |
 | How is it used? | [docs/guide.md](docs/guide.md) |
 | What does each address of the API take and give? | [docs/api.md](docs/api.md), made from the code |
@@ -29,6 +31,18 @@ Read the step you are working on, and the "left for later" lists of the steps be
 - **A thing, not a form.** Each entry is one thing: the same card wherever it shows, and one page that grows as someone adds to it. Working is not enough. A screen also has to be quick and pleasant to use, and someone has to have tried it.
 - **Light.** Think twice before adding a package. The limits are in the spec under "Size budgets".
 - **Never lose what someone wrote,** and never reveal that something hidden exists. Hidden and missing get the same answer: "not found".
+
+## Plans and decisions
+
+More than one AI assistant works on PocketOrganizer. These keep the work from drifting apart.
+
+- **Decisions come from the maintainer.** Each one is written, with its date, in the "Decided" table of its phase, and in section 20 of the spec if it changes what the app does. An assistant can suggest one, and says it is a suggestion until the maintainer agrees.
+- **Never quietly undo a decision.** Reversing one that is written down, or moving work into or out of a phase, needs the maintainer first. The pull request says which decision changed, and why.
+- **Build in the plan's order.** Work on the next step, after reading the steps before it. A new idea goes into the plan, as a step or under "Left for later", before it is built.
+- **One place for each fact.** A page links to another rather than repeating it, so the two can't disagree. The spec says what the app does, a phase says in what order and when each step is done, and [docs/phase-2-ui.md](docs/phase-2-ui.md) says how the entry and its card look.
+- **Write the way these pages are written.** Plain, short words, British spelling, and one line for each paragraph. Words such as "contract", "surface", "adapter" or "authoritative" have a plainer one.
+- **A pull request says what it really does.** It names every new or changed address, says what `/security-review` found, and shows screenshots kept somewhere that lasts, never a link to a branch that will be deleted.
+- **Keep `main` green.** When a check fails on `main`, fixing it comes before anything else.
 
 ## How the code is arranged
 
@@ -101,7 +115,7 @@ You need Node.js 24 or newer. Older ones fail in confusing ways.
 ## How changes reach `main`
 
 - Nobody pushes to `main`. GitHub refuses it.
-- Each step, fix or update gets a branch of its own, named for what it does, such as `phase-2-sends`.
+- Each step, fix or update gets a branch of its own, named for what it does, such as `phase-2-sends`. Open its pull request as a draft at the start, so the checks run from the first push.
 - A pull request brings it to `main` as one commit. Write its title and description as for a commit: a short title, then a list of what changed, as someone using the app would say it.
 - The checks have to pass first, and CodeQL must find nothing serious that is new.
 - Dependabot opens pull requests of its own. Read what changed before merging one.

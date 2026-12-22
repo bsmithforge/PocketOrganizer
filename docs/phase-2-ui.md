@@ -1,231 +1,134 @@
-# Phase 2 interface contract
+# Phase 2: how an entry and its card look and work
 
-This is the approved interface contract for steps 9 to 12 of phase 2. It
-turns the clickable rough version reviewed on 19 December 2026 into rules that
-can be built and checked. It is a product and interaction document, not an
-implementation plan and not a description of the current screens.
+What the rough version settled, written down for building steps 9 to 12 of [phase 2](phase-2.md). The maintainer approved the rough version on 19 December 2026. Its page and pictures are kept outside the repository, and this page is what counts. Where something isn't said here, "Each thing is one thing" and "Ease of use" in section 9 of [SPEC.md](../SPEC.md) decide.
 
-The rough version and its screenshots are evidence for these decisions. This
-document is the durable source for the decisions; the prototype is not a
-runtime dependency. When an implementation detail is missing here, follow
-`SPEC.md`, especially "Each thing is one thing" and "Ease of use".
+The steps in [phase 2](phase-2.md) say in what order this is built and how we know it is done. This page says what it looks like and how it behaves. Neither repeats the other.
 
 ## The point
 
-An entry should feel like a thing someone is building up, not an application
-they are filling in. The Markdown representation is a constraint on what can
-be stored and exported, not the visual model for the page. The same entry has
-one card wherever it appears and one page that grows as someone adds to it.
+An entry should feel like a thing someone builds up, not a form they fill in. That a post or a goat can go out as a Markdown file and come back is something the page must keep working, not the way the page looks. Each entry has one card wherever it shows, and one page that grows as someone adds to it.
 
-The interface must therefore keep these promises:
+So these always hold:
 
-- A person can recognise an entry before reading every field.
-- The page says what the entry is, what it needs next and what happened to it.
-- Empty optional fields stay out of the way until someone asks to add one.
-- A value has no box until someone reaches for it, and saves as it goes.
-- Optional features remain invisible for types that do not use them.
-- No type gets a special screen or a special card.
+- Someone can tell which entry it is before reading its fields.
+- The page says what the entry is, what it needs next, and what happened to it.
+- Empty fields stay out of the way until someone asks to add one.
+- A value has no box until someone reaches for it, and it saves as it goes.
+- Parts a type doesn't use stay out of sight.
+- No type gets a screen or a card of its own.
 
-## The common card
+## The card
 
-The card is one component with three renderings: row, tile and face. Search,
-links, home widgets, calendar items, tables, cards, boards and the entry page
-use the same content and ordering.
+The card is one part in three sizes: a row, a tile and the face at the top of the page. Search, links, home widgets, the calendar, tables, cards, boards and the entry page all use it, with the same content in the same order:
 
-Every rendering contains, when available:
-
-1. The first picture that has a picture, or the type icon on the type's soft
-   colour.
+1. The first picture of a file field, or the type's icon on the type's soft colour.
 2. The title.
-3. A summary made from the fields marked **Show in list**, joined with ` · `.
-4. The entry's **Next** result, in the tile and face renderings.
+3. A summary of the fields marked **Show in list**, with " · " between them.
+4. What comes **Next**, in the tile and the face.
 
-The stage is not repeated in the summary when it is shown as steps on the
-face. A missing picture uses the same media area as a picture, so cards do not
-jump in size. Images load lazily; thumbnail generation is not part of this
-phase.
+A stage shown as steps on the face isn't repeated in the summary. A card without a picture keeps the same space for its icon, so cards don't jump in size. Pictures load as they come into view. Smaller copies of pictures are not part of this phase.
 
 ### Lists
 
-Every list has a **Table | Cards** switch above it and a one-line add control.
-The list's layout is part of its saved view shape. Existing saved views remain
-tables. A list that is not a saved view starts as a table and remembers the
-last choice for its type on that device. This choice is not inferred from the
-type or from whether it has pictures.
+Every list has a switch between **Table** and **Cards** above it, and a line to add an entry in one go. A saved view keeps its layout, and views saved before this phase are tables.
 
-Tables keep the existing comparison layout. The title cell may include a
-small picture, followed by the Show in list columns and, for sending types,
-the channel columns. Links remain chips.
+A list that isn't a saved view starts as **Cards** when one of its type's fields shown in lists holds pictures or files, and as a **Table** otherwise. Each device then remembers the last choice for that type. The maintainer decided this on 22 December 2026.
+
+A table keeps the layout for comparing values. Its name column can start with a small picture, then come the fields shown in lists and, for types that send, a column for each channel. Links show as chips.
 
 Cards are a tight grid:
 
-- at least 156 px wide, about 10 px apart, with 11 px corners;
-- 3:2 picture area, or a 30 px type icon on the type colour;
-- title at about 14.5 px, summary at about 13 px and Next at about 12.5 px;
-- one line each for title, summary and Next, cut short with `…`;
-- two cards per row on a phone, with about 8 px between them.
+- At least 156 px wide, about 10 px apart, with corners of 11 px.
+- A picture 3 by 2, or the type's icon of 30 px on its colour.
+- The name at about 14.5 px, the summary at 13 px and Next at 12.5 px.
+- One line each for the name, the summary and Next, cut short with "…".
+- Two to a row on a phone, about 8 px apart.
 
-The exact typeface and colour still come from the theme. These measurements
-are targets, not permission to add a second card design.
+The font and colours still come from the theme. These sizes are aims for the one card, not room for a second design.
 
 ## The entry page
 
-Adding, reading and changing an entry use the same page. Opening a row grows
-that row into the page, and going back returns to the same card. A new entry
-opens on the same page with the title ready to write. If it still has no name
-when the person leaves, it is discarded.
+Adding, reading and changing an entry happen on the same page. Choosing a row grows it into the page, and going back returns to the same card. A new entry opens on the same page with the cursor in its name.
 
-At the top are, in reading order, a link back to the type list; then the
-language switch, saving state and the `⋯` menu. The page does not expose a
-second writing form or a second read-only layout.
+**Leaving a new entry without a name:** if nothing was written, it is gone without asking. If something was written, PocketOrganizer asks first, so nothing written is lost. The maintainer decided this on 22 December 2026.
 
-### Face
+At the top come a link back to the list, then the language switch, whether it is saving, and the "⋯" menu. There is no second form for writing and no second page for reading.
 
-The face is the large version of the card:
+### The face
 
-- picture 104 px on a wide screen and 72 px on a phone;
-- a large title edited in place, with no input border until it is focused;
-- the Show in list summary beneath the title;
-- ordered steps for the type's chosen stage field;
-- a tinted **Next** band only when there is something useful to do.
+The face is the card, larger:
 
-The Next band is made of actions, not advice that someone has to interpret. An
-empty required field opens that field; a missing language changes to that
-language; a planned channel opens its channel menu; and an imminent yearly
-date can open the date. It is absent when nothing needs attention. A list card
-may show the same result as a short, non-wrapped line.
+- A picture of 104 px on a wide screen and 72 px on a phone.
+- A large name, changed in place, with no box until it is clicked.
+- The summary under the name.
+- The steps of the type's stage, when it has one.
+- A tinted **Next** band, only when there is something to do.
 
-The stage is an explicit type setting called **Show as steps** on one
-single-value choice field, off by default. A type can have at most one such
-field. Its option order is the step order. The current step uses the type
-colour, earlier steps are stronger and later steps are quiet. Choosing a step
-saves the choice and adds the stage change to the story. A board may use any
-suitable single-value choice field as its lane field; it does not require the
-field to be shown as steps.
+Each item in Next does what it says. An empty required field opens that field. A language that isn't written yet switches to it. A planned channel opens its menu. A date coming soon, such as a birthday, opens the date. When nothing needs doing, there is no band. A card in a list may show the first item as one short line.
+
+**Steps:** a type can mark one single choice field **Show as steps**, which is off at first. Its options, in their order, are the steps. The step it is at is filled in the type's colour, earlier ones are darker and later ones quiet. Choosing a step saves the choice, and the change shows in the story. A board can use any single choice field for its lanes, whether or not it shows as steps.
 
 ### What is on it
 
-Fields sit below the face, never in a second column beside the main text. On a
-wide screen they use up to three columns; on a phone they use one. Each short
-field is a line with its label at the start, its value at the end and a thin
-rule below it.
+Fields are lines under the face, never in a column beside the main text. On a wide screen they take up to three columns, and one on a phone. Each short field is a line with its name at the start, its value at the end and a thin rule under it.
 
-- Clicking a value turns that line into its editor. Enter or leaving the line
-  saves; Escape cancels. A choice or date saves when it is chosen.
-- A required empty field remains a line marked **Needed**.
-- Empty optional type fields appear as dashed `+ Name` pills, followed by a
-  solid `+ Add…` control.
-- Add… offers empty fields from the type. It can also create a field for this
-  entry only, guesses its kind from the first value and lets the person change
-  that kind. The line says **only here**. The existing running-value choice,
-  **Keep every value**, remains available when it applies.
-- A running field shows its latest value and date. Adding today's value also
-  adds it to the story.
-- Link fields use picture chips where possible, with inline matching and a
-  **New [type]: [name]** choice when there is no match.
-- Long text has a small label and a borderless growing editor. Main formatted
-  text has no extra label, and its toolbar appears only while it has focus.
+- Clicking a value turns that line into its editor. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
+- A required field that is empty stays a line, marked **Needed**.
+- Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…".
+- **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
+- A running field shows its last value with its date. Adding today's value also adds it to the story.
+- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and "New person: Ada" when there is none.
+- Long text has a small name above a box that grows and has no edge. The main formatted text has no name above it, and its buttons show only while it is being written in.
 
-### Sending
+### Where it goes
 
-Only types with Sending show **Where it goes**. It contains a language switch
-that can plan all channels for that language at once, plus an **All languages**
-view for the whole grid. Each channel is a line with one state pill:
+Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: To do, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
 
-`To do`, `No text yet`, `Planned [date]`, `Due`, `On hold`, `Sent [date]` or
-`Not going`.
-
-The pill opens the short menu for planning, marking sent, holding or restoring,
-and opting out or opting back in. The old channel dialog remains only for a
-channel's own text and the exact copy that went out. Mark sent happens at once;
-if fields are missing, the notice names them and offers Undo rather than
-asking first.
+That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text and the exact copy of what went out. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
 
 ### Another language
 
-When a type uses Languages, the page shows the language being written beside
-the first language on a wide screen. The first column is muted and for
-reference; the second is the editable column and contains **Start from
-English** (or the current source language). A language that has not been
-written has a small ring on the language switch.
+On a wide screen, the language being written sits beside the first one. The first is muted and only to read. The other is written in, and its heading has **Start from English**, or whichever language comes first. A language not written yet has a small ring on the language switch.
 
-The translated title says **Title in [language]**, with **In [source]: …**
-under it. Fields shared by every language become one sentence, such as
-**Stage, Category, Author and Tags are the same in every language. Change them
-in English.** On a phone, each pair stacks with the editable language first and
-the source text below it.
+The translated name says **Title in French**, with **In English: …** under it. Fields that every language shares become one sentence, such as "Stage, Category, Author and Tags are the same in every language. Change them in English". On a phone, each pair stacks, with the language being written first.
 
-### Story
+### The story
 
-The story is one timeline, newest first. It includes notes, running values,
-sends, plans, holds, stage changes and other changes, with who made each
-change. Filters are **All**, **Notes**, one for each running field, **Where it
-went** and **Changes**.
+The story is one timeline, newest first: notes, running values, sends, plans, holds, changes of stage and other changes, each with who did it. It can be narrowed to **All**, **Notes**, each running field, **Where it went** or **Changes**.
 
-The note control starts as one growing line. Enter adds the note; Shift+Enter
-adds a new line. A story item has a date, a coloured kind marker, its text and
-`· who`. Changes made on the same day may be grouped, for example
-**Changed Enclosure and Vet**. The old page-footer added/changed summary is
-not shown separately.
+Writing a note starts as one line that grows. Enter adds the note, and Shift and Enter start a new line. Each item has its date, a coloured mark for its kind, its text and who did it. Changes made on the same day can be one item, such as "Changed Enclosure and Vet". The "Added by" and "Changed by" lines at the foot of the page go, because the story has them.
 
-### Menu, delete and read-only mode
+### The menu, Delete, and looking only
 
-The `⋯` menu contains earlier versions, the short name, Duplicate, Download
-as a file (visible but unavailable until phase 3) and Delete. Delete moves the
-entry to the trash immediately and returns to the list. The notice names the
-entry and any known links, then offers Undo.
+The "⋯" menu has the earlier versions, the short name, Duplicate, Download as a file (shown, but only usable from phase 3) and Delete. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
-Undo is a shared, keyboard-reachable notice. It is a dark pill near the bottom
-of the page, stays for eight seconds and remains longer while focused or
-pointed at. Ctrl/Cmd+Z invokes it only when focus is not in a text editor.
+Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written.
 
-Someone with read-only access sees the same page and card, but no editors,
-`+ Name` pills, Add…, note box or active stage controls. State pills and steps
-remain visible as information, not buttons. A trashed entry uses the same page
-with Restore at the top.
+Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. How each channel stands still shows, but not as buttons. An entry in the trash has the same page, with Restore at the top.
 
-## Fewer steps and boards
+## Fewer steps, and boards
 
-Step 10 extends this contract without creating another entry design:
+Step 10 keeps the one card and the one page:
 
-- list and home widgets add by one line and keep focus ready for the next name;
-- a row grows into the page and returns to the same row, with reduced motion
-  honoured;
-- values can be changed where they show, using the same version and conflict
-  rules as the page;
-- dropped or pasted pictures, files and web addresses go to the first fitting
-  place, asking only when there is more than one;
-- hovering or focusing a link shows the same card without leaving the page.
+- A list and a home widget add an entry from one line, and keep the cursor there for the next name.
+- A row grows into the page and back into the row, unless the device asks for less movement.
+- A value can be changed where it shows. At rest it is text, and it becomes an editor only when someone reaches for it, with the same version marker and the same warnings as on the page.
+- A dropped or pasted picture, file or web address goes where it fits, and asks only when there is more than one place.
+- Pointing at a link, or reaching it with Tab, shows the same card without leaving the page.
 
-Step 11 adds Board as a layout of a saved view. A board uses the common card,
-the common entry page and the common Undo notice. Its lanes are the ordered
-values of one single-value choice field, with an **Unassigned** lane for an
-empty value. Moving a card changes that field, writes the normal history and
-activity, and works by pointer and keyboard. It has no board-only status,
-summary, WIP rule or card.
+Step 11 adds the board, as a layout of a saved view. It uses the one card, the one page and the one Undo notice. Its lanes are the options of one single choice field in their order, with **Unassigned** for entries without one. Moving a card changes that field, with its history and activity, by pointer or by keyboard. A board has no statuses, summaries, limits per lane or cards of its own.
 
-## Checks for the implementation
+## When it is done
 
-Steps 9 to 12 are not complete until the following are true:
+Steps 9 to 12 aren't done until:
 
-- the post, goat, contact and board journeys use the same card in every place;
-- the approved entry page is one page for add, read, edit and trash;
-- a new entry can be named, built up, translated, sent and undone without
-  opening the old full form for ordinary values;
-- Table | Cards is available above every list and defaults to Table;
-- the page and cards meet the wide, phone, dark-mode, keyboard, reduced-motion
-  and screen-reader rules in this contract;
-- stage changes, field changes, channel actions and board moves use the normal
-  version marker, permissions, history, activity and conflict handling;
-- all visible words are in `en.json`, optional parts stay hidden when unused,
-  and the theme slot names are recorded in `docs/themes.md`;
-- the Next result and card content are loaded in batches, never with one query
-  per entry;
-- the ease-of-use table in `docs/phase-2.md` is measured again and any worse
-  number has a written reason;
-- the journeys are tried in a browser by someone who has not seen the code,
-  with a separate API check for each result.
-
-The exact acceptance journeys and final phase gate remain in
-[`docs/phase-2.md`](phase-2.md). This contract supplies the visual and
-interaction detail that those journeys must observe.
+- The post, the goat, the contact and the board use the same card everywhere.
+- One page adds, reads, changes and shows an entry in the trash.
+- A new entry can be named, built up, translated, sent and undone without the old form.
+- Every list has Table and Cards, and starts as this page says.
+- The page and the cards work wide, on a phone, in dark mode, by keyboard, with less movement and with a screen reader.
+- Steps, values, channels and board moves all save with the version marker, the permissions, the history, the activity and the warning when someone else changed it.
+- Every word is in `en.json`, unused parts stay out of sight, and the names of parts are in `docs/themes.md`.
+- Cards and their Next lines are read for a whole list at once, never one entry at a time.
+- The table in "Ease of use" in [phase 2](phase-2.md) is measured again, and a number that got worse says why.
+- The journeys were tried in a browser by someone who hasn't seen the code, and each result checked through the API.
