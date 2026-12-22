@@ -45,6 +45,8 @@ export interface Shape {
   group: Order | null
   /** Empty means the ones that the type starts with. */
   columns: string[] | null
+  /** Views saved before cards were added are tables. */
+  display?: 'table' | 'cards'
 }
 
 export const emptyShape: Shape = { match: 'all', conditions: [], sort: [], group: null, columns: null }
@@ -56,6 +58,7 @@ export function isShape(value: unknown): value is Shape {
     is(each) && typeof each.field === 'string' && ['undefined', 'boolean'].includes(typeof each.down)
   return (
     is(value) &&
+    (value.display === undefined || value.display === 'table' || value.display === 'cards') &&
     (value.match === 'all' || value.match === 'any') &&
     Array.isArray(value.conditions) &&
     value.conditions.every(

@@ -142,6 +142,13 @@ export function Settings({
               onChange={shared => onChange({ shared })}
             />
           )}
+          {field.kind === 'choice' && (
+            <SwitchRow
+              label={t('thing.steps')}
+              checked={field.steps ?? false}
+              onChange={steps => onChange({ steps })}
+            />
+          )}
           <SwitchRow
             label={t('field.required')}
             hint={t('field.requiredHint')}

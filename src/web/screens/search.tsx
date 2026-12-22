@@ -6,7 +6,7 @@ import type { SearchResult } from '../../shared/entries.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
 import { CardRow } from '../card/card.tsx'
-import { useCard } from '../card/words.ts'
+import { useRow } from '../card/words.ts'
 import { SearchBox } from '../list/search-box.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { ShowMore, useList } from '../parts/list.tsx'
@@ -19,7 +19,7 @@ export function SearchScreen() {
   const navigate = useNavigate()
   const { text = '' } = useSearch({ from: '/inside/search' })
   const { data: types = [] } = useTypes()
-  const list = useList<SearchResult>('search', `/search?${new URLSearchParams({ text })}`, text !== '')
+  const list = useList<SearchResult>('search', `/search?${new URLSearchParams({ text, compact: 'true' })}`, text !== '')
   return (
     <Page title={t('search.title')}>
       <div className="flex flex-col gap-2">
@@ -58,7 +58,7 @@ export function SearchScreen() {
 function Found({ result, type }: { result: SearchResult; type: EntryType }) {
   const { t } = useTranslation()
   const { id, title, found, card = { values: {}, linked: [], files: [], extra: [] } } = result
-  const { picture, line } = useCard(card, type)
+  const { picture, line } = useRow(card, type)
   return (
     <CardRow
       {...{ id, title, type, picture, line }}

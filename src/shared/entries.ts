@@ -135,7 +135,7 @@ export interface SearchResult extends Linked {
    * another language name it.
    */
   found?: { field?: string; text: string; language?: string } | undefined
-  /** What its card shows, as in a list. Left out when only titles are looked at. */
+  /** Only the summary and first picture when compact. Left out when only titles are looked at. */
   card?: Carded
 }
 

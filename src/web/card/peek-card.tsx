@@ -8,6 +8,7 @@ import type { FileInfo } from '../../shared/files.ts'
 import type { Grid } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, useTypes } from '../api.ts'
+import { typeIn } from '../entry/languages.tsx'
 import { gridKey } from '../sending/read.ts'
 import { CardPicture } from './card.tsx'
 import type { Peeked } from './peek.tsx'
@@ -16,8 +17,9 @@ import { useCard } from './words.ts'
 export default function Card({ peeked }: { peeked: Peeked }) {
   const type = useTypes().data?.find(each => each.id === peeked.type)
   const { data: entry } = useQuery({
-    queryKey: ['peek', peeked.id],
-    queryFn: () => ask<Entry>(`/entries/${peeked.id}`),
+    queryKey: ['peek', peeked.id, peeked.language],
+    queryFn: () =>
+      ask<Entry>(`/entries/${peeked.id}${peeked.language ? `?language=${encodeURIComponent(peeked.language)}` : ''}`),
     staleTime: 30_000,
   })
   const { data: grid } = useQuery({
@@ -28,7 +30,7 @@ export default function Card({ peeked }: { peeked: Peeked }) {
   if (!type) return null
   // Until it has come, what the link already knows.
   if (!entry || (type.sending && !entry.trashed && !grid)) return <Face type={type} title={peeked.title} line="" />
-  return <Whole type={type} entry={entry} grid={grid} />
+  return <Whole type={peeked.language ? typeIn(type, peeked.language) : type} entry={entry} grid={grid} />
 }
 
 function Whole({ type, entry, grid }: { type: EntryType; entry: Entry; grid: Grid | undefined }) {

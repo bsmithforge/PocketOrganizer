@@ -6,8 +6,9 @@ import { Link } from '@tanstack/react-router'
 import { lazy, type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
+import { rememberLink, useReturnFocus } from '../list/return.ts'
 
-export type Peeked = Pick<Linked, 'id' | 'type' | 'title'>
+export type Peeked = Pick<Linked, 'id' | 'type' | 'title'> & { language?: string }
 
 // A slow or failed download should never prevent someone following the link.
 function Title({ peeked }: { peeked: Peeked }) {
@@ -30,11 +31,15 @@ export function PeekLink({
   entry,
   className,
   tabIndex,
+  lang,
+  titleLink,
   children,
 }: {
   entry: Peeked
   className?: string
   tabIndex?: number
+  lang?: string
+  titleLink?: boolean
   children: ReactNode
 }) {
   return (
@@ -46,7 +51,16 @@ export function PeekLink({
       }}
       onFocus={() => void load()}
       delay={500}
-      render={<Link to="/entries/$id" params={{ id: entry.id }} />}
+      render={
+        <Link
+          to="/entries/$id"
+          params={{ id: entry.id }}
+          search={entry.language ? { language: entry.language } : {}}
+          onClick={rememberLink}
+        />
+      }
+      data-slot={titleLink ? 'card-title' : undefined}
+      lang={lang}
       className={className}
       {...(tabIndex === undefined ? {} : { tabIndex })}
     >
@@ -56,6 +70,7 @@ export function PeekLink({
 }
 
 export function Peek() {
+  useReturnFocus()
   return (
     <PreviewCard.Root handle={peek}>
       {({ payload }) => (

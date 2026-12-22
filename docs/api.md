@@ -384,6 +384,7 @@ Entries with these words in them, the best first.
   - `text`: text of up to 200 characters, optional. Words to look for.
   - `types`: text, optional. The IDs of types, with commas between them. All of them if left out.
   - `title`: text, optional. "true" only looks at what entries are called.
+  - `compact`: text, optional. Only the summary and first picture on each card. Ignored for titles alone.
   - `after`: text of up to 4,000 characters, optional. The "next" of the page before.
   - `limit`: a whole number from 1 to 100, optional, usually `50`. The most to give at once.
 - **Gives:** an object (200)
@@ -534,6 +535,19 @@ The entries that link to this one.
   - `items`: a list of [LinkBack](#linkback).
   - `next`: text or null. Ask again with this as "after" for the rest. Null at the end.
 
+#### `GET /entries/{id}/story`
+
+Its notes, readings, edits, stage changes, sends and current plans, newest first.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `field`: text, optional. The key or the ID of one field.
+  - `kind`: one of `"note"`, `"reading"`, `"edit"`, `"stage"`, `"send"`, `"plan"`, optional. Only this kind of event.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+  - `after`: text of up to 200 characters, optional. The "next" of the page before.
+  - `limit`: a whole number from 1 to 100, optional, usually `50`. The most to give at once.
+- **Gives:** [Story](#story) (200)
+
 #### `GET /entries/{id}/log`
 
 Its notes and the values of its running fields, the newest first.
@@ -603,6 +617,19 @@ Where an entry goes, in each language: the cells of its grid. Only for types wit
 - **For:** Anyone who is signed in, about what they can see.
 - **Gives:** [Grid](#grid) (200)
 
+#### `PATCH /entries/{id}/releases`
+
+Plans the given cells together. All must still be going and have the markers you saw.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `planned`: text of up to 40 characters or null.
+  - `cells`: a list of objects.
+    - `language`: text of up to 40 characters.
+    - `channel`: text of up to 100 characters.
+    - `marker`: a whole number. From your copy of it, or 0 for a cell that nobody has changed yet.
+- **Gives:** [Grid](#grid) (200)
+
 #### `PATCH /entries/{id}/releases/{language}/{channel}`
 
 Plans one cell of the grid, holds it, or says it isn't going. Anything left out stays as it is.
@@ -632,6 +659,7 @@ Records that one cell went out, with a copy of its shared fields, and clears its
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Takes:** an object
   - `marker`: a whole number. Of the cell, from the grid. 0 for one that nobody has changed yet.
+  - `copied`: text of up to 100 characters, optional. The version from the post you copied. Refuses a different copy.
   - `at`: text of up to 40 characters, optional. When it went out, as a moment with its offset, such as 2026-12-16T09:00:00+01:00. Now if left out.
   - `link`: text of up to 2,000 characters or null, optional. Where it can be seen, such as the post itself.
   - `note`: text of up to 2,000 characters, optional.
@@ -1199,6 +1227,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `title`: true or false. The one field that names an entry.
 - `help`: text.
 - `required`: true or false.
+- `steps`: true or false, optional. Show a single choice as steps on each entry.
 - `inList`: true or false. A starting column in lists.
 - `hidden`: true or false. Removed from entries, with its values kept.
 - `running`: true or false, optional. Each new value is added with its date.
@@ -1224,6 +1253,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `title`: true or false, optional, usually `false`. The one field that names an entry. Always short text.
 - `help`: text of up to 300 characters, optional.
 - `required`: true or false, optional, usually `false`.
+- `steps`: true or false, optional. Show a single choice as steps on each entry.
 - `inList`: true or false, optional, usually `false`. A starting column in lists.
 - `hidden`: true or false, optional, usually `false`. Takes it off entries, with its values kept.
 - `running`: true or false, optional, usually `false`. Each new value is added with its date.
@@ -1286,7 +1316,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `field`: text, optional.
   - `text`: text.
   - `language`: text, optional. The code of the language, when the words are only in another one.
-- `card`: an object, optional. What its card shows, as in a list, without formatted text. Left out when only titles are looked at.
+- `card`: an object, optional. List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone.
   - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
   - `linked`: a list of [Linked](#linked). Everything its links point at.
   - `files`: a list of [File](#file). The files in its fields.
@@ -1459,6 +1489,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 
 ### Post
 
+- `version`: text. Give this as "copied" when recording what went out.
 - `formatted`: true or false. Whether the channel takes formatted text.
 - `parts`: a list of objects. The title first, then each text.
   - `markdown`: true or false. Formatted text, as Markdown.
@@ -1567,6 +1598,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `field`: text.
   - `down`: true or false, optional.
 - `columns`: a list of text or null.
+- `display`: one of `"table"`, `"cards"`, optional. A table when left out.
 
 ### ShapeInput
 
@@ -1582,6 +1614,41 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `field`: text of up to 200 characters. What it looks at: a field by its ID or key, "extra:<kind>:<name>" for a field that only some entries have, "log:<field>" for when a running field last got a value, a fact such as "entry:added", "entry:written" for languages, or "channel:<channel ID>:<language code>" for a cell of the grid.
   - `down`: true or false, optional.
 - `columns`: a list of text of up to 200 characters or null, optional. Null for those of the type.
+- `display`: one of `"table"`, `"cards"`, optional. A table when left out.
+
+### Story
+
+- `items`: a list of [StoryItem](#storyitem).
+- `next`: text or null. Ask again with this as "after" for the rest. Null at the end.
+- `linked`: a list of [Linked](#linked).
+- `files`: a list of [File](#file).
+
+### StoryItem
+
+- Either:
+  - `kind`: one of `"note"`, `"reading"`.
+  - `item`: [LogItem](#logitem).
+- Or:
+  - `kind`: `"edit"`.
+  - `id`: text.
+  - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+  - `by`: [Person](#person).
+  - `fields`: a list of text.
+- Or:
+  - `kind`: `"stage"`.
+  - `id`: text.
+  - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+  - `by`: [Person](#person).
+  - `field`: text.
+  - `was`: text or null.
+  - `now`: text or null.
+- Or:
+  - `kind`: one of `"plan"`, `"send"`.
+  - `id`: text.
+  - `at`: text. A moment, or only a day such as 2026-12-15.
+  - `by`: [Person](#person).
+  - `channel`: text. The name of the channel.
+  - `language`: text.
 
 ### Test
 

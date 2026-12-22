@@ -526,6 +526,7 @@ onBothEngines('the text to post', db => {
     const entry = await make({ name: 'Hi', code: 'C', summary: 'Long', body: '**x**' })
     await plan(owner, entry.id, 'en', social.id, { text: 'Own words' })
     expect(await post(entry.id, 'en', social.id)).toEqual({
+      version: expect.any(String),
       formatted: false,
       parts: [{ markdown: false, text: 'Own words' }],
     })
@@ -536,6 +537,7 @@ onBothEngines('the text to post', db => {
     const { make, write, blog, post, setField, article } = await setUp(db())
     const entry = await make({ name: 'Hi', code: 'C', summary: 'Long', body: '**bold**', note: 'private' })
     expect(await post(entry.id, 'en', blog.id)).toEqual({
+      version: expect.any(String),
       formatted: true,
       parts: [
         { markdown: false, text: 'Hi' },

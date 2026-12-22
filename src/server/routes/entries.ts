@@ -102,6 +102,10 @@ const searchQuery = z.strictObject({
     .optional()
     .describe('The IDs of types, with commas between them. All of them if left out'),
   title: z.stringbool().default(false).describe('"true" only looks at what entries are called'),
+  compact: z
+    .stringbool()
+    .default(false)
+    .describe('Only the summary and first picture on each card. Ignored for titles alone'),
   after,
   limit,
 })

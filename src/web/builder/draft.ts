@@ -73,7 +73,7 @@ export const newField = (kind: Kind, more: Partial<Field> = {}): Field => ({
 
 /** Another kind for a field that isn't saved yet. Keeps its options between the two kinds of choice. */
 export const withKind = (
-  { default: _, options, unit: __, to: ___, many: ____, running, ...field }: Field,
+  { default: _, options, unit: __, to: ___, many: ____, steps: _____, running, ...field }: Field,
   kind: Kind,
 ): Field => {
   const start = startOf(kind)

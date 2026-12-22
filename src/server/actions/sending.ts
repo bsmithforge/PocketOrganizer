@@ -228,6 +228,47 @@ export async function changeRelease(
 export const mayNotPlan = () =>
   new Refused({ code: 'not_allowed', message: "You don't have permission to plan, hold or record what is sent." })
 
+/** Planning a whole language or a channel is one change. A stale cell must stop the whole plan. */
+export async function planTogether(
+  { db }: Tools,
+  person: Person,
+  id: string,
+  { planned, cells }: { planned: string | null; cells: Pick<Release, 'language' | 'channel' | 'marker'>[] },
+): Promise<Grid> {
+  return save(db, async db => {
+    const { type, rows, entry } = await openGrid(db, person, id)
+    if (!canPlan(person.access, levelFor(person, type.id))) throw mayNotPlan()
+    const brand = person.brand.id
+    const channels = await stored.listChannels(db, brand)
+    const read = async () => gridFrom(type, rows, channels, entry.added.at, await stored.readReleases(db, id))
+    const grid = await read()
+    const seen = new Set<string>()
+    const changed = () => new Refused({ code: 'changed', message: 'The plan changed. Look again first.' })
+    const asked = cells.map(({ language, channel, marker }) => {
+      const where = channels.find(each => each.id === channel)
+      if (!where || !grid.channels.includes(channel) || !rows.includes(language) || !takes(where, language))
+        throw notFound()
+      const key = `${language}:${channel}`
+      if (seen.has(key))
+        throw new Refused({ code: 'invalid_value', field: 'cells', message: 'A cell was given twice.' })
+      seen.add(key)
+      const current = grid.releases.find(each => each.language === language && each.channel === channel)
+      if ((current?.marker ?? 0) !== marker || current?.going === false) throw changed()
+      return { language: keyOf(type, language), channel, marker }
+    })
+    if (!(await stored.planReleases(db, brand, id, asked, planOf(planned, person.brand.timeZone), person.id)))
+      throw changed()
+    await record(db, {
+      action: 'release_changed',
+      brand,
+      user: person.id,
+      subject: id,
+      details: { type: type.id, cells: cells.map(({ language, channel }) => ({ language, channel })) },
+    })
+    return read()
+  })
+}
+
 /** One cell of a grid, as it is now. A channel or language that the grid doesn't show isn't found. */
 export async function openCell(db: Database, person: Person, grid: OpenGrid, language: string, channelId: string) {
   const { type, rows } = grid

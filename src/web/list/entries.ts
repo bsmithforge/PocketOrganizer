@@ -12,12 +12,13 @@ export function useEntries(
   enabled: boolean,
   { limit = 50, language }: { limit?: number; language?: string | undefined } = {},
 ) {
-  const { columns: _, ...asked } = shape
+  // The same pages and selection work in either display and with any columns.
+  const { match, conditions, sort, group } = shape
   const query = new URLSearchParams({
     type,
     ...(language ? { language } : {}),
     ...(text ? { text } : {}),
-    shape: JSON.stringify(asked),
+    shape: JSON.stringify({ match, conditions, sort, group }),
     ...(limit === 50 ? {} : { limit: String(limit) }),
   }).toString()
   const { data, ...rest } = useInfiniteQuery({
@@ -36,6 +37,7 @@ export function useEntries(
   const pages = data?.pages ?? []
   return {
     ...rest,
+    query,
     items: data && pages.flatMap(each => each.items),
     groups: pages.flatMap(each => each.groups),
     linked: pages.flatMap(each => each.linked),

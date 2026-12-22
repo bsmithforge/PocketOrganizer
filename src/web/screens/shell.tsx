@@ -26,6 +26,7 @@ import { Peek } from '../card/peek.tsx'
 import { Button } from '../parts/button.tsx'
 import { Entrance, Unreachable, useTitle } from '../parts/entrance.tsx'
 import { Mark } from '../parts/mark.tsx'
+import { Notices } from '../parts/notice.tsx'
 import { ThemeMenu } from '../parts/theme-menu.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { hasUnsaved, letGo } from '../unsaved.ts'
@@ -148,6 +149,7 @@ function Inside() {
         </main>
       </div>
       <Peek />
+      <Notices />
     </>
   )
 }

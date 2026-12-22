@@ -71,7 +71,7 @@ export function EntryScreen() {
   // A language that was removed, or a type that is written in one language now.
   if (language && isAbout(error, 'invalid_value'))
     return <Navigate to="/entries/$id" params={{ id }} search={{}} replace />
-  if (noTypes || (error && !entry))
+  if ((noTypes && !type) || (error && !entry && !open))
     return isAbout(error, 'not_found') ? <NotFound /> : <ProblemText error={noTypes ?? error} />
   if (!types || (!isHere && !entry)) return null
   if (!type || (isHere && !open)) return <NotFound />
@@ -163,6 +163,9 @@ function Writing({
       server: serverFor(type.id, language),
       partsOf: entry => partsOf(entry, findType(type.id)?.fields ?? fields),
       onSaved: saved => {
+        void queries.invalidateQueries({ queryKey: ['log'] })
+        void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
+        refreshLists()
         if (!isNew) return
         isNew = false
         onAdded(saved)
@@ -207,7 +210,10 @@ function Writing({
   }, [type.marker, saver])
 
   async function add({ field, ...said }: Saying & { field?: string }, once: string) {
-    await saver.finish()
+    // If a normal field became a running one while it was being filled, its remaining value
+    // belongs in the log, not in the entry being saved.
+    if (field && fields.some(each => each.id === field && each.running)) saver.decide(field, 'theirs')
+    if (!(await saver.finish())) throw new Refused({ code: 'not_ready', message: '' })
     const { entry, doing } = saver.state()
     if (!entry && doing === 'retrying') throw new Refused({ code: 'not_ready', message: '' })
     if (!entry) throw new Refused({ code: 'required', field: 'entry', message: '' })
@@ -338,7 +344,7 @@ function Writing({
           <>
             {type.sending && (
               <Suspense>
-                <SendGrid type={type} entry={state.entry} />
+                <SendGrid type={type} entry={state.entry} before={saver.finish} />
               </Suspense>
             )}
             <Log type={type} entry={state.entry} form={form} onChanged={saver.refresh} {...log} />

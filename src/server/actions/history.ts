@@ -184,6 +184,14 @@ function itemOf(step: Step, type: StoredType, named: Named): VersionItem {
 
 export async function historyOf({ db }: Tools, person: Person, id: string, asked?: Asked): Promise<History> {
   const opened = await openEntry(db, person, id, 'view', asked)
+  return openedHistory(db, person, opened)
+}
+
+export async function openedHistory(
+  db: Database,
+  person: Person,
+  opened: Awaited<ReturnType<typeof openEntry>>,
+): Promise<History> {
   const [type, entry] = partIn(opened.type, opened.entry, opened.at)
   const steps = await stepsOf(db, person, type, entry, opened.at.key)
   const ids = steps.flatMap(({ now, was }) => [...pointersIn(now, type, 'link'), ...pointersIn(was, type, 'link')])

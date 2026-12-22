@@ -24,7 +24,7 @@ interface Props {
   /** The language it is shown in, which the copy opens in too. */
   language?: string | undefined
   /** Finishes what is being written first, so that the copy has it. */
-  before?: () => Promise<unknown>
+  before?: () => Promise<boolean>
 }
 
 /** Makes the copy and opens it. Trying again after a lost answer doesn't make a second one. */
@@ -35,10 +35,11 @@ export function Duplicate({ entry, language, before }: Props) {
   const [once] = useState(newId)
   const { mutate, isPending, error } = useMutation({
     mutationFn: async () => {
-      await before?.()
+      if (before && !(await before())) return undefined
       return send<Entry>('POST', `/entries/${entry.id}/duplicate`, { once })
     },
     onSuccess: async copy => {
+      if (!copy) return
       await navigate({
         to: '/entries/$id',
         params: { id: copy.id },

@@ -181,6 +181,47 @@ export async function writeRelease(
   return numUpdatedRows > 0n
 }
 
+/** One statement for the whole plan, keeping each cell's text and hold. A stale marker skips its row. */
+export async function planReleases(
+  db: Database,
+  brand: string,
+  entry: string,
+  cells: Pick<Release, 'language' | 'channel' | 'marker'>[],
+  planned: Release['planned'],
+  by: string,
+) {
+  const change = {
+    planned_on: planned?.day ?? null,
+    planned_at: planned?.at ?? null,
+    changed_by: by,
+    changed_at: new Date().toISOString(),
+  }
+  const rows = await db
+    .insertInto('releases')
+    .values(
+      cells.map(({ language, channel, marker }) => ({
+        brand_id: brand,
+        entry_id: entry,
+        language,
+        channel_id: channel,
+        marker: marker + 1,
+        going: 1,
+        hold: 0,
+        text: null,
+        ...change,
+      })),
+    )
+    .onConflict(conflict =>
+      conflict
+        .columns(['entry_id', 'language', 'channel_id'])
+        .doUpdateSet(eb => ({ ...change, marker: eb.ref('excluded.marker') }))
+        .where(eb => eb('releases.marker', '=', eb('excluded.marker', '-', 1))),
+    )
+    .returning('marker')
+    .execute()
+  return rows.length === cells.length
+}
+
 /** So that a restored entry can't go out by surprise. */
 export async function clearPlans(db: Database, entry: string) {
   await db

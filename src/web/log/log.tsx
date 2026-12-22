@@ -1,4 +1,4 @@
-// The log of an entry: its notes and the values of its running fields together, newest first.
+// The story of an entry, including the notes and running values in its log.
 
 import { useMutation } from '@tanstack/react-query'
 import { EllipsisIcon } from 'lucide-react'
@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { Entry, Linked } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
-import type { LogItem, Log as Page, Said } from '../../shared/log.ts'
+import type { LogItem, Said } from '../../shared/log.ts'
+import { type Event, type Story, type StoryItem, storyKinds } from '../../shared/story.ts'
 import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { queries, send } from '../api.ts'
@@ -22,7 +23,7 @@ import { ShowMore, useList } from '../parts/list.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { formatTime, formatWhen } from '../text/format.ts'
+import { formatTime, formatWhen, languageName } from '../text/format.ts'
 import { Formatted } from '../write/formatted.tsx'
 import { linksApart } from './links.ts'
 import { Say } from './say.tsx'
@@ -49,7 +50,7 @@ export function Log({
 }: {
   type: EntryType
   entry: Entry
-  /** "notes", the ID of a field, or nothing for everything. */
+  /** A kind of event, the ID of a field, or nothing for everything. */
   only: string
   onOnly: (only: string) => void
   /** Missing for those who can only look. */
@@ -67,61 +68,110 @@ export function Log({
     each => entry.last[each.called] || entry.extra.some(one => one.id === each.id && one.last),
   )
   // What it was narrowed to can be removed meanwhile.
-  const only = chosen === 'notes' ? running.length > 0 && chosen : running.find(each => each.id === chosen)?.id
-  const query = only === 'notes' ? '?notes=true' : only ? `?field=${only}` : ''
-  const list = useList<LogItem, Page>('log', `/entries/${entry.id}/log${query}`, true, true)
+  const stages = type.fields.some(each => !each.hidden && each.steps)
+  const kind = storyKinds.find(each => each === chosen)
+  const only = kind ?? running.find(each => each.id === chosen)?.id
+  const query = new URLSearchParams()
+  if (language) query.set('language', language)
+  if (only) query.set(kind ? 'kind' : 'field', only)
+  const list = useList<StoryItem, Story>('log', `/entries/${entry.id}/story?${query}`, true, true)
   const linked = [...(list.pages?.flatMap(each => each.linked) ?? []), ...(form?.linked ?? entry.linked)]
   const isEmptyLog = list.items?.length === 0
-  if (!form && !only && (isEmptyLog || !list.items)) return <ProblemText error={list.error} />
+  if (!form && !only && !list.error && (isEmptyLog || !list.items)) return null
   return (
-    <section ref={place} aria-labelledby={id} className="flex scroll-mt-6 flex-col gap-4 border-t pt-6">
+    <section
+      ref={place}
+      data-slot="story"
+      aria-labelledby={id}
+      className="flex scroll-mt-6 flex-col gap-3 border-t pt-4"
+    >
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id={id} className="font-medium">
           {t('log.title')}
         </h2>
-        {running.length > 0 && (
-          <Select
-            className="w-auto max-w-60"
-            aria-label={t('log.show')}
-            value={only || ''}
-            onChange={({ target }) => onOnly(target.value)}
-          >
-            <option value="">{t('log.everything')}</option>
-            <option value="notes">{t('log.notes')}</option>
-            {running.map(each => (
-              <option key={each.id} value={each.id}>
-                {each.name}
-              </option>
-            ))}
-          </Select>
-        )}
+        <Select
+          className="w-auto max-w-60"
+          aria-label={t('log.show')}
+          value={only || ''}
+          onChange={({ target }) => onOnly(target.value)}
+        >
+          <option value="">{t('log.everything')}</option>
+          <option value="note">{t('log.notes')}</option>
+          {running.length > 0 && <option value="reading">{t('story.readings')}</option>}
+          {running.map(each => (
+            <option key={each.id} value={each.id}>
+              {each.name}
+            </option>
+          ))}
+          {stages && <option value="stage">{t('story.stages')}</option>}
+          <option value="edit">{t('story.edits')}</option>
+          {type.sending && <option value="plan">{t('story.plans')}</option>}
+          {type.sending && <option value="send">{t('story.sends')}</option>}
+        </Select>
       </div>
       {form && (
         // Only out of sight beside the values of one field, so that a note that isn't finished stays.
-        <div hidden={Boolean(only) && only !== 'notes'}>
+        <div hidden={Boolean(only) && only !== 'note'}>
           <Say onSend={form.onAdd} linked={linked} onPicked={form.onPicked} self={entry.id} />
         </div>
       )}
       <ProblemText error={list.error} />
+      {list.error && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => list.refetch()}>
+          {t('tryAgain')}
+        </Button>
+      )}
       {isEmptyLog && only && <p className="text-sm text-muted-foreground">{t('log.nothing')}</p>}
       {list.items && !isEmptyLog && (
         <ol {...panel('list', list.isPlaceholderData ? 'opacity-60' : '')}>
-          {list.items.map(item => (
-            <Item
-              key={item.id}
-              entry={entry.id}
-              item={item}
-              field={fields.find(each => each.called === item.field)}
-              linked={linked}
-              form={item.from ? undefined : form}
-              onChanged={onChanged}
-              language={language}
-            />
-          ))}
+          {list.items.map(each => {
+            if (!('item' in each)) return <Happened key={each.id} event={each} type={type} language={language} />
+            const { item } = each
+            return (
+              <Item
+                key={item.id}
+                entry={entry.id}
+                item={item}
+                field={fields.find(each => each.called === item.field)}
+                linked={linked}
+                form={item.from ? undefined : form}
+                onChanged={onChanged}
+                language={language}
+              />
+            )
+          })}
         </ol>
       )}
       <ShowMore list={list} />
     </section>
+  )
+}
+
+function Happened({ event, type, language }: { event: Event; type: EntryType; language: string | undefined }) {
+  const { t } = useTranslation()
+  const what = () => {
+    if (event.kind === 'edit')
+      return event.fields.length ? t('story.changed', { fields: event.fields.join(', ') }) : t('story.edited')
+    if (event.kind === 'stage') {
+      const field = type.fields.find(each => each.id === event.field)
+      const choice = (id: string | null) => {
+        const option = field?.options?.find(each => each.id === id)
+        return option && translated(option, 'name', language)
+      }
+      const was = choice(event.was)
+      const now = choice(event.now)
+      return t(now ? (was ? 'story.moved' : 'story.started') : 'story.cleared', { field: field?.name, was, now })
+    }
+    const channel = type.languages ? `${event.channel} · ${languageName(event.language)}` : event.channel
+    return t(event.kind === 'plan' ? 'story.planned' : 'story.sent', { channel })
+  }
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+      <span className="break-words">{what()}</span>
+      <span className="text-muted-foreground">
+        {t('log.said', { time: formatWhen(event.at), name: event.by.name })}
+      </span>
+    </li>
   )
 }
 

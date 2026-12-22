@@ -27,6 +27,7 @@ const field = z
     title: z.boolean().default(false).describe('The one field that names an entry. Always short text'),
     help: line(most.help).default(''),
     required: z.boolean().default(false),
+    steps: z.boolean().optional().describe('Show a single choice as steps on each entry'),
     inList: z.boolean().default(false).describe('A starting column in lists'),
     hidden: z.boolean().default(false).describe('Takes it off entries, with its values kept'),
     running: z.boolean().default(false).describe('Each new value is added with its date'),

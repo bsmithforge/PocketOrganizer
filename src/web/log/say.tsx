@@ -21,6 +21,7 @@ import { Input } from '../parts/input.tsx'
 import { languageName } from '../text/format.ts'
 import { useUnsaved } from '../unsaved.ts'
 import { linksApart } from './links.ts'
+import { Note } from './note.tsx'
 import { When } from './when.tsx'
 
 /** What is sent to the log. */
@@ -86,6 +87,7 @@ export function Say({
     at: before?.at,
   }
   const [now, setNow] = useState(blank)
+  const [started, setStarted] = useState(Boolean(before || field))
   const [isBusy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -123,7 +125,7 @@ export function Say({
       onSent?.()
     },
   })
-  useUnsaved(isTouched, () => confirm(t('log.leave')))
+  useUnsaved(isTouched || isBusy, () => confirm(t('log.leave')))
 
   const canSend = !isPending && !isBusy && (before ? isTouched && (field || !isMissing) : !isMissing)
   const send = () => canSend && mutate(now)
@@ -148,6 +150,17 @@ export function Say({
     onChange: ({ target }: { target: { value: string } }) => set({ text: target.value }),
     ...wrong('text'),
   }
+  const note = {
+    simple: true,
+    value: now.text,
+    onChange: (read: () => string) => set({ text: read() }),
+    attributes: { id, 'aria-label': t('log.note'), autoFocus, ...wrong('text') },
+    placeholder: t('log.notePlaceholder'),
+    linked,
+    onPicked,
+    self,
+    onBusy: setBusy,
+  }
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter does what it does in any form, but forms can't be inside each other
     <div ref={box} className="flex w-full flex-col gap-2.5" onKeyDown={onKeyDown}>
@@ -167,19 +180,13 @@ export function Say({
         </>
       ) : (
         <>
-          <Suspense fallback={<div className="h-28 rounded-lg border border-input bg-card" />}>
-            <Editor
-              simple
-              value={now.text}
-              onChange={read => set({ text: read() })}
-              attributes={{ id, 'aria-label': t('log.note'), autoFocus, ...wrong('text') }}
-              placeholder={t('log.notePlaceholder')}
-              linked={linked}
-              onPicked={onPicked}
-              self={self}
-              onBusy={setBusy}
-            />
-          </Suspense>
+          {before ? (
+            <Suspense fallback={<div className="h-28 rounded-lg border border-input bg-card" />}>
+              <Editor {...note} />
+            </Suspense>
+          ) : (
+            <Note {...note} onStart={() => setStarted(true)} />
+          )}
           <span id={`${id}-links-label`} hidden>
             {t('log.links')}
           </span>
@@ -224,47 +231,49 @@ export function Say({
           </div>
         </details>
       )}
-      <div className="flex flex-wrap items-end gap-2">
-        {!field && (
-          <Links
-            field={{ name: '', many: true }}
-            value={now.links}
-            onChange={links => set({ links })}
-            linked={linked}
-            onPicked={onPicked}
-            self={self}
-            without={entriesIn(now.text)}
-            attributes={{ id: `${id}-links`, ...wrong('links') }}
+      {started && (
+        <div className="flex flex-wrap items-end gap-2">
+          {!field && (
+            <Links
+              field={{ name: '', many: true }}
+              value={now.links}
+              onChange={links => set({ links })}
+              linked={linked}
+              onPicked={onPicked}
+              self={self}
+              without={entriesIn(now.text)}
+              attributes={{ id: `${id}-links`, ...wrong('links') }}
+            />
+          )}
+          <When
+            at={now.at}
+            onChange={at => set({ at })}
+            canBeNow={!before}
+            invalid={about('at') ? `${id}-problems` : undefined}
           />
-        )}
-        <When
-          at={now.at}
-          onChange={at => set({ at })}
-          canBeNow={!before}
-          invalid={about('at') ? `${id}-problems` : undefined}
-        />
-        <div className="ms-auto flex flex-wrap items-center gap-2">
-          {onCancel && (
-            <Button variant="ghost" size="sm" onClick={onCancel}>
-              {t('cancel')}
+          <div className="ms-auto flex flex-wrap items-center gap-2">
+            {onCancel && (
+              <Button variant="ghost" size="sm" onClick={onCancel}>
+                {t('cancel')}
+              </Button>
+            )}
+            {field && !before && canEmpty && isMissing && (
+              <Button variant="outline" size="sm" disabled={isPending} onClick={() => mutate(now)}>
+                {t('log.asEmpty')}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              className="data-disabled:opacity-50"
+              disabled={!canSend}
+              focusableWhenDisabled
+              onClick={send}
+            >
+              {t(before ? 'log.save' : field ? 'log.add' : 'log.addNote')}
             </Button>
-          )}
-          {field && !before && canEmpty && isMissing && (
-            <Button variant="outline" size="sm" disabled={isPending} onClick={() => mutate(now)}>
-              {t('log.asEmpty')}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            className="data-disabled:opacity-50"
-            disabled={!canSend}
-            focusableWhenDisabled
-            onClick={send}
-          >
-            {t(before ? 'log.save' : field ? 'log.add' : 'log.addNote')}
-          </Button>
+          </div>
         </div>
-      </div>
+      )}
       <FieldError
         id={`${id}-problems`}
         errors={problems.map(each => ({

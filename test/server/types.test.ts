@@ -93,6 +93,24 @@ async function values(db: Database, type: EntryType) {
 }
 
 onBothEngines('types', db => {
+  test('only one visible single choice can show steps, and only when chosen', async () => {
+    const { owner } = await setUpInstall(db())
+    const choice = { kind: 'choice', options: [{ name: 'First' }, { name: 'Second' }] }
+    const made = await make(owner, {
+      fields: [name, { ...choice, name: 'Stage' }, { ...choice, name: 'Path', steps: true }],
+    })
+    expect(field(await look(owner, made), 'path').steps).toBe(true)
+    expect(field(made, 'stage').steps).toBeUndefined()
+    for (const key of ['name', 'stage']) {
+      const result = await change(owner, made, { fields: withField(made, key, { steps: true }) })
+      expect(result.codes.some((code: string) => code.startsWith('invalid_value'))).toBe(true)
+    }
+    const many = await change(owner, made, { fields: withField(made, 'path', { kind: 'choices' }) })
+    expect(many.codes.some((code: string) => code.startsWith('invalid_value'))).toBe(true)
+    await change(owner, made, { fields: withField(made, 'path', { steps: false }) })
+    expect(field(await look(owner, made), 'path').steps).toBeUndefined()
+  })
+
   test('can be anything, with keys and settings filled in', async () => {
     const { owner } = await setUpInstall(db())
     const made = await make(owner, {

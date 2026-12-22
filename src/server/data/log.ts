@@ -121,6 +121,7 @@ export async function readLog(
   entry: string,
   {
     only,
+    readings,
     hidden,
     seen,
     removed,
@@ -129,6 +130,7 @@ export async function readLog(
   }: {
     /** The ID of one field, or null for only the notes. */
     only: string | null | undefined
+    readings?: boolean
     /** Fields that were removed from the type. */
     hidden: string[]
     /** The types whose entries may be mentioned. */
@@ -146,9 +148,10 @@ export async function readLog(
         ...(removed ? [] : [eb('log.removed_at', 'is', null)]),
         ...(only ? [eb('log.field_id', '=', only)] : []),
         ...(only === null ? [eb('log.field_id', 'is', null)] : []),
+        ...(readings ? [eb('log.field_id', 'is not', null)] : []),
         ...(hidden.length ? [or([eb('log.field_id', 'is', null), eb('log.field_id', 'not in', hidden)])] : []),
       ])
-      if (only || !seen.length) return own
+      if (only || readings || !seen.length) return own
       const linked = and([
         eb('log.id', 'in', selectFrom('log_links').select('log_id').where('to_id', '=', entry)),
         eb('log.field_id', 'is', null),

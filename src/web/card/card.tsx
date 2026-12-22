@@ -9,10 +9,11 @@ import { contentOf, type FileInfo } from '../../shared/files.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { panel } from '../parts/panel.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
+import { PeekLink } from './peek.tsx'
 
 export interface Shown {
   id: string
-  type: Pick<EntryType, 'icon' | 'color'>
+  type: Pick<EntryType, 'icon' | 'color'> & { id?: string }
   picture?: FileInfo | undefined
   title: string
   /** The language of its title, when it has none yet in the one the rest is in. */
@@ -63,8 +64,16 @@ export function CardPicture({ type, picture, size }: Pick<Shown, 'type' | 'pictu
   )
 }
 
-function Title({ id, title, titleIn, language, className }: Shown & { className: string }) {
+function Title({ id, type, title, titleIn, language, className }: Shown & { className: string }) {
   const { t } = useTranslation()
+  // The whole card leads there. Only the samples in /parts have no entry to preview.
+  const look = `block truncate outline-none after:absolute after:inset-0 focus-visible:underline ${className}`
+  if (type.id)
+    return (
+      <PeekLink titleLink entry={{ id, type: type.id, title, language }} lang={titleIn} className={look}>
+        {title || t('entry.untitled')}
+      </PeekLink>
+    )
   return (
     <Link
       to="/entries/$id"
@@ -72,8 +81,7 @@ function Title({ id, title, titleIn, language, className }: Shown & { className:
       search={language ? { language } : {}}
       data-slot="card-title"
       lang={titleIn}
-      // The whole card leads there.
-      className={`block truncate outline-none after:absolute after:inset-0 focus-visible:underline ${className}`}
+      className={look}
     >
       {title || t('entry.untitled')}
     </Link>
@@ -123,11 +131,11 @@ export function CardTile({ corner, ...shown }: Shown & { corner?: ReactNode }) {
       data-card="tile"
       {...panel(
         'tile',
-        'relative flex h-full flex-col overflow-hidden p-0 has-focus-visible:ring-2 has-focus-visible:ring-ring',
+        'relative flex h-full flex-col overflow-hidden p-0 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring',
       )}
     >
       <CardPicture {...shown} size="tile" />
-      {corner && <div className="absolute start-2 top-2 z-10">{corner}</div>}
+      {corner && <div className="absolute start-2 top-2 z-10 rounded bg-background">{corner}</div>}
       <span className="flex min-w-0 flex-col px-2.5 pt-1.5 pb-2">
         <Title {...shown} className="text-[14.5px] font-semibold" />
         <Line line={shown.line} className="text-[13px]" />

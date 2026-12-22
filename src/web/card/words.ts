@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next'
 import { daysFrom } from '../../shared/calendar.ts'
+import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { type Grid, today } from '../../shared/sending.ts'
 import { translated } from '../../shared/translations.ts'
@@ -27,13 +28,28 @@ export interface Said extends Card {
 
 type Of = CardEntry & Partial<Pick<Entry, 'language'>> & { grid?: Grid | undefined }
 
+function useLine() {
+  const words = useWords()
+  return (fields: Field[], entry: CardEntry) =>
+    fields
+      .map(field => words(field, entry.values[field.key], entry.linked))
+      .filter(Boolean)
+      .join(' · ')
+}
+
+/** A search row has no stage or Next line. Its missing fields may have values. */
+export function useRow(entry: CardEntry, type: EntryType) {
+  const line = useLine()
+  return { ...pictureOf(entry, type), line: line(summaryOf(entry, type), entry) }
+}
+
 /**
  * An entry's card, and what it says. Lists and search leave formatted text out, and lists give where it goes.
  * The page and its card read both, so they give "whole" and its grid.
  */
 export function useCard(entry: Of, type: EntryType, { whole = false, grid = entry.grid } = {} as Whole): Said {
   const { t } = useTranslation()
-  const words = useWords()
+  const line = useLine()
   const { timeZone } = useMe()
   const { data: channels } = useChannels(type.sending)
   // Sends are due by the place's clock, and dates fall on days by the reader's, as on the calendar.
@@ -68,10 +84,7 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
 
   return {
     ...card,
-    line: card.summary
-      .map(field => words(field, entry.values[field.key], entry.linked))
-      .filter(Boolean)
-      .join(' · '),
+    line: line(card.summary, entry),
     // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
     said: card.next.filter(each => !('channel' in each) || channels).map(say),
   }

@@ -29,6 +29,8 @@ interface Props {
   /** For a short note, with fewer buttons and no blocks to move around. */
   simple?: boolean
   placeholder?: string
+  /** What was pasted or dropped into the first line of a note while the editor was loading. */
+  initialFiles?: File[]
   /** Says when a file is still on its way. */
   onBusy?: ((busy: boolean) => void) | undefined
 }
@@ -42,6 +44,7 @@ export default function Editor({
   self,
   simple = false,
   placeholder,
+  initialFiles,
   onBusy,
 }: Props) {
   const { t } = useTranslation()
@@ -89,7 +92,9 @@ export default function Editor({
     placeFile(editor, key, file)
     if (shownAs(file.type) === 'picture') setAdded(all => [...all, file.id])
   })
-  useEffect(() => onBusy?.(isBusy), [isBusy, onBusy])
+  // A failed upload still has a place in the note until it is retried or cancelled.
+  const waiting = isBusy || uploads.length > 0
+  useEffect(() => onBusy?.(waiting), [waiting, onBusy])
   const addFiles = (files: File[], at?: number) => {
     if (!mayUpload) return
     const keys = add(files)
@@ -100,13 +105,23 @@ export default function Editor({
     )
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     editor.mount(element.current!)
     return () => editor.unmount()
   }, [editor])
-  useEffect(() => {
-    if (autoFocus) editor.commands.focus('end')
+  useLayoutEffect(() => {
+    if (autoFocus) {
+      editor.commands.focus('end')
+      // A second key can arrive before the next animation frame.
+      editor.view.focus()
+    }
   }, [editor, autoFocus])
+  const first = useRef(initialFiles)
+  useLayoutEffect(() => {
+    if (!first.current?.length) return
+    latest.current.addFiles(first.current)
+    first.current = undefined
+  }, [])
 
   // Something else than what was written here: someone else's text, or an empty form after sending it.
   // Before anything else is typed, because otherwise an older text of this same editor would look like that.
@@ -194,9 +209,11 @@ export default function Editor({
     <div
       data-slot="editor"
       data-invalid={attributes['aria-invalid']}
-      className="rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive"
+      className="group/editor rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive"
     >
-      <div className={`overflow-hidden rounded-t-lg ${simple ? '' : 'sticky top-13 z-10 md:top-0'}`}>
+      <div
+        className={`overflow-hidden rounded-t-lg ${simple ? '' : 'sticky top-13 z-10 hidden group-focus-within/editor:block group-has-[[aria-expanded=true]]/editor:block md:top-0 md:block'}`}
+      >
         <Toolbar editor={editor} simple={simple} onLink={link} onFile={file} />
       </div>
       <div ref={box} className="relative">

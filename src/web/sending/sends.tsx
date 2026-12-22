@@ -1,41 +1,37 @@
 // What goes out from one cell: marking it sent, copying it to post by hand, and each time it went.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { SendIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { localTime, momentAt } from '../../shared/fields/date.ts'
 import type { List } from '../../shared/people.ts'
-import type { Channel, Post, Release, Send } from '../../shared/sending.ts'
-import type { EntryType } from '../../shared/types.ts'
-import { ask, isAbout, queries, send } from '../api.ts'
+import type { Post, Release, Send } from '../../shared/sending.ts'
+import { ask, isAbout, send } from '../api.ts'
 import { Value } from '../entry/value.tsx'
 import { Button } from '../parts/button.tsx'
-import { FieldDescription, FieldLabel, Field as Row } from '../parts/field.tsx'
-import { ProblemText, problemsIn } from '../parts/form.tsx'
+import { FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
+import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
+import { notify } from '../parts/notice.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { formatMoment, formatTime } from '../text/format.ts'
 import { Formatted } from '../write/formatted.tsx'
 import { channelName } from './read.ts'
 
-interface Cell {
-  entry: string
-  type: EntryType
-  channel: Channel
-  release: Release
+import { type Cell, cellPath, refresh, sendsKey } from './work.ts'
+
+interface Action extends Cell {
+  before?: (() => Promise<boolean>) | undefined
+  finish?: (() => Promise<Release | undefined>) | undefined
+  close?: (() => void) | undefined
+  afterUndo?: (() => void) | undefined
 }
 
-const cellPath = ({ entry, channel, release }: Cell) => `/entries/${entry}/releases/${release.language}/${channel.id}`
-const sendsKey = ({ entry, channel, release }: Cell) => ['sends', entry, release.language, channel.id]
-
-/** The grid, its sends and what it would send all change together. */
-const refresh = (entry: string) =>
-  Promise.all([
-    queries.invalidateQueries({ queryKey: ['releases', entry] }),
-    queries.invalidateQueries({ queryKey: ['sends', entry] }),
-  ])
+// The details panel can close between copying and recording. Remember just the version, within this tab.
+const copiedVersions = new Map<string, string>()
 
 /** What the time inputs of a browser take. */
 const inputTime = (at: string, zone: string) => localTime(at, zone).slice(0, 16).replace(' ', 'T')
@@ -43,73 +39,81 @@ const inputTime = (at: string, zone: string) => localTime(at, zone).slice(0, 16)
 /** As the clocks of the place show it, like the times that are typed in, and those of plans. */
 const formatAt = (at: string, zone: string) => formatMoment({ at, zone }, zone)
 
-/**
- * Records that a cell went out, now, or at another time with a link and a note. Required fields that
- * are empty are said first, and it can then be recorded anyway. Just after, it can be undone.
- */
-export function MarkSent(cell: Cell) {
+const saveFirst = new Error()
+const changedPost = new Error()
+
+async function ready(cell: Action) {
+  const release = cell.finish ? await cell.finish() : cell.release
+  if (!release || (cell.before && !(await cell.before()))) throw saveFirst
+  return release
+}
+
+/** One press records what went out. The warning follows it, alongside Undo. */
+export function MarkSent({ title, ...cell }: Action & { title?: string }) {
   const { t } = useTranslation()
   const id = useId()
-  const { timeZone } = useMe()
+  const { timeZone, person } = useMe()
   const [more, setMore] = useState(false)
   const [when, setWhen] = useState('')
   const [link, setLink] = useState('')
   const [note, setNote] = useState('')
-  const [done, setDone] = useState<Send>()
+  const key = person.id + cellPath(cell)
   const mark = useMutation({
-    mutationFn: (anyway: boolean) =>
-      send<Send>('POST', `${cellPath(cell)}/sends`, {
-        marker: cell.release.marker,
+    mutationFn: async () => {
+      const release = await ready(cell)
+      return send<Send>('POST', `${cellPath(cell)}/sends`, {
+        marker: release.marker,
+        copied: copiedVersions.get(key),
         ...(when ? { at: momentAt(when.replace('T', ' '), timeZone) } : {}),
         ...(link.trim() ? { link } : {}),
         ...(note.trim() ? { note } : {}),
-        anyway,
-      }),
-    onSuccess: send => {
-      setDone(send)
-      setMore(false)
-      setWhen('')
-      setLink('')
-      setNote('')
+        anyway: true,
+      })
     },
-    onSettled: () => refresh(cell.entry),
+    onError: () => refresh(cell.entry),
+    onSuccess: async done => {
+      copiedVersions.delete(key)
+      cell.close?.()
+      await refresh(cell.entry)
+      const missing = done.missing.map(each => each.name).join(', ')
+      const said = t('sending.markedSent', { when: formatAt(done.at, timeZone) })
+      notify({
+        text: missing ? `${said} ${t('sending.wasMissing', { names: missing })}` : said,
+        undo: async () => {
+          await send('DELETE', `/sends/${done.id}`)
+          await refresh(cell.entry)
+        },
+        afterUndo: cell.afterUndo,
+      })
+    },
   })
-  const undo = useMutation({
-    mutationFn: () => send('DELETE', `/sends/${done!.id}`),
-    onSuccess: () => setDone(undefined),
-    onSettled: () => refresh(cell.entry),
-  })
-  const missing = isAbout(mark.error, 'required')
-    ? problemsIn(mark.error)
-        .filter(each => each.code === 'required')
-        .map(each => {
-          const key = each.field?.replace(/^values\./, '')
-          const field = cell.type.fields.find(field => field.key === key)
-          return field ? nameIn(field, cell.release.language) : key
-        })
-    : []
+  const action = t(cell.release.sent ? 'sending.markSentAgain' : 'sending.markSent')
+  const failed =
+    mark.error === saveFirst
+      ? t('planning.saveFirst')
+      : isAbout(mark.error, 'changed') && copiedVersions.has(key)
+        ? t('planning.fresh')
+        : undefined
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex min-w-0 flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        {/* The same button becomes Undo, so the focus stays where it was. */}
         <Button
-          variant={done ? 'outline' : 'default'}
-          disabled={mark.isPending || undo.isPending}
+          variant={title ? 'ghost' : 'default'}
+          size={title ? 'sm' : 'default'}
+          disabled={mark.isPending}
           focusableWhenDisabled
-          onClick={() => (done ? undo.mutate() : mark.mutate(false))}
+          aria-label={title ? t('planning.mark', { name: title, action }) : undefined}
+          onClick={() => mark.mutate()}
         >
-          {done ? t('sending.undo') : t(cell.release.sent ? 'sending.markSentAgain' : 'sending.markSent')}
+          {title && <SendIcon className="sm:hidden" aria-hidden />}
+          <span className={title ? 'max-sm:sr-only' : undefined}>{action}</span>
         </Button>
-        <p role="status" className="text-sm">
-          {done && t('sending.markedSent', { when: formatAt(done.at, timeZone) })}
-        </p>
-        {!done && !more && (
+        {!title && !more && (
           <Button variant="ghost" onClick={() => setMore(true)}>
             {t('sending.more')}
           </Button>
         )}
       </div>
-      <ProblemText error={undo.error} />
       {more && (
         <div className="flex w-full flex-col gap-3">
           <Row className="w-auto">
@@ -142,37 +146,37 @@ export function MarkSent(cell: Cell) {
           </Row>
         </div>
       )}
-      {missing.length > 0 ? (
-        <div className="flex flex-col items-start gap-2 text-sm" role="alert">
-          <p>{t('sending.missing', { names: missing.join(', ') })}</p>
-          <Button variant="outline" size="sm" disabled={mark.isPending} onClick={() => mark.mutate(true)}>
-            {t('sending.markSentAnyway')}
-          </Button>
-        </div>
+      {failed ? (
+        <FieldError className="max-w-48 whitespace-normal">{failed}</FieldError>
       ) : (
         <ProblemText error={mark.error} />
       )}
-      {isAbout(mark.error, 'changed') && <p className="text-sm">{t('sending.lookAgain')}</p>}
     </div>
   )
 }
 
-const nameIn = (field: EntryType['fields'][number], code: string) => field.translations?.[code]?.name || field.name
-
 /** Shows what a cell would send now, and copies it: with formatting for a channel that takes it. */
-export function CopyForPosting(cell: Cell) {
+export function CopyForPosting(cell: Action) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const { person } = useMe()
+  const [copied, setCopied] = useState<string>()
   const shown = useRef<HTMLDivElement>(null)
-  const { data: post, error } = useQuery({
+  const {
+    data: post,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: [...sendsKey(cell), 'post'],
     queryFn: () => ask<Post>(`${cellPath(cell)}/post`),
     enabled: open,
   })
   const copy = useMutation({
     mutationFn: async () => {
-      const node = shown.current!
+      await ready(cell)
+      const latest = await refetch({ throwOnError: true })
+      if (!post || !shown.current || latest.data?.version !== post.version) throw changedPost
+      const node = shown.current
       // biome-ignore lint/performance/useDomNodeTextContent: only innerText keeps the breaks between paragraphs
       const plain = node.innerText.trim()
       if (post?.formatted && typeof ClipboardItem !== 'undefined')
@@ -183,15 +187,19 @@ export function CopyForPosting(cell: Cell) {
           }),
         ])
       else await navigator.clipboard.writeText(plain)
+      return post.version
     },
-    onSuccess: () => setCopied(true),
+    onSuccess: version => {
+      copiedVersions.set(person.id + cellPath(cell), version)
+      setCopied(version)
+    },
   })
   return (
     <details
       className="text-sm"
       onToggle={event => {
         setOpen(event.currentTarget.open)
-        setCopied(false)
+        setCopied(undefined)
       }}
     >
       <summary className="cursor-pointer font-medium">{t('sending.copy')}</summary>
@@ -224,9 +232,15 @@ export function CopyForPosting(cell: Cell) {
               <Button variant="outline" size="sm" disabled={copy.isPending} onClick={() => copy.mutate()}>
                 {t('sending.copyButton')}
               </Button>
-              {copied && <span role="status">{t('sending.copied')}</span>}
+              {copied === post.version && <span role="status">{t('sending.copied')}</span>}
             </div>
-            <ProblemText error={copy.error} />
+            {copy.error === saveFirst ? (
+              <FieldError>{t('planning.saveFirst')}</FieldError>
+            ) : copy.error === changedPost ? (
+              <FieldError>{t('planning.newPost')}</FieldError>
+            ) : (
+              <ProblemText error={copy.error} />
+            )}
           </>
         )}
       </div>

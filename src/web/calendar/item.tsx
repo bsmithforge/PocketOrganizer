@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next'
 import type { CalendarItem } from '../../shared/calendar.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { useTypes } from '../api.ts'
 import { PeekLink } from '../card/peek.tsx'
 import { lead, line } from '../home/frame.tsx'
@@ -57,6 +58,14 @@ export function useWords() {
   }
 }
 
+/** A plan or a send belongs to one language. A date belongs to the entry as a whole. */
+export const linkTo = (item: CalendarItem, type: EntryType | undefined) => ({
+  id: item.entry,
+  type: item.type,
+  title: item.title,
+  language: item.kind !== 'date' && type?.languages && item.language !== type.language ? item.language : undefined,
+})
+
 /** A line that leads to the entry. It says its day when it is in a list of several days. */
 export function ItemLine({
   item,
@@ -81,7 +90,7 @@ export function ItemLine({
       )}
       {type && <TypeIcon {...type} className="size-5 shrink-0 self-start rounded" />}
       <span className="flex min-w-0 flex-1 flex-col">
-        <PeekLink entry={{ id: item.entry, type: item.type, title: item.title }} className={lead}>
+        <PeekLink entry={linkTo(item, type)} className={lead}>
           {item.title || t('entry.untitled')}
         </PeekLink>
         {said && <span className="truncate text-xs text-muted-foreground">{said}</span>}

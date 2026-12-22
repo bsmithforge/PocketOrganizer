@@ -125,7 +125,7 @@ test('pointing at a linked name shows its card, with what it needs', async ({ pa
   await expect(peek(page).locator('[data-slot="card-title"]')).toHaveText('Pip')
   await expect(peek(page).locator('[data-slot="card-summary"]')).toContainText('Nubian')
   await expect(peek(page)).toContainText('Weight is needed')
-  await page.mouse.move(600, 600)
+  await page.mouse.move(8, 8)
   await expect(peek(page)).toHaveCount(0)
 })
 
@@ -192,7 +192,8 @@ test('the calendar and recent changes show the card too, with what comes next', 
   await expect(widget(page, 'Calendar').getByRole('link', { name: 'Ada' })).toBeVisible()
   await pointAt(page, recent)
   await expect(peek(page).locator('[data-slot="card-title"]')).toHaveText('Ada', { timeout: 3000 })
-  await page.mouse.move(600, 800)
+  // The preview can open above or below the row. Leave both it and the other links.
+  await page.getByRole('heading', { name: 'Home', level: 1 }).hover()
   await expect(peek(page)).toHaveCount(0)
 
   await page.goto(`/calendar?month=${day.slice(0, 7)}`)

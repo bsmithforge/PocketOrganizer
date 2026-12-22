@@ -1,5 +1,6 @@
 // Lists of entries: filtered, sorted, grouped and searched, and never with anything someone can't see.
 
+import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Carded, Entry, Linked, SearchResult } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { inWords, rules } from '../../shared/fields/index.ts'
@@ -251,6 +252,7 @@ export async function checkShape(db: Database, person: Person, type: StoredType,
       sort: sort.map(order),
       group: group ? order(group) : null,
       columns: columns ? [...new Set(columns)] : null,
+      ...(shape.display ? { display: shape.display } : {}),
     },
     asked: { match: shape.match, conditions, sort, group },
     linked: seen.filter(each => mentioned.has(each.id)),
@@ -352,7 +354,13 @@ export async function valuesOf(
 export async function searchEntries(
   { db }: Tools,
   person: Person,
-  { text, types: asked, title, ...page }: Page & { text: string; types: string[] | undefined; title: boolean },
+  {
+    text,
+    types: asked,
+    title,
+    compact,
+    ...page
+  }: Page & { text: string; types: string[] | undefined; title: boolean; compact: boolean },
 ): Promise<{ items: SearchResult[]; next: string | null }> {
   const seen = seenTypes(person, asked)
   if (title)
@@ -383,10 +391,36 @@ export async function searchEntries(
     items: items.map(({ entry, type, found = quotes.get(entry.id) }) => ({
       ...{ id: entry.id, type: entry.type, title: entry.title, trashed: false },
       ...(found ? { found } : {}),
-      card: cardOf(type, entry),
+      card: compact ? shortCard(type, entry) : cardOf(type, entry),
     })),
     next: writePlace(found.next),
   }
+}
+
+/** A search row shows just the summary and a picture. Choose both after the entry has been shown to this person. */
+function shortCard(type: StoredType, entry: Entry): Carded {
+  const values: Entry['values'] = {}
+  const links = new Set<string>()
+  for (const field of summaryOf(entry, type)) {
+    if (field.kind === 'rich_text') continue
+    const value = entry.values[field.key]
+    if (field.kind === 'link' && Array.isArray(value)) for (const id of value) links.add(id)
+    // Count whole characters, even when a letter takes two places in a string.
+    values[field.key] =
+      field.kind === 'long_text' && typeof value === 'string' ? value.replace(/^(.{200}).+$/su, '$1…') : value
+  }
+  const { picture } = pictureOf(entry, type)
+  const extra: Entry['extra'] = []
+  if (picture) {
+    const holds = (value: unknown) => Array.isArray(value) && value.includes(picture.id)
+    const field = type.fields.find(each => !each.hidden && each.kind === 'file' && holds(entry.values[each.key]))
+    if (field) values[field.key] = [picture.id]
+    else {
+      const own = entry.extra.find(each => each.kind === 'file' && holds(each.value))
+      if (own) extra.push({ ...own, value: [picture.id] })
+    }
+  }
+  return { values, files: picture ? [picture] : [], extra, linked: entry.linked.filter(each => links.has(each.id)) }
 }
 
 /** What the card of something found shows. Its formatted text was read to find words in, so it is left out here. */
@@ -512,6 +546,7 @@ function whereIn(
   missing: string[],
   zone: string,
 ): SearchResult['found'] {
+  if (!missing.length) return undefined
   const places = [
     // Those that were removed have no value here.
     ...fields.filter(each => !each.title).map(each => ({ field: each, value: values[each.key] })),

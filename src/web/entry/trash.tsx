@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Trash2Icon } from 'lucide-react'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { daysInTrash, type LinkBack } from '../../shared/entries.ts'
+import { daysInTrash } from '../../shared/entries.ts'
 import { queries, send } from '../api.ts'
 import { Button } from '../parts/button.tsx'
 import {
@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from '../parts/dialog.tsx'
 import { ProblemText } from '../parts/form.tsx'
-import { useList } from '../parts/list.tsx'
+import { notify } from '../parts/notice.tsx'
 
 /** Entries were added, or went somewhere else, so every list of them may differ now. */
 export const refreshLists = () =>
@@ -54,7 +54,8 @@ export function Sure({
   const [open, setOpen] = useState(false)
   const { mutate, isPending, error } = useMutation({
     mutationFn: work,
-    onSuccess: async () => {
+    onSuccess: async done => {
+      if (done === false) return
       setOpen(false)
       await onDone()
     },
@@ -86,35 +87,34 @@ export function Sure({
 }
 
 /** Says how many others link to it, since those are the ones that would miss it. */
-export function Delete({ entry, onDone, before }: Props & { before: () => Promise<unknown> }) {
+export function Delete({ entry, onDone, before }: Props & { before: () => Promise<boolean> }) {
   const { t } = useTranslation()
-  const [asked, setAsked] = useState(false)
-  const { items = [], hasNextPage } = useList<LinkBack>('linked', `/entries/${entry.id}/linked-from`, asked)
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: async () => {
+      if (!(await before())) return false
+      await send('DELETE', `/entries/${entry.id}`)
+      return true
+    },
+    onSuccess: async done => {
+      if (!done) return
+      await onDone()
+      notify({
+        text: t('thing.trashed', { name: entry.title || t('entry.untitled') }),
+        undo: async () => {
+          await send('POST', `/entries/${entry.id}/restore`)
+          await refreshLists()
+        },
+      })
+    },
+  })
   return (
-    <Sure
-      trigger={
-        <DialogTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
-          <Trash2Icon data-icon="inline-start" />
-          {t('entry.delete')}
-        </DialogTrigger>
-      }
-      title={t('entry.deleteSure', { name: entry.title || t('entry.untitled') })}
-      hint={
-        <>
-          <p>{t('entry.deleteHint', { count: daysInTrash })}</p>
-          {items.length > 0 && (
-            <p>{t(hasNextPage ? 'entry.deleteLinkedMany' : 'entry.deleteLinked', { count: items.length })}</p>
-          )}
-        </>
-      }
-      action={t('entry.delete')}
-      onOpen={() => setAsked(true)}
-      work={async () => {
-        await before()
-        await send('DELETE', `/entries/${entry.id}`)
-      }}
-      onDone={onDone}
-    />
+    <>
+      <Button variant="ghost" className="text-muted-foreground" disabled={isPending} onClick={() => mutate()}>
+        <Trash2Icon data-icon="inline-start" />
+        {t('entry.delete')}
+      </Button>
+      <ProblemText error={error} />
+    </>
   )
 }
 

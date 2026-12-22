@@ -191,7 +191,7 @@ export function createSaver({
     async finish() {
       for (let i = 0; i < 3; i++) {
         await save()
-        if (state.doing === 'retrying' || !ready()) break
+        if (!ready()) break
       }
       return isSaved(state)
     },

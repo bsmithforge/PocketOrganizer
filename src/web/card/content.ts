@@ -2,12 +2,15 @@
 // Worked out from the entry and its type alone, so that the card is the same wherever it shows.
 
 import { daysFrom, inYear } from '../../shared/calendar.ts'
+import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Carded, Entry } from '../../shared/entries.ts'
 import { localTime, type Moment } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/rules.ts'
-import { type FileInfo, shownAs } from '../../shared/files.ts'
+import type { FileInfo } from '../../shared/files.ts'
 import { type Channel, dueBy, type Grid, type Plan, type Release, takes, today } from '../../shared/sending.ts'
 import type { EntryType, Field, Option } from '../../shared/types.ts'
+
+export { pictureOf }
 
 /** Something an entry needs, or that comes next for it. The first is the most pressing. */
 export type Next =
@@ -57,28 +60,10 @@ export function cardOf(entry: CardEntry, type: EntryType, context: Context): Car
   const steps = stepsOf(entry, type)
   return {
     ...pictureOf(entry, type),
-    summary: shown.filter(
-      each => each.inList && !each.title && each.kind !== 'file' && !isEmpty(entry.values[each.key]),
-    ),
+    summary: summaryOf(entry, type),
     ...(steps ? { steps } : {}),
     next: entry.trashed ? [] : nextOf(entry, type, shown, context),
   }
-}
-
-/** Only the picture, for where the rest of the card is already said, such as a table. */
-export function pictureOf(
-  entry: Pick<CardEntry, 'values' | 'files' | 'extra'>,
-  type: EntryType,
-): Pick<Card, 'picture'> {
-  const ids = [
-    ...type.fields.filter(each => each.kind === 'file' && !each.hidden).map(each => entry.values[each.key]),
-    ...entry.extra.filter(each => each.kind === 'file').map(each => each.value),
-  ].flatMap(value => (Array.isArray(value) ? (value as string[]) : []))
-  for (const id of ids) {
-    const file = entry.files.find(each => each.id === id)
-    if (file && shownAs(file.type) === 'picture') return { picture: file }
-  }
-  return {}
 }
 
 /** The single choice that the type shows as steps, such as a stage. Someone switches it on for one field. */
