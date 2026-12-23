@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { line, reach } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, owner, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
@@ -16,7 +17,8 @@ const comeBack = (page: Page) =>
     window.dispatchEvent(new Event('visibilitychange'))
   })
 const name = (page: Page) => page.getByRole('textbox', { name: /^Name/ })
-const note = (page: Page) => page.getByRole('textbox', { name: 'Note', exact: true }).first()
+/** The box of the field called Note, which there is only while it is being written in. The log has a Note box too. */
+const note = (page: Page) => page.getByLabel('Note', { exact: true }).and(page.locator('input'))
 
 async function twoOnOneEntry(page: Page, browser: Parameters<typeof invite>[1]) {
   const type = await addType(page, {
@@ -58,7 +60,7 @@ test('a change by one arrives on the other screen, without losing what is being 
   await expect(jo.getByText('Saved', { exact: true })).toBeVisible()
 
   // Sam is in the middle of another field.
-  await note(page).click()
+  await reach(page, 'Note')
   await page.keyboard.type('half a thought')
   await comeBack(page)
   await expect(name(page)).toHaveValue('Harbour lights, slower')
@@ -71,5 +73,5 @@ test('a change by one arrives on the other screen, without losing what is being 
     .toMatchObject({ name: 'Harbour lights, slower', note: 'half a thought' })
   await page.reload()
   await expect(name(page)).toHaveValue('Harbour lights, slower')
-  await expect(note(page)).toHaveValue('half a thought')
+  await expect(line(page, 'Note')).toContainText('half a thought')
 })

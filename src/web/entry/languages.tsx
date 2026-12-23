@@ -98,3 +98,47 @@ export function LanguageTabs({
     </nav>
   )
 }
+
+/** Which language of an entry is shown, as one switch. A small ring marks a language that isn't written yet. */
+export function LanguageSwitch({
+  id,
+  type,
+  translated,
+}: {
+  /** Of the entry. */
+  id: string
+  type: Pick<EntryType, 'languages' | 'language'>
+  /** The other languages it has text in. */
+  translated?: string[] | undefined
+}) {
+  const { t } = useTranslation()
+  const languages = useLanguages(type)
+  if (!languages.length) return null
+  return (
+    <nav
+      aria-label={t('entry.languages')}
+      data-slot="languages"
+      className="flex flex-wrap rounded-full border border-border bg-card p-0.5"
+    >
+      {languages.map(code => (
+        <Link
+          key={code}
+          to="/entries/$id"
+          params={{ id }}
+          // The first language has none in its address, and only counts as shown when there is none.
+          search={{ language: code === type.language ? undefined : code }}
+          activeOptions={{ explicitUndefined: true }}
+          className="flex h-7 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground"
+        >
+          {languageName(code)}
+          {translated && code !== type.language && !translated.includes(code) && (
+            <>
+              <span aria-hidden className="size-1.5 rounded-full border border-current" />
+              <span className="sr-only">{` ${t('entry.notWritten')}`}</span>
+            </>
+          )}
+        </Link>
+      ))}
+    </nav>
+  )
+}

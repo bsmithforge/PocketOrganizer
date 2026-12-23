@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { fromMenu, line } from './lines.ts'
 import { addChannel, addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -211,13 +212,13 @@ test('duplicate from the bar and from the page of an entry', async ({ page }) =>
   await button(bar(page), 'Duplicate').click()
   await expect(page.getByText(/^A copy of Tide\./)).toBeVisible()
   expect(page.url()).not.toContain(one.id)
-  await expect(page.getByLabel('Moods')).toBeVisible()
+  await expect(line(page, 'Moods')).toBeVisible()
   const copyId = page.url().split('/entries/')[1]!.split(/[?#]/)[0]!
   expect((await valuesOf(page, copyId)).moods).toEqual(['calm', 'bright'])
 
   // The page of the original has the same button.
   await page.goto(`/entries/${one.id}`)
-  await button(page, 'Duplicate').click()
+  await fromMenu(page, 'Duplicate')
   await expect(page.getByText(/^A copy of Tide\./)).toBeVisible()
   await page.goto('/t/note')
   await expect(page.getByRole('link', { name: 'Tide' })).toHaveCount(3)

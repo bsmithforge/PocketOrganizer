@@ -1,9 +1,9 @@
 // Choosing what an entry links to.
 
 import { Combobox } from '@base-ui/react/combobox'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { LinkIcon, SearchIcon, XIcon } from 'lucide-react'
-import { useState } from 'react'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { LinkIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import type { List } from '../../shared/people.ts'
@@ -13,7 +13,9 @@ import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
 import { panel } from '../parts/panel.tsx'
+import { focusOnArrival, typeAhead, useSearch } from '../parts/type-ahead.ts'
 import { TypeIcon } from '../parts/type-icon.tsx'
+import { inSentence } from '../text/format.ts'
 import type { InputAttributes } from './input.tsx'
 import { LinkedName } from './value.tsx'
 
@@ -24,6 +26,8 @@ interface Props {
   linked: Linked[]
   /** Keeps what something is called, until the server says it. */
   onPicked: (picked: Linked) => void
+  /** Adds an entry to link to, from the name that was typed. */
+  onCreate?: ((type: EntryType, title: string) => Promise<Linked>) | undefined
   /** This entry, which can't link to itself. */
   self: string | undefined
   /** Others that aren't offered, because they are linked to in another way. */
@@ -33,7 +37,18 @@ interface Props {
   words?: { button: string; search: string } | undefined
 }
 
-export function Links({ field, value, onChange, linked, onPicked, self, without = [], attributes, words }: Props) {
+export function Links({
+  field,
+  value,
+  onChange,
+  linked,
+  onPicked,
+  onCreate,
+  self,
+  without = [],
+  attributes,
+  words,
+}: Props) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-2">
@@ -69,11 +84,15 @@ export function Links({ field, value, onChange, linked, onPicked, self, without 
             onPicked(picked)
             onChange([...value, picked.id])
           }}
+          onCreate={onCreate}
         />
       )}
     </div>
   )
 }
+
+/** Names that differ only in capitals or spaces are the same name. */
+const plain = (text: string) => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 
 /** Looks for entries by their name while someone types. */
 export function useFound({
@@ -122,41 +141,84 @@ export function EntryOption({ entry, types }: { entry: Linked; types: EntryType[
   )
 }
 
+/** An entry that isn't there yet, to add with the name that was typed. */
+interface ToAdd {
+  add: EntryType
+  title: string
+}
+
+/** Only for links to a few types, since offering a new one of every type would bury what was found. */
+const mostToAdd = 3
+
 function Picker({
   to,
   without,
   attributes,
   words,
   onPick,
+  onCreate,
 }: {
   to: string[]
   without: string[]
   attributes: Props['attributes']
   words: NonNullable<Props['words']>
   onPick: (picked: Linked) => void
+  onCreate?: Props['onCreate']
 }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
+  const adding = useMutation({
+    mutationFn: ({ add, title }: ToAdd) => onCreate!(add, title),
+    onSuccess: picked => {
+      onPick(picked)
+      search.change(false)
+    },
+  })
+  // Reaching for a link is reaching for its search.
+  const search = useSearch(() => {
+    setText('')
+    adding.reset()
+  }, Boolean(attributes.autoFocus))
+  const { open } = search
+  // Its box comes a moment after it opens, so what is typed first goes to the button and then into the box.
+  const toBox = useCallback(
+    (input: HTMLInputElement | null) => {
+      search.box.current = input
+      focusOnArrival(input)
+    },
+    [search.box],
+  )
   const { items, error, nothing, types } = useFound({ text, to, without, enabled: open })
+  const title = text.trim()
+  // Also when something else matches, because "Ada" may be someone else than the Ada that is there.
+  const toAdd: ToAdd[] =
+    onCreate && title && to.length && types.length <= mostToAdd
+      ? types
+          .filter(type => type.level === 'edit')
+          .filter(type => !items.some(each => each.type === type.id && plain(each.title) === plain(title)))
+          .map(add => ({ add, title }))
+      : []
   // "Nothing found" would be wrong when there may be something that this person just can't see.
   if (!types.length) return <p className="text-sm text-muted-foreground">{t('entry.linkNotAllowed')}</p>
   return (
     <Combobox.Root
-      items={items}
+      items={[...items, ...toAdd]}
       filter={null}
       autoHighlight
       value={null}
       open={open}
-      onOpenChange={open => {
-        setOpen(open)
-        if (!open) setText('')
-      }}
+      onOpenChange={search.change}
       inputValue={text}
-      onInputValueChange={(text, { reason }) => setText(reason === 'item-press' ? '' : text)}
-      itemToStringLabel={(each: Linked) => each.title}
-      onValueChange={(picked: Linked | null) => {
-        if (picked) onPick(picked)
+      onInputValueChange={(text, { reason }) => {
+        // Only what is typed. Opening it must not take away what was typed on the button.
+        if (reason === 'item-press') setText('')
+        else if (reason === 'input-change' || reason === 'input-clear') setText(text)
+      }}
+      itemToStringLabel={(each: Linked | ToAdd) => each.title}
+      onValueChange={(picked: Linked | ToAdd | null) => {
+        if (!picked) return
+        if ('add' in picked) return adding.mutate(picked)
+        onPick(picked)
         setText('')
       }}
     >
@@ -164,6 +226,10 @@ function Picker({
         {...attributes}
         // Its own text says what it does, and the label which field it is for.
         aria-labelledby={`${attributes.id}-label ${attributes.id}`}
+        onKeyDown={typeAhead(text, typed => {
+          setText(typed)
+          search.change(true)
+        })}
         render={<Button variant="outline" size="sm" className="self-start bg-card" />}
       >
         <LinkIcon data-icon="inline-start" />
@@ -182,19 +248,39 @@ function Picker({
                 className="pointer-events-none absolute start-2.5 top-2 size-4 text-muted-foreground"
               />
               <Combobox.Input
+                ref={toBox}
                 render={<Input className="ps-8" />}
                 aria-label={words.search}
                 placeholder={words.search}
               />
             </div>
             <Combobox.Status className="px-2 py-1.5 text-muted-foreground empty:hidden">
-              {error ? (
-                <ProblemText error={error} />
+              {error || adding.error ? (
+                <ProblemText error={error ?? adding.error} />
               ) : (
-                nothing && t(text.trim() ? 'entry.linkNothing' : 'entry.linkEmpty')
+                nothing && !toAdd.length && t(text.trim() ? 'entry.linkNothing' : 'entry.linkEmpty')
               )}
             </Combobox.Status>
-            <Combobox.List>{(each: Linked) => <EntryOption key={each.id} entry={each} types={types} />}</Combobox.List>
+            <Combobox.List>
+              {(each: Linked | ToAdd) =>
+                'add' in each ? (
+                  <Combobox.Item
+                    key={`new ${each.add.id}`}
+                    value={each}
+                    disabled={adding.isPending}
+                    data-slot="option"
+                    className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-link outline-none data-highlighted:bg-accent"
+                  >
+                    <PlusIcon aria-hidden className="size-4 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">
+                      {t('entry.newLink', { name: inSentence(each.add.name), title: each.title })}
+                    </span>
+                  </Combobox.Item>
+                ) : (
+                  <EntryOption key={each.id} entry={each} types={types} />
+                )
+              }
+            </Combobox.List>
           </Combobox.Popup>
         </Combobox.Positioner>
       </Combobox.Portal>

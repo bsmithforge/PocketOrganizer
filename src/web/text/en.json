@@ -527,7 +527,9 @@
     "planned": "Planned, not written",
     "suggest": "Use {{kind}}",
     "only": "Just for this entry",
-    "add": "Add…"
+    "add": "Add…",
+    "undoKeys": "Ctrl Z",
+    "undoMac": "⌘Z"
   },
   "entry": {
     "untitled": "Unnamed",
@@ -598,7 +600,39 @@
     "restore": "Restore",
     "purgeHint": "Everything written in it is gone at once, and links to it disappear. It can't be brought back. Backups you made earlier still have it.",
     "alsoOpen_one": "{{names}} also has this open",
-    "alsoOpen_other": "{{names}} also have this open"
+    "alsoOpen_other": "{{names}} also have this open",
+    "newLink": "New {{name}}: {{title}}"
+  },
+  "page": {
+    "needed": "Needed",
+    "empty": "Empty",
+    "change": "Change {{name}}",
+    "newValue": "New value of {{name}}",
+    "today": "today",
+    "add": "Add {{name}}",
+    "changeField": "Change the field {{name}}",
+    "onlyHere": "only here",
+    "kindOf": "Kind of {{name}}",
+    "guessed": "Guessed from what you typed",
+    "addWhat": "Name a field",
+    "addOwn": "“{{name}}”, for this one only",
+    "addHint": "Type a name to add a field to this one only.",
+    "addTaken": "A field has this name already.",
+    "addMost": "This one has as many fields of its own as it can have.",
+    "next": "Next",
+    "write": "Start writing…",
+    "trashed": "Moved “{{name}}” to the trash.",
+    "shortName": "Short name",
+    "leaveNew": "Leave without a name?",
+    "leaveNewHint": "What you wrote is only saved once it has a name. If you leave now, it is lost.",
+    "nameIt": "Give it a name",
+    "leaveUnsaved": "Not everything is saved yet",
+    "stay": "Stay",
+    "lose": "Leave and lose it",
+    "removeValues": "Remove {{name}} and its values?",
+    "removeValuesHint_one": "Its value in the story goes with it, and can't come back.",
+    "removeValuesHint_other": "Its {{count}} values in the story go with it, and can't come back.",
+    "keepIt": "Keep it"
   },
   "files": {
     "file": "File",

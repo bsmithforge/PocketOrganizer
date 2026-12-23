@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { kinds } from '../../src/shared/types.ts'
+import { reach } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 const background = () => getComputedStyle(document.body).backgroundColor
@@ -44,8 +45,8 @@ const words = () => {
       if (each.getAttribute(name)) found.push(each.getAttribute(name)!)
   return found
 }
-/** A day, with or without a time, as the browser writes it. */
-const date = /^[A-Z][a-z]{2} \d{1,2}, \d{4}(, [\d:]+\s[AP]M)?$/
+/** A day, with or without a year or a time, as the browser writes it. */
+const date = /^[A-Z][a-z]{2} \d{1,2}(, \d{4}(, [\d:]+\s[AP]M)?)?$/
 /** Finds everything that isn't in the pretend language. What people typed themselves stays as it is. */
 const checker = (page: Page, typed: string[]) => async (what: string) => {
   const isPlain = (each: string) => !/^(⟦.*⟧|\d+$)/s.test(each) && !date.test(each) && !typed.includes(each)
@@ -142,12 +143,17 @@ test('every word is translated', async ({ page }) => {
   await page.goto('/entries/new?type=knot&lang=test')
   await expect(page.getByRole('switch')).toBeVisible()
   await check('a new entry')
-  await page.locator('[data-slot=button][role=combobox]').click()
+  // Reaching for a link opens its search at once.
+  await reach(page, `Mood ${kinds.indexOf('link') + 1}`)
   await expect(page.getByRole('status').filter({ hasText: '⟦' })).toBeVisible()
   await check('choosing a link')
   await page.keyboard.press('Escape')
-  await page.getByRole('main').getByRole('button').last().click()
-  await page.getByRole('menuitem').first().click()
+  await page.locator('[data-slot=add-any]').click()
+  await expect(page.getByRole('combobox').and(page.locator('[data-slot=input]'))).toBeFocused()
+  await check('naming a field of its own')
+  typed.push('Own')
+  await page.keyboard.type('Own')
+  await page.keyboard.press('Enter')
   await expect(page.locator('[data-part^=extra]')).toBeVisible()
   await check('a field of its own')
 
@@ -235,7 +241,11 @@ test('every word is translated', async ({ page }) => {
   }
 
   await page.goto(`/entries/${linked.id}?lang=test`)
-  await page.locator('button:has(svg.lucide-trash-2)').click()
+  await page.locator('button:has(svg.lucide-ellipsis)').click()
+  await page
+    .getByRole('menuitem')
+    .filter({ has: page.locator('svg.lucide-trash-2') })
+    .click()
   await expect(page.locator('section[role="status"]')).toBeVisible()
   await check('deleting')
   await expect(page).toHaveURL(/t\/knot/)
@@ -301,13 +311,15 @@ test('every word about the log is translated', async ({ page }) => {
   await expect(page.locator('input[type=time]')).toBeVisible()
   await check('choosing when')
   await page.keyboard.press('Escape')
+  await page.locator('[data-part^=extra] [data-slot=field-line-name] button').click()
   await page.locator('[data-part^=extra] button:has(svg.lucide-x)').click()
-  const removed = page.locator('section[role="status"]')
-  await expect(removed).toBeFocused()
-  await expect(page.locator('[data-part^=extra]')).toHaveCount(0)
-  await removed.locator('button').first().click()
-  await expect(page.locator('[data-part^=extra]')).toHaveCount(1)
+  // Its values would go with it, so that asks first, and Escape keeps it.
+  const asked = page.getByRole('alertdialog')
+  await expect(asked).toBeVisible()
   await check('removing a field with a log')
+  await page.keyboard.press('Escape')
+  await expect(asked).toHaveCount(0)
+  await expect(page.locator('[data-part^=extra]')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await section.locator('li [aria-haspopup=menu]').first().click()
   await expect(page.getByRole('menu')).toBeVisible()

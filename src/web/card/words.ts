@@ -24,6 +24,8 @@ export interface Said extends Card {
   line: string
   /** Each thing that comes next, in words. */
   said: string[]
+  /** What these words are about, in the same order. */
+  shownNext: Next[]
 }
 
 type Of = CardEntry & Partial<Pick<Entry, 'language'>> & { grid?: Grid | undefined }
@@ -82,12 +84,9 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
     return t('card.planned', { where, when: time ? t('card.at', { when, time }) : when })
   }
 
-  return {
-    ...card,
-    line: line(card.summary, entry),
-    // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
-    said: card.next.filter(each => !('channel' in each) || channels).map(say),
-  }
+  // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
+  const shownNext = card.next.filter(each => !('channel' in each) || channels)
+  return { ...card, line: line(card.summary, entry), said: shownNext.map(say), shownNext }
 }
 
 /** A day in few letters: with its weekday within a week, and with its year when that isn't this one. */

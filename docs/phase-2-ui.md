@@ -77,7 +77,7 @@ Fields are lines under the face, never in a column beside the main text. On a wi
 - Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…".
 - **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
 - A running field shows its last value with its date. Adding today's value also adds it to the story.
-- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and "New person: Ada" when there is none.
+- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and also "New person: Ada", because the Ada who is there may be someone else. It isn't offered when one of them has exactly that name.
 - Long text has a small name above a box that grows and has no edge. The main formatted text has no name above it, and its buttons show only while it is being written in.
 
 ### Where it goes
@@ -100,7 +100,7 @@ Writing a note starts as one line that grows. Enter adds the note, and Shift and
 
 ### The menu, Delete, and looking only
 
-The "⋯" menu has the earlier versions, the short name, Duplicate, Download as a file (shown, but only usable from phase 3) and Delete. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
+The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. Download as a file joins it in phase 3, which brings it. Until then it isn't shown, because a part that does nothing yet stays out of sight. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
 Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written.
 

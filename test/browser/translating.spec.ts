@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { fillIn, line, reach } from './lines.ts'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -15,8 +16,8 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const saved = (page: Page) => expect(page.getByText('Saved', { exact: true })).toBeVisible()
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Languages' })
 
-// The title at the top says Dolly too, so look only in the form.
-const english = (page: Page) => page.locator('form').getByText('Dolly', { exact: true })
+// The title at the top says Dolly too, so look only below it.
+const english = (page: Page) => page.locator('article').getByText('Dolly', { exact: true })
 const stageName = (page: Page) => page.getByRole('textbox', { name: 'Stage in French', exact: true })
 
 const sheep = (page: Page, fields: object[], name = 'Sheep') =>
@@ -34,19 +35,14 @@ test('French shows the English beside it, and starts from it', async ({ page }) 
   await page.goto(`/entries/${id}`)
   await expect(tabs(page).getByRole('link', { name: 'French' })).toContainText('Not written yet')
   // The first language has nothing beside it.
-  await expect(page.getByText('Born in a field')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveValue('Born in a field')
   await expect(button(page, 'Start from English')).toHaveCount(0)
 
   await tabs(page).getByRole('link', { name: 'French' }).click()
   await expect(page).toHaveURL(/\?language=fr$/)
-  // The English is read-only text, not a second box to type in.
-  await expect(page.getByText('Born in a field')).toBeVisible()
-  await expect(english(page)).toBeVisible()
-  await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveValue('')
-  await expect(page.getByText('Born in a field')).not.toHaveAttribute('contenteditable')
-  await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveCount(1)
-  // A date that every language shares has no English beside it.
-  await expect(page.getByText('The same in every language')).toBeVisible()
+  // Nothing is written in it yet: its Story waits as a button, and is not a second box with the English in it.
+  await expect(button(page, 'Add Story')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveCount(0)
 
   await button(page, 'Start from English').click()
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
@@ -64,6 +60,24 @@ test('French shows the English beside it, and starts from it', async ({ page }) 
   await saved(page)
   await tabs(page).getByRole('link', { name: 'English' }).click()
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
+})
+
+// What was beside each field when writing another language: the English as text to read, and what is shared.
+test('French shows the English text of each field beside it, and says what every language shares', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const type = await sheep(page, [
+    { name: 'Name', kind: 'text', title: true, perLanguage: true },
+    { name: 'Story', kind: 'long_text', perLanguage: true },
+    { name: 'Born', kind: 'date' },
+  ])
+  const { id } = await addEntry(page, type, { name: 'Dolly', story: 'Born in a field', born: '2026-03-04' })
+  await page.goto(`/entries/${id}?language=fr`)
+  // The English is read-only text, not a second box to type in.
+  await expect(page.getByText('Born in a field')).toBeVisible()
+  await expect(english(page)).toBeVisible()
+  await expect(page.getByText('Born in a field')).not.toHaveAttribute('contenteditable')
+  // A date that every language shares has no English beside it.
+  await expect(page.getByText('The same in every language')).toBeVisible()
 })
 
 test('names in other languages are saved in the builder and shown on the entry', async ({ page }) => {
@@ -84,13 +98,18 @@ test('names in other languages are saved in the builder and shown on the entry',
   await expect(button(page, 'Save')).toHaveCount(0)
 
   await page.goto(`/entries/${id}?language=fr`)
-  const stage = page.getByLabel(/^Étape/)
-  await expect(stage).toBeVisible()
+  await expect(button(page, 'Add Étape')).toBeVisible()
+  // Adding it opens its line, with the choices.
+  await reach(page, 'Étape')
+  const stage = page.getByLabel('Étape', { exact: true })
   await expect(stage.getByRole('option', { name: 'Terminé' })).toHaveCount(1)
   await expect(stage.getByRole('option', { name: 'Idea' })).toHaveCount(1)
+  await page.keyboard.press('Escape')
   // English is untouched.
   await page.goto(`/entries/${id}`)
-  await expect(page.getByLabel(/^Stage/).getByRole('option', { name: 'Finished' })).toHaveCount(1)
+  await reach(page, 'Stage')
+  await expect(page.getByLabel('Stage', { exact: true }).getByRole('option', { name: 'Finished' })).toHaveCount(1)
+  await page.keyboard.press('Escape')
 
   // Clearing one takes it away, and the original shows again.
   await page.goto('/t/sheep')
@@ -99,9 +118,10 @@ test('names in other languages are saved in the builder and shown on the entry',
   await button(page, 'Save').click()
   await expect(button(page, 'Save')).toHaveCount(0)
   await page.goto(`/entries/${id}?language=fr`)
-  await expect(page.getByLabel(/^Stage/)).toBeVisible()
-  await expect(page.getByLabel(/^Étape/)).toHaveCount(0)
-  await expect(page.getByLabel(/^Stage/).getByRole('option', { name: 'Terminé' })).toHaveCount(1)
+  await expect(button(page, 'Add Stage')).toBeVisible()
+  await expect(button(page, 'Add Étape')).toHaveCount(0)
+  await reach(page, 'Stage')
+  await expect(page.getByLabel('Stage', { exact: true }).getByRole('option', { name: 'Terminé' })).toHaveCount(1)
 })
 
 test('a phone shows one language at a time', async ({ page }) => {
@@ -130,15 +150,22 @@ test('a text field of one entry keeps its English when written in French', async
   const { id } = await addEntry(page, type, { name: 'Dolly' }, [{ name: 'Memo', kind: 'text', value: 'Hello' }])
 
   await page.goto(`/entries/${id}?language=fr`)
-  const memo = page.getByRole('textbox', { name: 'Memo', exact: true })
+  const memo = page.getByLabel('Memo', { exact: true }).and(page.locator('input'))
+  await reach(page, 'Memo')
   await expect(memo).toHaveValue('')
-  await expect(page.getByText('In English: Hello')).toBeVisible()
-  await memo.fill('Salut')
+  await fillIn(page, 'Memo', 'Salut')
   await saved(page)
 
   await page.reload()
-  await expect(memo).toHaveValue('Salut')
-  await expect(page.getByText('In English: Hello')).toBeVisible()
+  await expect(line(page, 'Memo')).toContainText('Salut')
   await page.goto(`/entries/${id}`)
-  await expect(memo).toHaveValue('Hello')
+  await expect(line(page, 'Memo')).toContainText('Hello')
+})
+
+test('what a field of one entry says in English is shown when writing it in French', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const type = await sheep(page, [{ name: 'Name', kind: 'text', title: true, perLanguage: true }])
+  const { id } = await addEntry(page, type, { name: 'Dolly' }, [{ name: 'Memo', kind: 'text', value: 'Hello' }])
+  await page.goto(`/entries/${id}?language=fr`)
+  await expect(page.getByText('In English: Hello')).toBeVisible()
 })

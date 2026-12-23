@@ -210,7 +210,7 @@ test('every label of a cell appears when it should, with a row for each language
   await expect(dialog.getByLabel('Text for Blog')).toHaveValue('Marée')
 })
 
-test('a cell saves by itself, and Enter in it does not send the entry', async ({ page }) => {
+test('a cell saves by itself, and Enter in it only plans', async ({ page }) => {
   const blog = await addChannel(page, { name: 'Blog' })
   const type = await addPosts(page, { sending: true, channels: [{ id: blog.id }] })
   const entry = await addEntry(page, type, { name: 'Tide' })
@@ -224,8 +224,10 @@ test('a cell saves by itself, and Enter in it does not send the entry', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(cell(page, /^Blog: Planned/)).toBeVisible()
   await expect(title).toHaveValue('Tide, half typed')
+  // The name was saved when it was left, as every value on the page is.
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible()
   const saved = await (await page.request.get(`/api/v1/entries/${entry.id}`)).json()
-  expect(saved.values.name).toBe('Tide')
+  expect(saved.values.name).toBe('Tide, half typed')
 })
 
 test('a channel added later is for new entries, unless the older ones are ticked', async ({ page }) => {

@@ -64,7 +64,8 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await button(page, 'Try the form').click()
   const form = page.getByRole('dialog')
   await expect(form.getByLabel('Pages')).toBeVisible()
-  await form.getByLabel('Stage').selectOption('Finished')
+  await form.getByRole('button', { name: /^Stage/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Finished', exact: true }).click()
   await form.getByRole('button', { name: 'Close' }).click()
 
   await button(page, 'Add this type').click()
