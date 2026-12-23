@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
 })
 test.afterEach(async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en'], language: 'en' } })
   await removeTypes(page)
   const { items } = await (await page.request.get('/api/v1/channels')).json()
   for (const each of items)
@@ -231,7 +232,12 @@ test("plan gives the same cell of each a day and time, and names the one that is
   await expect(dialog(page)).toContainText('Plan 3 entries')
   await expect(dialog(page).getByLabel('Where it goes').locator('option:checked')).toHaveText('Blog')
   await expect(button(dialog(page), 'No plan')).toHaveCount(0)
+  // The usual days are one click, and any other is typed day first.
+  await button(dialog(page), 'Tomorrow').click()
+  await expect(button(dialog(page), 'Tomorrow')).toHaveAttribute('aria-pressed', 'true')
   await dialog(page).getByLabel('Day').fill('2027-02-03')
+  await expect(button(dialog(page), 'Tomorrow')).toHaveAttribute('aria-pressed', 'false')
+  await button(dialog(page), 'Add time').click()
   await dialog(page).getByLabel('Time, if you like').fill('09:30')
   await dialog(page).getByLabel('Day').press('Enter')
   const status = bar(page).getByRole('status')
@@ -247,6 +253,99 @@ test("plan gives the same cell of each a day and time, and names the one that is
   await button(dialog(page), 'No plan').click()
   await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
   expect((await planOf(tide.id)).planned).toBeNull()
+})
+
+test('a channel is planned in every language at once, and each card speaks for its own language', async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    languages: true,
+    language: 'en',
+    channels: [{ id: blog.id }],
+    fields: [title],
+  })
+  const tide = await addEntry(page, type, { name: 'Tide' })
+  const reef = await addEntry(page, type, { name: 'Reef' })
+  const moon = await addEntry(page, type, { name: 'Moon' })
+  const releases = async (id: string) =>
+    (await (await page.request.get(`/api/v1/entries/${id}/releases`)).json()).releases as {
+      language: string
+      planned: { day: string } | null
+    }[]
+  const plannedIn = async (id: string) =>
+    (await releases(id)).flatMap(each => (each.planned ? [each.language] : [])).toSorted()
+  // Moon goes out in English only.
+  const cell = `/api/v1/entries/${moon.id}/releases/en/${blog.id}`
+  const later = new Intl.DateTimeFormat('en-CA').format(new Date(Date.now() + 10 * 86_400_000))
+  expect((await page.request.patch(cell, { data: { marker: 0, planned: later } })).status()).toBe(200)
+
+  await page.goto('/t/post')
+  await box(page, 'Tide').check()
+  await box(page, 'Reef').check()
+  await button(bar(page), 'Plan…').click()
+  const where = dialog(page).getByLabel('Where it goes')
+  await expect(where.locator('option')).toHaveText(['Blog, every language', 'Blog, English', 'Blog, French'])
+  await expect(where.locator('option:checked')).toHaveText('Blog, English')
+  await where.selectOption({ label: 'Blog, every language' })
+  await button(dialog(page), 'Tomorrow').click()
+  await button(dialog(page), 'Plan').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Planned 2 entries.')
+  expect(await plannedIn(tide.id)).toEqual(['en', 'fr'])
+  expect(await plannedIn(reef.id)).toEqual(['en', 'fr'])
+
+  // In French, each card speaks of French: Tide's is planned before it is written, and Moon has no plan there.
+  await page.goto('/t/post?language=fr')
+  await button(page, 'Cards').click()
+  const card = (name: string) => page.locator('[data-card]').filter({ hasText: name })
+  await expect(card('Tide')).toContainText("French isn't written yet")
+  await expect(card('Moon')).toBeVisible()
+  await expect(card('Moon')).not.toContainText('Planned')
+  await page.goto('/t/post')
+  await expect(card('Moon')).toContainText('Planned for Blog')
+})
+
+test('a yes-or-no starts with neither when changing several, so Change sets only what was chosen', async ({ page }) => {
+  const { entries } = await addNotes(page, 2, [{ name: 'Live', kind: 'toggle' }])
+  for (const each of entries) await touch(page, each.id, { live: true })
+  await page.goto('/t/note')
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check()
+  await change(page, 'Live', undefined)
+  const yes = dialog(page).getByRole('radio', { name: 'Yes' })
+  const no = dialog(page).getByRole('radio', { name: 'No' })
+  await expect(yes).not.toBeChecked()
+  await expect(no).not.toBeChecked()
+  await expect(button(dialog(page), 'Change')).toBeDisabled()
+  await dialog(page).getByText('No', { exact: true }).click()
+  await expect(no).toBeChecked()
+  await button(dialog(page), 'Change').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Changed 2 entries.')
+  for (const each of entries) expect((await valuesOf(page, each.id)).live).toBe(false)
+})
+
+test('the bar for several never hides the end of the list', async ({ page }) => {
+  await addNotes(page, 8)
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/t/note')
+  await expect(names(page)).toHaveCount(8)
+  // At the very end of the page, the last row is on screen.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const last = page.getByRole('table').getByRole('row').last()
+  await last.getByRole('checkbox').check()
+  await expect(bar(page)).toBeVisible()
+  const clear = async () => {
+    const row = (await last.boundingBox())!
+    const under = (await bar(page).boundingBox())!
+    return row.y + row.height <= under.y
+  }
+  await expect.poll(clear).toBe(true)
+  // Nor once it has grown to say what happened.
+  await change(page, 'Remark', undefined, 'Calm')
+  await button(dialog(page), 'Change').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Changed 1 entry.')
+  await expect.poll(clear).toBe(true)
 })
 
 test('duplicate from the bar and from the page of an entry', async ({ page }) => {

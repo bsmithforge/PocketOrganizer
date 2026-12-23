@@ -70,7 +70,7 @@ interface Context {
 export const daysAhead = 30
 
 /** What a card needs of an entry. Lists, search and the page all have it. */
-export type CardEntry = Carded & Partial<Pick<Entry, 'trashed' | 'translated'>>
+export type CardEntry = Carded & Partial<Pick<Entry, 'trashed' | 'translated' | 'language'>>
 
 export function cardOf(entry: CardEntry, type: EntryType, context: Context): Card {
   const shown = type.fields.filter(each => !each.hidden)
@@ -117,8 +117,11 @@ function nextOf(entry: CardEntry, type: EntryType, shown: Field[], context: Cont
     const channel = channels?.find(each => each.id === release.channel)
     return !channels || (channel !== undefined && takes(channel, release.language))
   }
+  // A card speaks for the language it is shown in. Where it goes in the others is on its page.
+  const shownIn = entry.language ?? type.language
   // Something on hold is never due, and doesn't come next either.
   const planned = (grid?.releases ?? [])
+    .filter(each => each.language === shownIn)
     .filter(each => grid!.channels.includes(each.channel) && each.going && each.planned && !each.hold && taken(each))
     .sort((a, b) => sooner(a.planned!, b.planned!))
   const isDue = dueBy(zone, now)

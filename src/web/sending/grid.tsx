@@ -81,7 +81,7 @@ export default function SendGrid({
       }),
   )
 
-  const menu = (code: string, channel: Channel, align?: 'start') => {
+  const menu = (code: string, channel: Channel, align?: 'start', className?: string) => {
     const release = releaseOf(code, channel.id)
     const cell = { entry: entry.id, channel, release }
     const title = many
@@ -97,6 +97,7 @@ export default function SendGrid({
         before={before}
         reach={reach?.cell === cellPath(cell) ? reach.at : undefined}
         align={align}
+        className={className}
       />
     )
   }
@@ -238,12 +239,16 @@ export default function SendGrid({
               key={channel.id}
               data-slot="field-line"
               data-kind="channel"
-              className="flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 border-b border-border py-1.5"
+              className="group/channel relative flex min-h-11 min-w-0 flex-wrap items-center justify-between gap-x-3 border-b border-border py-1.5"
             >
-              <span data-slot="field-line-name" className="min-w-0 text-sm break-words text-muted-foreground">
+              <span
+                data-slot="field-line-name"
+                className="min-w-0 text-sm break-words text-muted-foreground group-has-[button:hover]/channel:text-foreground"
+              >
                 {channelName(channel)}
               </span>
-              {menu(here, channel)}
+              {/* The whole line opens its menu, also its name. */}
+              {menu(here, channel, undefined, 'after:absolute after:inset-0')}
             </div>
           ))}
         </div>

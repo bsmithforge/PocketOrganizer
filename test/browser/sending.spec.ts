@@ -154,7 +154,12 @@ test('every label of a cell appears when it should, with a row for each language
   // A day ahead, with a time of choice.
   await planOn(page, 'Blog, English: To do', dialog => dialog.getByLabel('Day').fill(day(20)))
   await expect(cell(page, /^Blog, English: Planned \w+ \d+/)).toBeVisible()
-  await planOn(page, /^Blog, English: Planned/, dialog => dialog.getByLabel('Time, if you like').fill('14:30'))
+  await planOn(page, /^Blog, English: Planned/, async dialog => {
+    // A day is enough. The time comes only once someone asks for one.
+    await expect(dialog.getByLabel('Time, if you like')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Add time', exact: true }).click()
+    await dialog.getByLabel('Time, if you like').fill('14:30')
+  })
   await expect(cell(page, /Planned .*, 2:30 PM/)).toBeVisible()
   // Tomorrow is one choice, and the menu says which day it is planned for.
   await pick(page, /^Blog, English: Planned/, 'Tomorrow')
@@ -249,7 +254,7 @@ test('plans every channel of a language at once, and Undo puts back what each ha
   await expect(cell(page, /^Bulletin, French/)).toHaveCount(0)
 })
 
-test('Next opens the menu of the channel it names, also in another language', async ({ page }) => {
+test('Next speaks for the language shown, and opens the menu of the channel it names', async ({ page }) => {
   await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
   const blog = await addChannel(page, { name: 'Blog' })
   const type = await addPosts(page, {
@@ -263,13 +268,16 @@ test('Next opens the menu of the channel it names, also in another language', as
   await page.request.patch(`/api/v1/entries/${entry.id}/releases/fr/${blog.id}`, {
     data: { marker: 0, planned: day(2), text: 'Marée' },
   })
+  // In English, what goes out in French is left to the French side, and to where it goes.
   await page.goto(`/entries/${entry.id}`)
   const next = page.locator('[data-slot=next]')
-  await next.getByRole('button', { name: /^Planned for Blog in French/ }).click()
+  await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
+  await expect(next).toHaveCount(0)
+  await page.goto(`/entries/${entry.id}?language=fr`)
+  await next.getByRole('button', { name: /^Planned for Blog/ }).click()
   await expect(page.getByRole('menu', { name: 'Blog, French' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(cell(page, /^Blog, French: Planned/)).toBeFocused()
-  await expect(button(page, 'Only English')).toBeVisible()
 })
 
 test('a plan saves the entry by itself, and Enter in its day only plans', async ({ page }) => {
@@ -381,6 +389,23 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
   await writer.getByRole('button', { name: /^Blog: Planned/ }).click()
   await expect(writer.getByRole('dialog').getByLabel('Text for Blog')).toBeVisible()
   await expect(writer.getByRole('menu')).toHaveCount(0)
+})
+
+test('the whole line of a channel opens its menu, also its name', async ({ page }) => {
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addPosts(page, { sending: true, channels: [{ id: blog.id }] })
+  const entry = await addEntry(page, type, { name: 'Tide' })
+  await page.goto(`/entries/${entry.id}`)
+  const where = page.locator('[data-kind=channel]')
+  const named = (await where.getByText('Blog', { exact: true }).boundingBox())!
+  await page.mouse.click(named.x + named.width / 2, named.y + named.height / 2)
+  await expect(page.getByRole('menu', { name: 'Blog' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(cell(page, 'Blog: To do')).toBeFocused()
+  // Between the name and the state too.
+  const line = (await where.boundingBox())!
+  await page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
+  await expect(page.getByRole('menu', { name: 'Blog' })).toBeVisible()
 })
 
 test('a restored entry has lost its planned days', async ({ page }) => {

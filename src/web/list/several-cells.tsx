@@ -24,6 +24,7 @@ import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { PlanDay } from '../sending/plan.tsx'
 import type { Named } from './parts.ts'
 import type { Done, Said } from './several.tsx'
 
@@ -40,20 +41,45 @@ interface Props {
   onDone: (done: Done, outcome: Outcome, more?: Pick<Said, 'next' | 'missing'>) => Promise<void>
 }
 
-/** The cells the list shows, starting with one in its own language, and the marker of each entry's. */
-function useCell(type: EntryType, parts: Named[], language: string | undefined) {
+const every = 'every:'
+
+/**
+ * The cells the list shows, starting with one in its own language, and the marker of each entry's. Planning can also
+ * choose a channel in every language it takes, as one choice.
+ */
+function useCell(type: EntryType, parts: Named[], language: string | undefined, offerEvery = false) {
+  const { t } = useTranslation()
   const cells = parts.filter(each => cellOf(each.ref))
   const here = language ?? type.language
   const [where, setWhere] = useState(() => (cells.find(each => cellOf(each.ref)!.language === here) ?? cells[0])?.ref)
-  const cell = where ? cellOf(where) : undefined
-  const releaseIn = (entry: ListedEntry) =>
-    entry.grid?.releases.find(each => each.channel === cell!.channel && each.language === cell!.language)
-  const body = (some: ListedEntry[]) => ({
-    language: cell!.language,
-    channel: cell!.channel,
-    cells: some.map(entry => ({ entry: entry.id, marker: releaseIn(entry)?.marker ?? 0 })),
+  const channelOf = (part: Named) => cellOf(part.ref)!.channel
+  const options = cells.flatMap(part => {
+    const same = cells.filter(each => channelOf(each) === channelOf(part))
+    return offerEvery && same.length > 1 && same[0] === part
+      ? [{ ref: `${every}${channelOf(part)}`, name: t('several.everyLanguage', { channel: part.channel }) }, part]
+      : [part]
   })
-  return { cells, where, setWhere, releaseIn, body }
+  const chosen = cells
+    .filter(each => (where?.startsWith(every) ? channelOf(each) === where.slice(every.length) : each.ref === where))
+    .map(each => cellOf(each.ref)!)
+  const releaseOf = (entry: ListedEntry, cell: { channel: string; language: string }) =>
+    entry.grid?.releases.find(each => each.channel === cell.channel && each.language === cell.language)
+  const releasesIn = (entry: ListedEntry) => chosen.flatMap(cell => releaseOf(entry, cell) ?? [])
+  /** One request for each language, which is what the address takes. */
+  const bodies = (some: ListedEntry[]) =>
+    chosen.map(cell => ({
+      language: cell.language,
+      channel: cell.channel,
+      cells: some.map(entry => ({ entry: entry.id, marker: releaseOf(entry, cell)?.marker ?? 0 })),
+    }))
+  return { cells, options, where, setWhere, releasesIn, bodies }
+}
+
+/** How it went for each entry over all the requests: done where each one was, and why not where one wasn't. */
+function together(outcomes: Outcome[]): Outcome {
+  const failed = [...new Map(outcomes.flatMap(each => each.failed).map(each => [each.id, each])).values()]
+  const done = [...new Set(outcomes.flatMap(each => each.done))].filter(id => !failed.some(each => each.id === id))
+  return { done, failed }
 }
 
 function Where({ id, label, cell }: { id: string; label: string; cell: ReturnType<typeof useCell> }) {
@@ -61,7 +87,7 @@ function Where({ id, label, cell }: { id: string; label: string; cell: ReturnTyp
     <Row>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select id={id} value={cell.where} onChange={({ target }) => cell.setWhere(target.value)}>
-        {cell.cells.map(each => (
+        {cell.options.map(each => (
           <option key={each.ref} value={each.ref}>
             {each.name}
           </option>
@@ -96,15 +122,17 @@ export function PlanDialog({ type, parts, language, chosen, finalFocus, onDone }
   const { t } = useTranslation()
   const id = useId()
   const { timeZone } = useMe()
-  const cell = useCell(type, parts, language)
+  const cell = useCell(type, parts, language, true)
   const [day, setDay] = useState('')
   const [time, setTime] = useState('')
   const dialog = useWork(
-    (clear: boolean) =>
-      send<Outcome>('POST', '/several/plan', {
-        ...cell.body(chosen),
-        planned: clear ? null : time ? momentAt(`${day} ${time}`, timeZone) : day,
-      }),
+    async (clear: boolean) => {
+      const planned = clear ? null : time ? momentAt(`${day} ${time}`, timeZone) : day
+      const outcomes: Outcome[] = []
+      for (const body of cell.bodies(chosen))
+        outcomes.push(await send<Outcome>('POST', '/several/plan', { ...body, planned }))
+      return together(outcomes)
+    },
     outcome => onDone('planned', outcome),
   )
   if (!cell.cells.length) return null
@@ -127,28 +155,22 @@ export function PlanDialog({ type, parts, language, chosen, finalFocus, onDone }
           }}
         >
           <Where id={`${id}-where`} label={t('several.whereTo')} cell={cell} />
-          <div className="flex flex-wrap items-end gap-3">
-            <Row className="w-auto">
-              <FieldLabel htmlFor={`${id}-day`}>{t('sending.day')}</FieldLabel>
-              <Input
-                id={`${id}-day`}
-                type="date"
-                value={day}
-                required
-                aria-describedby={`${id}-day-hint`}
-                onChange={({ target }) => setDay(target.value)}
-              />
-            </Row>
-            <Row className="w-auto">
-              <FieldLabel htmlFor={`${id}-time`}>{t('sending.time')}</FieldLabel>
-              <Input id={`${id}-time`} type="time" value={time} onChange={({ target }) => setTime(target.value)} />
-            </Row>
-          </div>
+          <PlanDay
+            id={`${id}-day`}
+            day={day}
+            time={time}
+            quick
+            describedBy={`${id}-day-hint`}
+            onChange={(day, time) => {
+              setDay(day)
+              setTime(time)
+            }}
+          />
           <FieldDescription id={`${id}-day-hint`}>{t('sending.plannedHint')}</FieldDescription>
           <ProblemText error={run.error} />
         </form>
         <DialogFooter>
-          {chosen.some(each => cell.releaseIn(each)?.planned) && (
+          {chosen.some(each => cell.releasesIn(each).some(release => release.planned)) && (
             <Button variant="ghost" className="sm:me-auto" disabled={run.isPending} onClick={() => plan(true)}>
               {t('sending.noPlan')}
             </Button>
@@ -176,7 +198,7 @@ export function SentDialog({ type, parts, language, chosen, finalFocus, onDone }
   const [note, setNote] = useState('')
   // It is done at once, also where fields are empty. The bar names those, beside Undo, and each send keeps them.
   const body = () => ({
-    ...cell.body(chosen),
+    ...cell.bodies(chosen)[0]!,
     ...(when ? { at: momentAt(when.replace('T', ' '), timeZone) } : {}),
     ...(note.trim() ? { note } : {}),
     anyway: true,

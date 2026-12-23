@@ -239,7 +239,8 @@ function Tile({
   entry: ListedEntry
   line: string | undefined
 }) {
-  const card = useCard(entry, type)
+  // A list in another language shows each card in it, so its Next speaks for that language.
+  const card = useCard(language ? { ...entry, language } : entry, type)
   return (
     <CardTile
       type={type}

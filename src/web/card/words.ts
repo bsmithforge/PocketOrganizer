@@ -74,9 +74,8 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
       }
     }
     const channel = channels?.find(each => each.id === next.channel)
-    const called = channel ? channelName(channel) : ''
-    const where =
-      next.language === here ? called : t('card.inLanguage', { channel: called, language: languageName(next.language) })
+    // Only plans in the language it is shown in come next, so the channel's name is enough.
+    const where = channel ? channelName(channel) : ''
     if (next.is === 'due') return t('card.due', { where })
     const { day, at } = next.planned
     const days = daysFrom(now, day)

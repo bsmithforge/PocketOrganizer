@@ -738,7 +738,11 @@ Decisions made along the way:
 - **A field's note in the builder says only what differs from the default,** with the setting's own word, "Shared" or "Not shared".
 - **Planning several leaves alone** entries in the trash, those someone changed meanwhile and those that aren't going there, and the bar says why for each.
 
-What still gets in the way: *to be written after the journeys.*
+What still gets in the way, after the walkers tried the four journeys on 23 December:
+
+- **Twenty plants copied from a notebook kept their rooms in their names,** such as "Monstera, living room", because the line to add takes a name alone. That is on purpose: it is the quickest way to make many entries, and a room is filled in afterwards by choosing the plants of one room and changing them together.
+- **The bar still says "5 chosen" after a change,** on purpose, so that a second change can follow without choosing again. What happened is said above it, and **Choose none** ends it.
+- **Mark sent stands beside Plan…,** where it is easy to press by mistake. It stays there, because marking several as sent can be undone at once from the bar.
 
 Left for later:
 

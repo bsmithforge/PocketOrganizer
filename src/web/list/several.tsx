@@ -4,7 +4,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Trash2Icon, XIcon } from 'lucide-react'
-import { type RefObject, useId, useRef, useState } from 'react'
+import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { daysInTrash, type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
@@ -29,6 +29,7 @@ import {
 import { FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText, problemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
+import { RadioGroup, RadioGroupItem } from '../parts/radio-group.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
 import type { Named } from './parts.ts'
@@ -100,7 +101,10 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
   const { access } = useMe()
   const [said, setSaid] = useState<Said>()
   const told = useRef<HTMLParagraphElement>(null)
-  if (!chosen.length && !said) return null
+  const bar = useRef<HTMLElement>(null)
+  const isShown = chosen.length > 0 || said !== undefined
+  useClearOf(bar, isShown)
+  if (!isShown) return null
 
   const canEdit = type.level === 'edit'
   const canSend = type.sending && canPlan(access, type.level)
@@ -132,7 +136,7 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
         }
       : undefined
   return (
-    <section {...panel('bar', 'flex-col items-stretch')} aria-label={t('several.title')}>
+    <section ref={bar} {...panel('bar', 'flex-col items-stretch')} aria-label={t('several.title')}>
       <Told said={said} type={type} told={told} onNext={tell} onClose={() => setSaid(undefined)} />
       {chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -178,6 +182,31 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
       )}
     </section>
   )
+}
+
+/**
+ * While the bar shows, it never hides the end of the list: when it comes, or grows to say what happened, the page moves
+ * up by as much as it would cover. Moving through the list by keyboard stops short of it too.
+ */
+function useClearOf(bar: RefObject<HTMLElement | null>, isShown: boolean) {
+  useEffect(() => {
+    const element = bar.current
+    if (!element || !isShown) return
+    const page = document.documentElement
+    const watch = new ResizeObserver(() => {
+      page.style.scrollPaddingBottom = `${element.offsetHeight + 24}px`
+      const above = element.previousElementSibling?.getBoundingClientRect()
+      const top = element.getBoundingClientRect().top
+      if (!above || above.bottom <= top || above.bottom > innerHeight) return
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      scrollBy({ top: above.bottom - top + 8, behavior: still ? 'instant' : 'smooth' })
+    })
+    watch.observe(element)
+    return () => {
+      watch.disconnect()
+      page.style.scrollPaddingBottom = ''
+    }
+  }, [bar, isShown])
 }
 
 /** Says what happened. Whatever stayed as it was is named, with why. */
@@ -301,15 +330,14 @@ function ChangeDialog({
   const fields = type.fields.filter(canChange)
   const field = fields.find(each => each.id === fieldId)
   const ways: Way[] = field && holdsList(field) ? ['add', 'remove', 'set', 'empty'] : ['set', 'empty']
-  const given = field?.kind === 'toggle' ? Boolean(value) : value
   const change = useMutation({
     mutationFn: () =>
       work(
         way === 'empty'
           ? { values: { [field!.key]: null } }
           : way === 'set'
-            ? { values: { [field!.key]: given } }
-            : ({ [way]: { [field!.key]: given } } as Change),
+            ? { values: { [field!.key]: value } }
+            : ({ [way]: { [field!.key]: value } } as Change),
       ),
     onSuccess: async outcome => {
       worked.current = true
@@ -317,7 +345,9 @@ function ChangeDialog({
       await onDone(outcome)
     },
   })
-  const isReady = field !== undefined && (way === 'empty' || field.kind === 'toggle' || !isEmpty(value))
+  // A toggle starts with neither, so that Change can't set No by itself.
+  const isReady =
+    field !== undefined && (way === 'empty' || (field.kind === 'toggle' ? typeof value === 'boolean' : !isEmpty(value)))
   const choose = (next: string) => {
     const field = fields.find(each => each.id === next)
     setFieldId(next)
@@ -378,20 +408,36 @@ function ChangeDialog({
               <span id={`${id}-value-label`} className="text-sm font-medium">
                 {label}
               </span>
-              <ValueInput
-                // Each field has an input of its own, so that nothing half typed moves along.
-                key={field.id}
-                field={field}
-                value={value}
-                onChange={setValue}
-                attributes={{
-                  id: `${id}-value`,
-                  ...(field.kind === 'choices' || field.kind === 'link' ? {} : { 'aria-label': label }),
-                }}
-                linked={picked}
-                onPicked={each => setPicked(all => [...all, each])}
-                self={undefined}
-              />
+              {field.kind === 'toggle' ? (
+                <RadioGroup
+                  aria-labelledby={`${id}-value-label`}
+                  className="flex flex-wrap gap-x-6"
+                  value={typeof value === 'boolean' ? value : null}
+                  onValueChange={setValue}
+                >
+                  {[true, false].map(each => (
+                    <FieldLabel key={String(each)} className="w-auto font-normal">
+                      <RadioGroupItem value={each} />
+                      {t(each ? 'entry.yes' : 'entry.no')}
+                    </FieldLabel>
+                  ))}
+                </RadioGroup>
+              ) : (
+                <ValueInput
+                  // Each field has an input of its own, so that nothing half typed moves along.
+                  key={field.id}
+                  field={field}
+                  value={value}
+                  onChange={setValue}
+                  attributes={{
+                    id: `${id}-value`,
+                    ...(field.kind === 'choices' || field.kind === 'link' ? {} : { 'aria-label': label }),
+                  }}
+                  linked={picked}
+                  onPicked={each => setPicked(all => [...all, each])}
+                  self={undefined}
+                />
+              )}
             </Row>
           )}
           <ProblemText error={change.error} />

@@ -279,8 +279,13 @@ describe('next: needed', () => {
 describe('next: sends', () => {
   const post = type([name], { sending: true })
   const grid = (releases: Release[], channels = ['blog', 'mail']) => ({ channels, releases })
-  const names = (releases: Release[], context: Partial<Parameters<typeof cardOf>[2]> = {}, t = post) =>
-    cardOf(entry(), t, { zone, now, grid: grid(releases), ...context }).next.map(
+  const names = (
+    releases: Release[],
+    context: Partial<Parameters<typeof cardOf>[2]> = {},
+    t = post,
+    shown: Partial<Entry> = {},
+  ) =>
+    cardOf(entry({}, shown), t, { zone, now, grid: grid(releases), ...context }).next.map(
       each => `${each.is}:${'channel' in each ? each.channel : ''}`,
     )
 
@@ -364,13 +369,11 @@ describe('next: sends', () => {
   })
 
   test('with channels, leaves out a language the channel does not take', () => {
-    const releases = [
-      release('blog', 'en', { planned: { day: '2026-12-19' } }),
-      release('blog', 'de', { planned: { day: '2026-12-19' } }),
-    ]
-    expect(names(releases, { channels: [channel('blog', ['en']), channel('mail')] })).toEqual(['due:blog'])
+    const releases = [release('blog', 'de', { planned: { day: '2026-12-19' } })]
+    const german = { language: 'de' }
+    expect(names(releases, { channels: [channel('blog', ['en']), channel('mail')] }, post, german)).toEqual([])
     // No languages listed means every language.
-    expect(names(releases, { channels: [channel('blog', []), channel('mail')] })).toEqual(['due:blog', 'due:blog'])
+    expect(names(releases, { channels: [channel('blog', []), channel('mail')] }, post, german)).toEqual(['due:blog'])
   })
 
   test('with channels, leaves out a channel that is not among them', () => {
@@ -380,7 +383,18 @@ describe('next: sends', () => {
 
   test('without channels, nothing is left out for that reason', () => {
     const releases = [release('blog', 'de', { planned: { day: '2026-12-19' } })]
+    expect(names(releases, {}, post, { language: 'de' })).toEqual(['due:blog'])
+  })
+
+  test('speaks only for the language it is shown in', () => {
+    const releases = [
+      release('blog', 'en', { planned: { day: '2026-12-19' } }),
+      release('mail', 'fr', { planned: { day: '2026-12-20' } }),
+    ]
+    // In English, what goes out in French is left to its page, and the other way round.
     expect(names(releases)).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { language: 'en' })).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { language: 'fr' })).toEqual(['planned:mail'])
   })
 
   test('without a grid there is nothing to send', () => {
@@ -401,34 +415,39 @@ describe('next: unwritten', () => {
   const grid = (releases: Release[]) => ({ channels: ['blog'], releases })
   const unwritten = (t: EntryType, e: Entry, releases: Release[]) =>
     cardOf(e, t, { zone, now, grid: grid(releases) }).next.filter(each => each.is === 'unwritten')
+  const german = (more: Partial<Entry> = {}) => entry({}, { language: 'de', ...more })
 
-  test('names a language with a plan and nothing written, once', () => {
+  test('names the language it is shown in when that has a plan and nothing written, once', () => {
     const releases = [release('blog', 'de', { planned }), release('blog', 'de', { planned: { day: '2027-02-01' } })]
-    expect(unwritten(post, entry(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, german(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    // In English, German is left to its own card.
+    expect(unwritten(post, entry(), releases)).toEqual([])
   })
 
   test('does not name the main language or a translated one', () => {
     const releases = [release('blog', 'en', { planned }), release('blog', 'fr', { planned })]
-    expect(unwritten(post, entry({}, { translated: ['fr'] }), releases)).toEqual([])
+    expect(unwritten(post, entry(), releases)).toEqual([])
+    expect(unwritten(post, entry({}, { language: 'fr', translated: ['fr'] }), releases)).toEqual([])
   })
 
   test('needs a plan that is going and not on hold', () => {
-    const releases = [
-      release('blog', 'de', {}),
-      release('blog', 'fr', { planned, hold: true }),
-      release('blog', 'es', { planned, going: false }),
-    ]
-    expect(unwritten(post, entry(), releases)).toEqual([])
+    const on = (language: string, more: Partial<Release>) => [language, [release('blog', language, more)]] as const
+    for (const [language, releases] of [
+      on('de', {}),
+      on('fr', { planned, hold: true }),
+      on('es', { planned, going: false }),
+    ])
+      expect(unwritten(post, entry({}, { language }), [...releases])).toEqual([])
   })
 
   test('is for types with languages only', () => {
     const plain = type([name], { sending: true, languages: false })
-    expect(unwritten(plain, entry(), [release('blog', 'de', { planned })])).toEqual([])
+    expect(unwritten(plain, german(), [release('blog', 'de', { planned })])).toEqual([])
   })
 
   test('comes after what is needed and before the sends', () => {
     const t = type([name, field('body', 'text', { required: true })], { sending: true, languages: true })
-    const c = cardOf(entry(), t, {
+    const c = cardOf(german(), t, {
       zone,
       now,
       grid: grid([release('blog', 'de', { planned: { day: '2026-12-19' } })]),
@@ -628,12 +647,16 @@ describe('next: order and trash', () => {
     channels: ['blog'],
     releases: [
       release('blog', 'de', { planned: { day: '2026-12-01' } }),
-      release('blog', 'en', { planned: { day: '2027-01-05' } }),
+      release('mail', 'de', { planned: { day: '2027-01-05' } }),
     ],
   }
 
   test('is needed, unwritten, due, planned, then dates', () => {
-    const c = cardOf(entry({ on: '2026-12-22' }), post, { zone, now, grid })
+    const c = cardOf(entry({ on: '2026-12-22' }, { language: 'de' }), post, {
+      zone,
+      now,
+      grid: { ...grid, channels: ['blog', 'mail'] },
+    })
     expect(c.next.map(each => each.is)).toEqual(['needed', 'unwritten', 'due', 'planned', 'date'])
   })
 

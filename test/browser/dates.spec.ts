@@ -34,9 +34,8 @@ const valuesOf = async (page: Page, id: string) =>
 const paris = (at: string) => ({ at, zone: 'Europe/Paris' })
 /** Well before what is typed is saved by itself, two seconds after the last change. */
 const soon = { timeout: 1500 }
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date())
-const tomorrow = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + 86_400_000))
+/** Today by the clock of whoever is looking, here the computer the tests run on. */
+const here = (plus = 0) => new Intl.DateTimeFormat('en-CA').format(new Date(Date.now() + plus * 86_400_000))
 
 test('a day alone is the whole day, and a time comes with its zone, which saves as soon as it is chosen', async ({
   page,
@@ -95,6 +94,37 @@ test('a day alone is the whole day, and a time comes with its zone, which saves 
   await expect.poll(async () => (await valuesOf(page, party.id)).start).toBe('2026-12-30')
 })
 
+test('an empty day offers today, which saves at once', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Animal',
+    plural: 'Animals',
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Arrived', kind: 'date' },
+      { name: 'Seen', kind: 'date_time' },
+    ],
+  })
+  const goat = await addEntry(page, type, { name: 'Juniper' })
+  await page.goto(`/entries/${goat.id}`)
+  await reach(page, 'Arrived')
+  await button(page, 'Today').click()
+  await expect.poll(async () => (await valuesOf(page, goat.id)).arrived, soon).toBe(here())
+  await expect(line(page, 'Arrived')).not.toContainText('Today')
+
+  // By keyboard, where a time can follow.
+  await reach(page, 'Seen')
+  const day = page.getByLabel('Seen', { exact: true }).and(page.locator('input'))
+  await expect(day).toBeFocused()
+  const now = button(page, 'Today')
+  for (let i = 0; i < 4 && !(await now.evaluate(each => each === document.activeElement)); i++)
+    await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await valuesOf(page, goat.id)).seen, soon).toBe(here())
+  await expect(day).toBeFocused()
+  await expect(button(page, 'Today')).toHaveCount(0)
+  await expect(button(page, 'Add time')).toBeVisible()
+})
+
 test('an end begins at its start, moves with it, and is refused before it', async ({ page }) => {
   const type = await eventType(page)
   const party = await addEntry(page, type, { name: 'Party', start: paris('2026-12-30T18:00:00.000Z') })
@@ -133,8 +163,9 @@ test('an end begins at its start, moves with it, and is refused before it', asyn
 
 test('while it goes on, its card says until when', async ({ page }) => {
   const type = await eventType(page)
-  const fair = await addEntry(page, type, { name: 'Fair', start: today(), end: tomorrow() })
-  await addEntry(page, type, { name: 'Talk', start: tomorrow() })
+  // A day falls on the calendar by the clock of whoever is looking.
+  const fair = await addEntry(page, type, { name: 'Fair', start: here(), end: here(1) })
+  await addEntry(page, type, { name: 'Talk', start: here(1) })
   await page.goto(`/entries/${fair.id}`)
   await expect(page.locator('[data-slot=next]')).toContainText('Under way until tomorrow')
   await page.goto('/t/event')
