@@ -3,6 +3,7 @@
 import { Combobox } from '@base-ui/react/combobox'
 import { PlusIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { Field } from '../../shared/types.ts'
 import { Input } from '../parts/input.tsx'
@@ -49,14 +50,17 @@ export function AddField({
         else if (reason === 'input-change' || reason === 'input-clear') setText(text)
       }}
       open={search.open}
-      onOpenChange={search.change}
+      onOpenChange={open => {
+        if (open) chose.current = false
+        search.change(open)
+      }}
       itemToStringLabel={(each: Choice) => ('field' in each ? each.field.name : each.own)}
       onValueChange={(chosen: Choice | null) => {
         if (!chosen) return
         chose.current = true
         setText('')
-        if ('field' in chosen) onField(chosen.field)
-        else onOwn(chosen.own)
+        // At once, so that what is typed straight after it lands in the line it opens, and not in the search.
+        flushSync(() => ('field' in chosen ? onField(chosen.field) : onOwn(chosen.own)))
       }}
     >
       <Combobox.Trigger
@@ -67,6 +71,7 @@ export function AddField({
         aria-label={t('thing.add')}
         onKeyDown={typeAhead(text, typed => {
           setText(typed)
+          chose.current = false
           search.change(true)
         })}
         className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm text-link outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -77,11 +82,8 @@ export function AddField({
       <Combobox.Portal keepMounted>
         <Combobox.Positioner sideOffset={4} align="start" className="z-50 outline-none">
           <Combobox.Popup
-            finalFocus={() => {
-              const back = !chose.current
-              chose.current = false
-              return back
-            }}
+            // Asked more than once while it closes, so what was chosen is only forgotten when it opens again.
+            finalFocus={() => !chose.current}
             data-slot="popover"
             // It stays in the page while it is closed, hidden, and only has a name while it shows.
             aria-label={search.open ? t('page.addWhat') : undefined}

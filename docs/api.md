@@ -537,12 +537,12 @@ The entries that link to this one.
 
 #### `GET /entries/{id}/story`
 
-Its notes, readings, edits, stage changes, sends and current plans, newest first.
+Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first.
 
 - **For:** Anyone who is signed in, about what they can see.
 - **After the question mark:**
   - `field`: text, optional. The key or the ID of one field.
-  - `kind`: one of `"note"`, `"reading"`, `"edit"`, `"stage"`, `"send"`, `"plan"`, optional. Only this kind of event.
+  - `kind`: one of `"note"`, `"reading"`, `"edit"`, `"stage"`, `"send"`, `"plan"`, `"went"`, `"changes"`, optional. Only this kind of event. "went" is sends and plans, and "changes" is edits and stages.
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
   - `after`: text of up to 200 characters, optional. The "next" of the page before.
   - `limit`: a whole number from 1 to 100, optional, usually `50`. The most to give at once.
@@ -1634,6 +1634,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
   - `by`: [Person](#person).
   - `fields`: a list of text.
+  - `added`: `true`, optional. When it was added, rather than changed.
 - Or:
   - `kind`: `"stage"`.
   - `id`: text.

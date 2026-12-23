@@ -320,7 +320,13 @@ const storyItem = named<StoryItem>()(
   'StoryItem',
   z.union([
     z.strictObject({ kind: z.enum(['note', 'reading']), item: logItem }),
-    z.strictObject({ kind: z.literal('edit'), id, ...trace.shape, fields: z.array(text) }),
+    z.strictObject({
+      kind: z.literal('edit'),
+      id,
+      ...trace.shape,
+      fields: z.array(text),
+      added: z.literal(true).optional().describe('When it was added, rather than changed'),
+    }),
     z.strictObject({
       kind: z.literal('stage'),
       id,

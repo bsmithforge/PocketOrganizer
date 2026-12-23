@@ -20,8 +20,13 @@ const part = (page: Page, name: string) => line(page, name)
 const value = (page: Page, name: string) => part(page, name).locator('[data-back]').first()
 /** Leads from a running field to its values in the log. Its name starts with when it was last added. */
 const values = (where: Page | Locator, text: string) => where.getByRole('button', { name: new RegExp(`${text}$`) })
-const log = (page: Page) => page.getByRole('region', { name: 'Log' })
-const items = (page: Page) => log(page).locator('ol').first().locator('> li')
+const log = (page: Page) => page.getByRole('region', { name: 'Story' })
+/** The notes and values in the story, without its other items. */
+const items = (page: Page) =>
+  log(page).locator('[data-slot=story-items] > li:is([data-kind=note], [data-kind=reading])')
+/** Narrows the story. */
+const only = (page: Page, name: string) =>
+  log(page).getByRole('group', { name: 'Show in the story' }).getByRole('button', { name, exact: true })
 const read = async (page: Page, path: string) => (await page.request.get(`/api/v1${path}`)).json()
 async function say(page: Page, id: string, said: object) {
   const answer = await page.request.post(`/api/v1/entries/${id}/log`, { data: said })
@@ -71,12 +76,13 @@ test('a running field is recorded, and a mistake in it corrected', async ({ page
   await log(page).getByLabel('Note', { exact: true }).fill('Not finished')
   await values(field, 'All 3 values').click()
   await expect(items(page)).toHaveCount(3)
-  await expect(log(page).getByLabel('What the log shows')).toBeFocused()
-  await log(page).getByLabel('What the log shows').selectOption('Only notes')
+  await expect(only(page, 'Weight')).toBeFocused()
+  await expect(only(page, 'Weight')).toHaveAttribute('aria-pressed', 'true')
+  await only(page, 'Notes').click()
   await expect(items(page)).toHaveCount(1)
   await expect(log(page).getByLabel('Note', { exact: true })).toHaveText('Not finished')
   await log(page).getByLabel('Note', { exact: true }).fill('')
-  await log(page).getByLabel('What the log shows').selectOption('Weight')
+  await only(page, 'Weight').click()
   await expect(items(page)).toHaveCount(3)
   await choose(page, items(page).first(), 'Correct')
   await expect(log(page).getByLabel('Weight')).toBeFocused()
@@ -94,13 +100,50 @@ test('a running field is recorded, and a mistake in it corrected', async ({ page
   await expect(page.getByRole('cell', { name: '13.1 kg' })).toBeVisible()
 })
 
+test('the story is one timeline, and Enter adds a note', async ({ page }) => {
+  const { id } = await addEntry(page, await addType(page, goat), { name: 'Juniper' })
+  await say(page, id, { field: 'weight', value: 12.4, at: '2026-01-12' })
+  await page.goto(`/entries/${id}`)
+  const all = log(page).locator('[data-slot=story-items] > li')
+  await expect(all).toHaveText([
+    /^Today\s*Added · Sam Lee$/,
+    /^(12 Jan|Jan 12)\s*Weight:\s*12.4 kg\s*· Sam Lee, written down/,
+  ])
+  await expect(only(page, 'All')).toHaveAttribute('aria-pressed', 'true')
+
+  // One line to start with. Shift and Enter start another, and Enter adds it.
+  const note = log(page).getByLabel('Note', { exact: true })
+  await expect(note).toHaveJSProperty('rows', 1)
+  await note.click()
+  await expect(log(page).getByRole('toolbar', { name: 'Formatting' })).toBeVisible()
+  await page.keyboard.type('Ate the fence.')
+  await page.keyboard.press('Shift+Enter')
+  await page.keyboard.type('Again.')
+  await expect(items(page)).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(items(page)).toHaveCount(2)
+  await expect(note).toHaveText('')
+  await expect(items(page).first()).toContainText('Ate the fence.')
+  await expect(items(page).first().locator('br')).toHaveCount(1)
+  expect((await read(page, `/entries/${id}/log`)).items[0].text).toMatch(/^Ate the fence\.\\?\n\s*Again\.$/)
+
+  // It narrows to notes, to each running field, and to changes.
+  await only(page, 'Notes').click()
+  await expect(all).toHaveCount(1)
+  await only(page, 'Weight').click()
+  await expect(all).toHaveText([/Weight: 12.4 kg/])
+  await only(page, 'Changes').click()
+  await expect(all).toHaveText([/Added · Sam Lee$/])
+  await expect(note).toBeHidden()
+})
+
 test('a note shows up on what it links to, and can be taken back', async ({ page, browser }) => {
   const person = await addType(page, { name: 'Person', plural: 'People', fields: [name] })
   const mara = await addEntry(page, person, { name: 'Mara Quill' })
   const { id } = await addEntry(page, await addType(page, goat), { name: 'Juniper' })
   await page.goto(`/entries/${id}`)
   const note = log(page).getByLabel('Note', { exact: true })
-  await expect(button(log(page), 'Add note')).toHaveCount(0)
+  await expect(button(log(page), 'Add note')).toBeDisabled()
   await note.fill('Mara came by.\nShe brings hay on Friday.')
   await log(page).getByRole('combobox', { name: 'What the note links to' }).click()
   await expect(page.getByLabel('Find something to link to').last()).toBeFocused()
@@ -132,7 +175,7 @@ test('a note shows up on what it links to, and can be taken back', async ({ page
   await expect(items(page)).toContainText('Mara came by.')
   await jo.reload()
   await expect(jo.getByRole('heading', { name: 'Mara Quill' })).toBeVisible()
-  await expect(log(jo)).toHaveCount(0)
+  await expect(items(jo)).toHaveCount(0)
   await button(items(page), 'Put back').click()
   await expect(items(page).getByText(/^Removed by/)).toHaveCount(0)
   await jo.reload()
@@ -170,7 +213,7 @@ test('a field of one entry starts to run, and later belongs to all of them', asy
   await expect(button(field, 'Add')).toBeDisabled()
   await button(field, 'Add as empty').click()
   await expect(field).toContainText('Empty')
-  await expect(items(page)).toHaveCount(4)
+  await expect(items(page)).toHaveCount(3)
   // Its values would go from the story with it, so that asks first, and staying keeps everything.
   await page.getByRole('button', { name: 'Change the field Medication' }).click()
   await button(field, 'Remove Medication').click()
@@ -179,12 +222,12 @@ test('a field of one entry starts to run, and later belongs to all of them', asy
   await expect(asked.getByRole('button', { name: 'Keep it' })).toBeFocused()
   await asked.getByRole('button', { name: 'Keep it' }).click()
   await expect(field).toHaveCount(1)
-  await expect(items(page)).toHaveCount(4)
+  await expect(items(page)).toHaveCount(3)
   // Taking away a field that the log was narrowed to brings back everything else.
   await addOwn(page, 'Horns')
   await page.getByLabel('Kind of Horns').selectOption({ label: 'Number' })
-  await page.keyboard.type('1')
-  await page.keyboard.press('Enter')
+  await page.getByRole('textbox', { name: 'Horns' }).fill('1')
+  await page.getByRole('textbox', { name: 'Horns' }).press('Enter')
   const second = field.last()
   await page.getByRole('button', { name: 'Change the field Horns' }).click()
   await second.getByRole('switch', { name: 'Keep every value' }).click()
@@ -200,7 +243,7 @@ test('a field of one entry starts to run, and later belongs to all of them', asy
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove Horns' }).click()
   await expect(page.locator('section[role="status"]')).toBeVisible()
   await expect(field).toHaveCount(1)
-  await expect(items(page)).toHaveCount(4)
+  await expect(items(page)).toHaveCount(3)
 
   // Opening the field says who else has it.
   await page.getByRole('button', { name: 'Change the field Medication' }).click()

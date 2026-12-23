@@ -12,6 +12,7 @@ import { FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { formatList } from '../text/format.ts'
 import { refresh } from './work.ts'
 
 interface PlanProps {
@@ -19,10 +20,12 @@ interface PlanProps {
   releases: Release[]
   title: string
   names?: string[] | undefined
+  /** Which cells were left as they were, and why. */
+  left?: string | undefined
 }
 
 /** A day and a time of choice, for one release or for several at once. */
-export function When({ entry, title, names, releases, close }: PlanProps & { close: () => void }) {
+export function When({ entry, title, names, left, releases, close }: PlanProps & { close: () => void }) {
   const { t } = useTranslation()
   const id = useId()
   const { timeZone } = useMe()
@@ -56,7 +59,11 @@ export function When({ entry, title, names, releases, close }: PlanProps & { clo
     <DialogContent>
       <DialogHeader>
         <DialogTitle className="pe-8 leading-snug break-words">{title}</DialogTitle>
-        {names && <p className="text-muted-foreground">{t('planning.include', { names: names.join(', ') })}</p>}
+        {names && (
+          <p className="text-muted-foreground">
+            {t('planning.include', { names: formatList(names) })} {left}
+          </p>
+        )}
       </DialogHeader>
       <form
         className="flex flex-col gap-4"

@@ -1,17 +1,19 @@
-// The story of an entry, including the notes and running values in its log.
+// The story of an entry: one timeline of its notes, running values, where it went and its changes.
 
 import { useMutation } from '@tanstack/react-query'
 import { EllipsisIcon } from 'lucide-react'
 import { type ReactNode, type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
+import { addDays } from '../../shared/calendar.ts'
 import type { Entry, Linked } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { LogItem, Said } from '../../shared/log.ts'
-import { type Event, type Story, type StoryItem, storyKinds } from '../../shared/story.ts'
+import { type Event, type Story, type StoryItem, storyFilters } from '../../shared/story.ts'
 import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { queries, send } from '../api.ts'
+import { todayHere } from '../calendar/days.ts'
 import type { FormState } from '../entry/fields.tsx'
 import type { InputField } from '../entry/input.tsx'
 import { DeleteSaid } from '../entry/trash.tsx'
@@ -20,13 +22,21 @@ import { Button } from '../parts/button.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { ShowMore, useList } from '../parts/list.tsx'
-import { panel } from '../parts/panel.tsx'
-import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { formatDay, formatMoment, formatTime, formatWhen, languageName } from '../text/format.ts'
+import {
+  formatClock,
+  formatDay,
+  formatList,
+  formatMoment,
+  formatShortDay,
+  formatTime,
+  formatWhen,
+  languageName,
+} from '../text/format.ts'
 import { Formatted } from '../write/formatted.tsx'
 import { linksApart } from './links.ts'
 import { Say } from './say.tsx'
+import { dayAt, together } from './together.ts'
 
 type LoggedField = InputField & { id: string; called: string }
 
@@ -39,6 +49,16 @@ const fieldsOf = (type: EntryType, entry: Entry): LoggedField[] => [
 /** Every log on screen, after something was added to it or corrected. */
 export const refreshLog = () => queries.invalidateQueries({ queryKey: ['log'] })
 
+/** The mark beside each item, in a colour for its kind. */
+const marks: Record<StoryItem['kind'], string> = {
+  note: 'bg-primary',
+  reading: 'bg-(--tone)',
+  send: 'bg-added',
+  plan: 'border-2 border-added',
+  stage: 'border-2 border-(--tone) bg-(--tone-soft)',
+  edit: 'bg-input',
+}
+
 export function Log({
   type,
   entry,
@@ -50,7 +70,7 @@ export function Log({
 }: {
   type: EntryType
   entry: Entry
-  /** A kind of event, the ID of a field, or nothing for everything. */
+  /** "note", "went", "changes", the ID of a running field, or nothing for everything. */
   only: string
   onOnly: (only: string) => void
   /** Missing for those who can only look. */
@@ -68,8 +88,7 @@ export function Log({
     each => entry.last[each.called] || entry.extra.some(one => one.id === each.id && one.last),
   )
   // What it was narrowed to can be removed meanwhile.
-  const stages = type.fields.some(each => !each.hidden && each.steps)
-  const kind = storyKinds.find(each => each === chosen)
+  const kind = storyFilters.find(each => each === chosen)
   const only = kind ?? running.find(each => each.id === chosen)?.id
   const query = new URLSearchParams()
   if (language) query.set('language', language)
@@ -78,39 +97,45 @@ export function Log({
   const linked = [...(list.pages?.flatMap(each => each.linked) ?? []), ...(form?.linked ?? entry.linked)]
   const isEmptyLog = list.items?.length === 0
   if (!form && !only && !list.error && (isEmptyLog || !list.items)) return null
+  const filters: [string, string][] = [
+    ['', t('story.all')],
+    ['note', t('story.notes')],
+    ...running.map(each => [each.id, each.name] as [string, string]),
+    ...(type.sending ? [['went', t('story.went')] as [string, string]] : []),
+    ['changes', t('story.changes')],
+  ]
   return (
     <section
       ref={place}
       data-slot="story"
+      data-tone={type.color}
       aria-labelledby={id}
-      className="flex scroll-mt-6 flex-col gap-3 border-t pt-4"
+      className="flex scroll-mt-6 flex-col gap-3 border-t pt-6"
     >
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id={id} className="font-medium">
-          {t('log.title')}
+        <h2 id={id} className="text-lg font-semibold">
+          {t('story.title')}
         </h2>
-        <Select
-          className="w-auto max-w-60"
-          aria-label={t('log.show')}
-          value={only || ''}
-          onChange={({ target }) => onOnly(target.value)}
-        >
-          <option value="">{t('log.everything')}</option>
-          <option value="note">{t('log.notes')}</option>
-          {running.length > 0 && <option value="reading">{t('story.readings')}</option>}
-          {running.map(each => (
-            <option key={each.id} value={each.id}>
-              {each.name}
-            </option>
+        {/* biome-ignore lint/a11y/useSemanticElements: buttons that each narrow the story */}
+        <div role="group" aria-label={t('story.show')} data-slot="story-filters" className="flex flex-wrap gap-1">
+          {filters.map(([value, name]) => (
+            <Button
+              key={value}
+              variant="ghost"
+              size="sm"
+              data-slot="story-filter"
+              data-only={value}
+              aria-pressed={(only ?? '') === value}
+              className="rounded-full border border-border px-3 font-normal text-muted-foreground aria-pressed:border-transparent aria-pressed:bg-secondary aria-pressed:font-medium aria-pressed:text-foreground"
+              onClick={() => onOnly(value)}
+            >
+              {name}
+            </Button>
           ))}
-          {stages && <option value="stage">{t('story.stages')}</option>}
-          <option value="edit">{t('story.edits')}</option>
-          {type.sending && <option value="plan">{t('story.plans')}</option>}
-          {type.sending && <option value="send">{t('story.sends')}</option>}
-        </Select>
+        </div>
       </div>
       {form && (
-        // Only out of sight beside the values of one field, so that a note that isn't finished stays.
+        // Out of sight while the story shows something else than notes, so that a note that isn't finished stays.
         <div hidden={Boolean(only) && only !== 'note'}>
           <Say onSend={form.onAdd} linked={linked} onPicked={form.onPicked} self={entry.id} />
         </div>
@@ -121,15 +146,16 @@ export function Log({
           {t('tryAgain')}
         </Button>
       )}
-      {isEmptyLog && only && <p className="text-sm text-muted-foreground">{t('log.nothing')}</p>}
+      {isEmptyLog && only && <p className="text-sm text-muted-foreground">{t('story.nothing')}</p>}
       {list.items && !isEmptyLog && (
-        <ol {...panel('list', list.isPlaceholderData ? 'opacity-60' : '')}>
-          {list.items.map(each => {
+        <ol data-slot="story-items" className={`flex flex-col ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
+          {together(list.items).map(each => {
             if (!('item' in each)) return <Happened key={each.id} event={each} type={type} language={language} />
             const { item } = each
             return (
               <Item
                 key={item.id}
+                kind={each.kind}
                 entry={entry.id}
                 item={item}
                 field={fields.find(each => each.called === item.field)}
@@ -147,19 +173,76 @@ export function Log({
   )
 }
 
+/** Today or yesterday, by the clock here. */
+function nearDay(day: string) {
+  const today = todayHere()
+  return day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : undefined
+}
+
+/** Such as "3 Dec", with its year when it isn't this one. */
+const shortDay = (day: string) => (day.slice(0, 4) === todayHere().slice(0, 4) ? formatShortDay(day) : formatDay(day))
+
+/** One line of the timeline: its day, its mark and what happened. */
+function Row({
+  kind,
+  at,
+  zone,
+  full,
+  children,
+  ...props
+}: {
+  kind: StoryItem['kind']
+  at: string
+  zone?: string
+  /** The whole moment, for those who point at the day. */
+  full: string
+  children: ReactNode
+  ref?: Ref<HTMLLIElement>
+  tabIndex?: number
+  className?: string
+}) {
+  const { t } = useTranslation()
+  const day = dayAt(at, zone)
+  const near = nearDay(day)
+  const shown = near ? t(`story.${near}`) : shortDay(day)
+  return (
+    <li
+      data-slot="story-item"
+      data-kind={kind}
+      {...props}
+      className={`grid grid-cols-[4.5rem_0.625rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 text-sm leading-6 outline-none focus-visible:bg-muted/50 sm:grid-cols-[6rem_0.625rem_minmax(0,1fr)] ${props.className ?? ''}`}
+    >
+      <time dateTime={at} title={full} className="text-muted-foreground">
+        {shown}
+      </time>
+      <span aria-hidden data-slot="story-mark" className={`mt-[0.4375rem] size-2.5 rounded-full ${marks[kind]}`} />
+      <div className="flex min-w-0 flex-col items-start gap-2">{children}</div>
+    </li>
+  )
+}
+
+/** Who did it, after what they did. */
+const By = ({ children }: { children: ReactNode }) => (
+  <span data-slot="story-by" className="text-muted-foreground">
+    {children}
+  </span>
+)
+
 function Happened({ event, type, language }: { event: Event; type: EntryType; language: string | undefined }) {
   const { t } = useTranslation()
   const { timeZone } = useMe()
   // Plans and sends go by the place's clock, as they do where it goes.
-  const when =
-    event.kind !== 'plan' && event.kind !== 'send'
-      ? formatWhen(event.at)
-      : event.at.includes('T')
-        ? formatMoment({ at: event.at, zone: timeZone }, timeZone)
-        : formatDay(event.at)
+  const isPlace = event.kind === 'plan' || event.kind === 'send'
+  const full = !isPlace
+    ? formatWhen(event.at)
+    : event.at.includes('T')
+      ? formatMoment({ at: event.at, zone: timeZone }, timeZone)
+      : formatDay(event.at)
   const what = () => {
-    if (event.kind === 'edit')
-      return event.fields.length ? t('story.changed', { fields: event.fields.join(', ') }) : t('story.edited')
+    if (event.kind === 'edit') {
+      if (event.added) return t('story.added')
+      return event.fields.length ? t('story.changed', { fields: formatList(event.fields) }) : t('story.edited')
+    }
     if (event.kind === 'stage') {
       const field = type.fields.find(each => each.id === event.field)
       const choice = (id: string | null) => {
@@ -170,18 +253,24 @@ function Happened({ event, type, language }: { event: Event; type: EntryType; la
       const now = choice(event.now)
       return t(now ? (was ? 'story.moved' : 'story.started') : 'story.cleared', { field: field?.name, was, now })
     }
-    const channel = type.languages ? `${event.channel} · ${languageName(event.language)}` : event.channel
-    return t(event.kind === 'plan' ? 'story.planned' : 'story.sent', { channel })
+    const channel = type.languages
+      ? t('story.channelIn', { channel: event.channel, language: languageName(event.language) })
+      : event.channel
+    const time = event.at.includes('T') ? formatClock(event.at, timeZone) : undefined
+    const said = event.kind === 'plan' ? 'story.planned' : 'story.sent'
+    return t(time ? `${said}At` : said, { channel, time })
   }
   return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-      <span className="break-words">{what()}</span>
-      <span className="text-muted-foreground">{t('log.said', { time: when, name: event.by.name })}</span>
-    </li>
+    <Row kind={event.kind} at={event.at} {...(isPlace ? { zone: timeZone } : {})} full={full}>
+      <p className="break-words">
+        {what()} <By>{t('story.by', { name: event.by.name })}</By>
+      </p>
+    </Row>
   )
 }
 
 interface ItemProps {
+  kind: 'note' | 'reading'
   entry: string
   item: LogItem
   field: LoggedField | undefined
@@ -191,7 +280,7 @@ interface ItemProps {
   language: string | undefined
 }
 
-function Item({ entry, item, field, linked, form, onChanged, language }: ItemProps) {
+function Item({ kind, entry, item, field, linked, form, onChanged, language }: ItemProps) {
   const { t } = useTranslation()
   const { access } = useMe()
   const row = useRef<HTMLLIElement>(null)
@@ -208,23 +297,23 @@ function Item({ entry, item, field, linked, form, onChanged, language }: ItemPro
     onSettled: stay,
   })
   const names = { time: formatWhen(at), name: added.by.name }
-  const when = t(at === added.at ? 'log.said' : 'log.saidLater', { ...names, later: formatTime(added.at) })
+  // Written down on another day than it happened.
+  const later = ({ at, by: { name } }: typeof added) => {
+    const near = nearDay(dayAt(at))
+    return near ? t(`story.later.${near}`, { name }) : t('story.byLater', { name, later: shortDay(dayAt(at)) })
+  }
+  const by = <By>{at === added.at ? t('story.by', { name: added.by.name }) : later(added)}</By>
   // What was written elsewhere is here because it links to this one.
   const links = item.links.filter(id => id !== entry)
-  const shown = <Content said={{ ...item, links }} field={field} linked={linked} language={language} />
+  const shown = <Content said={{ ...item, links }} field={field} linked={linked} language={language} by={by} />
   return (
-    <li
-      ref={row}
-      tabIndex={-1}
-      className="relative flex flex-col gap-2 px-4 py-3 text-sm outline-none focus-visible:bg-muted/50"
-    >
+    <Row ref={row} tabIndex={-1} kind={kind} at={at} full={formatWhen(at)} className={removed ? 'opacity-70' : ''}>
       {removed ? (
         <details>
           <summary className="cursor-pointer text-muted-foreground">
             {t('log.removedBy', { name: removed.by.name, time: formatTime(removed.at) })}
           </summary>
           <div className="mt-3 flex flex-col items-start gap-2">
-            <p className="text-muted-foreground">{when}</p>
             {shown}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" disabled={move.isPending} onClick={() => move.mutate(false)}>
@@ -234,39 +323,58 @@ function Item({ entry, item, field, linked, form, onChanged, language }: ItemPro
             </div>
           </div>
         </details>
+      ) : correcting && form ? (
+        <div className="flex w-full flex-col gap-2">
+          {field && <p className="font-medium">{field.name}</p>}
+          <Say
+            autoFocus
+            {...(field ? { field, label: field.name } : {})}
+            before={correcting}
+            onSend={said => send('PATCH', path, { ...said, marker: correcting.marker }).then(changed)}
+            onSent={() => {
+              setCorrecting(undefined)
+              stay()
+            }}
+            onCancel={() => {
+              setCorrecting(undefined)
+              stay()
+            }}
+            linked={linked}
+            onPicked={form.onPicked}
+            self={form.self}
+          />
+        </div>
       ) : (
         <>
-          <p className={`text-muted-foreground ${form ? 'pe-9' : ''}`}>{when}</p>
-          {correcting && form ? (
-            <>
-              {field && <p className="font-medium">{field.name}</p>}
-              <Say
-                autoFocus
-                {...(field ? { field, label: field.name } : {})}
-                before={correcting}
-                onSend={said => send('PATCH', path, { ...said, marker: correcting.marker }).then(changed)}
-                onSent={() => {
-                  setCorrecting(undefined)
-                  stay()
-                }}
-                onCancel={() => {
-                  setCorrecting(undefined)
-                  stay()
-                }}
-                linked={linked}
-                onPicked={form.onPicked}
-                self={form.self}
-              />
-            </>
-          ) : (
-            shown
-          )}
+          <div className="flex w-full items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2">{shown}</div>
+            {form && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="-my-1 shrink-0 text-muted-foreground"
+                      aria-label={t('log.change', names)}
+                    />
+                  }
+                >
+                  <EllipsisIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setCorrecting(item)}>{t('log.correct')}</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => move.mutate(true)}>{t('log.remove')}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
           {from && (
             <p className="flex min-w-0 flex-wrap items-center gap-x-2 text-muted-foreground">
               {t('log.writtenIn')} <LinkedName id={from.id} linked={[from]} />
             </p>
           )}
-          {earlier.length > 0 && !correcting && (
+          {earlier.length > 0 && (
             <details>
               <summary className="cursor-pointer text-muted-foreground">
                 {t('log.corrected', { count: earlier.length })}
@@ -284,44 +392,26 @@ function Item({ entry, item, field, linked, form, onChanged, language }: ItemPro
               </ol>
             </details>
           )}
-          {form && !correcting && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="absolute end-2 top-2 text-muted-foreground"
-                    aria-label={t('log.change', names)}
-                  />
-                }
-              >
-                <EllipsisIcon />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setCorrecting(item)}>{t('log.correct')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => move.mutate(true)}>{t('log.remove')}</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
         </>
       )}
       <ProblemText error={move.error} />
-    </li>
+    </Row>
   )
 }
 
-/** What it says: a value and perhaps a remark, or a note and what it links to. */
+/** What it says: a value and perhaps a remark, or a note and what it links to. Who said it follows the first line. */
 function Content({
   said,
   field,
   linked,
   language,
+  by,
 }: {
   said: Said
   field: LoggedField | undefined
   linked: Linked[]
   language?: string | undefined
+  by?: ReactNode
 }): ReactNode {
   const { t } = useTranslation()
   const { value } = said
@@ -331,19 +421,27 @@ function Content({
     <>
       {field && (
         <div className={`flex flex-wrap gap-x-2 ${field.kind === 'file' ? 'items-start' : 'items-baseline'}`}>
-          <span className="font-medium">{t('list.nameOf', { name: field.name })}</span>
+          {/* The spaces are for those who hear it, since a gap between the parts is only seen. */}
+          <span className="font-medium">{t('list.nameOf', { name: field.name })}</span>{' '}
           {isEmpty(value) ? (
             <span className="text-muted-foreground">{t('log.empty')}</span>
           ) : (
             <Value field={field} value={value} linked={linked} />
-          )}
+          )}{' '}
+          {by}
         </div>
       )}
       {text &&
         (field ? (
           <p className="max-w-prose break-words whitespace-pre-wrap">{text}</p>
         ) : (
-          <Formatted text={text} linked={linked} />
+          // A short note has who wrote it beside it, and a long one below it.
+          <div className="flex max-w-full flex-wrap items-baseline gap-x-1.5">
+            <div className="max-w-full min-w-0">
+              <Formatted text={text} linked={linked} />
+            </div>{' '}
+            {by}
+          </div>
         ))}
       {links.length > 0 && (
         <ul className="flex flex-col items-start gap-1">
@@ -354,6 +452,7 @@ function Content({
           ))}
         </ul>
       )}
+      {!field && !text && by}
     </>
   )
 }

@@ -2,7 +2,14 @@
 
 import { momentAt } from '../../shared/fields/date.ts'
 import { takes } from '../../shared/sending.ts'
-import type { Event, Story, StoryItem, StoryKind } from '../../shared/story.ts'
+import {
+  type Event,
+  isShown,
+  type Story,
+  type StoryFilter,
+  type StoryItem,
+  type StoryKind,
+} from '../../shared/story.ts'
 import { translated } from '../../shared/translations.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
@@ -17,7 +24,7 @@ import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 import { codeOf, keyOf, rowsOf } from './sending.ts'
 
 interface Request extends Page {
-  kind?: StoryKind | undefined
+  kind?: StoryFilter | undefined
   field?: string | undefined
   language?: string | undefined
 }
@@ -41,7 +48,7 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
   const { kind, field, limit } = asked
   const after = placeOf(asked)
   const only = field !== undefined ? findField(type, entry, field).id : kind === 'note' ? null : undefined
-  const show = (what: StoryKind) => (!kind || kind === what) && (!field || what === 'reading')
+  const show = (what: StoryKind) => isShown(kind, what) && (!field || what === 'reading')
   const parts: Part[] = []
   const add = (event: Event, at = event.at) => {
     const part = { id: event.id, at, event }
@@ -63,8 +70,13 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
   if (show('edit') || show('stage')) {
     const stages = new Set(type.fields.filter(each => each.steps && each.kind === 'choice').map(each => each.id))
     const history = await openedHistory(db, person, opened)
-    for (const { id, by, at, since, changes, kind } of history.items) {
-      if (kind === 'aside' || (kind === 'added' && at === since)) continue
+    for (const { id, by, at, changes, kind } of history.items) {
+      if (kind === 'aside') continue
+      // Who added it is in the story, rather than at the foot of the page.
+      if (kind === 'added') {
+        if (show('edit')) add({ id, by, at, kind: 'edit', fields: [], added: true })
+        continue
+      }
       const fields: string[] = []
       for (const change of changes) {
         if (!stages.has(change.id)) fields.push(change.name)

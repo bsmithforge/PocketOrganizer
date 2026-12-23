@@ -3,7 +3,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { mostInLog } from '../../shared/log.ts'
-import { storyKinds } from '../../shared/story.ts'
+import { storyFilters } from '../../shared/story.ts'
 import { addToLog, correctItem, deleteItemForGood, logOf, removeItem } from '../actions/log.ts'
 import { storyOf } from '../actions/story.ts'
 import type { Tools } from '../tools.ts'
@@ -22,7 +22,10 @@ const logQuery = z.strictObject({
 })
 const storyQuery = z.strictObject({
   field: logQuery.shape.field,
-  kind: z.enum(storyKinds).optional().describe('Only this kind of event'),
+  kind: z
+    .enum(storyFilters)
+    .optional()
+    .describe('Only this kind of event. "went" is sends and plans, and "changes" is edits and stages'),
   language,
   after: logQuery.shape.after,
   limit,
@@ -49,10 +52,14 @@ export function logRoutes(tools: Tools) {
   return new Hono<SignedIn>()
     .get(
       '/entries/:id/story',
-      about('own', 'Its notes, readings, edits, stage changes, sends and current plans, newest first.', {
-        query: storyQuery,
-        gives: story,
-      }),
+      about(
+        'own',
+        'Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first.',
+        {
+          query: storyQuery,
+          gives: story,
+        },
+      ),
       async c => c.json(await storyOf(tools, c.get('person'), c.req.param('id'), readQuery(c, storyQuery))),
     )
     .get(

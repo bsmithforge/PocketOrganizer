@@ -7,7 +7,16 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { Entry } from '../../shared/entries.ts'
-import { type Channel, canPlan, canWriteFor, type Grid, labelOf, takes, untouched } from '../../shared/sending.ts'
+import {
+  type Channel,
+  canPlan,
+  canWriteFor,
+  type Grid,
+  labelOf,
+  type Release,
+  takes,
+  untouched,
+} from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, queries, send } from '../api.ts'
 import { addPill } from '../entry/lines.tsx'
@@ -91,17 +100,34 @@ export default function SendGrid({
       />
     )
   }
-  /** Every channel of a language at once, once there is more than one to plan. */
+  /** What a plan for several cells leaves as it was: those sent already and those not going. To send again, a cell has its own menu. */
+  const sort = (cells: { name: string; release: Release }[]) => {
+    const sent = cells.filter(({ release }) => release.going && release.sent).map(each => each.name)
+    const gone = cells.filter(({ release }) => !release.going).map(each => each.name)
+    const left = [
+      sent.length ? t('planning.sentAlready', { count: sent.length, names: formatList(sent) }) : '',
+      gone.length ? t('planning.notGoing', { count: gone.length, names: formatList(gone) }) : '',
+    ]
+    const plannable = cells.filter(({ release }) => release.going && !release.sent)
+    // Once there is more than one cell, and something in them to plan.
+    const isShown = mayPlan && cells.length > 1 && plannable.length > 0
+    return { isShown, plannable, left: left.filter(Boolean).join(' ') || undefined }
+  }
+  /** Every channel of a language at once. */
   const planLanguage = (code: string, children: ReactNode) => {
-    const going = shown.filter(each => takes(each, code) && releaseOf(code, each.id).going)
-    if (!mayPlan || going.length < 2) return undefined
-    const names = going.map(each => channelName(each))
+    const cells = shown
+      .filter(each => takes(each, code))
+      .map(each => ({ name: channelName(each), release: releaseOf(code, each.id) }))
+    const { isShown, plannable, left } = sort(cells)
+    if (!isShown) return undefined
+    const names = plannable.map(each => each.name)
     return (
       <PlanAll
         entry={entry.id}
-        releases={going.map(each => releaseOf(code, each.id))}
+        releases={plannable.map(each => each.release)}
         title={many ? t('planning.everyIn', { language: languageName(code) }) : t('planning.every')}
         names={names}
+        left={left}
         done={day => t('planning.plannedThese', { names: formatList(names), day })}
       >
         {children}
@@ -110,16 +136,25 @@ export default function SendGrid({
   }
   /** One channel in every language at once. */
   const planChannel = (channel: Channel) => {
-    const going = rows.filter(code => takes(channel, code) && releaseOf(code, channel.id).going)
-    if (!mayPlan || going.length < 2) return undefined
+    const cells = rows
+      .filter(code => takes(channel, code))
+      .map(code => ({ name: languageName(code), release: releaseOf(code, channel.id) }))
+    const { isShown, plannable, left } = sort(cells)
+    if (!isShown) return undefined
     const name = channelName(channel)
+    const names = plannable.map(each => each.name)
     return (
       <PlanAll
         entry={entry.id}
-        releases={going.map(code => releaseOf(code, channel.id))}
+        releases={plannable.map(each => each.release)}
         title={t('planning.everyLanguage', { name })}
-        names={going.map(code => languageName(code))}
-        done={day => t('planning.plannedEvery', { name, day })}
+        names={names}
+        left={left}
+        done={day =>
+          plannable.length < cells.length
+            ? t('planning.plannedIn', { name, names: formatList(names), day })
+            : t('planning.plannedEvery', { name, day })
+        }
       >
         {name}
       </PlanAll>
@@ -130,7 +165,7 @@ export default function SendGrid({
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
       <div className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
-        <h2 id={id} className="font-medium">
+        <h2 id={id} className="text-lg font-semibold">
           {t('sending.title')}
         </h2>
         {!all &&

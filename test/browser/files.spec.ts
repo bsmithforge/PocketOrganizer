@@ -246,7 +246,7 @@ test('a running field keeps every picture', async ({ page }) => {
     await expectFiles(page, id, [name])
   }
   await expect(page.getByRole('button', { name: 'All 2 values' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Log' }).getByRole('button', { name: /^About/ })).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Story' }).getByRole('button', { name: /^About/ })).toHaveCount(2)
 })
 
 test('a file goes into the text while writing goes on, and opens again as it was', async ({ page }) => {
@@ -316,7 +316,7 @@ test('a note waits for its picture', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(note(page)).toContainText('Look')
   await button(page, 'Add note').click()
-  await expect(page.getByRole('region', { name: 'Log' }).getByRole('listitem').getByRole('img')).toHaveAccessibleName(
+  await expect(page.getByRole('region', { name: 'Story' }).getByRole('listitem').getByRole('img')).toHaveAccessibleName(
     'Fern',
   )
 })
@@ -424,7 +424,7 @@ test('a file stays off a form that is only tried out, and off the rest of the pa
   const sent: string[] = []
   page.on('request', each => each.url().includes('/files?name=') && sent.push(each.url()))
   // Without this, the browser would open the file instead of the page.
-  expect(await give(page.getByRole('heading', { name: 'Log' }), 'drop', [words('hay.txt')])).toBe(true)
+  expect(await give(page.getByRole('heading', { name: 'Story' }), 'drop', [words('hay.txt')])).toBe(true)
   await page.goto('/t/goat')
   await page.getByRole('link', { name: 'Change this type' }).click()
   await button(page, 'Try the form').click()
@@ -481,7 +481,7 @@ test('nothing moves when a picture arrives', async ({ page, browser }) => {
   })
   await al.goto(`/entries/${id}`, { waitUntil: 'domcontentloaded' })
   await expect(al.getByRole('img', { name: 'Fern' })).toBeAttached()
-  const log = al.getByRole('heading', { name: 'Log' })
+  const log = al.getByRole('heading', { name: 'Story' })
   const before = (await log.boundingBox())!.y
   arrive()
   await expect

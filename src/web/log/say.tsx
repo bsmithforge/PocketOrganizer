@@ -24,6 +24,10 @@ import { linksApart } from './links.ts'
 import { Note } from './note.tsx'
 import { When } from './when.tsx'
 
+/** The edge around a note, which the text inside it doesn't have. */
+const edge =
+  'rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive dark:bg-input/30'
+
 /** What is sent to the log. */
 export interface Saying {
   at?: string
@@ -130,11 +134,15 @@ export function Say({
   const canSend = !isPending && !isBusy && (before ? isTouched && (field || !isMissing) : !isMissing)
   const send = () => canSend && mutate(now)
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const { key, target, currentTarget, defaultPrevented, metaKey, ctrlKey, nativeEvent } = event
+    const { key, target, currentTarget, defaultPrevented, metaKey, ctrlKey, shiftKey, nativeEvent } = event
     // Choosing from a list that opens above the page arrives here too, but isn't inside this.
     if (key !== 'Enter' || defaultPrevented || nativeEvent.isComposing || !currentTarget.contains(target as Node))
       return
-    if (!(target instanceof HTMLInputElement || metaKey || ctrlKey)) return
+    // Enter adds it from where it is written. Shift and Enter start a new line instead.
+    const isWritten =
+      target instanceof HTMLInputElement ||
+      ((target instanceof HTMLTextAreaElement || (target as HTMLElement).isContentEditable) && !shiftKey)
+    if (!(isWritten || metaKey || ctrlKey)) return
     event.preventDefault()
     send()
   }
@@ -161,6 +169,18 @@ export function Say({
     self,
     onBusy: setBusy,
   }
+  const add = (className = '') => (
+    <Button
+      size="sm"
+      className={`data-disabled:opacity-50 ${className}`}
+      disabled={!canSend}
+      focusableWhenDisabled
+      onClick={send}
+      {...(field || before ? {} : { 'aria-label': t('log.addNote') })}
+    >
+      {t(before ? 'log.save' : 'log.add')}
+    </Button>
+  )
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter does what it does in any form, but forms can't be inside each other
     <div ref={box} className="flex w-full flex-col gap-2.5" onKeyDown={onKeyDown}>
@@ -181,11 +201,19 @@ export function Say({
       ) : (
         <>
           {before ? (
-            <Suspense fallback={<div className="h-28 rounded-lg border border-input bg-card" />}>
-              <Editor {...note} />
-            </Suspense>
+            <div className={edge}>
+              <Suspense fallback={<div className="h-20" />}>
+                <Editor {...note} />
+              </Suspense>
+            </div>
           ) : (
-            <Note {...note} onStart={() => setStarted(true)} />
+            // One line until someone writes in it, with its button inside.
+            <div data-slot="note-box" className={`${edge} flex items-end gap-1`}>
+              <div className="min-w-0 flex-1">
+                <Note {...note} onStart={() => setStarted(true)} />
+              </div>
+              {add('m-1')}
+            </div>
           )}
           <span id={`${id}-links-label`} hidden>
             {t('log.links')}
@@ -211,8 +239,8 @@ export function Say({
                   onChange={({ target }) => onText(target.value)}
                 />
               ) : (
-                <div key={code} lang={code}>
-                  <Suspense fallback={<div className="h-28 rounded-lg border border-input bg-card" />}>
+                <div key={code} lang={code} className={edge}>
+                  <Suspense fallback={<div className="h-20" />}>
                     <Editor
                       simple
                       value={now.translations[code] ?? ''}
@@ -262,15 +290,7 @@ export function Say({
                 {t('log.asEmpty')}
               </Button>
             )}
-            <Button
-              size="sm"
-              className="data-disabled:opacity-50"
-              disabled={!canSend}
-              focusableWhenDisabled
-              onClick={send}
-            >
-              {t(before ? 'log.save' : field ? 'log.add' : 'log.addNote')}
-            </Button>
+            {(field || before) && add()}
           </div>
         </div>
       )}

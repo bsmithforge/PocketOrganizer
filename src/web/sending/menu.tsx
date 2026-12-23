@@ -260,6 +260,7 @@ export function PlanAll({
   releases,
   title,
   names,
+  left,
   done,
   children,
 }: {
@@ -269,6 +270,8 @@ export function PlanAll({
   title: string
   /** What the cells are, when they are named. */
   names: string[]
+  /** Which cells were left as they were, and why. */
+  left?: string | undefined
   /** What the notice says, given the day. */
   done: (day: string) => string
   children: ReactNode
@@ -288,7 +291,7 @@ export function PlanAll({
       await refresh(entry)
       const was = releases
       notify({
-        text: done(planText({ day }, timeZone, t)),
+        text: [done(planText({ day }, timeZone, t)), left].filter(Boolean).join(' '),
         undo: async () => {
           // One change for each plan they had before.
           const groups = Map.groupBy(was, each => plannedOf(each.planned))
@@ -335,7 +338,14 @@ export function PlanAll({
       <ProblemText error={plan.error} />
       {isAsking && (
         <Dialog open onOpenChange={is => is || setAsking(false)}>
-          <When entry={entry} title={title} names={names} releases={releases} close={() => setAsking(false)} />
+          <When
+            entry={entry}
+            title={title}
+            names={names}
+            left={left}
+            releases={releases}
+            close={() => setAsking(false)}
+          />
         </Dialog>
       )}
     </>
