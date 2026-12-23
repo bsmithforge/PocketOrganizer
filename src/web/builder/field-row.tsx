@@ -5,6 +5,7 @@ import { ChevronDownIcon, Trash2Icon } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Problem } from '../../shared/errors.ts'
+import { sharedFirst } from '../../shared/sending.ts'
 import { type Field, most } from '../../shared/types.ts'
 import { Button } from '../parts/button.tsx'
 import { FieldError } from '../parts/field.tsx'
@@ -21,6 +22,9 @@ export function FieldRow({
   onChange,
   onRemove,
   problems,
+  languages,
+  sharing,
+  sending,
   children,
 }: {
   field: Field
@@ -30,6 +34,12 @@ export function FieldRow({
   onChange: (change: Partial<Field>) => void
   onRemove: () => void
   problems: Problem[]
+  /** Whether its type is written in several languages, where there are several. */
+  languages: boolean
+  /** Whether what it holds can go out, with its own entry or one that links to it. */
+  sharing: boolean
+  /** Whether its own type sends. */
+  sending: boolean
   /** Its settings. */
   children: ReactNode
 }) {
@@ -42,6 +52,13 @@ export function FieldRow({
     field.title && t('field.isTitle'),
     field.running && t('field.runs'),
     !field.title && field.required && t('field.required'),
+    !field.title && languages && field.perLanguage && t('field.varies'),
+    // Most fields of a type that sends are shared, and none of one that doesn't. Only what differs says so.
+    !field.title &&
+      sharing &&
+      field.shared !== sharedFirst(field.kind, sending) &&
+      t(field.shared ? 'field.shared' : 'field.notShared'),
+    field.kind === 'choice' && field.steps && t('field.stepsShort'),
   ]
   return (
     <div

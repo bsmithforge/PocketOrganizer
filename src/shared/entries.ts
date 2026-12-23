@@ -2,7 +2,7 @@
 
 import type { Problem } from './errors.ts'
 import type { FileInfo } from './files.ts'
-import type { Grid } from './sending.ts'
+import type { Grid, Missing } from './sending.ts'
 import type { Translations } from './translations.ts'
 import type { Kind } from './types.ts'
 import type { GroupValue } from './views.ts'
@@ -16,6 +16,11 @@ export interface Outcome {
   done: string[]
   /** Those that stayed as they were, and why. */
   failed: { id: string; problems: Problem[] }[]
+}
+
+/** After marking several sent: also each send that was recorded, to take it back, and what was empty in it. */
+export interface SentOutcome extends Outcome {
+  sends: { id: string; entry: string; missing: Missing[] }[]
 }
 
 /** Values by the key of their field. Empty ones are left out. */

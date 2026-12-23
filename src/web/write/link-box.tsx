@@ -8,6 +8,7 @@ import { type KeyboardEvent as KeyEvent, type RefObject, useEffect, useRef, useS
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { linkedEntry, linkedFile, linkToEntry, safeAddress } from '../../shared/text/links.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { EntryOption, useFound } from '../entry/links.tsx'
 import { LinkedName } from '../entry/value.tsx'
 import { FileName } from '../files/view.tsx'
@@ -43,13 +44,20 @@ interface Props {
   editor: Editor
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   self: string | undefined
 }
 
-type Option = { address: string } | Linked
+type Option = { address: string } | Linked | NewLink
+
+interface NewLink {
+  newLink: true
+  type: EntryType
+  title: string
+}
 
 /** One place for both: an address, or the name of something here. */
-export function LinkBox({ editor, onPicked, self, onClose }: Props & { onClose: () => void }) {
+export function LinkBox({ editor, onPicked, onCreate, self, onClose }: Props & { onClose: () => void }) {
   const { t } = useTranslation()
   const [before] = useState(() => linkAt(editor))
   const [place] = useState(() => placeOf(editor, before?.from))
@@ -58,15 +66,32 @@ export function LinkBox({ editor, onPicked, self, onClose }: Props & { onClose: 
   )
   const { items, error, nothing, types } = useFound({ text, to: [], without: self ? [self] : [], enabled: true })
   const address = addressFrom(text)
-  const options: Option[] = [...(address ? [{ address }] : []), ...items]
+  const newType = onCreate && types.length === 1 && text.trim() && nothing && !address ? types[0] : undefined
+  const options: Option[] = [
+    ...(address ? [{ address }] : []),
+    ...items,
+    ...(newType ? [{ newLink: true as const, type: newType, title: text.trim() }] : []),
+  ]
+  const [createError, setCreateError] = useState<unknown>()
 
   const highlighted = useRef<Option>(undefined)
 
-  const pick = (option: Option) => {
-    const isEntry = 'id' in option
-    if (isEntry) onPicked(option)
-    const href = isEntry ? linkToEntry(option.id) : option.address
-    const words = isEntry ? option.title || t('entry.untitled') : text.trim().replace(/^mailto:/, '')
+  const pick = async (option: Option) => {
+    let entry: Linked | undefined
+    if ('newLink' in option) {
+      try {
+        setCreateError(undefined)
+        entry = await onCreate!(option.type, option.title)
+      } catch (error) {
+        setCreateError(error)
+        return
+      }
+    } else if ('id' in option) {
+      entry = option
+    }
+    if (entry) onPicked(entry)
+    const href = entry ? linkToEntry(entry.id) : (option as { address: string }).address
+    const words = entry ? entry.title || t('entry.untitled') : text.trim().replace(/^mailto:/, '')
     const { from, to, empty } = editor.state.selection
     const chain = editor.chain().focus()
     const marks = [{ type: 'link', attrs: { href } }]
@@ -99,8 +124,10 @@ export function LinkBox({ editor, onPicked, self, onClose }: Props & { onClose: 
       }}
       inputValue={text}
       onInputValueChange={(text, { reason }) => reason !== 'item-press' && setText(text)}
-      itemToStringLabel={(each: Option) => ('id' in each ? each.title : each.address)}
-      onValueChange={(picked: Option | null) => picked && pick(picked)}
+      itemToStringLabel={(each: Option) => ('id' in each || 'newLink' in each ? each.title : each.address)}
+      onValueChange={(picked: Option | null) => {
+        if (picked) void pick(picked)
+      }}
     >
       <Combobox.Portal>
         <Combobox.Positioner anchor={place} sideOffset={6} align="start" className="z-50 outline-none">
@@ -124,12 +151,29 @@ export function LinkBox({ editor, onPicked, self, onClose }: Props & { onClose: 
               }}
             />
             <Combobox.Status className="px-2 py-1.5 text-muted-foreground empty:hidden">
-              {error ? <ProblemText error={error} /> : nothing && !address && t('entry.linkNothing')}
+              {createError ? (
+                <ProblemText error={createError} />
+              ) : error ? (
+                <ProblemText error={error} />
+              ) : (
+                nothing && !address && t('entry.linkNothing')
+              )}
             </Combobox.Status>
             <Combobox.List className="mt-1 empty:hidden">
               {(each: Option) =>
                 'id' in each ? (
                   <EntryOption key={each.id} entry={each} types={types} />
+                ) : 'newLink' in each ? (
+                  <Combobox.Item
+                    key="new-entry"
+                    value={each}
+                    data-slot="option"
+                    className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-accent"
+                  >
+                    <span className="min-w-0 truncate">
+                      {t('entry.newLink', { name: each.type.name, title: each.title })}
+                    </span>
+                  </Combobox.Item>
                 ) : (
                   <Combobox.Item
                     key="address"

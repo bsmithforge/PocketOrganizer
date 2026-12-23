@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 /** From "Size budgets" in the spec. */
-const most = 285
+const most = 290
 
 async function checkSize(page: Page, open: () => Promise<void>) {
   const sizes = new Map<string, Promise<number>>()

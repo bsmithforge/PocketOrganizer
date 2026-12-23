@@ -87,3 +87,9 @@ export async function removeOthers(page: Page) {
   const { items } = await (await page.request.get('/api/v1/members')).json()
   for (const { id, access } of items) if (access.role !== 'owner') await page.request.delete(`/api/v1/members/${id}`)
 }
+
+/** Opens a part of the type builder that starts closed, by the start of its line. */
+export async function openSection(page: Page, label: string) {
+  const line = page.getByRole('heading').getByRole('button', { name: new RegExp(`^${label}`) })
+  if ((await line.getAttribute('aria-expanded')) === 'false') await line.click()
+}

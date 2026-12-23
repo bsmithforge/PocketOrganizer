@@ -4,6 +4,9 @@ import type { Entry, ExtraField } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { Field } from '../../shared/types.ts'
+import { newId } from './id.ts'
+
+export { newId }
 
 /**
  * Everything about an entry that changes by itself: its fields by their ID, the fields that only
@@ -169,11 +172,3 @@ const isWorthKeeping = ({ mine, clashes }: Draft, part: string) =>
   part in clashes && part !== 'key' && !isEmpty(mine[part]) && !isNameless(part, mine[part])
 
 /** Made here, so that something new can go on changing while it is being saved. */
-export function newId() {
-  // The shorter way to make one only exists on pages that use HTTPS.
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80
-  const digits = Array.from(bytes, each => each.toString(16).padStart(2, '0')).join('')
-  return digits.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-')
-}

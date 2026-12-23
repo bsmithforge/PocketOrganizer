@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { EllipsisIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
@@ -18,8 +19,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '../parts/dialog.tsx'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Back, NotFound, Page, useMe } from './shell.tsx'
 
@@ -31,6 +32,7 @@ export function EditType() {
   const type = types?.find(each => each.id === id)
   if (!types) return <ProblemText error={error} />
   if (!type) return <NotFound />
+  const mayChange = can(access, 'types') && type.level === 'edit'
   return (
     <Page
       title={t('type.change', { name: type.plural })}
@@ -39,11 +41,10 @@ export function EditType() {
           {type.plural}
         </Back>
       }
+      actions={mayChange && <Delete type={type} />}
     >
-      {can(access, 'types') && type.level === 'edit' ? (
-        <Builder key={id} type={type} start={draftOf(type)} types={types} onSaved={() => {}}>
-          <Delete type={type} />
-        </Builder>
+      {mayChange ? (
+        <Builder key={id} type={type} start={draftOf(type)} types={types} onSaved={() => {}} />
       ) : (
         <p>{t('type.notAllowed')}</p>
       )}
@@ -51,7 +52,7 @@ export function EditType() {
   )
 }
 
-function Delete({ type: { id, name, entries } }: { type: EntryType }) {
+function Delete({ type: { id, name, entries, trashed = 0 } }: { type: EntryType }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -64,15 +65,28 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
     },
   })
   return (
-    <section className="flex flex-col items-start gap-3 border-t pt-8">
-      <h2 className="text-lg font-medium">{t('type.delete')}</h2>
-      <p className="max-w-prose text-sm text-muted-foreground">
-        {entries ? t('type.notEmpty', { count: entries }) : t('type.deleteHint')}
-      </p>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('type.more')} />}>
+          <EllipsisIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-auto">
+          {entries + trashed > 0 ? (
+            // It can't be done yet. The menu says why, rather than offering what would be refused.
+            <DropdownMenuItem disabled className="max-w-72 flex-col items-start gap-0.5 data-disabled:opacity-100">
+              <span className="text-muted-foreground">{t('type.delete')}</span>
+              <span className="text-xs text-muted-foreground">
+                {entries > 0 ? t('type.notEmpty', { count: entries }) : t('type.inTrash', { count: trashed })}
+              </span>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem variant="destructive" onClick={() => setOpen(true)}>
+              {t('type.delete')}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger render={<Button variant="destructive" />} disabled={entries > 0}>
-          {t('type.delete')}
-        </DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="pe-8 leading-snug">{t('type.deleteSure', { name })}</DialogTitle>
@@ -87,6 +101,6 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </>
   )
 }

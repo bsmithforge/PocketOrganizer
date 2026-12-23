@@ -20,6 +20,7 @@ import { panel } from '../parts/panel.tsx'
 import { Back, Page, useMe } from '../screens/shell.tsx'
 import { gridKey } from '../sending/read.ts'
 import { languageName } from '../text/format.ts'
+import { Catch } from '../thrown/catch.tsx'
 import { current, extrasOf, unsaved } from './draft.ts'
 import { CopyNote } from './duplicate.tsx'
 import { Face } from './face.tsx'
@@ -183,6 +184,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
             )
           }
         />
+        {canWrite && !trashed && <Catch type={shown} form={form} />}
         {isFirst ? (
           <Lines
             type={shown}

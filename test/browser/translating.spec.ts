@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { line } from './lines.ts'
-import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
+import { addEntry, addType, openAsOwner, openSection, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
   await openAsOwner(page)
@@ -97,7 +97,8 @@ test('names in other languages are saved in the builder and shown on the entry',
 
   await page.goto('/t/sheep')
   await page.getByRole('link', { name: 'Change this type' }).click()
-  await expect(page.getByRole('heading', { name: 'In other languages' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^In other languages/ })).toBeVisible()
+  await openSection(page, 'In other languages')
   await page.getByLabel('One of them in French').fill('Mouton')
   await stageName(page).fill('Étape')
   await page.getByLabel('Finished, an option of Stage in French').fill('Terminé')
@@ -118,6 +119,7 @@ test('names in other languages are saved in the builder and shown on the entry',
   // Clearing one takes it away, and the original shows again.
   await page.goto('/t/sheep')
   await page.getByRole('link', { name: 'Change this type' }).click()
+  await openSection(page, 'In other languages')
   await stageName(page).fill('')
   await button(page, 'Save').click()
   await expect(button(page, 'Save')).toHaveCount(0)

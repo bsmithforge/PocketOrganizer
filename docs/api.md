@@ -623,7 +623,7 @@ Plans the given cells together. All must still be going and have the markers you
 
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Takes:** an object
-  - `planned`: text of up to 40 characters or null.
+  - `planned`: text of up to 40 characters or null. A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none.
   - `cells`: a list of objects.
     - `language`: text of up to 40 characters.
     - `channel`: text of up to 100 characters.
@@ -841,6 +841,20 @@ Takes several entries out of the trash, and says which stayed in and why.
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
 - **Gives:** [Outcome](#outcome) (200)
 
+#### `POST /several/plan`
+
+Plans the same cell of several entries for one day or moment, keeping each one's text and hold, and says which stayed as they were and why. A cell has to be going, and have the marker you saw.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `language`: text of up to 40 characters. The code of the language of the cells.
+  - `channel`: text of up to 100 characters. The ID of a channel.
+  - `cells`: a list of objects. Up to 100 cells, one of each entry.
+    - `entry`: text. The ID of an entry.
+    - `marker`: a whole number. Of its cell, from its grid. 0 for one that nobody has changed yet.
+  - `planned`: text of up to 40 characters or null. A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none.
+- **Gives:** [Outcome](#outcome) (200)
+
 #### `POST /several/sent`
 
 Records that the same cell of several entries went out, each with its own copy, and says which were not recorded and why.
@@ -848,13 +862,22 @@ Records that the same cell of several entries went out, each with its own copy, 
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Takes:** an object
   - `language`: text of up to 40 characters. The code of the language of the cells.
-  - `channel`: text. The ID of a channel.
+  - `channel`: text of up to 100 characters. The ID of a channel.
   - `cells`: a list of objects. Up to 100 cells, one of each entry.
     - `entry`: text. The ID of an entry.
     - `marker`: a whole number. Of its cell, from its grid. 0 for one that nobody has changed yet.
   - `at`: text of up to 40 characters, optional. When it went out, as a moment with its offset, such as 2026-12-16T09:00:00+01:00. Now if left out.
   - `note`: text of up to 2,000 characters, optional.
   - `anyway`: true or false, optional, usually `false`. Records them even when required fields are empty, which each remembers.
+- **Gives:** [SentOutcome](#sentoutcome) (200)
+
+#### `POST /several/unsend`
+
+Takes back several sends that were a mistake, each as for one, and says which stayed and why. Each plan that a send cleared comes back, unless something was planned since.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `sends`: a list of text. Up to 100 sends.
 - **Gives:** [Outcome](#outcome) (200)
 
 ### At /files
@@ -1551,6 +1574,19 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `added`: [Trace](#trace).
 - `changed`: [Trace](#trace).
 
+### SentOutcome
+
+- `done`: a list of text. The entries that were marked sent.
+- `failed`: a list of objects. Those that stayed as they were, and why. Each is as it would have been for that entry alone.
+  - `id`: text.
+  - `problems`: a list of [Problem](#problem).
+- `sends`: a list of objects. What was recorded for each entry that was marked sent.
+  - `id`: text. The send, to take it back.
+  - `entry`: text.
+  - `missing`: a list of objects. The required fields that were empty.
+    - `id`: text.
+    - `name`: text.
+
 ### Session
 
 - Either:
@@ -1714,6 +1750,7 @@ It is an object with an object with text under each name under each name.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.
+- `trashed`: a whole number, optional. How many are in the trash. Only for someone who may change types and edit entries of this one.
 
 ### Version
 

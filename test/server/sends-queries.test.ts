@@ -141,3 +141,36 @@ test('GET /calendar and GET /to-send do not depend on the number of entries, pla
   expect(await ask()).toEqual([few, 96, 32])
   console.info(JSON.stringify({ few }))
 })
+
+test('POST /several/plan does not depend on the number of entries', async () => {
+  const sqlite = new Counting(':memory:')
+  const db = connect(new NodeSqliteDialect(sqlite))
+  await update(db)
+  const { owner, make, plan, social, marker } = await setUp(db)
+  const ids: string[] = []
+  const add = async (count: number) => {
+    for (let i = 0; i < count; i++) {
+      const { id } = await make({ name: `Post ${ids.length}` })
+      // Some have a cell already, with a plan, a hold or text of its own.
+      if (ids.length % 2) await plan(owner, id, 'fr', social.id, { hold: true, text: 'Salut' })
+      ids.push(id)
+    }
+  }
+  const ask = async () => {
+    const cells = await Promise.all(ids.map(async entry => ({ entry, marker: await marker(entry, 'fr', social.id) })))
+    sqlite.asked = []
+    const answer = await owner.ask('POST', '/several/plan', {
+      language: 'fr',
+      channel: social.id,
+      cells,
+      planned: '2030-01-01',
+    })
+    expect(answer.json).toEqual({ done: ids, failed: [] })
+    return sqlite.asked.filter(each => !/^(begin|commit|rollback)/i.test(each)).length
+  }
+  await add(2)
+  const few = await ask()
+  await add(40)
+  expect(await ask()).toBe(few)
+  console.info(JSON.stringify({ few }))
+})

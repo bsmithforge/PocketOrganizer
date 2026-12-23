@@ -162,7 +162,9 @@ test('delete takes the chosen out of the list, and undo brings them back', async
   await expect(bar(page).getByText('2 chosen')).toBeVisible()
 })
 
-test('mark sent names the one with an empty required field, and can record it anyway', async ({ page }) => {
+test('mark sent records all at once, names the one with an empty required field, and undo takes them back', async ({
+  page,
+}) => {
   const blog = await addChannel(page, { name: 'Blog' })
   const type = await addType(page, {
     name: 'Post',
@@ -182,17 +184,69 @@ test('mark sent names the one with an empty required field, and can record it an
   await dialog(page).getByLabel('Note').fill('Posted by hand')
   await button(dialog(page), 'Mark sent').click()
   const status = bar(page).getByRole('status')
-  await expect(status).toHaveText('Marked 1 entry as sent. 1 stayed as it was:')
-  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty here: Hashtags.')
+  // Nothing asks first. The bar says what was empty, beside Undo, and each send remembers it.
+  await expect(status).toHaveText('Marked 2 entries as sent. 1 had empty fields:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty then: Hashtags')
   const sends = async (id: string) =>
     (await (await page.request.get(`/api/v1/entries/${id}/releases/en/${blog.id}/sends`)).json()).items
   expect(await sends(tide.id)).toHaveLength(1)
-  expect(await sends(gone.id)).toHaveLength(0)
+  const [kept] = await sends(gone.id)
+  expect(kept.missing.map((each: { name: string }) => each.name)).toEqual(['Hashtags'])
+  expect(kept.note).toBe('Posted by hand')
 
-  await button(bar(page), 'Mark these sent anyway').click()
-  await expect(status).toHaveText('Marked 1 entry as sent.')
-  expect(await sends(gone.id)).toHaveLength(1)
-  await expect(bar(page).getByRole('button', { name: 'Mark these sent anyway' })).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(button(bar(page), 'Undo')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Undid marking 2 entries as sent.')
+  expect(await sends(tide.id)).toHaveLength(0)
+  expect(await sends(gone.id)).toHaveLength(0)
+  await expect(button(bar(page), 'Undo')).toHaveCount(0)
+})
+
+test("plan gives the same cell of each a day and time, and names the one that isn't going", async ({ page }) => {
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    channels: [{ id: blog.id }],
+    fields: [title, { name: 'Words', kind: 'text' }],
+  })
+  const tide = await addEntry(page, type, { name: 'Tide' })
+  const harbour = await addEntry(page, type, { name: 'Harbour' })
+  const reef = await addEntry(page, type, { name: 'Reef' })
+  const cell = (id: string) => `/api/v1/entries/${id}/releases/en/${blog.id}`
+  expect((await page.request.patch(cell(harbour.id), { data: { marker: 0, hold: true, text: 'Own' } })).status()).toBe(
+    200,
+  )
+  expect((await page.request.patch(cell(reef.id), { data: { marker: 0, going: false } })).status()).toBe(200)
+  const planOf = async (id: string) =>
+    (await (await page.request.get(`/api/v1/entries/${id}/releases`)).json()).releases.find(
+      (each: { channel: string }) => each.channel === blog.id,
+    )
+  await page.goto('/t/post')
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check()
+  await button(bar(page), 'Plan…').click()
+  await expect(dialog(page)).toContainText('Plan 3 entries')
+  await expect(dialog(page).getByLabel('Where it goes').locator('option:checked')).toHaveText('Blog')
+  await expect(button(dialog(page), 'No plan')).toHaveCount(0)
+  await dialog(page).getByLabel('Day').fill('2027-02-03')
+  await dialog(page).getByLabel('Time, if you like').fill('09:30')
+  await dialog(page).getByLabel('Day').press('Enter')
+  const status = bar(page).getByRole('status')
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText("Reef: It isn't going there.")
+  expect(await planOf(tide.id)).toMatchObject({ planned: { day: '2027-02-03', at: expect.any(String) } })
+  expect(await planOf(harbour.id)).toMatchObject({ planned: { day: '2027-02-03' }, hold: true, text: 'Own' })
+  expect((await planOf(reef.id)).planned).toBeNull()
+
+  // The list shows the plans, so taking them away is one step.
+  await button(bar(page), 'Plan…').click()
+  await button(dialog(page), 'No plan').click()
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  expect((await planOf(tide.id)).planned).toBeNull()
 })
 
 test('duplicate from the bar and from the page of an entry', async ({ page }) => {

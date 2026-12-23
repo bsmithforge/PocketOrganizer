@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addChannel, addType, invite, openAsOwner, otherPerson, removeOthers, removeTypes } from './people.ts'
+import {
+  addChannel,
+  addType,
+  invite,
+  openAsOwner,
+  openSection,
+  otherPerson,
+  removeOthers,
+  removeTypes,
+} from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
@@ -93,7 +102,8 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ has: button(page, 'Move Stage') })).toContainText('Short text')
 
-  await button(page, 'Delete this type').click()
+  await button(page, 'More type actions').click()
+  await page.getByRole('menuitem', { name: 'Delete this type' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete this type' }).click()
   await expect(page.getByText('Nothing to keep track of yet')).toBeVisible()
 })
@@ -180,6 +190,8 @@ const putAway = async (page: Page, names: string[]) => {
 test('a person starts on the calendar with a birthday every year', async ({ page }) => {
   await page.goto('/types/new?from=person')
   await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'On the calendar Birthday' })).toBeVisible()
+  await openSection(page, 'On the calendar')
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue(/./)
   await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Birthday')
   await expect(page.getByRole('checkbox', { name: 'Every year, such as a birthday' })).toBeChecked()
@@ -194,6 +206,7 @@ test('a person starts on the calendar with a birthday every year', async ({ page
 test('an event starts on the calendar from start until end, at its location', async ({ page }) => {
   await page.goto('/types/new?from=event')
   await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await openSection(page, 'On the calendar')
   await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Start')
   await expect(page.getByLabel('Until').locator('option:checked')).toHaveText('End')
   await expect(page.getByLabel('Where').locator('option:checked')).toHaveText('Location')
@@ -217,6 +230,7 @@ test('a blog post starts with the channels of the place, and saves without any',
     await page.goto('/types/new?from=post')
     await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'On the calendar' })).not.toBeChecked()
+    await openSection(page, 'Sent somewhere')
     const listed = () =>
       page
         .getByRole('button', { name: /^Take .* away from this type$/ })
@@ -232,6 +246,7 @@ test('a blog post starts with the channels of the place, and saves without any',
 
     // Without any channel it still saves, and says where to choose them.
     await page.getByRole('link', { name: 'Change this type' }).click()
+    await openSection(page, 'Sent somewhere')
     for (const name of now) await button(page, `Take ${name} away from this type`).click()
     await expect(page.getByRole('button', { name: /^Take .* away from this type$/ })).toHaveCount(0)
     await button(page, 'Save').click()
@@ -247,6 +262,8 @@ test('a blog post starts with the channels of the place, and saves without any',
     await page.getByRole('link', { name: 'Choose channels for Blog posts' }).click()
     await expect(page).toHaveURL(new RegExp(`/types/${bare.id}$`))
     await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
+    // With nowhere to go, it is open, ready to choose some.
+    await expect(page.getByLabel('Add a channel to this type')).toBeVisible()
 
     // Someone who may only read or write entries sees the sentence, but not the way to change the type.
     const vera = await invite(page, browser, 'Vera', { role: 'viewer', usual: 'view', permissions: [] })

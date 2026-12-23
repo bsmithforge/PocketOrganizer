@@ -137,6 +137,8 @@ export interface EntryType {
   level: Level
   /** How many there are, apart from those in the trash. */
   entries: number
+  /** How many are in the trash. Only for someone who may change types and edit entries of this one. */
+  trashed?: number
 }
 
 export const most = {

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { shownAs } from '../../shared/files.ts'
 import { openText, saveText } from '../../shared/text/blocks.ts'
+import type { EntryType } from '../../shared/types.ts'
 import type { InputAttributes } from '../entry/input.tsx'
 import { UploadList } from '../files/field.tsx'
 import { useMayUpload, useUploads } from '../files/upload.ts'
@@ -25,6 +26,7 @@ interface Props {
   attributes: InputAttributes
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   self: string | undefined
   /** For a short note, with fewer buttons and no blocks to move around. */
   simple?: boolean
@@ -43,6 +45,7 @@ export default function Editor({
   attributes: { autoFocus = false, ...attributes },
   linked,
   onPicked,
+  onCreate,
   self,
   simple = false,
   quiet = false,
@@ -207,7 +210,7 @@ export default function Editor({
   const isReady = !editor.isDestroyed
   const link = () => setLinking(true)
   const file = mayUpload ? () => chooser.current?.click() : undefined
-  const links = { editor, linked, onPicked, self }
+  const links = { editor, linked, onPicked, onCreate, self }
   return (
     <div
       data-slot="editor"

@@ -6,11 +6,11 @@ import type { Problem } from '../../shared/errors.ts'
 import { FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { problemText } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
-import { SwitchRow } from '../parts/switch-row.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { AddLanguage } from '../settings/languages.tsx'
-import { languageName } from '../text/format.ts'
+import { formatList, languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 export function TypeLanguages({
   draft,
@@ -26,14 +26,19 @@ export function TypeLanguages({
   const { languages, language } = useMe()
   // A new type starts in the default language.
   const first = draft.language || language
+  const shown = draft.languages && formatList([first, ...languages.filter(code => code !== first)].map(languageName))
   return (
-    <section className="flex max-w-xl flex-col gap-4">
-      <SwitchRow
-        label={t('type.languages')}
-        hint={t('type.languagesHint')}
-        checked={draft.languages}
-        onChange={languages => onChange({ languages })}
-      />
+    <BuilderSection
+      label={t('type.languages')}
+      summary={shown}
+      toggle={{
+        checked: draft.languages,
+        onChange: languages => onChange({ languages }),
+        hint: t('type.languagesHint'),
+      }}
+      needs={problems.length > 0}
+      className="max-w-xl"
+    >
       {draft.languages && languages.length > 1 && (
         <Row {...(problems.length ? { 'data-invalid': true } : {})} className="max-w-sm">
           <FieldLabel htmlFor={id}>{t('type.writtenIn')}</FieldLabel>
@@ -62,6 +67,6 @@ export function TypeLanguages({
           <AddLanguage />
         </div>
       )}
-    </section>
+    </BuilderSection>
   )
 }

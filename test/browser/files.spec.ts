@@ -423,16 +423,18 @@ test('a file stays off a form that is only tried out, and off the rest of the pa
   await open(page)
   const sent: string[] = []
   page.on('request', each => each.url().includes('/files?name=') && sent.push(each.url()))
-  // Without this, the browser would open the file instead of the page.
+  // Without this, the browser would open the file instead of the page. Here it fits two fields, so it asks which,
+  // and nothing is sent yet: where it goes is in thrown.spec.ts.
   expect(await give(page.getByRole('heading', { name: 'Story' }), 'drop', [words('hay.txt')])).toBe(true)
-  await page.goto('/t/goat')
-  await page.getByRole('link', { name: 'Change this type' }).click()
+  await expect(page.getByRole('dialog', { name: 'Where does it go?' })).toBeVisible()
+  // Once a type is saved, Try the form opens a new entry of it. Before, it is only tried out.
+  await page.goto('/types/new?from=person')
   await button(page, 'Try the form').click()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Photo Empty' }).click()
   await expect(adder(form, 'Photo')).toBeDisabled()
   await give(adder(form, 'Photo'), 'drop', [words('hay.txt')])
-  await give(story(page), 'paste', [await picture(page, 'snow.png')])
+  await give(form.getByRole('textbox', { name: 'Bio' }), 'paste', [await picture(page, 'snow.png')])
   await expect(form.getByText('hay.txt')).toHaveCount(0)
   expect(sent).toEqual([])
 })
