@@ -273,7 +273,7 @@ function Picker({
                   >
                     <PlusIcon aria-hidden className="size-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">
-                      {t('entry.newLink', { name: inSentence(each.add.name), title: each.title })}
+                      {t('entry.newLink', { name: inSentence(each.add.name, each.add.language), title: each.title })}
                     </span>
                   </Combobox.Item>
                 ) : (

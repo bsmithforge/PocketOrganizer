@@ -169,8 +169,8 @@ export default function Editor({
       }
       const leaves = isLeaving.current && key === 'Tab'
       if (key !== 'Shift') isLeaving.current = key === 'Escape'
-      // Sending a note is up to the form that it is in.
-      return leaves || (simple && key === 'Enter' && (metaKey || ctrlKey))
+      // In a note, Enter adds it, which is up to the form that it is in. Shift and Enter start a new line.
+      return leaves || (simple && key === 'Enter' && !event.shiftKey && !event.isComposing)
     }
     editor.setOptions({
       editorProps: {
@@ -216,9 +216,12 @@ export default function Editor({
       data-slot="editor"
       data-invalid={attributes['aria-invalid']}
       className={
-        quiet
-          ? 'group/editor rounded-lg border border-transparent focus-within:border-input focus-within:bg-card data-invalid:border-destructive sm:-ms-7 max-sm:[&_.cursor-grab]:hidden'
-          : 'group/editor rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive'
+        // A note has its edge from what it is in, which also has its button.
+        simple
+          ? 'group/editor'
+          : quiet
+            ? 'group/editor rounded-lg border border-transparent focus-within:border-input focus-within:bg-card data-invalid:border-destructive sm:-ms-7 max-sm:[&_.cursor-grab]:hidden [&:not(:focus-within):not(:hover)_.cursor-grab]:hidden'
+            : 'group/editor rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive'
       }
     >
       <div

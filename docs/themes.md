@@ -125,8 +125,20 @@ To change more than colours, find a part by its name:
 | `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the colour in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
 | `tab` | A view above a list. The one you see has `aria-current="page"` |
 | `languages` | The languages above an entry and its history, for types that use them. The one you see has `aria-current="page"` |
-| `send-grid` | Where an entry goes, for types that send: a row for each language and a column for each channel. What each cell says is in its `data-label`: `due`, `planned`, `changed`, `sent`, `not_going`, `no_text` or `to_do` |
-| `send` | One time a cell went out, in the list inside the cell |
+| `[data-entry]` | The page of an entry, which is a `panel` of the kind `box`. One in the trash has a box with `[data-trashed]` above it, with Restore |
+| `face`, `face-name`, `face-name-input`, `face-summary`, `advice` | The top of an entry: its picture, which is a `card-picture`; its name; the box its name is changed in; a line of what is in it; and the type's advice on an entry that is new or empty. Its `next` is the band of what comes next, whose items are buttons |
+| `steps`, `step` | The steps of a field marked "Show as steps", in the type's colour in `data-tone`. The step it is at has `data-at`. Steps that can be pressed have `aria-pressed`, and those that can't have `aria-current="step"` on the one it is at |
+| `field-lines`, `field-line`, `field-line-name`, `field-line-value` | The lines of values under the face, and each line, its name and its value. `data-kind` is the kind of field, or `channel` for a channel. `data-open` marks one being changed, and `data-invalid` one with a problem |
+| `add-fields`, `add-field`, `add-any`, `only-here` | The buttons for empty fields, such as "+ Vet", the one that offers all of them and a field for this entry only, and the mark on a field that only this entry has |
+| `texts`, `long-text`, `main-text` | The long texts below the lines, each long text with its name, and the main text, which has no name |
+| `saving` | Says that changes are being saved, beside the "⋯" menu |
+| `notice` | What was just done, at the bottom of the screen, with Undo. It replaces the `panel` of the kind `bar` that notices used before |
+| `where-it-goes` | Where an entry goes, for types that send |
+| `channel-lines`, `channel-state`, `plan-day`, `plan-all`, `add-channel` | Where it goes in one language: a `field-line` for each channel, the button on it that says how it stands and opens its menu, a day in that menu, the button that plans every channel at once, and "Also send to…". What the button says is in its `data-label`: `due`, `planned`, `changed`, `sent`, `not_going`, `no_text` or `to_do`. The day it is planned for has `data-current` |
+| `send-grid` | Every language at once: a row for each language and a column for each channel, with a `channel-state` in each cell. Before, each cell was a button of its own with the `data-label` |
+| `send` | One time a cell went out, in the list in its window |
+| `pairs`, `pair`, `shared`, `face-source` | Another language beside the first: the fields that differ in each, each field as a pair with the first language beside it on a wide screen, the sentence about the fields all languages share, and the name in the first language under the face |
+| `story`, `story-filters`, `story-filter`, `note-box`, `story-items`, `story-item`, `story-mark`, `story-by` | The story of an entry, the buttons that narrow it, each of them, where a note is written, the timeline, each thing in it, the coloured mark beside it, and who did it. `data-kind` on an item is `note`, `reading`, `edit`, `stage`, `send` or `plan`. The pressed filter has `aria-pressed="true"`. The timeline was a `panel` of the kind `list` before |
 | `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest, its parts, the button that closes it, and what dims the page behind it |
 | `dropdown-menu-content`, `dropdown-menu-item`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu that a button opens. The line that is pointed at has the focus |
 | `popover`, `option` | Suggestions while typing, and small boxes in a text. The option that is pointed at has `data-highlighted` or `aria-selected="true"` |

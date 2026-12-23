@@ -56,14 +56,19 @@ export const TrashScreen = () => (
 
 type Panel = 'filter' | 'sort' | 'group' | 'columns'
 
-// A type ID belongs to this install. The browser keeps a separate choice for each one.
+/**
+ * A list starts as cards when a picture or file is shown in it, and as a table otherwise. Then the browser keeps the
+ * last choice for each type, because a type ID belongs to this install.
+ */
 function displayOf(type: EntryType, choice?: Shape['display']) {
   const key = `display:${type.id}`
+  const start = type.fields.some(each => each.inList && !each.hidden && each.kind === 'file') ? 'cards' : 'table'
   try {
     if (choice) localStorage.setItem(key, choice)
-    return localStorage.getItem(key) === 'cards' ? 'cards' : 'table'
+    const kept = localStorage.getItem(key)
+    return kept === 'cards' || kept === 'table' ? kept : start
   } catch {
-    return 'table'
+    return start
   }
 }
 

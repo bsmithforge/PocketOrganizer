@@ -210,18 +210,25 @@ test('plans every channel of a language at once, and Undo puts back what each ha
   await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
   const blog = await addChannel(page, { name: 'Blog' })
   const news = await addChannel(page, { name: 'Bulletin' })
+  const feed = await addChannel(page, { name: 'Feed' })
   const type = await addPosts(page, {
     languages: true,
     language: 'en',
     sending: true,
-    channels: [{ id: blog.id }, { id: news.id }],
+    channels: [{ id: blog.id }, { id: news.id }, { id: feed.id }],
   })
   const entry = await addEntry(page, type, { name: 'Tide' })
+  // What went out already stays as it was. To send it again, it has its own menu.
+  const made = await page.request.post(`/api/v1/entries/${entry.id}/releases/en/${feed.id}/sends`, {
+    data: { marker: 0, anyway: true },
+  })
+  expect(made.status(), await made.text()).toBe(201)
   await page.goto(`/entries/${entry.id}`)
   await planOn(page, 'Blog, English: To do', dialog => dialog.getByLabel('Day').fill(day(20)))
   await button(page, 'Plan every channel in English').click()
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click()
-  await expect(page.getByText(/^Planned Blog and Bulletin for \w+ \d+\.$/)).toBeVisible()
+  await expect(page.getByText(/^Planned Blog and Bulletin for \w+ \d+\. Feed was sent already\.$/)).toBeVisible()
+  await expect(cell(page, /^Feed, English: Sent/)).toBeVisible()
   const tomorrow = new RegExp(
     `Planned ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day(1)}T00:00:00Z`))}$`,
   )

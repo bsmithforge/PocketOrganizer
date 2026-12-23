@@ -9,7 +9,7 @@ import { Refused } from '../../shared/errors.ts'
 import { startValue } from '../../shared/fields/start.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, findType, isAbout, onFileDeleted, onRefused, queries, send, useTypes } from '../api.ts'
-import { current, draftFrom, type ExtraPart, newId, type Parts, partsOf } from '../entry/draft.ts'
+import { current, draftFrom, type ExtraPart, extrasOf, newId, type Parts, partsOf } from '../entry/draft.ts'
 import type { FormState } from '../entry/fields.tsx'
 import { focusBack } from '../entry/line.tsx'
 import { EntryPage } from '../entry/page.tsx'
@@ -19,6 +19,8 @@ import { refreshLog } from '../log/log.tsx'
 import type { Saying } from '../log/say.tsx'
 import { askFirst } from '../parts/ask.tsx'
 import { ProblemText } from '../parts/form.tsx'
+import { notify } from '../parts/notice.tsx'
+import { inSentence } from '../text/format.ts'
 import { useUnsaved } from '../unsaved.ts'
 import { NotFound, useMe } from './shell.tsx'
 
@@ -45,6 +47,8 @@ export function EntryScreen() {
     queryFn: () => ask<Entry>(entryAt(id, language)),
     enabled: !isHere,
     gcTime: 0,
+    // Opening the page fetched it a moment ago already.
+    staleTime: 1000,
     // While someone writes, only what they write in looks for changes, because it can merge them.
     refetchOnWindowFocus: () => !form.current.open,
     refetchOnReconnect: () => !form.current.open,
@@ -101,7 +105,7 @@ function useLog() {
     setOnly(field)
     requestAnimationFrame(() => {
       place.current?.scrollIntoView({ block: 'start' })
-      place.current?.querySelector('select')?.focus({ preventScroll: true })
+      place.current?.querySelector<HTMLElement>(`[data-only="${CSS.escape(field)}"]`)?.focus({ preventScroll: true })
     })
   }
   return { log: { only, onOnly: setOnly, place }, show }
@@ -232,6 +236,30 @@ function Writing({
     await Promise.all([saver.refresh(), refreshLog()])
   }
 
+  /** A new entry to link to is kept at once, as everything on the page is. Undo puts it in the trash and unlinks it. */
+  async function create(add: EntryType, name: string) {
+    const made = await addLinked(add, name)
+    const without = (value: unknown) =>
+      Array.isArray(value) && value.includes(made.id) ? value.filter(each => each !== made.id) : undefined
+    notify({
+      text: t('entry.addedTo', { name, type: inSentence(add.plural, add.language) }),
+      undo: async () => {
+        const { draft } = saver.state()
+        for (const field of fields) {
+          const value = without(current(draft, field.id))
+          if (field.kind === 'link' && value) saver.change(field.id, value)
+        }
+        for (const [part, extra] of extrasOf(draft)) {
+          const value = without(extra?.value)
+          if (extra?.kind === 'link' && value) saver.change(part, { ...extra, value })
+        }
+        await send('DELETE', `/entries/${made.id}`)
+        refreshLists()
+      },
+    })
+    return made
+  }
+
   const form: FormState = {
     draft,
     onChange: saver.change,
@@ -240,7 +268,7 @@ function Writing({
     onDecide: saver.decide,
     linked: [...(state.entry?.linked ?? []), ...picked],
     onPicked: each => setPicked(all => [...all, each]),
-    onCreate: addLinked,
+    onCreate: create,
     self: state.entry?.id,
     newest(id) {
       const field = fields.find(each => each.id === id)

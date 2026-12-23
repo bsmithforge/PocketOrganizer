@@ -41,7 +41,7 @@ export function Note({ onStart, ...props }: ComponentProps<typeof Editor> & { on
       <Textarea
         {...props.attributes}
         rows={1}
-        className="min-h-9 resize-none"
+        className="min-h-9 resize-none border-0 bg-transparent focus-visible:ring-0 dark:bg-transparent"
         placeholder={props.placeholder}
         value={props.value}
         onFocus={() => {
@@ -61,6 +61,15 @@ export function Note({ onStart, ...props }: ComponentProps<typeof Editor> & { on
           const text = target.value
           props.onChange(() => text)
           start()
+        }}
+        onKeyDown={event => {
+          // A new line, as the editor makes one. A plain line break would be read as a space.
+          if (event.key !== 'Enter' || !event.shiftKey || event.nativeEvent.isComposing) return
+          event.preventDefault()
+          const line = event.currentTarget
+          line.setRangeText('  \n', line.selectionStart, line.selectionEnd, 'end')
+          const value = line.value
+          props.onChange(() => value)
         }}
         onPaste={event => {
           const data = event.clipboardData

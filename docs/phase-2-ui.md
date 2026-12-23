@@ -77,7 +77,7 @@ Fields are lines under the face, never in a column beside the main text. On a wi
 - Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…".
 - **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
 - A running field shows its last value with its date. Adding today's value also adds it to the story.
-- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and also "New person: Ada", because the Ada who is there may be someone else. It isn't offered when one of them has exactly that name.
+- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and also "New person: Ada", because the Ada who is there may be someone else. It isn't offered when one of them has exactly that name. Choosing it adds Ada at once, as everything on the page is kept at once, and the notice "Added Ada to people." has Undo, which moves the new entry to the trash and takes it out of the link.
 - Long text has a small name above a box that grows and has no edge. The main formatted text has no name above it, and its buttons show only while it is being written in.
 
 ### Where it goes

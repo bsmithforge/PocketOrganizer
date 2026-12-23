@@ -76,9 +76,11 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 
 ## Notes, and values that change
 
-Every entry has a **log**. Write a note in it whenever something happens, and it keeps the date and your name.
+Every entry has a **story** at its foot. Write a note in it whenever something happens, and it keeps the date and your name. Enter adds the note, and Shift and Enter start a new line.
 
-A field can also remember. Turn on **Keep every value** in its settings, for a weight, a price or a stage. Each new value is then added to the log with its date, and the old ones stay.
+A field can also remember. Turn on **Keep every value** in its settings, for a weight, a price or a stage. Each new value is then added to the story with its date, and the old ones stay.
+
+The story also says when the entry was added and changed, and where it was sent or planned. Changes on the same day are one line. The buttons above it show only notes, the values of one field, where it went or the changes.
 
 ## Find things again
 

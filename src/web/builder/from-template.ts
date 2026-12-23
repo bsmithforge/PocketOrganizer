@@ -40,7 +40,8 @@ const looks: Record<Template, Look> = {
       ['role', 'text', shown],
       ['email', 'email'],
       ['phone', 'phone'],
-      ['photo', 'file'],
+      // A picture shown in the list makes it start as cards.
+      ['photo', 'file', shown],
       ['bio', 'rich_text'],
       ['website', 'url'],
       ['birthday', 'date'],
@@ -57,7 +58,7 @@ const looks: Record<Template, Look> = {
       ['location', 'text', shown],
       ['website', 'url'],
       ['speakers', 'link', { many: true }],
-      ['cover', 'file'],
+      ['cover', 'file', shown],
     ],
   },
   post: {
