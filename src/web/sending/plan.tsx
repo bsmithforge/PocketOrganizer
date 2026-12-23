@@ -7,7 +7,7 @@ import { localTime, momentAt } from '../../shared/fields/date.ts'
 import type { Release } from '../../shared/sending.ts'
 import { queries, send } from '../api.ts'
 import { Button } from '../parts/button.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
+import { DialogContent, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
 import { FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
@@ -21,16 +21,7 @@ interface PlanProps {
   names?: string[] | undefined
 }
 
-export function Plan({ children, ...props }: PlanProps & { children: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="ghost" aria-label={props.title} />}>{children}</DialogTrigger>
-      {open && <When {...props} close={() => setOpen(false)} />}
-    </Dialog>
-  )
-}
-
+/** A day and a time of choice, for one release or for several at once. */
 export function When({ entry, title, names, releases, close }: PlanProps & { close: () => void }) {
   const { t } = useTranslation()
   const id = useId()

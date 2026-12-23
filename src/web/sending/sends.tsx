@@ -1,7 +1,6 @@
 // What goes out from one cell: marking it sent, copying it to post by hand, and each time it went.
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { SendIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
@@ -11,7 +10,7 @@ import type { Post, Release, Send } from '../../shared/sending.ts'
 import { ask, isAbout, send } from '../api.ts'
 import { Value } from '../entry/value.tsx'
 import { Button } from '../parts/button.tsx'
-import { FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
+import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
 import { notify } from '../parts/notice.tsx'
@@ -48,15 +47,13 @@ async function ready(cell: Action) {
   return release
 }
 
-/** One press records what went out. The warning follows it, alongside Undo. */
-export function MarkSent({ title, ...cell }: Action & { title?: string }) {
+/**
+ * One press records what went out, at once. Its notice names what was empty, beside Undo. A later time, a link or a
+ * note are added by correcting it.
+ */
+export function useMarkSent(cell: Action) {
   const { t } = useTranslation()
-  const id = useId()
   const { timeZone, person } = useMe()
-  const [more, setMore] = useState(false)
-  const [when, setWhen] = useState('')
-  const [link, setLink] = useState('')
-  const [note, setNote] = useState('')
   const key = person.id + cellPath(cell)
   const mark = useMutation({
     mutationFn: async () => {
@@ -64,9 +61,6 @@ export function MarkSent({ title, ...cell }: Action & { title?: string }) {
       return send<Send>('POST', `${cellPath(cell)}/sends`, {
         marker: release.marker,
         copied: copiedVersions.get(key),
-        ...(when ? { at: momentAt(when.replace('T', ' '), timeZone) } : {}),
-        ...(link.trim() ? { link } : {}),
-        ...(note.trim() ? { note } : {}),
         anyway: true,
       })
     },
@@ -87,72 +81,13 @@ export function MarkSent({ title, ...cell }: Action & { title?: string }) {
       })
     },
   })
-  const action = t(cell.release.sent ? 'sending.markSentAgain' : 'sending.markSent')
   const failed =
     mark.error === saveFirst
       ? t('planning.saveFirst')
       : isAbout(mark.error, 'changed') && copiedVersions.has(key)
         ? t('planning.fresh')
         : undefined
-  return (
-    <div className="flex min-w-0 flex-col items-start gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant={title ? 'ghost' : 'default'}
-          size={title ? 'sm' : 'default'}
-          disabled={mark.isPending}
-          focusableWhenDisabled
-          aria-label={title ? t('planning.mark', { name: title, action }) : undefined}
-          onClick={() => mark.mutate()}
-        >
-          {title && <SendIcon className="sm:hidden" aria-hidden />}
-          <span className={title ? 'max-sm:sr-only' : undefined}>{action}</span>
-        </Button>
-        {!title && !more && (
-          <Button variant="ghost" onClick={() => setMore(true)}>
-            {t('sending.more')}
-          </Button>
-        )}
-      </div>
-      {more && (
-        <div className="flex w-full flex-col gap-3">
-          <Row className="w-auto">
-            <FieldLabel htmlFor={`${id}-when`}>{t('sending.when')}</FieldLabel>
-            <Input
-              id={`${id}-when`}
-              type="datetime-local"
-              className="w-auto"
-              value={when}
-              max={inputTime(new Date().toISOString(), timeZone)}
-              aria-describedby={`${id}-when-hint`}
-              onChange={({ target }) => setWhen(target.value)}
-            />
-            <FieldDescription id={`${id}-when-hint`}>{t('sending.whenHint')}</FieldDescription>
-          </Row>
-          <Row>
-            <FieldLabel htmlFor={`${id}-link`}>{t('sending.link')}</FieldLabel>
-            <Input
-              id={`${id}-link`}
-              type="url"
-              inputMode="url"
-              maxLength={2000}
-              value={link}
-              onChange={({ target }) => setLink(target.value)}
-            />
-          </Row>
-          <Row>
-            <FieldLabel htmlFor={`${id}-note`}>{t('sending.note')}</FieldLabel>
-            <Input id={`${id}-note`} maxLength={2000} value={note} onChange={({ target }) => setNote(target.value)} />
-          </Row>
-        </div>
-      )}
-      {failed ? (
-        <FieldError className="max-w-48 whitespace-normal">{failed}</FieldError>
-      ) : (
-        <ProblemText error={mark.error} />
-      )}
-    </div>
-  )
+  return { mark, failed }
 }
 
 /** Shows what a cell would send now, and copies it: with formatting for a channel that takes it. */

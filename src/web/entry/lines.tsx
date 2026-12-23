@@ -34,6 +34,10 @@ interface Starting {
   value?: unknown
 }
 
+/** A dashed button that adds what isn't there yet. */
+export const addPill =
+  'flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border px-3 text-sm text-muted-foreground outline-none hover:border-solid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50'
+
 export interface LinesProps {
   /** In the language shown. */
   type: EntryType
@@ -137,7 +141,7 @@ export function Lines({
               data-part={field.id}
               data-back
               aria-label={t('page.add', { name: field.name })}
-              className="flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border px-3 text-sm text-muted-foreground outline-none hover:border-solid hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              className={addPill}
               onClick={onAdd}
             >
               <PlusIcon aria-hidden className="size-3.5" />
