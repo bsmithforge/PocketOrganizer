@@ -12,7 +12,7 @@ import { CardRow } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
 import { AddEntryLine } from '../list/add.tsx'
 import { useEntries } from '../list/entries.ts'
-import { findPart, startingColumns, useCell, useParts } from '../list/parts.ts'
+import { findPart, startingColumns, useColumnsLine, useParts } from '../list/parts.ts'
 import { asButton } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
@@ -54,7 +54,7 @@ function Entries({ type, view }: { type: EntryType; view: View | undefined }) {
   const list = useEntries(type.id, { ...shape, group: null }, '', true, { limit: most })
   // Fields that only some entries have are never shown unless a view asks for them.
   const parts = useParts(type, view !== undefined)
-  const cell = useCell(type)
+  const columnsLine = useColumnsLine(type)
   // What it is sorted by says most about why these are the first. Where entries go only shows when a view asks,
   // and when each one last changed only when it asks for that too, since it is the same day for most.
   const starting = startingColumns(type, []).filter(each => each !== 'entry:changed')
@@ -102,13 +102,6 @@ function Entries({ type, view }: { type: EntryType; view: View | undefined }) {
       ) : list.items.length ? (
         <ul>
           {list.items.map(entry => {
-            const said = columns
-              .map(part => {
-                const text = cell(part, entry)
-                // A state says nothing without where it is about.
-                return text && part.kind === 'cell' ? `${t('list.nameOf', { name: part.name })} ${text}` : text
-              })
-              .filter(Boolean)
             return (
               <li key={entry.id} data-slot="line" className={line}>
                 <CardRow
@@ -117,7 +110,7 @@ function Entries({ type, view }: { type: EntryType; view: View | undefined }) {
                   titleIn={entry.titleIn}
                   type={type}
                   {...pictureOf(entry, type)}
-                  line={said.join(' · ')}
+                  line={columnsLine(columns, entry)}
                 />
               </li>
             )

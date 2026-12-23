@@ -20,7 +20,7 @@ import { formatMonth, languageName } from '../text/format.ts'
 import { ChannelCell } from './channel-cell.tsx'
 import { changesInPlace } from './in-place.ts'
 import { InlineValue, isDated } from './inline.tsx'
-import { findPart, type Named, startingColumns, useCell } from './parts.ts'
+import { findPart, type Named, startingColumns, useCell, useColumnsLine } from './parts.ts'
 import type { Choice } from './several.tsx'
 
 interface Props {
@@ -41,6 +41,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
   const { t } = useTranslation()
   const { access } = useMe()
   const cell = useCell(type)
+  const columnsLine = useColumnsLine(type)
   const groupName = useGroupName(parts, shape, cell)
   const title = parts.find(each => each.title)!
   const columns = (shape.columns ?? startingColumns(type, parts, language)).flatMap(ref => findPart(parts, ref) ?? [])
@@ -88,19 +89,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                     entry={entry}
                     language={language}
                     choice={choice}
-                    line={
-                      shape.columns
-                        ? columns
-                            .map(part => {
-                              const text = cell(part, entry)
-                              return text && part.kind === 'cell'
-                                ? `${t('list.nameOf', { name: part.name })} ${text}`
-                                : text
-                            })
-                            .filter(Boolean)
-                            .join(' · ')
-                        : undefined
-                    }
+                    line={shape.columns ? columnsLine(columns, entry) : undefined}
                   />
                 </li>
               ))}

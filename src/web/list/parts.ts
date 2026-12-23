@@ -20,6 +20,7 @@ import {
   writtenPart,
 } from '../../shared/views.ts'
 import { ask } from '../api.ts'
+import { between, useDates } from '../card/line.ts'
 import { useWords } from '../entry/words.ts'
 import { useLanguages, useMe } from '../screens/shell.tsx'
 import { labelText } from '../sending/label.ts'
@@ -135,5 +136,29 @@ export function useCell(type: EntryType) {
     }
     const value = field ? entry.values[field.key] : extra?.value
     return words((field ?? extra ?? part) as never, value, entry.linked as Linked[])
+  }
+}
+
+/** Columns as the line of a card, where each value has no heading above it. */
+export function useColumnsLine(type: EntryType) {
+  const { t } = useTranslation()
+  const cell = useCell(type)
+  const dates = useDates()
+  return (columns: Named[], entry: ListedEntry) => {
+    const said = dates(
+      type,
+      entry.values,
+      columns.map(each => each.ref),
+    )
+    return columns
+      .map(part => {
+        const date = said.get(part.ref)
+        if (date !== undefined) return date
+        const text = cell(part, entry)
+        // A state says nothing without where it is about.
+        return text && part.kind === 'cell' ? `${t('list.nameOf', { name: part.name })} ${text}` : text
+      })
+      .filter(Boolean)
+      .join(between)
   }
 }

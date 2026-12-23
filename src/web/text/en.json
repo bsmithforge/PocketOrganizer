@@ -525,7 +525,10 @@
     "dateIn_one": "{{name}} is in {{count}} day, on {{day}}",
     "dateIn_other": "{{name}} is in {{count}} days, on {{day}}",
     "underWay": "Under way until {{when}}",
-    "underWayToday": "Under way, ends today"
+    "underWayToday": "Under way, ends today",
+    "named": "{{name}}\u00a0{{when}}",
+    "span": "{{start}} – {{end}}",
+    "inZone": "{{when}} ({{place}} time)"
   },
   "thing": {
     "undo": "Undo",

@@ -171,3 +171,43 @@ test('in a list, the editor of a date and time grows the row, rather than being 
   await page.setViewportSize({ width: 390, height: 800 })
   await expect(page.getByRole('row').filter({ hasText: 'Talk' })).toContainText('Start: Dec 31, 2026')
 })
+
+test('the line under the name says a start and its end as one span, and names a date on its own', async ({ page }) => {
+  const year = new Date().getFullYear()
+  const type = await addType(page, {
+    name: 'Event',
+    plural: 'Events',
+    calendar: true,
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Start', kind: 'date_time', inList: true },
+      { name: 'End', kind: 'date_time', inList: true },
+      { name: 'Deadline', kind: 'date', inList: true },
+    ],
+    dates: [{ field: 'Start', end: 'End' }],
+  })
+  const fair = await addEntry(page, type, {
+    name: 'Winter fair',
+    start: `${year}-03-23`,
+    end: `${year}-03-25`,
+    deadline: `${year}-03-24`,
+  })
+  await addEntry(page, type, {
+    name: 'Party',
+    start: paris(`${year}-06-26T17:00:00.000Z`),
+    end: paris(`${year}-06-26T21:30:00.000Z`),
+  })
+  // Dates are written with narrow spaces, and a line breaks only after a dot.
+  const plain = (text: string | null) => text?.replace(/[\u00a0\u2009\u202f]/g, ' ')
+  await page.goto(`/entries/${fair.id}`)
+  expect(plain(await page.locator('[data-slot=face-summary]').textContent())).toBe('Mar 23 – 25 · Deadline Mar 24')
+
+  // The same on its card.
+  await page.goto('/t/event')
+  await button(page, 'Cards').click()
+  const summary = (name: string) =>
+    page.locator('[data-card]').filter({ hasText: name }).locator('[data-slot=card-summary]')
+  await expect(summary('Party')).toBeVisible()
+  expect(plain(await summary('Party').textContent())).toBe('Jun 26, 7:00 – 11:30 PM')
+  expect(plain(await summary('Winter fair').textContent())).toBe('Mar 23 – 25 · Deadline Mar 24')
+})

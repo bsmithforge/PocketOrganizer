@@ -694,6 +694,7 @@ Left for later:
 - **When two people change a field of one entry in a pair at once,** the question which to keep shows the value as it is stored, not as the field shows it.
 - **Changes are joined only within a page of the story,** so two on either side of "Show more" stay apart.
 - **The full moment of an item in the story** shows only when it is pointed at, not by keyboard.
+- **Escape on an End that began from its Start** saves nothing, but leaves an empty End line on the page until it is left, as every line that was seen stays.
 
 ### 10. Fewer steps
 
@@ -742,6 +743,7 @@ What still gets in the way: *to be written after the journeys.*
 Left for later:
 
 - **Undo after changing a field of several,** as step 8 left it. Undo after marking several sent came with this step.
+- **Changing where a date starts on several entries at once** leaves where they end as it was. Those that would then end before they start aren't changed, and the bar says which.
 - **Names for themes** for the line that adds entries, a value being changed in a list, and the parts of the builder. Until then a theme reaches them through the names around them, such as `table` and `line`.
 
 ### 11. Boards

@@ -28,6 +28,8 @@ The card is one part in three sizes: a row, a tile and the face at the top of th
 
 A stage shown as steps on the face isn't repeated in the summary. A card without a picture keeps the same space for its icon, so cards don't jump in size. Pictures load as they come into view. Smaller copies of pictures are not part of this phase.
 
+In the summary, where a date starts and where it ends read as one span, saying once what they share, such as "Dec 23 – 25" or "Dec 26, 7:00 – 11:30 PM". Any other date says what it is, such as "Deadline Dec 24". The year shows only when it isn't this year, and a time zone only when it isn't the place's.
+
 ### Lists
 
 Every list has a switch between **Table** and **Cards** above it, and a line to add an entry in one go. A saved view keeps its layout, and views saved before this phase are tables.
