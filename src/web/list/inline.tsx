@@ -6,6 +6,7 @@ import { PlusIcon } from 'lucide-react'
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -75,7 +76,7 @@ export function InlineValue(props: Props) {
  * On a wide screen an editor lies over the text it replaces, so that the columns of the table don't move. On a phone,
  * where each row is lines, or when it has more to say, it takes the text's place.
  */
-export function Over({ text, still = false, children }: { text: string; still?: boolean; children: ReactNode }) {
+function Over({ text, still = false, children }: { text: string; still?: boolean; children: ReactNode }) {
   return (
     <>
       {!still && (
@@ -97,7 +98,7 @@ export function Over({ text, still = false, children }: { text: string; still?: 
 }
 
 /** After the editor closes by keyboard, the focus goes back to the text it came from. */
-export function useRefocus(open: boolean, button: RefObject<HTMLElement | null>) {
+function useRefocus(open: boolean, button: RefObject<HTMLElement | null>) {
   const back = useRef(false)
   useEffect(() => {
     if (open || !back.current) return
@@ -121,7 +122,8 @@ export function AtRest({
   ref?: RefObject<HTMLButtonElement | null>
   name: string
   text: string
-  onOpen: () => void
+  /** A click or a key press, which can be told apart by its detail. */
+  onOpen: (event: MouseEvent<HTMLButtonElement>) => void
   /** For a toggle, which flips at once. */
   switched?: boolean
   children?: ReactNode

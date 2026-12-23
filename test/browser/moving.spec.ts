@@ -81,12 +81,14 @@ test('a new entry stays where it is when it is first saved, and so does the firs
   await page.getByRole('link', { name: 'Add Plant' }).click()
   const name = page.getByRole('textbox', { name: 'Name' })
   await expect(name).toBeFocused()
-  const before = (await moves()).length
+  // Coming from the list is one move, which the browser reports a moment later.
+  await expect.poll(async () => (await moves()).length).toBe(1)
   await page.keyboard.type('Willow')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/entries\/(?!new)/)
   await expect(name).toHaveValue('Willow')
-  expect(await moves()).toHaveLength(before)
+  await page.waitForTimeout(300)
+  expect(await moves()).toHaveLength(1)
   // Nor does the first screen, so that nothing covers it while someone already points at it.
   await page.reload()
   await expect(name).toHaveValue('Willow')
@@ -112,4 +114,41 @@ test('Space on a row shows its card at once, and closes it again', async ({ page
   // Space didn't scroll the page, or follow the link.
   expect(await page.evaluate(() => scrollY)).toBe(top)
   await expect(page).toHaveURL(/\/t\/plant/)
+})
+
+test('back on a list, it is where it was from the first moment, with the focus on the entry', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  for (let i = 1; i <= 16; i++) await addEntry(page, type, { name: `Plant ${String(i).padStart(2, '0')}` })
+  await page.goto('/t/plant')
+  const last = page.locator('[data-slot="line"]').last().getByRole('link').first()
+  // Reached and chosen at once, before the browser says that the page scrolled: the router then has no place to go
+  // back to, and the list itself has to find it.
+  const top = await last.evaluate(link => {
+    ;(link as HTMLElement).focus()
+    const { top } = link.getBoundingClientRect()
+    ;(link as HTMLElement).click()
+    return top
+  })
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  // Each frame from now on, as long as the list is there.
+  await page.evaluate(() => {
+    const seen: number[] = []
+    Object.assign(window, { seen })
+    const look = () => {
+      if (document.querySelector('[data-slot="line"]')) seen.push(scrollY)
+      if (seen.length < 30) requestAnimationFrame(look)
+    }
+    requestAnimationFrame(look)
+  })
+  await page.goBack()
+  await expect(last).toBeFocused()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { seen: number[] }).seen.length)).toBe(30)
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+  expect(seen.filter(each => each === 0)).toEqual([])
+  expect((await last.boundingBox())!.y).toBeCloseTo(top, 0)
 })

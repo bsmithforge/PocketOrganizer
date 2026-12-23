@@ -141,7 +141,10 @@ test('someone who may not change a type has no Delete for it', async ({ page, br
   await removeOthers(page)
 })
 
-test('where an entry goes is text in a list until someone reaches for it', async ({ page }) => {
+test('where an entry goes is text in a list until someone reaches for it, then the same menu as on its page', async ({
+  page,
+  browser,
+}) => {
   const channel = await addChannel(page, { name: 'Quick Blog' })
   const type = await addType(page, {
     name: 'Article',
@@ -151,24 +154,77 @@ test('where an entry goes is text in a list until someone reaches for it', async
     fields: [{ name: 'Name', kind: 'text', title: true }],
   })
   const entry = await addEntry(page, type, { name: 'Winter hours' })
+  await addEntry(page, type, { name: 'Spring hours' })
+  const releases = async () => (await (await page.request.get(`/api/v1/entries/${entry.id}/releases`)).json()).releases
   await page.goto('/t/article')
   const row = page.getByRole('row').filter({ hasText: 'Winter hours' })
-  await expect(row.getByRole('combobox')).toHaveCount(0)
-  const cell = row.getByRole('button', { name: 'Change Quick Blog, now To do' })
-  await cell.click()
-  await row.getByRole('combobox', { name: 'Quick Blog' }).selectOption({ label: 'Not going' })
-  await expect(row.getByRole('button', { name: 'Change Quick Blog, now Not going' })).toBeFocused()
+  // At rest it is text, and no row has a menu yet.
+  await expect(page.locator('[data-slot="channel-state"]')).toHaveCount(0)
+  await row.getByRole('button', { name: 'Change Quick Blog, now To do' }).click()
+  const menu = page.getByRole('menu', { name: 'Quick Blog' })
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('menuitem')).toContainText([
+    'Today',
+    'Tomorrow',
+    'Another day or time…',
+    'Mark sent',
+    'Not going',
+    'Its own text and what went out…',
+  ])
+  await menu.getByRole('menuitem', { name: 'Tomorrow' }).click()
   await expect
-    .poll(async () => (await (await page.request.get(`/api/v1/entries/${entry.id}/releases`)).json()).releases)
-    .toMatchObject([{ channel: channel.id, going: false }])
+    .poll(releases)
+    .toMatchObject([{ channel: channel.id, going: true, planned: { day: expect.any(String) } }])
+  const state = row.getByRole('button', { name: /^Quick Blog: Planned/ })
+  await expect(state).toBeVisible()
+  // Only the cell that was reached has a menu.
+  await expect(page.locator('[data-slot="channel-state"]')).toHaveCount(1)
 
-  // Escape leaves it as it was.
+  // By keyboard: Enter opens it, Escape goes back, and Not going says so with Undo.
+  await state.focus()
   await page.keyboard.press('Enter')
-  await expect(row.getByRole('combobox', { name: 'Quick Blog' })).toBeFocused()
+  await expect(menu.getByRole('menuitem', { name: 'Today' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(row.getByRole('button', { name: 'Change Quick Blog, now Not going' })).toBeFocused()
+  await expect(state).toBeFocused()
+  await page.keyboard.press('Enter')
+  await menu.getByRole('menuitem', { name: 'Not going' }).click()
+  await expect(page.getByRole('status').filter({ hasText: "Quick Blog won't go out." })).toBeVisible()
+  await expect.poll(releases).toMatchObject([{ channel: channel.id, going: false, planned: null }])
+  await expect(row.getByRole('button', { name: 'Quick Blog: Not going' })).toBeVisible()
+  await page
+    .getByRole('status')
+    .filter({ hasText: "Quick Blog won't go out." })
+    .getByRole('button', { name: 'Undo' })
+    .click()
+  await expect
+    .poll(releases)
+    .toMatchObject([{ channel: channel.id, going: true, planned: { day: expect.any(String) } }])
+  // Once it is back, so is the focus, and the menu is gone.
+  await expect(state).toBeFocused()
+  await expect(menu).toHaveCount(0)
+
+  // Reached by keyboard from the start.
+  const other = page.getByRole('row').filter({ hasText: 'Spring hours' })
+  await other.getByRole('button', { name: 'Change Quick Blog, now To do' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(menu.getByRole('menuitem', { name: 'Today' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(other.getByRole('button', { name: 'Quick Blog: To do' })).toBeFocused()
 
   // On a phone, the state names its channel.
   await page.setViewportSize({ width: 390, height: 800 })
-  await expect(row.getByText('Quick Blog:')).toBeVisible()
+  await expect(row.getByText('Quick Blog:', { exact: true })).toBeVisible()
+  await expect(other.getByText('Quick Blog:', { exact: true })).toBeVisible()
+
+  // Someone who may not plan sees only the words.
+  const viewer = await invite(page, browser, 'Vi', { role: 'viewer', usual: 'view' })
+  try {
+    await viewer.goto('/t/article')
+    await expect(viewer.getByRole('row').filter({ hasText: 'Winter hours' })).toContainText('Planned')
+    await expect(viewer.getByRole('button', { name: /^Change Quick Blog/ })).toHaveCount(0)
+    await expect(viewer.locator('[data-slot="channel-state"]')).toHaveCount(0)
+  } finally {
+    await viewer.context().close()
+    await removeOthers(page)
+  }
 })

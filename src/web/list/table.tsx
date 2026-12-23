@@ -17,9 +17,9 @@ import { useCard } from '../card/words.ts'
 import { panel } from '../parts/panel.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
+import { ChannelCell } from './channel-cell.tsx'
 import { changesInPlace } from './in-place.ts'
 import { InlineValue } from './inline.tsx'
-import { InlineCell } from './inline-cell.tsx'
 import { findPart, type Named, startingColumns, useCell } from './parts.ts'
 import type { Choice } from './several.tsx'
 
@@ -200,7 +200,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                       title={text}
                     >
                       {release ? (
-                        <InlineCell entry={entry} release={release} label={part.name} text={text} />
+                        <ChannelCell type={type} entry={entry} release={release} name={part.name} text={text} />
                       ) : changesInPlace(type, field, entry) ? (
                         <InlineValue
                           type={type}
