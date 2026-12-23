@@ -33,17 +33,15 @@ const changeShape = z.strictObject({
   removed: z.boolean().optional().describe('Hides it, with everything kept. False brings it back'),
 })
 
+export const planned = z
+  .string()
+  .max(40)
+  .nullable()
+  .describe('A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none')
 const releaseShape = z.strictObject({
   marker: z.number().int().min(0).describe('From your copy of it, or 0 for a cell that nobody has changed yet'),
   going: z.boolean().optional().describe("False says it isn't going there, and clears its plan"),
-  planned: z
-    .string()
-    .max(40)
-    .nullable()
-    .optional()
-    .describe(
-      'A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none',
-    ),
+  planned: planned.optional(),
   hold: z.boolean().optional().describe('Stops it from our side, whatever its plan says'),
   text: z
     .string()
@@ -53,7 +51,7 @@ const releaseShape = z.strictObject({
 })
 
 const together = z.strictObject({
-  planned: releaseShape.shape.planned.unwrap(),
+  planned,
   cells: z
     .array(
       z.strictObject({

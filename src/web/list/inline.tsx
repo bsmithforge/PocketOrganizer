@@ -21,14 +21,14 @@ import type { EntryType, Field } from '../../shared/types.ts'
 import { ask, onRefused, queries, send } from '../api.ts'
 import { current } from '../entry/draft.ts'
 import { ValueInput } from '../entry/input.tsx'
-import { isSaved, type Server } from '../entry/saver.ts'
+import { isSaved, type Saver, type Server, type State } from '../entry/saver.ts'
 import { refreshLists } from '../entry/trash.tsx'
 import { Button } from '../parts/button.tsx'
 import { FieldError } from '../parts/field.tsx'
 import { ProblemText, problemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { useUnsaved } from '../unsaved.ts'
-import { type Kept, saverFor, shownValue } from './in-place.ts'
+import { type Kept, saverFor, startOf } from './in-place.ts'
 
 interface Props {
   type: EntryType
@@ -42,24 +42,27 @@ interface Props {
   say: (value: unknown) => string
 }
 
-export function InlineValue({ type, field, entry, name, language, say }: Props) {
+export function InlineValue(props: Props) {
+  const { type, field, entry, name, language, say } = props
   const [kept, setKept] = useState<Kept>()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const refocus = useRefocus(open, button)
-  const text = say(shownValue(kept, entry, field))
+  if (field.kind === 'toggle') return <Toggle {...props} />
+  const start = startOf(kept, entry)
+  const text = say(start.values[field.key])
   if (open)
     return (
       <Editor
         type={type}
         field={field}
-        entry={entry}
+        entry={start}
         name={name}
         language={language}
         say={say}
         text={text}
         onClose={(saved, back) => {
-          if (saved) setKept(saved)
+          if (saved) setKept({ entry: saved, from: entry.marker })
           refocus(back)
           setOpen(false)
         }}
@@ -112,15 +115,19 @@ export function AtRest({
   name,
   text,
   onOpen,
+  switched,
   children,
 }: {
-  ref: RefObject<HTMLButtonElement | null>
+  ref?: RefObject<HTMLButtonElement | null>
   name: string
   text: string
   onOpen: () => void
+  /** For a toggle, which flips at once. */
+  switched?: boolean
   children?: ReactNode
 }) {
   const { t } = useTranslation()
+  const shown = switched === undefined ? text : text || t('entry.yes')
   return (
     <button
       ref={ref}
@@ -128,19 +135,26 @@ export function AtRest({
       data-inline-value
       // Above the link that covers the row.
       className="group/value relative z-10 -mx-1 block min-h-6 max-w-[calc(100%+0.5rem)] truncate rounded-sm px-1 text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      aria-label={text ? t('list.changeValue', { name, value: text }) : t('list.addValue', { name })}
+      {...(switched === undefined
+        ? { 'aria-label': text ? t('list.changeValue', { name, value: text }) : t('list.addValue', { name }) }
+        : { role: 'switch', 'aria-checked': switched, 'aria-label': name })}
       onClick={onOpen}
     >
       {children ??
-        (text || (
-          <PlusIcon
-            aria-hidden
-            className="size-3.5 opacity-0 group-hover/value:opacity-100 group-focus-visible/value:opacity-100"
-          />
-        ))}
+        (text ||
+          // What it would say. A toggle shows the word, and anything else that a value can be added.
+          (switched === undefined ? (
+            <PlusIcon aria-hidden className={whenReached} />
+          ) : (
+            <span aria-hidden className={`text-muted-foreground ${whenReached}`}>
+              {shown}
+            </span>
+          )))}
     </button>
   )
 }
+
+const whenReached = 'size-3.5 opacity-0 group-hover/value:opacity-100 group-focus-visible/value:opacity-100'
 
 const longestWait = 30_000
 const at = (id: string, language: string | undefined) =>
@@ -155,7 +169,7 @@ const serverFor = (language: string | undefined): Server => {
   }
 }
 
-/** Choices and toggles save as soon as they are picked. Dates save shortly after, or at once on Enter or leaving. */
+/** A choice saves as soon as it is picked. A date saves shortly after, or at once on Enter or leaving. */
 function Editor({
   type,
   field,
@@ -165,18 +179,16 @@ function Editor({
   say,
   text,
   onClose,
-}: Props & { text: string; onClose: (saved: Kept | undefined, refocus: boolean) => void }) {
-  const { t } = useTranslation()
+}: Omit<Props, 'entry'> & {
+  entry: Entry
+  text: string
+  onClose: (saved: Entry | undefined, refocus: boolean) => void
+}) {
   const id = useId()
   const input = useRef<HTMLDivElement>(null)
   // The list may load again meanwhile. The editor goes on from the entry it opened with.
   const [first] = useState(entry)
-  const [saver] = useState(() =>
-    saverFor(type, field, first, serverFor(language), saved => {
-      void queries.invalidateQueries({ queryKey: ['log'] })
-      void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
-    }),
-  )
+  const [saver] = useState(() => saverFor(type, field, first, serverFor(language), afterSave))
   useEffect(() => saver.stop, [saver])
   const state = useSyncExternalStore(saver.subscribe, saver.state)
   const { draft, doing, error } = state
@@ -204,11 +216,11 @@ function Editor({
     const isChanged = after.entry !== first
     // Only now, because the list may move the row, which would close the editor while someone is still in it.
     if (isChanged) void refreshLists()
-    onClose(isChanged ? { value: current(after.draft, field.id), from: entry.marker } : undefined, refocus)
+    onClose(isChanged ? after.entry : undefined, refocus)
   }
   const change = (next: unknown) => {
     saver.change(field.id, next)
-    if (field.kind === 'choice' || field.kind === 'toggle') void finish(true)
+    if (field.kind === 'choice') void finish(true)
   }
   const onKeyDown = (event: KeyboardEvent) => {
     // The buttons of a clash do what they say.
@@ -249,51 +261,159 @@ function Editor({
             }}
           />
         </div>
-        {refused && (
-          <FieldError id={`${id}-problem`}>
-            {problemText(t, { ...refused.problem, field: `value_${field.kind}` })}
-          </FieldError>
-        )}
-        {clash && (
-          <div role="alert" data-invalid {...panel('row', 'flex flex-col gap-2 border-destructive/40 p-2.5 text-sm')}>
-            <p className="font-medium">
-              {isEmpty(clash.theirs)
-                ? t('entry.clashEmptied', { name: clash.by })
-                : `${t('entry.clash', { name: clash.by })} ${say(clash.theirs)}`}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  saver.decide(field.id, 'mine')
-                  void finish(true)
-                }}
-              >
-                {t('entry.keepMine')}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  saver.decide(field.id, 'theirs')
-                  void finish(true)
-                }}
-              >
-                {t('entry.useTheirs')}
-              </Button>
-            </div>
-            <p className="text-muted-foreground">{t('entry.clashKept')}</p>
-          </div>
-        )}
-        {error ? (
-          <ProblemText error={error} />
-        ) : (
-          <span role="status" className="rounded-sm bg-card px-1 text-xs text-muted-foreground empty:hidden">
-            {doing === 'saving' ? t('entry.saving') : doing === 'retrying' ? t('entry.retrying') : null}
-          </span>
-        )}
+        <Messages
+          id={id}
+          field={field}
+          state={state}
+          say={say}
+          onDecide={whose => {
+            saver.decide(field.id, whose)
+            void finish(true)
+          }}
+        />
       </div>
     </Over>
   )
+}
+
+const afterSave = (saved: Entry) => {
+  void queries.invalidateQueries({ queryKey: ['log'] })
+  void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
+}
+
+/** Why a value isn't saved yet, if it isn't, and what can be done about it. */
+function Messages({
+  id,
+  field,
+  state,
+  say,
+  onDecide,
+  quiet = false,
+}: {
+  id: string
+  field: Field
+  state: State
+  say: (value: unknown) => string
+  onDecide: (whose: 'mine' | 'theirs') => void
+  /** Without saying that it is saving, which is over before it can be read. */
+  quiet?: boolean
+}) {
+  const { t } = useTranslation()
+  const { draft, doing, error } = state
+  const clash = draft.clashes[field.id]
+  const refused = draft.refused[field.id]
+  return (
+    <>
+      {refused && (
+        <FieldError id={`${id}-problem`}>
+          {problemText(t, { ...refused.problem, field: `value_${field.kind}` })}
+        </FieldError>
+      )}
+      {clash && (
+        <div role="alert" data-invalid {...panel('row', 'flex flex-col gap-2 border-destructive/40 p-2.5 text-sm')}>
+          <p className="font-medium">
+            {isEmpty(clash.theirs)
+              ? t('entry.clashEmptied', { name: clash.by })
+              : `${t('entry.clash', { name: clash.by })} ${say(clash.theirs)}`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => onDecide('mine')}>
+              {t('entry.keepMine')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => onDecide('theirs')}>
+              {t('entry.useTheirs')}
+            </Button>
+          </div>
+          <p className="text-muted-foreground">{t('entry.clashKept')}</p>
+        </div>
+      )}
+      {error ? (
+        <ProblemText error={error} />
+      ) : (
+        <span role="status" className="rounded-sm bg-card px-1 text-xs text-muted-foreground empty:hidden">
+          {doing === 'retrying' ? t('entry.retrying') : doing === 'saving' && !quiet ? t('entry.saving') : null}
+        </span>
+      )}
+    </>
+  )
+}
+
+/** Has something to say, which a value saved at once only has when it didn't arrive. */
+const hasNews = ({ draft, doing, error }: State, field: Field) =>
+  Boolean(draft.clashes[field.id] || draft.refused[field.id] || error || doing === 'retrying')
+
+interface Working {
+  saver: Saver
+  start: Entry
+  /** The marker the list had. */
+  from: string
+}
+
+const unheard = () => () => {}
+const nothing = () => undefined
+
+/** A toggle flips with one click and saves at once, as on the entry's page. Clicking again puts it back. */
+function Toggle({ type, field, entry, name, language, say }: Props) {
+  const id = useId()
+  const [kept, setKept] = useState<Kept>()
+  const working = useRef<Working>(undefined)
+  const [saver, setSaver] = useState<Saver>()
+  const state = useSyncExternalStore(saver?.subscribe ?? unheard, saver?.state ?? nothing)
+  useEffect(() => saver?.stop, [saver])
+  const start = startOf(kept, entry)
+  const value = state ? current(state.draft, field.id) : start.values[field.key]
+
+  const settle = async (now: Working) => {
+    // Not while something is refused, or someone else changed it too.
+    if (!(await now.saver.finish()) || working.current !== now) return
+    working.current = undefined
+    const saved = now.saver.state().entry
+    if (saved && saved !== now.start) {
+      setKept({ entry: saved, from: now.from })
+      void refreshLists()
+    }
+    setSaver(undefined)
+  }
+  const flip = () => {
+    let now = working.current
+    if (!now) {
+      now = { saver: saverFor(type, field, start, serverFor(language), afterSave), start, from: entry.marker }
+      working.current = now
+      setSaver(now.saver)
+    }
+    now.saver.change(field.id, current(now.saver.state().draft, field.id) !== true)
+    void settle(now)
+  }
+  return (
+    <>
+      <AtRest name={name} text={say(value)} switched={value === true} onOpen={flip} />
+      {saver && state && (
+        <>
+          <Unsaved saver={saver} />
+          {hasNews(state, field) && (
+            <div data-editing className="relative z-10 flex flex-col items-start gap-1.5 whitespace-normal pt-1.5">
+              <Messages
+                id={id}
+                field={field}
+                state={state}
+                say={say}
+                quiet
+                onDecide={whose => {
+                  saver.decide(field.id, whose)
+                  if (working.current) void settle(working.current)
+                }}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Only while something is being saved, so that a long list doesn't stop every way out. */
+function Unsaved({ saver }: { saver: Saver }) {
+  const state = useSyncExternalStore(saver.subscribe, saver.state)
+  useUnsaved(!isSaved(state), saver.finish)
+  return null
 }

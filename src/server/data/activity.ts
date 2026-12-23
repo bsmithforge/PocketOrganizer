@@ -57,18 +57,25 @@ export interface Activity {
   details?: Record<string, unknown>
 }
 
-export async function record(db: Database, { action, brand, user, subject, details = {} }: Activity) {
+export const record = (db: Database, activity: Activity) => recordAll(db, [activity])
+
+/** Several at once, in one query. */
+export async function recordAll(db: Database, all: Activity[]) {
+  if (!all.length) return
+  const at = new Date().toISOString()
   await db
     .insertInto('activity')
-    .values({
-      id: newId(),
-      brand_id: brand ?? null,
-      user_id: user ?? null,
-      action,
-      subject: subject ?? null,
-      details: JSON.stringify(details),
-      at: new Date().toISOString(),
-    })
+    .values(
+      all.map(({ action, brand, user, subject, details = {} }) => ({
+        id: newId(),
+        brand_id: brand ?? null,
+        user_id: user ?? null,
+        action,
+        subject: subject ?? null,
+        details: JSON.stringify(details),
+        at,
+      })),
+    )
     .execute()
 }
 

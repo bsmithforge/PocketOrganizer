@@ -80,6 +80,7 @@ const addresses: Record<string, object | null> = {
   'POST /several/change': { entries: [{ id: ':entry', marker: '1-1' }], values: { name: 'Other' } },
   'POST /several/trash': { entries: [{ id: ':entry', marker: '1-1' }] },
   'POST /several/restore': { entries: [{ id: ':entry', marker: '1-1' }] },
+  'POST /several/plan': { language: 'en', channel: ':channel', cells: [{ entry: ':entry', marker: 1 }], planned: null },
   'POST /several/sent': { language: 'en', channel: ':channel', cells: [{ entry: ':entry', marker: 1 }], anyway: true },
   'POST /entries/:id/delete-for-good': null,
   'GET /entries/:id/history': null,

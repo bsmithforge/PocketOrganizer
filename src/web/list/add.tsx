@@ -1,5 +1,6 @@
 // Adds an entry without leaving the list. The same line is used by full lists and home widgets.
 
+import { PlusIcon } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Entry } from '../../shared/entries.ts'
@@ -9,6 +10,7 @@ import { newId } from '../entry/id.ts'
 import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
+import { inSentence } from './names.ts'
 
 export function AddEntryLine({ type }: { type: EntryType }) {
   const { t } = useTranslation()
@@ -19,6 +21,7 @@ export function AddEntryLine({ type }: { type: EntryType }) {
   const [error, setError] = useState<unknown>()
   const [added, setAdded] = useState<string>()
   const title = type.fields.find(each => each.title)!
+  const label = t('entry.addNew', { name: inSentence(type.name, type.language) })
 
   // The line is ready for the next name at once, so that a list of names can be typed without waiting.
   const add = async (name: string) => {
@@ -41,7 +44,7 @@ export function AddEntryLine({ type }: { type: EntryType }) {
   }
   return (
     <form
-      className="flex flex-wrap items-center gap-2"
+      className="flex flex-col gap-1"
       onSubmit={event => {
         event.preventDefault()
         const name = value.trim()
@@ -51,24 +54,30 @@ export function AddEntryLine({ type }: { type: EntryType }) {
         void add(name)
       }}
     >
-      <label htmlFor={id} className="sr-only">
-        {t('entry.addName', { name: type.name })}
-      </label>
-      <Input
-        ref={input}
-        id={id}
-        value={value}
-        placeholder={t('entry.addName', { name: type.name })}
-        aria-busy={busy > 0 || undefined}
-        onChange={({ target }) => {
-          setValue(target.value)
-          if (error) setError(undefined)
-        }}
-      />
-      <Button type="submit" variant="outline">
-        {t('entry.addLine')}
-      </Button>
-      <span role="status" className="basis-full text-xs text-muted-foreground empty:hidden">
+      <div className="relative flex items-center">
+        <PlusIcon aria-hidden className="pointer-events-none absolute start-2.5 size-4 text-muted-foreground" />
+        {/* No edge until it is reached, so that it reads as one more line of the list. */}
+        <Input
+          ref={input}
+          id={id}
+          value={value}
+          aria-label={label}
+          placeholder={label}
+          aria-busy={busy > 0 || undefined}
+          autoComplete="off"
+          className="border-transparent bg-transparent ps-8 pe-16 shadow-none hover:border-input dark:bg-transparent"
+          onChange={({ target }) => {
+            setValue(target.value)
+            if (error) setError(undefined)
+          }}
+        />
+        {value.trim() && (
+          <Button type="submit" size="sm" variant="ghost" className="absolute end-0.5">
+            {t('entry.addLine')}
+          </Button>
+        )}
+      </div>
+      <span role="status" className="ps-8 text-xs text-muted-foreground empty:hidden">
         {added && !error ? t('entry.addedName', { name: added }) : null}
       </span>
       <ProblemText error={error} />

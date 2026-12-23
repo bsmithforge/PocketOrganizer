@@ -11,7 +11,6 @@ import { FieldError } from '../parts/field.tsx'
 import { problemText } from '../parts/form.tsx'
 import { Reorder } from '../parts/reorder.tsx'
 import { Select } from '../parts/select.tsx'
-import { SwitchRow } from '../parts/switch-row.tsx'
 import { ChannelDialog } from '../sending/channels.tsx'
 import { useChannels } from '../sending/read.ts'
 import { formatDate } from '../text/format.ts'
@@ -43,28 +42,29 @@ export function TypeSending({
   const add = (channel: string) => setChannels([...chosen, { id: channel, since: 'new', added: true }])
   const change = (channel: DraftChannel, since: string | null) =>
     setChannels(chosen.map(each => (each === channel ? { ...each, since } : each)))
-  const summary = draft.sending
-    ? chosen
-        .map(each => nameOf(each.id))
-        .filter(Boolean)
-        .join(', ') || t('type.noChannels')
-    : t('type.off')
+  const summary =
+    draft.sending &&
+    (chosen
+      .map(each => nameOf(each.id))
+      .filter(Boolean)
+      .join(', ') ||
+      t('type.noChannels'))
+  // A type that starts sending sends what it has, unless it chose what to share before.
+  const turn = (sending: boolean) =>
+    onChange({
+      sending,
+      ...(sending && !draft.fields.some(each => each.shared)
+        ? { fields: draft.fields.map(each => ({ ...each, shared: sharedFirst(each.kind, true) })) }
+        : {}),
+    })
   return (
-    <BuilderSection label={t('type.sending')} summary={summary} className="max-w-xl">
-      <SwitchRow
-        label={t('type.sending')}
-        hint={t('type.sendingHint')}
-        checked={draft.sending}
-        // A type that starts sending sends what it has, unless it chose what to share before.
-        onChange={sending =>
-          onChange({
-            sending,
-            ...(sending && !draft.fields.some(each => each.shared)
-              ? { fields: draft.fields.map(each => ({ ...each, shared: sharedFirst(each.kind, true) })) }
-              : {}),
-          })
-        }
-      />
+    <BuilderSection
+      label={t('type.sending')}
+      summary={summary}
+      toggle={{ checked: draft.sending, onChange: turn, hint: t('type.sendingHint') }}
+      needs={problems.length > 0 || (draft.sending && !chosen.length)}
+      className="max-w-xl"
+    >
       {draft.sending && (
         <div className="flex flex-col items-start gap-3">
           <div className="flex flex-col gap-1">

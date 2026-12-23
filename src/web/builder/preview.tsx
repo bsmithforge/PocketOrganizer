@@ -1,19 +1,27 @@
-// Shows the fields of a type as the form they will be, to try out before saving.
+// Shows a type as its entries will be. Once it is saved, that is a new entry, which saves nothing until it has a
+// name. Before, it is the fields as a form, to try out.
 
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
-import type { Field } from '../../shared/types.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
 import { change, draftFrom } from '../entry/draft.ts'
 import { EntryField } from '../entry/fields.tsx'
 import { MayUpload } from '../files/upload.ts'
 import type { Newest } from '../log/running.tsx'
-import { Button } from '../parts/button.tsx'
+import { asButton, Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
 import { useMe } from '../screens/shell.tsx'
 
-export function Preview({ fields }: { fields: Field[] }) {
+export function Preview({ fields, saved }: { fields: Field[]; saved: EntryType | undefined }) {
   const { t } = useTranslation()
+  if (saved)
+    return (
+      <Link to="/entries/$id" params={{ id: 'new' }} search={{ type: saved.key }} {...asButton({ variant: 'outline' })}>
+        {t('type.try')}
+      </Link>
+    )
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" />}>{t('type.try')}</DialogTrigger>

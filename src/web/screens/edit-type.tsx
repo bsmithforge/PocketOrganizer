@@ -70,9 +70,17 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
           <EllipsisIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem variant="destructive" disabled={entries > 0} onClick={() => setOpen(true)}>
-            {t('type.delete')}
-          </DropdownMenuItem>
+          {entries > 0 ? (
+            // It can't be done yet. The menu says why, rather than offering what would be refused.
+            <DropdownMenuItem disabled className="max-w-72 flex-col items-start gap-0.5 data-disabled:opacity-100">
+              <span className="text-muted-foreground">{t('type.delete')}</span>
+              <span className="text-xs text-muted-foreground">{t('type.notEmpty', { count: entries })}</span>
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem variant="destructive" onClick={() => setOpen(true)}>
+              {t('type.delete')}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -81,7 +89,6 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
             <DialogTitle className="pe-8 leading-snug">{t('type.deleteSure', { name })}</DialogTitle>
             <DialogDescription>{t('type.deleteSureHint')}</DialogDescription>
           </DialogHeader>
-          {entries > 0 && <p className="text-sm text-muted-foreground">{t('type.notEmpty', { count: entries })}</p>}
           <ProblemText error={remove.error} />
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>{t('removed.keep')}</DialogClose>

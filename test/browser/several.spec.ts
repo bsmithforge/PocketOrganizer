@@ -194,6 +194,51 @@ test('mark sent names the one with an empty required field, and can record it an
   await expect(bar(page).getByRole('button', { name: 'Mark these sent anyway' })).toHaveCount(0)
 })
 
+test("plan gives the same cell of each a day and time, and names the one that isn't going", async ({ page }) => {
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    channels: [{ id: blog.id }],
+    fields: [title, { name: 'Words', kind: 'text' }],
+  })
+  const tide = await addEntry(page, type, { name: 'Tide' })
+  const harbour = await addEntry(page, type, { name: 'Harbour' })
+  const reef = await addEntry(page, type, { name: 'Reef' })
+  const cell = (id: string) => `/api/v1/entries/${id}/releases/en/${blog.id}`
+  expect((await page.request.patch(cell(harbour.id), { data: { marker: 0, hold: true, text: 'Own' } })).status()).toBe(
+    200,
+  )
+  expect((await page.request.patch(cell(reef.id), { data: { marker: 0, going: false } })).status()).toBe(200)
+  const planOf = async (id: string) =>
+    (await (await page.request.get(`/api/v1/entries/${id}/releases`)).json()).releases.find(
+      (each: { channel: string }) => each.channel === blog.id,
+    )
+  await page.goto('/t/post')
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check()
+  await button(bar(page), 'Plan…').click()
+  await expect(dialog(page)).toContainText('Plan 3 entries')
+  await expect(dialog(page).getByLabel('Where it goes').locator('option:checked')).toHaveText('Blog')
+  await expect(button(dialog(page), 'No plan')).toHaveCount(0)
+  await dialog(page).getByLabel('Day').fill('2027-02-03')
+  await dialog(page).getByLabel('Time, if you like').fill('09:30')
+  await dialog(page).getByLabel('Day').press('Enter')
+  const status = bar(page).getByRole('status')
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText("Reef: It isn't going there.")
+  expect(await planOf(tide.id)).toMatchObject({ planned: { day: '2027-02-03', at: expect.any(String) } })
+  expect(await planOf(harbour.id)).toMatchObject({ planned: { day: '2027-02-03' }, hold: true, text: 'Own' })
+  expect((await planOf(reef.id)).planned).toBeNull()
+
+  // The list shows the plans, so taking them away is one step.
+  await button(bar(page), 'Plan…').click()
+  await button(dialog(page), 'No plan').click()
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  expect((await planOf(tide.id)).planned).toBeNull()
+})
+
 test('duplicate from the bar and from the page of an entry', async ({ page }) => {
   const type = await addType(page, {
     name: 'Note',

@@ -10,7 +10,6 @@ import { Button } from '../parts/button.tsx'
 import { FieldError } from '../parts/field.tsx'
 import { problemText } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
-import { SwitchRow } from '../parts/switch-row.tsx'
 import { type Draft, datesOf } from './draft.ts'
 import { BuilderSection } from './section.tsx'
 
@@ -38,24 +37,22 @@ export function TypeCalendar({
     setDates([...dates, { field: next.id, yearly: false }])
   }
   const nameOf = (field: Field) => field.name.trim() || t('field.unnamed')
-  const summary = draft.calendar
-    ? dates.map(date => nameOf(dated.find(each => each.id === date.field)!)).join(', ') || t('type.noDates')
-    : t('type.off')
+  const summary =
+    draft.calendar &&
+    (dates.map(date => nameOf(dated.find(each => each.id === date.field)!)).join(', ') || t('type.noDatesShort'))
+  const turn = (calendar: boolean) =>
+    onChange({
+      calendar,
+      ...(calendar && !dates.length && dated[0] ? { dates: [{ field: dated[0].id, yearly: false }, ...kept] } : {}),
+    })
   return (
-    <BuilderSection label={t('type.calendar')} summary={summary} className="max-w-xl">
-      <SwitchRow
-        label={t('type.calendar')}
-        hint={t('type.calendarHint')}
-        checked={draft.calendar}
-        onChange={calendar =>
-          onChange({
-            calendar,
-            ...(calendar && !dates.length && dated[0]
-              ? { dates: [{ field: dated[0].id, yearly: false }, ...kept] }
-              : {}),
-          })
-        }
-      />
+    <BuilderSection
+      label={t('type.calendar')}
+      summary={summary}
+      toggle={{ checked: draft.calendar, onChange: turn, hint: t('type.calendarHint') }}
+      needs={problems.length > 0 || (draft.calendar && !dates.length)}
+      className="max-w-xl"
+    >
       {draft.calendar &&
         (dated.length ? (
           <div className="flex flex-col items-start gap-3">

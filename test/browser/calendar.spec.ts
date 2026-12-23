@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
+import { addEntry, addType, invite, openAsOwner, openSection, removeOthers, removeTypes } from './people.ts'
 
 // "Today" is the reader's, so every test says which clock it reads by, unless it names another.
 test.use({ timezoneId: 'Europe/Paris', locale: 'en-US' })
@@ -113,6 +113,7 @@ test('the builder puts dates on the calendar, also one picked before saving, and
   expect((await read()).dates).toEqual(saved.dates)
   await button(page, 'Bring back').click()
   await expect(page.getByLabel('Until', { exact: true })).toHaveValue(id('Returns'))
+  await openSection(page, 'On the calendar')
   await button(page, 'Take Leaves off the calendar').click()
   await expect(button(page, 'Take Leaves off the calendar')).toHaveCount(0)
   await button(page, 'Save').click()

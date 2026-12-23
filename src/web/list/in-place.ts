@@ -33,12 +33,15 @@ export const saverFor = (
     ...(onSaved ? { onSaved } : {}),
   })
 
-/** A value just saved, and the marker the list had before it. */
+/** An entry just saved, and the marker the list had before it. */
 export interface Kept {
-  value: unknown
+  entry: Entry
   from: string
 }
 
-/** What a cell shows: what was just saved, until the list has caught up with it. */
-export const shownValue = (kept: Kept | undefined, entry: ListedEntry, field: Field) =>
-  kept && kept.from === entry.marker ? kept.value : entry.values[field.key]
+/**
+ * What a cell starts from: the entry just saved, until the list has caught up with it. A change made meanwhile then
+ * goes on from what was saved, rather than asking about a change of one's own.
+ */
+export const startOf = (kept: Kept | undefined, entry: ListedEntry): Entry =>
+  kept && kept.from === entry.marker ? kept.entry : entry

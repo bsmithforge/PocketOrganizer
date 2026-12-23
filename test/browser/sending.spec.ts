@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addChannel, addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
+import { addChannel, addEntry, addType, invite, openAsOwner, openSection, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
   await openAsOwner(page)
@@ -234,6 +234,7 @@ test('a channel added later is for new entries, unless the older ones are ticked
   const type = await addPosts(page, { sending: true, channels: [{ id: blog.id }] })
   const old = await addEntry(page, type, { name: 'Old' })
   await page.goto(`/types/${type.id}`)
+  await openSection(page, 'Sent somewhere')
   await page.getByLabel('Add a channel to this type').selectOption('Social')
   await button(page, 'Add').click()
   await expect(page.getByLabel('Also for the 1 entry that is here already')).toHaveCount(0)
@@ -248,6 +249,7 @@ test('a channel added later is for new entries, unless the older ones are ticked
   await expect(page.getByRole('group', { name: 'Social' })).toBeVisible()
   // The type remembers from when.
   await page.goto(`/types/${type.id}`)
+  await openSection(page, 'Sent somewhere')
   await expect(page.getByText(/Only for entries added since/)).toBeVisible()
   await button(page, 'Also for earlier ones').click()
   await button(page, 'Save').click()

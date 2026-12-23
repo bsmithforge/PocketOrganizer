@@ -3,14 +3,14 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { mostAtOnce } from '../../shared/entries.ts'
-import { changeSeveral, markSeveralSent, restoreSeveral, trashSeveral } from '../actions/several.ts'
+import { changeSeveral, markSeveralSent, planSeveral, restoreSeveral, trashSeveral } from '../actions/several.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
 import { outcome } from './answers.ts'
 import { language } from './entries.ts'
 import { readBody } from './input.ts'
 import type { SignedIn } from './people.ts'
-import { at, note } from './sending.ts'
+import { at, note, planned } from './sending.ts'
 
 const isEachOnce = (ids: string[]) => new Set(ids).size === ids.length
 const twice = 'has an entry twice'
@@ -48,9 +48,10 @@ const changeShape = z
 const trashShape = z.strictObject({ entries, language })
 // Nobody can change what is in the trash, so there is less to miss.
 const restoreShape = z.strictObject({ entries: chosen(marker.optional()), language })
-const sentShape = z.strictObject({
+/** The same cell of each entry. */
+const sameCell = {
   language: z.string().max(40).describe('The code of the language of the cells'),
-  channel: z.string().describe('The ID of a channel'),
+  channel: z.string().max(100).describe('The ID of a channel'),
   cells: z
     .array(
       z.strictObject({
@@ -62,6 +63,10 @@ const sentShape = z.strictObject({
     .max(mostAtOnce)
     .refine(all => isEachOnce(all.map(each => each.entry)), twice)
     .describe(`Up to ${mostAtOnce} cells, one of each entry`),
+}
+const planShape = z.strictObject({ ...sameCell, planned })
+const sentShape = z.strictObject({
+  ...sameCell,
   at: at.optional(),
   note: note.optional(),
   anyway: z.boolean().default(false).describe('Records them even when required fields are empty, which each remembers'),
@@ -93,6 +98,15 @@ export function severalRoutes(tools: Tools) {
         gives: outcome,
       }),
       async c => c.json(await restoreSeveral(tools, c.get('person'), await readBody(c, restoreShape))),
+    )
+    .post(
+      '/several/plan',
+      about(
+        'send',
+        "Plans the same cell of several entries for one day or moment, keeping each one's text and hold, and says which stayed as they were and why. A cell has to be going, and have the marker you saw.",
+        { body: planShape, gives: outcome },
+      ),
+      async c => c.json(await planSeveral(tools, c.get('person'), await readBody(c, planShape))),
     )
     .post(
       '/several/sent',

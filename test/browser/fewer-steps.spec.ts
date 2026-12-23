@@ -15,8 +15,11 @@ test('adds names from a list and keeps the line ready for the next one', async (
     fields: [{ name: 'Name', kind: 'text', title: true }],
   })
   await page.goto('/t/plant')
-  const add = page.getByLabel('Add a Plant')
+  const add = page.getByLabel('New plant…')
+  // One quiet line, with nothing to press until there is a name.
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
   await add.fill('Juniper')
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible()
   await add.press('Enter')
   await expect(page.getByRole('link', { name: 'Juniper' })).toBeVisible()
   await expect(add).toHaveValue('')
@@ -46,7 +49,7 @@ test('a name that could not be added comes back to the line', async ({ page }) =
   await page.route('**/api/v1/entries', route =>
     route.request().method() === 'POST' ? route.abort('connectionfailed') : route.fallback(),
   )
-  const add = page.getByLabel('Add a Plant')
+  const add = page.getByLabel('New plant…')
   await add.fill('Juniper')
   await add.press('Enter')
   await expect(add).toHaveValue('Juniper')
@@ -61,7 +64,7 @@ test('adds a name from a home list', async ({ page }) => {
   })
   await page.goto('/')
   const widget = page.locator('[data-widget="list"]').filter({ has: page.getByRole('heading', { name: 'Plants' }) })
-  const add = widget.getByLabel('Add a Plant')
+  const add = widget.getByLabel('New plant…')
   await add.fill('Aloe')
   await add.press('Enter')
   await expect(widget.getByRole('link', { name: 'Aloe' })).toBeVisible()
@@ -120,7 +123,6 @@ test('a value in a list is text until someone reaches for it, and saves when it 
   const { option, values, row } = await songs(page)
   // At rest there are no boxes, only what the table says, and an empty value is a name to add.
   await expect(row.getByRole('combobox')).toHaveCount(0)
-  await expect(row.getByRole('switch')).toHaveCount(0)
   await expect(row.locator('input')).toHaveCount(1)
   const stage = row.getByRole('button', { name: 'Change Stage, now Idea' })
   await expect(stage).toHaveText('Idea')
@@ -134,11 +136,23 @@ test('a value in a list is text until someone reaches for it, and saves when it 
   await expect(row.getByRole('button', { name: 'Change Stage, now Finished' })).toBeFocused()
   await expect.poll(async () => (await values()).stage).toBe(option('Finished'))
 
-  // A toggle saves when it is switched.
-  await row.getByRole('button', { name: 'Add Live' }).click()
-  await row.getByRole('switch', { name: 'Live' }).click()
-  await expect(row.getByRole('button', { name: 'Change Live, now Yes' })).toBeVisible()
-  await expect.poll(async () => (await values()).live).toBe(true)
+  // A toggle flips with one click and saves at once, and clicking again puts it back.
+  const live = row.getByRole('switch', { name: 'Live' })
+  await expect(live).toHaveAttribute('aria-checked', 'false')
+  await live.click()
+  await expect(live).toHaveAttribute('aria-checked', 'true')
+  await expect(live).toHaveText('Yes')
+  await expect(live).toBeFocused()
+  // Sooner than the pause after writing something.
+  const soon = { timeout: 1500 }
+  await expect.poll(async () => (await values()).live, soon).toBe(true)
+  await page.keyboard.press('Space')
+  await expect(live).toHaveText('No')
+  await expect(live).toHaveAttribute('aria-checked', 'false')
+  await expect.poll(async () => (await values()).live, soon).toBe(false)
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await values()).live, soon).toBe(true)
+  await expect(live).toBeFocused()
 })
 
 test('a value in a list changes by keyboard: Enter saves it and Escape puts it back', async ({ page }) => {
@@ -194,6 +208,17 @@ test('a value changed in a list by two people at once asks which to keep, as on 
   await expect(row.getByRole('alert')).toHaveCount(0)
   await expect(row.getByRole('button', { name: 'Add Stage' })).toBeFocused()
   await expect.poll(async () => (await values()).stage).toBeUndefined()
+
+  // The same for a toggle, which saves at once.
+  const now = await (await page.request.get(`/api/v1/entries/${entry.id}`)).json()
+  await jo.request.patch(`/api/v1/entries/${entry.id}`, { data: { marker: now.marker, values: { live: false } } })
+  const live = row.getByRole('switch', { name: 'Live' })
+  await live.click()
+  await expect(row.getByRole('alert')).toContainText('Jo changed this too, to: No')
+  await expect(live).toHaveAttribute('aria-checked', 'true')
+  await row.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(row.getByRole('alert')).toHaveCount(0)
+  await expect.poll(async () => (await values()).live).toBe(true)
   await removeOthers(page)
 })
 
