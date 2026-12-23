@@ -4,10 +4,18 @@
 import { daysFrom, inYear } from '../../shared/calendar.ts'
 import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Carded, Entry } from '../../shared/entries.ts'
-import { localTime, type Moment } from '../../shared/fields/date.ts'
+import { isMoment, localTime, type When } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/rules.ts'
 import type { FileInfo } from '../../shared/files.ts'
-import { type Channel, dueBy, type Grid, type Plan, type Release, takes, today } from '../../shared/sending.ts'
+import {
+  type Channel,
+  dueBy,
+  type Grid,
+  type Plan,
+  type Release,
+  takes,
+  today as todayIn,
+} from '../../shared/sending.ts'
 import type { EntryType, Field, Option } from '../../shared/types.ts'
 
 export { pictureOf }
@@ -17,7 +25,16 @@ export type Next =
   | { is: 'needed'; field: Field }
   | { is: 'unwritten'; language: string }
   | { is: 'due' | 'planned'; channel: string; language: string; planned: Plan }
-  | { is: 'date'; field: Field; day: string; days: number }
+  | {
+      is: 'date'
+      field: Field
+      /** The day, by the reader's clock, and how many days away. "at" is the moment, when it has a time. */
+      day: string
+      days: number
+      at?: string
+      /** When it is under way: when it ends, in the same way. */
+      until?: { day: string; days: number; at?: string }
+    }
 
 export interface Card {
   /** The first picture in a field for files, if there is one. */
@@ -117,7 +134,7 @@ function nextOf(entry: CardEntry, type: EntryType, shown: Field[], context: Cont
       .filter(each => !isDue(each.planned!))
       .slice(0, 1)
       .map(send('planned')),
-    ...datesOf(entry, type, today(here, now), here),
+    ...datesOf(entry, type, now, here),
   ]
 }
 
@@ -125,19 +142,44 @@ function nextOf(entry: CardEntry, type: EntryType, shown: Field[], context: Cont
 const sooner = (a: Plan, b: Plan) =>
   a.day.localeCompare(b.day) || Number(Boolean(a.at)) - Number(Boolean(b.at)) || (a.at ?? '').localeCompare(b.at ?? '')
 
-/** The dates on the calendar that come within a month, soonest first. One that comes every year counts from its next. */
-function datesOf(entry: CardEntry, type: EntryType, now: string, zone: string): Next[] {
+/**
+ * The dates on the calendar that come within a month, soonest first. One that comes every year counts from its next.
+ * One that has started and hasn't ended yet is under way, and says when it ends.
+ */
+function datesOf(entry: CardEntry, type: EntryType, now: Date, zone: string): Next[] {
   if (!type.calendar) return []
+  const today = todayIn(zone, now)
+  const filled = (id: string | undefined) => {
+    const field = type.fields.find(each => each.id === id && !each.hidden)
+    const value = field && entry.values[field.key]
+    return field && !isEmpty(value) ? { field, value: value as When } : undefined
+  }
+  // A time falls on the day the reader's clock says, as on the calendar.
+  const when = (value: When) => {
+    const day = isMoment(value) ? localTime(value.at, zone).slice(0, 10) : value
+    return { day, days: daysFrom(today, day), ...(isMoment(value) ? { at: value.at } : {}) }
+  }
   return type.dates
-    .flatMap(({ field: id, yearly }) => {
-      const field = type.fields.find(each => each.id === id && !each.hidden)
-      const value = field && entry.values[field.key]
-      if (!field || isEmpty(value)) return []
-      const on = typeof value === 'string' ? value : localTime((value as Moment).at, zone).slice(0, 10)
-      const year = Number(now.slice(0, 4))
-      const day = !yearly ? on : inYear(on, year) >= now ? inYear(on, year) : inYear(on, year + 1)
-      const days = daysFrom(now, day)
-      return days >= 0 && days <= daysAhead ? [{ is: 'date' as const, field, day, days }] : []
+    .flatMap(({ field: id, end: endId, yearly }): Extract<Next, { is: 'date' }>[] => {
+      const start = filled(id)
+      if (!start) return []
+      const end = yearly ? undefined : filled(endId)
+      if (end && hasEnded(end.value, now, today)) return []
+      if (end && hasStarted(start.value, now, today))
+        return [{ is: 'date', field: start.field, ...when(start.value), until: when(end.value) }]
+      const { day: on, at } = when(start.value)
+      const year = Number(today.slice(0, 4))
+      const day = !yearly ? on : inYear(on, year) >= today ? inYear(on, year) : inYear(on, year + 1)
+      const days = daysFrom(today, day)
+      return days >= 0 && days <= daysAhead
+        ? [{ is: 'date', field: start.field, day, days, ...(at && !yearly ? { at } : {}) }]
+        : []
     })
     .sort((a, b) => a.days - b.days)
 }
+
+const hasStarted = (start: When, now: Date, today: string) =>
+  isMoment(start) ? Date.parse(start.at) <= now.getTime() : start <= today
+/** A day alone ends when that day does. */
+const hasEnded = (end: When, now: Date, today: string) =>
+  isMoment(end) ? Date.parse(end.at) <= now.getTime() : end < today

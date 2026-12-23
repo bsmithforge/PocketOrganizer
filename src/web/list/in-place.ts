@@ -3,6 +3,7 @@
 import type { Entry, ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field, Kind } from '../../shared/types.ts'
 import { partsOf } from '../entry/draft.ts'
+import { endFor } from '../entry/ends.ts'
 import { createSaver, type Server } from '../entry/saver.ts'
 
 /** Values that are picked rather than written. Text is written on the entry's page. */
@@ -17,21 +18,26 @@ export const changesInPlace = (type: EntryType, field: Field | undefined, entry:
   !entry.trashed &&
   picked.includes(field.kind)
 
-/** A saver for one value of one entry, which starts from the version marker the list has. */
-export const saverFor = (
+/**
+ * A saver for one value of one entry, which starts from the version marker the list has. Where a date starts comes
+ * with where it ends, which moves along with it.
+ */
+export function saverFor(
   type: EntryType,
   field: Field,
   entry: Entry,
   server: Server,
   onSaved?: (entry: Entry) => void,
-) =>
-  createSaver({
+) {
+  const end = type.fields.find(each => each.id === endFor(type, field.id) && !each.hidden && !each.running)
+  return createSaver({
     entry,
     title: type.fields.find(each => each.title)!.id,
     server,
-    partsOf: each => partsOf(each, [field]),
+    partsOf: each => partsOf(each, end ? [field, end] : [field]),
     ...(onSaved ? { onSaved } : {}),
   })
+}
 
 /** An entry just saved, and the marker the list had before it. */
 export interface Kept {

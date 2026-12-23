@@ -535,6 +535,57 @@ describe('next: dates', () => {
     expect(dates(t, { born: '' })).toEqual([])
   })
 
+  describe('with an end', () => {
+    const [start, end] = [field('start', 'date_time'), field('end', 'date_time')]
+    const event = type([name, start, end], {
+      calendar: true,
+      dates: [{ field: start.id, end: end.id, yearly: false }],
+    })
+    const next = (values: Entry['values'], at = now) => cardOf(entry(values), event, { zone, now: at }).next
+    const london = (at: string) => ({ at, zone })
+
+    test('is under way from its start until its end, and says when it ends', () => {
+      const going = { start: london('2026-12-19T10:00:00.000Z'), end: london('2026-12-19T15:00:00.000Z') }
+      expect(next(going)).toEqual([
+        {
+          is: 'date',
+          field: start,
+          day: '2026-12-19',
+          days: 0,
+          at: '2026-12-19T10:00:00.000Z',
+          until: { day: '2026-12-19', days: 0, at: '2026-12-19T15:00:00.000Z' },
+        },
+      ])
+      // Before it starts, it comes next as a start. Once it ended, there is nothing to say.
+      expect(next(going, new Date('2026-12-19T09:00:00.000Z'))[0]).not.toHaveProperty('until')
+      expect(next(going, new Date('2026-12-19T15:00:00.000Z'))).toEqual([])
+    })
+
+    test('a day alone lasts all of that day, at either end', () => {
+      expect(next({ start: '2026-12-17', end: '2026-12-19' })[0]).toMatchObject({
+        days: -2,
+        until: { day: '2026-12-19', days: 0 },
+      })
+      expect(next({ start: '2026-12-17', end: '2026-12-18' })).toEqual([])
+      expect(next({ start: london('2026-12-19T11:59:00.000Z'), end: '2026-12-21' })[0]).toMatchObject({
+        until: { day: '2026-12-21', days: 2 },
+      })
+      expect(next({ start: '2026-12-19', end: london('2026-12-19T11:00:00.000Z') })).toEqual([])
+    })
+
+    test('comes before anything else, since it is going on now', () => {
+      const both = type([name, start, end, born], {
+        calendar: true,
+        dates: [
+          { field: born.id, yearly: false },
+          { field: start.id, end: end.id, yearly: false },
+        ],
+      })
+      const c = cardOf(entry({ born: '2026-12-19', start: '2026-12-18', end: '2026-12-20' }), both, { zone, now })
+      expect(c.next.map(each => (each.is === 'date' ? each.field.key : each.is))).toEqual(['start', 'born'])
+    })
+  })
+
   describe('that come every year', () => {
     const yearly = (...fields: Field[]) =>
       type([name, ...fields], { calendar: true, dates: fields.map(each => ({ field: each.id, yearly: true })) })

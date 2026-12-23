@@ -4,7 +4,6 @@ import { XIcon } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
-import { localTime, type Moment, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { FileField } from '../files/field.tsx'
@@ -14,6 +13,7 @@ import { Select } from '../parts/select.tsx'
 import { Switch } from '../parts/switch.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { DayInput, DayTimeInput } from './day-time.tsx'
 import { same } from './draft.ts'
 import { Links } from './links.tsx'
 
@@ -45,6 +45,10 @@ export interface InputProps {
   onBusy?: ((busy: boolean) => void) | undefined
   /** What to say when choosing an entry isn't about linking to it. */
   linkWords?: { button: string; search: string }
+  /** Says that something was chosen from a list, such as a time zone, so that it can be saved at once. */
+  onChosen?: (() => void) | undefined
+  /** For where something ends: where it starts, which an empty one begins at. */
+  startsFrom?: unknown
 }
 
 /** Only loaded when there is something to write, because it is large. Without it, the other fields still work. */
@@ -70,19 +74,9 @@ export function ValueInput(props: InputProps) {
         </div>
       )
     case 'date':
-      return (
-        <Input
-          {...attributes}
-          type="date"
-          className="max-w-44"
-          max="9999-12-31"
-          value={typeof value === 'string' ? value : ''}
-          // A date that is only half typed looks empty, which would clear it.
-          onChange={({ target }) => target.validity.badInput || onChange(target.value || null)}
-        />
-      )
+      return <DayInput {...props} />
     case 'date_time':
-      return <MomentInput {...props} />
+      return <DayTimeInput {...props} />
     case 'choice':
       return (
         <Select
@@ -190,56 +184,6 @@ function Typed({ field, value, onChange, attributes }: InputProps) {
       {...(kind === 'url' || kind === 'email' ? { autoCapitalize: 'none', spellCheck: false } : {})}
       className={field.title ? 'h-11 text-lg font-medium md:text-lg' : ''}
     />
-  )
-}
-
-function MomentInput({ value, onChange, attributes, field }: InputProps) {
-  const { t } = useTranslation()
-  const { timeZone } = useMe()
-  const moment = value && typeof value === 'object' ? (value as Moment) : undefined
-  // Chosen before there is a time that it could belong to.
-  const [chosen, setChosen] = useState<string>()
-  const [open, setOpen] = useState(false)
-  const zone = moment?.zone ?? chosen ?? timeZone
-  const local = moment ? localTime(moment.at, zone).slice(0, 16) : ''
-  const set = (local: string, zone: string) => onChange({ at: momentAt(local, zone), zone })
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Input
-        {...attributes}
-        type="datetime-local"
-        className="max-w-56"
-        max="9999-12-31T23:59"
-        value={local.replace(' ', 'T')}
-        onChange={({ target }) => {
-          if (target.validity.badInput) return
-          if (target.value) set(target.value.slice(0, 16).replace('T', ' '), zone)
-          else onChange(null)
-        }}
-      />
-      {open || zone !== timeZone ? (
-        <Select
-          className="max-w-60"
-          aria-label={t('entry.zoneOf', { name: field.name })}
-          value={zone}
-          // The clock keeps showing the same time, because that is what was written down.
-          onChange={({ target }) => {
-            setChosen(target.value)
-            if (moment) set(local, target.value)
-          }}
-        >
-          {[...new Set([timeZone, zone, ...Intl.supportedValuesOf('timeZone')])].map(each => (
-            <option key={each} value={each}>
-              {each.replaceAll('_', ' ')}
-            </option>
-          ))}
-        </Select>
-      ) : (
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setOpen(true)}>
-          {t('entry.zone')}
-        </Button>
-      )}
-    </div>
   )
 }
 

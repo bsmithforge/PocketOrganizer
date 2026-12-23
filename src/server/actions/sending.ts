@@ -1,7 +1,7 @@
 // Channels, and the grid of each entry: where it goes, when, and what is on hold.
 
 import { Refused } from '../../shared/errors.ts'
-import { dateTime, isDay, localTime } from '../../shared/fields/date.ts'
+import { checkMoment, isDay, localTime } from '../../shared/fields/date.ts'
 import { longText } from '../../shared/fields/text.ts'
 import { plain } from '../../shared/keys.ts'
 import {
@@ -307,7 +307,7 @@ const wrongPlan = () =>
 export function planOf(given: string | null, zone: string): Plan | null {
   if (given === null) return null
   if (isDay(given)) return { day: given }
-  const moment = dateTime.check(given, {} as Field, zone)
+  const moment = checkMoment(given, zone)
   if (!moment) throw wrongPlan()
   return { day: localTime(moment.at, zone).slice(0, 10), at: moment.at }
 }

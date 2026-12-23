@@ -19,6 +19,7 @@ import { useMe } from '../screens/shell.tsx'
 import { useUnsaved } from '../unsaved.ts'
 import { AddField } from './add-field.tsx'
 import { current, type ExtraPart, extrasOf, newId } from './draft.ts'
+import { startFor } from './ends.ts'
 import { Clash, type FormState, Refusal, useOthers } from './fields.tsx'
 import { guessKind, typed } from './guess.ts'
 import { focusBack, Line, type LineField } from './line.tsx'
@@ -91,13 +92,25 @@ export function Lines({
   // Removed here while someone else changed it, so it has no line, only the question which to keep.
   const removed = canWrite ? extrasOf(form.draft).filter(([, value]) => !value) : []
   const reach = (part: string) => onOpen(part)
+  const startsFrom = (field: Field) => {
+    const start = startFor(type, field.id)
+    return start && current(form.draft, start)
+  }
 
   return (
     <>
       {(lines.length > 0 || extras.length > 0 || removed.length > 0 || starting || entry) && (
         <div data-slot="field-lines" className="grid grid-cols-1 gap-x-8 @lg:grid-cols-2 @3xl:grid-cols-3">
           {lines.map(field => (
-            <TypeLine key={field.id} field={field} form={form} canWrite={canWrite} open={open} onOpen={onOpen} />
+            <TypeLine
+              key={field.id}
+              field={field}
+              form={form}
+              canWrite={canWrite}
+              open={open}
+              onOpen={onOpen}
+              startsFrom={startsFrom(field)}
+            />
           ))}
           {extras.map(([part, value]) => (
             <ExtraLine
@@ -174,12 +187,14 @@ function TypeLine({
   canWrite,
   open,
   onOpen,
+  startsFrom,
 }: {
   field: Field
   form: FormState
   canWrite: boolean
   open: string | undefined
   onOpen: (part: string | undefined) => void
+  startsFrom: unknown
 }) {
   const refused = form.draft.refused[field.id]
   const newest = field.running ? form.newest(field.id) : undefined
@@ -190,6 +205,7 @@ function TypeLine({
       {...(canWrite ? { onValue: (value: unknown) => form.onChange(field.id, value), onSave: form.onSave } : {})}
       open={open === field.id}
       onOpen={is => onOpen(is ? field.id : undefined)}
+      startsFrom={startsFrom}
       linked={form.linked}
       onPicked={form.onPicked}
       onCreate={form.onCreate}

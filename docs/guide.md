@@ -17,6 +17,7 @@ Two or three fields are plenty to begin with. You can add, rename and remove fie
 
 Open the type and press the button that adds one, such as **Add Animal**. Everything saves by itself while you write.
 
+- **A date and time starts with a day.** That alone is the whole day. **Add time** gives it a time, with its time zone beside it, such as **Paris time**, which you can change to where it happens. The clock stays as you wrote it. The cross takes the time away again.
 - **Links** connect entries, such as a song to the people who wrote it. The other entry shows it too, under *Linked from*.
 - **Something only this one needs** can be a field of its own: **Add a field to this one only**. If it turns out that they all need it, give it to all of them later.
 - **In longer texts,** type `/` to add a heading, a list, a picture or a table.
@@ -69,6 +70,8 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 
 - **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
 - **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **An event of one day** needs only its start. Adding its end starts at the same day and time, and moving the start moves the end along, so that it lasts as long. An end can't come before its start.
+- **While something goes on,** its card says so, and until when.
 - **A birthday on 29 February** shows on 28 February in other years.
 - **A day stays the same day everywhere.** Something with a time shows on the day your own clock says, with the time where it happens when that is somewhere else.
 - **For things that are sent somewhere,** the calendar shows what is planned and what went out. **To send** on the home screen lists what is planned, with what is due at the top.

@@ -11,7 +11,7 @@ import { hereZone } from '../calendar/days.ts'
 import { useWords } from '../entry/words.ts'
 import { useMe } from '../screens/shell.tsx'
 import { channelName, useChannels } from '../sending/read.ts'
-import { languageName, locale } from '../text/format.ts'
+import { formatClock, languageName, locale } from '../text/format.ts'
 import { type Card, type CardEntry, cardOf, type Next } from './content.ts'
 
 interface Whole {
@@ -67,10 +67,20 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
         return t('card.needed', { name: name(next.field) })
       case 'unwritten':
         return t('card.unwritten', { language: languageName(next.language) })
-      case 'date':
-        return next.days < 2
-          ? t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) })
-          : t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
+      case 'date': {
+        // Times by the reader's clock, as the days are.
+        const at = (when: string, moment: string | undefined) =>
+          moment ? t('card.at', { when, time: formatClock(moment) }) : when
+        const { until } = next
+        if (until) {
+          if (until.days === 0 && !until.at) return t('card.underWayToday')
+          const day = until.days === 0 ? '' : until.days === 1 ? t('card.tomorrow') : dayIn(until.day, today(zone))
+          return t('card.underWay', { when: day ? at(day, until.at) : formatClock(until.at!) })
+        }
+        if (next.days > 1)
+          return t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
+        return at(t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) }), next.at)
+      }
     }
     const channel = channels?.find(each => each.id === next.channel)
     const called = channel ? channelName(channel) : ''

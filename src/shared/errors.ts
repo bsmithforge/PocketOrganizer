@@ -13,6 +13,7 @@ export const errorCodes = {
   unknown_name: 400,
   wrong_code: 400,
   wrong_password: 400,
+  before_start: 400,
   not_signed_in: 401,
   wrong_sign_in: 401,
   not_allowed: 403,

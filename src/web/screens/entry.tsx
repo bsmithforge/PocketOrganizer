@@ -10,6 +10,7 @@ import { startValue } from '../../shared/fields/start.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { ask, findType, isAbout, onFileDeleted, onRefused, queries, send, useTypes } from '../api.ts'
 import { current, draftFrom, type ExtraPart, extrasOf, newId, type Parts, partsOf } from '../entry/draft.ts'
+import { withEnd } from '../entry/ends.ts'
 import type { FormState } from '../entry/fields.tsx'
 import { focusBack } from '../entry/line.tsx'
 import { EntryPage } from '../entry/page.tsx'
@@ -262,7 +263,7 @@ function Writing({
 
   const form: FormState = {
     draft,
-    onChange: saver.change,
+    onChange: withEnd(type, part => current(saver.state().draft, part), saver.change),
     onHold: saver.hold,
     onSave: () => void saver.save(),
     onDecide: saver.decide,
