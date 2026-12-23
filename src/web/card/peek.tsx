@@ -24,7 +24,8 @@ function Title({ peeked }: { peeked: Peeked }) {
 const load = () => import('./peek-card.tsx').catch(() => ({ default: Title }))
 const Card = lazy(load)
 
-const peek = PreviewCard.createHandle<Peeked>()
+/** Opens the card of a link from elsewhere, such as Space on a row. */
+export const peek = PreviewCard.createHandle<Peeked>()
 
 /** A link to an entry that shows its card. */
 export function PeekLink({

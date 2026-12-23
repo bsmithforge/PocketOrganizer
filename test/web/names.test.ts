@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inSentence } from '../../src/web/list/names.ts'
+import { inSentence } from '../../src/web/text/format.ts'
 
 test('a type is named in a sentence with a small letter, unless its name or its language wants a capital', () => {
   expect(inSentence('Song', 'en')).toBe('song')

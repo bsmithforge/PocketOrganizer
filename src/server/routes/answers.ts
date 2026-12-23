@@ -16,6 +16,7 @@ import type {
   Opening,
   Outcome,
   SearchResult,
+  SentOutcome,
   Trace,
 } from '../../shared/entries.ts'
 import { errorCodes } from '../../shared/errors.ts'
@@ -79,6 +80,25 @@ export const outcome = named<Outcome>()(
     failed: z
       .array(z.strictObject({ id, problems: z.array(problem) }))
       .describe('Those that stayed as they were, and why. Each is as it would have been for that entry alone'),
+  }),
+)
+
+export const sentOutcome = named<SentOutcome>()(
+  'SentOutcome',
+  z.strictObject({
+    done: z.array(id).describe('The entries that were marked sent'),
+    failed: z
+      .array(z.strictObject({ id, problems: z.array(problem) }))
+      .describe('Those that stayed as they were, and why. Each is as it would have been for that entry alone'),
+    sends: z
+      .array(
+        z.strictObject({
+          id: id.describe('The send, to take it back'),
+          entry: id,
+          missing: z.array(z.strictObject({ id, name: text })).describe('The required fields that were empty'),
+        }),
+      )
+      .describe('What was recorded for each entry that was marked sent'),
   }),
 )
 

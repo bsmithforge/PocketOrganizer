@@ -82,6 +82,7 @@ const addresses: Record<string, object | null> = {
   'POST /several/restore': { entries: [{ id: ':entry', marker: '1-1' }] },
   'POST /several/plan': { language: 'en', channel: ':channel', cells: [{ entry: ':entry', marker: 1 }], planned: null },
   'POST /several/sent': { language: 'en', channel: ':channel', cells: [{ entry: ':entry', marker: 1 }], anyway: true },
+  'POST /several/unsend': { sends: [':send'] },
   'POST /entries/:id/delete-for-good': null,
   'GET /entries/:id/history': null,
   'GET /entries/:id/history/:version': null,
@@ -204,7 +205,10 @@ onBothEngines('every address', db => {
         .replace(':type', thing.id)
         .replace(':language', 'en')
         .replace(':channel', channel.id)
-      const filled = JSON.stringify(body).replace(':type', thing.id).replace(':entry', entry.id)
+      const filled = JSON.stringify(body)
+        .replace(':type', thing.id)
+        .replace(':entry', entry.id)
+        .replace(':send', recorded.id)
       const sent = body ? JSON.parse(filled.replace(':channel', channel.id)) : undefined
       const stranger = await openBrowser(app).ask(method, path, sent)
       expect([address, stranger.status, stranger.codes]).toEqual([address, 401, ['not_signed_in']])

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { line } from './lines.ts'
 import { addChannel, addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
@@ -96,8 +97,9 @@ test('a type with entries says in its menu why it cannot be deleted yet, and Try
 
   await page.getByRole('link', { name: 'Try the form' }).click()
   await expect(page).toHaveURL(/\/entries\/new\?type=plant/)
-  const watered = page.getByLabel('Watered', { exact: true })
-  await expect(watered).not.toHaveValue('')
+  // The page of a new entry, with what it starts with, and the cursor in its name.
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused()
+  await expect(line(page, 'Watered').locator('[data-slot=field-line-value]')).toHaveText(/\d/)
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Change Plants' })).toBeVisible()
   expect((await (await page.request.get(`/api/v1/entries?type=${type.id}`)).json()).items).toHaveLength(1)

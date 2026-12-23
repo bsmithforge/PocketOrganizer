@@ -10,7 +10,7 @@ import { newId } from '../entry/id.ts'
 import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Input } from '../parts/input.tsx'
-import { inSentence } from './names.ts'
+import { inSentence } from '../text/format.ts'
 
 export function AddEntryLine({ type }: { type: EntryType }) {
   const { t } = useTranslation()

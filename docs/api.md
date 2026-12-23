@@ -869,6 +869,15 @@ Records that the same cell of several entries went out, each with its own copy, 
   - `at`: text of up to 40 characters, optional. When it went out, as a moment with its offset, such as 2026-12-16T09:00:00+01:00. Now if left out.
   - `note`: text of up to 2,000 characters, optional.
   - `anyway`: true or false, optional, usually `false`. Records them even when required fields are empty, which each remembers.
+- **Gives:** [SentOutcome](#sentoutcome) (200)
+
+#### `POST /several/unsend`
+
+Takes back several sends that were a mistake, each as for one, and says which stayed and why. Each plan that a send cleared comes back, unless something was planned since.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `sends`: a list of text. Up to 100 sends.
 - **Gives:** [Outcome](#outcome) (200)
 
 ### At /files
@@ -1564,6 +1573,19 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `added`: [Trace](#trace).
 - `changed`: [Trace](#trace).
+
+### SentOutcome
+
+- `done`: a list of text. The entries that were marked sent.
+- `failed`: a list of objects. Those that stayed as they were, and why. Each is as it would have been for that entry alone.
+  - `id`: text.
+  - `problems`: a list of [Problem](#problem).
+- `sends`: a list of objects. What was recorded for each entry that was marked sent.
+  - `id`: text. The send, to take it back.
+  - `entry`: text.
+  - `missing`: a list of objects. The required fields that were empty.
+    - `id`: text.
+    - `name`: text.
 
 ### Session
 

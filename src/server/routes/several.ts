@@ -3,10 +3,17 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { mostAtOnce } from '../../shared/entries.ts'
-import { changeSeveral, markSeveralSent, planSeveral, restoreSeveral, trashSeveral } from '../actions/several.ts'
+import {
+  changeSeveral,
+  markSeveralSent,
+  planSeveral,
+  removeSeveralSends,
+  restoreSeveral,
+  trashSeveral,
+} from '../actions/several.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
-import { outcome } from './answers.ts'
+import { outcome, sentOutcome } from './answers.ts'
 import { language } from './entries.ts'
 import { readBody } from './input.ts'
 import type { SignedIn } from './people.ts'
@@ -71,6 +78,14 @@ const sentShape = z.strictObject({
   note: note.optional(),
   anyway: z.boolean().default(false).describe('Records them even when required fields are empty, which each remembers'),
 })
+const removeSendsShape = z.strictObject({
+  sends: z
+    .array(z.string().describe('The ID of a send'))
+    .min(1)
+    .max(mostAtOnce)
+    .refine(isEachOnce, 'has a send twice')
+    .describe(`Up to ${mostAtOnce} sends`),
+})
 
 export function severalRoutes(tools: Tools) {
   return new Hono<SignedIn>()
@@ -113,8 +128,17 @@ export function severalRoutes(tools: Tools) {
       about(
         'send',
         'Records that the same cell of several entries went out, each with its own copy, and says which were not recorded and why.',
-        { body: sentShape, gives: outcome },
+        { body: sentShape, gives: sentOutcome },
       ),
       async c => c.json(await markSeveralSent(tools, c.get('person'), await readBody(c, sentShape))),
+    )
+    .post(
+      '/several/unsend',
+      about(
+        'send',
+        'Takes back several sends that were a mistake, each as for one, and says which stayed and why. Each plan that a send cleared comes back, unless something was planned since.',
+        { body: removeSendsShape, gives: outcome },
+      ),
+      async c => c.json(await removeSeveralSends(tools, c.get('person'), await readBody(c, removeSendsShape))),
     )
 }

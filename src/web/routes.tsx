@@ -4,6 +4,7 @@ import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '
 import { type Subject, subjects } from '../shared/activity.ts'
 import { isShape, type Shape } from '../shared/shape.ts'
 import { isTemplate, type Template } from './builder/templates.ts'
+import { moving, ready, shrink } from './list/grow.ts'
 import { Account } from './screens/account.tsx'
 import type { ActivityAddress } from './screens/activity.tsx'
 import { OpenLink } from './screens/link.tsx'
@@ -96,6 +97,11 @@ const entry = createRoute({
   getParentRoute: () => inside,
   path: '/entries/$id',
   component: EntryScreen,
+  // The entry is there before its page shows, so that a row can grow into it. Pointing at a link fetches only the
+  // screen, so the entry is fetched again when someone goes there.
+  loaderDeps: ({ search: { language } }) => ({ language }),
+  loader: ({ params: { id }, deps: { language }, preload }) => ready(id, language, preload),
+  preloadStaleTime: 0,
   // For a new one: the key of its type. For another language than the first: its code.
   validateSearch: ({ type, language }: Record<string, unknown>): { type?: string; language?: string } => ({
     ...(typeof type === 'string' ? { type } : {}),
@@ -156,7 +162,9 @@ export const router = createRouter({
   // Pointing at a link already fetches the screen behind it.
   defaultPreload: 'intent',
   defaultErrorComponent: Failed,
+  defaultViewTransition: moving,
 })
+router.subscribe('onResolved', shrink)
 
 declare module '@tanstack/react-router' {
   interface Register {

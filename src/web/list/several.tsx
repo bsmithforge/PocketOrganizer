@@ -72,7 +72,7 @@ export function useChoice(items: ListedEntry[] = [], list: string) {
   return { choice, chosen, keep, isAll: chosen.length === Math.min(shown.length, mostAtOnce) }
 }
 
-export type Done = 'changed' | 'deleted' | 'restored' | 'sent' | 'planned'
+export type Done = 'changed' | 'deleted' | 'restored' | 'sent' | 'unsent' | 'planned'
 
 /** What happened to the last ones, and what can be done next about it. */
 export interface Said {
@@ -80,6 +80,8 @@ export interface Said {
   outcome: Outcome
   titles: Map<string, string>
   next?: { label: string; run: () => Promise<Outcome>; done: Done }
+  /** Those that were done although fields were empty, with the names of those fields. */
+  missing?: { id: string; names: string }[]
 }
 
 interface Props {
@@ -105,8 +107,8 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
   const titles = new Map(chosen.map(each => [each.id, each.title || t('entry.untitled')]))
   const inLanguage = language ? { language } : {}
   const entries = chosen.map(({ id, marker }) => ({ id, marker }))
-  const tell = async (done: Done, outcome: Outcome, next?: Said['next']) => {
-    setSaid({ done, outcome, titles: new Map([...(said?.titles ?? []), ...titles]), ...(next ? { next } : {}) })
+  const tell = async (done: Done, outcome: Outcome, more: Pick<Said, 'next' | 'missing'> = {}) => {
+    setSaid({ done, outcome, titles: new Map([...(said?.titles ?? []), ...titles]), ...more })
     // Those that were deleted are gone, and those that weren't are still to do.
     if (done === 'deleted') onKeep(outcome.failed.map(each => each.id))
     if (done === 'restored') onKeep(outcome.done)
@@ -161,7 +163,7 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
               chosen={chosen}
               finalFocus={told}
               work={() => send<Outcome>('POST', '/several/trash', { entries, ...inLanguage })}
-              onDone={outcome => tell('deleted', outcome, undo(outcome))}
+              onDone={outcome => tell('deleted', outcome, { next: undo(outcome) })}
             />
           )}
           {!isAll && (
@@ -198,6 +200,12 @@ function Told({
     onSuccess: outcome => onNext(said!.next!.done, outcome),
   })
   const { done = [], failed = [] } = said?.outcome ?? {}
+  const missing = said?.missing ?? []
+  const named = (id: string) => (
+    <Link to="/entries/$id" params={{ id }} className="font-medium hover:underline">
+      {said!.titles.get(id) ?? t('entry.untitled')}
+    </Link>
+  )
   return (
     <div className={said ? 'flex flex-col gap-2' : 'contents'}>
       <div className={said ? 'flex flex-wrap items-center gap-2' : 'contents'}>
@@ -205,6 +213,7 @@ function Told({
         <p ref={told} role="status" tabIndex={-1} className="me-auto text-sm outline-none empty:sr-only">
           {said && done.length > 0 && t(`several.${said.done}`, { count: done.length })}
           {said && failed.length > 0 && ` ${t('several.failed', { count: failed.length })}`}
+          {missing.length > 0 && ` ${t('several.emptyThen', { count: missing.length })}`}
         </p>
         {said?.next && (
           <Button variant="outline" size="sm" disabled={next.isPending} onClick={() => next.mutate()}>
@@ -224,14 +233,16 @@ function Told({
         )}
       </div>
       <ProblemText error={next.error} />
-      {failed.length > 0 && (
+      {failed.length + missing.length > 0 && (
         <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-sm">
           {failed.map(({ id, problems }) => (
             <li key={id}>
-              <Link to="/entries/$id" params={{ id }} className="font-medium hover:underline">
-                {said!.titles.get(id) ?? t('entry.untitled')}
-              </Link>
-              : <Reason type={type} problems={problems} />
+              {named(id)}: <Reason type={type} problems={problems} />
+            </li>
+          ))}
+          {missing.map(({ id, names }) => (
+            <li key={id}>
+              {named(id)}: {t('sending.wasMissing', { names })}
             </li>
           ))}
         </ul>

@@ -93,6 +93,14 @@ export function formatAgo(at: string) {
   return days <= 7 ? ago.format(-days, 'day') : formatDate(at)
 }
 
-/** A name in the middle of a sentence, such as "person" in "New person: Ada". Names in capitals stay as they are. */
-export const inSentence = (name: string) =>
-  /^\p{Lu}\p{Ll}/u.test(name) ? name[0]!.toLocaleLowerCase() + name.slice(1) : name
+/** Languages that write every noun with a capital, even inside a sentence. */
+const capitalNouns = ['de', 'lb']
+
+/**
+ * A name in the middle of a sentence, such as "person" in "New person: Ada". A name that isn't one capital and then
+ * small letters, such as "DVD" or "iPhone app", stays as it is, and so does any name in a language that wants it.
+ */
+export const inSentence = (name: string, language?: string) =>
+  /^\p{Lu}\p{Ll}/u.test(name) && !capitalNouns.includes(language?.split('-')[0] ?? '')
+    ? name[0]!.toLocaleLowerCase(language) + name.slice(1)
+    : name

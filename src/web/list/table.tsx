@@ -3,7 +3,7 @@
 // A list has the same groups, order and selection in both displays.
 
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type ListedEntry, mostAtOnce } from '../../shared/entries.ts'
 import { canPlan, untouched } from '../../shared/sending.ts'
@@ -12,7 +12,7 @@ import type { Group, GroupValue, Order, Shape } from '../../shared/views.ts'
 import { cellOf } from '../../shared/views.ts'
 import { CardPicture, CardTile } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
-import { PeekLink } from '../card/peek.tsx'
+import { PeekLink, peek } from '../card/peek.tsx'
 import { useCard } from '../card/words.ts'
 import { panel } from '../parts/panel.tsx'
 import { useMe } from '../screens/shell.tsx'
@@ -71,6 +71,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
         )}
         <ul
           aria-label={label}
+          onKeyDown={peekOnSpace}
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2"
         >
           {sections.map(({ value, items }) => (
@@ -110,7 +111,13 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
     )
   return (
     <div {...panel('box', 'overflow-x-auto p-0')}>
-      <table data-slot="table" role="table" aria-label={label} className="w-full text-sm max-sm:block">
+      <table
+        data-slot="table"
+        role="table"
+        aria-label={label}
+        className="w-full text-sm max-sm:block"
+        onKeyDown={peekOnSpace}
+      >
         <thead role="rowgroup" className="max-sm:sr-only">
           <tr role="row" className="border-b">
             {choice && (
@@ -222,6 +229,15 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
       </table>
     </div>
   )
+}
+
+/** Space on an entry shows its card at once, rather than after a moment, and closes it again. */
+function peekOnSpace(event: KeyboardEvent<HTMLElement>) {
+  const link = event.target
+  if (event.key !== ' ' || !(link instanceof HTMLAnchorElement) || !link.id) return
+  event.preventDefault()
+  if (link.hasAttribute('data-popup-open')) peek.close()
+  else peek.open(link.id)
 }
 
 function Tile({

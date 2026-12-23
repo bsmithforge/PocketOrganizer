@@ -2,7 +2,7 @@
 // hold back the others, and the answer says which ones didn't and why.
 
 import { can } from '../../shared/access.ts'
-import type { Outcome } from '../../shared/entries.ts'
+import type { Outcome, SentOutcome } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { same } from '../../shared/same.ts'
 import { canPlan, takes } from '../../shared/sending.ts'
@@ -14,7 +14,7 @@ import { listTypes } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, type ChangeInput, changeOne } from './entries.ts'
 import { gridFrom, keyOf, mayNotPlan, planOf, rowsOf } from './sending.ts'
-import { markSent, type SendInput } from './sends.ts'
+import { markSent, removeSend, type SendInput } from './sends.ts'
 import { restore, trash } from './trash.ts'
 
 /** The entries someone chose, as they saw them. */
@@ -75,8 +75,8 @@ export const restoreSeveral = (
     ({ id, marker }) => restore(tools, person, id, { marker, language }),
   )
 
-/** One cell of each entry, all in the same language and channel. */
-export const markSeveralSent = (
+/** One cell of each entry, all in the same language and channel. Says which sends it recorded, to take them back. */
+export async function markSeveralSent(
   tools: Tools,
   person: Person,
   {
@@ -89,11 +89,25 @@ export const markSeveralSent = (
     channel: string
     cells: { entry: string; marker: number }[]
   },
-) =>
-  eachOf(
+): Promise<SentOutcome> {
+  const sends: SentOutcome['sends'] = []
+  const outcome = await eachOf(
     cells,
     each => each.entry,
-    ({ entry, marker }) => markSent(tools, person, entry, language, channel, { ...input, marker }),
+    async ({ entry, marker }) => {
+      const { id, missing } = await markSent(tools, person, entry, language, channel, { ...input, marker })
+      sends.push({ id, entry, missing })
+    },
+  )
+  return { ...outcome, sends }
+}
+
+/** Takes back sends that were a mistake, each as it would be alone. */
+export const removeSeveralSends = (tools: Tools, person: Person, { sends }: { sends: string[] }) =>
+  eachOf(
+    sends,
+    id => id,
+    id => removeSend(tools, person, id),
   )
 
 const changed = () => new Refused({ code: 'changed', message: 'Someone else has just changed this. Look again first.' })

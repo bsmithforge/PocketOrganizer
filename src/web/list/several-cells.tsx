@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { type RefObject, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ListedEntry, Outcome } from '../../shared/entries.ts'
+import type { ListedEntry, Outcome, SentOutcome } from '../../shared/entries.ts'
 import { localTime, momentAt } from '../../shared/fields/date.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { cellOf } from '../../shared/views.ts'
@@ -37,7 +37,7 @@ interface Props {
   language: string | undefined
   chosen: ListedEntry[]
   finalFocus: RefObject<HTMLElement | null>
-  onDone: (done: Done, outcome: Outcome, next?: Said['next']) => Promise<void>
+  onDone: (done: Done, outcome: Outcome, more?: Pick<Said, 'next' | 'missing'>) => Promise<void>
 }
 
 /** The cells the list shows, starting with one in its own language, and the marker of each entry's. */
@@ -174,24 +174,31 @@ export function SentDialog({ type, parts, language, chosen, finalFocus, onDone }
   const cell = useCell(type, parts, language)
   const [when, setWhen] = useState('')
   const [note, setNote] = useState('')
-  const body = (some: ListedEntry[], anyway: boolean) => ({
-    ...cell.body(some),
+  // It is done at once, also where fields are empty. The bar names those, beside Undo, and each send keeps them.
+  const body = () => ({
+    ...cell.body(chosen),
     ...(when ? { at: momentAt(when.replace('T', ' '), timeZone) } : {}),
     ...(note.trim() ? { note } : {}),
-    anyway,
+    anyway: true,
   })
   const dialog = useWork(
-    () => send<Outcome>('POST', '/several/sent', body(chosen, false)),
-    async outcome => {
-      // Those with empty required fields can still be recorded, which each record remembers.
-      const missing = outcome.failed.filter(each => each.problems.every(one => one.code === 'required'))
-      const some = chosen.filter(entry => missing.some(each => each.id === entry.id))
-      const anyway = {
-        label: t('several.anyway'),
-        done: 'sent' as const,
-        run: () => send<Outcome>('POST', '/several/sent', body(some, true)),
+    () => send<SentOutcome>('POST', '/several/sent', body()),
+    async ({ sends, ...outcome }) => {
+      const entryOf = new Map(sends.map(each => [each.id, each.entry]))
+      const back = (id: string) => entryOf.get(id) ?? id
+      const undo = {
+        label: t('several.undo'),
+        done: 'unsent' as const,
+        run: async () => {
+          const taken = await send<Outcome>('POST', '/several/unsend', { sends: sends.map(each => each.id) })
+          // The bar speaks of entries, so each send is said as its entry.
+          return { done: taken.done.map(back), failed: taken.failed.map(each => ({ ...each, id: back(each.id) })) }
+        },
       }
-      await onDone('sent', outcome, some.length ? anyway : undefined)
+      const missing = sends
+        .filter(each => each.missing.length)
+        .map(each => ({ id: each.entry, names: each.missing.map(one => one.name).join(', ') }))
+      await onDone('sent', outcome, { ...(sends.length ? { next: undo } : {}), missing })
     },
   )
   if (!cell.cells.length) return null

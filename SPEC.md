@@ -148,7 +148,7 @@ Targets to be checked in CI. They are not measurements.
 - Idle memory under 150 MB, comfortable on a 512 MB server
 - Image under 250 MB uncompressed
 - Ready to serve within 2 seconds of starting
-- The first page loads up to 285 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen
+- The first page loads up to 290 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry
 
 ## 4. Concepts
 

@@ -162,7 +162,9 @@ test('delete takes the chosen out of the list, and undo brings them back', async
   await expect(bar(page).getByText('2 chosen')).toBeVisible()
 })
 
-test('mark sent names the one with an empty required field, and can record it anyway', async ({ page }) => {
+test('mark sent records all at once, names the one with an empty required field, and undo takes them back', async ({
+  page,
+}) => {
   const blog = await addChannel(page, { name: 'Blog' })
   const type = await addType(page, {
     name: 'Post',
@@ -182,17 +184,24 @@ test('mark sent names the one with an empty required field, and can record it an
   await dialog(page).getByLabel('Note').fill('Posted by hand')
   await button(dialog(page), 'Mark sent').click()
   const status = bar(page).getByRole('status')
-  await expect(status).toHaveText('Marked 1 entry as sent. 1 stayed as it was:')
-  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty here: Hashtags.')
+  // Nothing asks first. The bar says what was empty, beside Undo, and each send remembers it.
+  await expect(status).toHaveText('Marked 2 entries as sent. 1 had empty fields:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty then: Hashtags')
   const sends = async (id: string) =>
     (await (await page.request.get(`/api/v1/entries/${id}/releases/en/${blog.id}/sends`)).json()).items
   expect(await sends(tide.id)).toHaveLength(1)
-  expect(await sends(gone.id)).toHaveLength(0)
+  const [kept] = await sends(gone.id)
+  expect(kept.missing.map((each: { name: string }) => each.name)).toEqual(['Hashtags'])
+  expect(kept.note).toBe('Posted by hand')
 
-  await button(bar(page), 'Mark these sent anyway').click()
-  await expect(status).toHaveText('Marked 1 entry as sent.')
-  expect(await sends(gone.id)).toHaveLength(1)
-  await expect(bar(page).getByRole('button', { name: 'Mark these sent anyway' })).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(button(bar(page), 'Undo')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Undid marking 2 entries as sent.')
+  expect(await sends(tide.id)).toHaveLength(0)
+  expect(await sends(gone.id)).toHaveLength(0)
+  await expect(button(bar(page), 'Undo')).toHaveCount(0)
 })
 
 test("plan gives the same cell of each a day and time, and names the one that isn't going", async ({ page }) => {

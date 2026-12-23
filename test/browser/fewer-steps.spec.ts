@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import type { EntryType } from '../../src/shared/types.ts'
+import { line, reach } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
@@ -86,17 +87,21 @@ test('offers to make a missing entry while choosing a link', async ({ page }) =>
     ],
   })
   const entry = await addEntry(page, goat, { name: 'Juniper' })
+  await addEntry(page, person, { name: 'Ada Lovelace' })
   await page.goto(`/entries/${entry.id}`)
-  await page.getByRole('combobox', { name: /Keeper Link to something/ }).click()
+  await reach(page, 'Keeper')
   const search = page.getByRole('combobox', { name: 'Find something to link to' })
   await search.fill('Ada')
-  await expect(page.getByRole('option', { name: 'New person: Ada' })).toBeVisible()
-  await search.press('Enter')
-  await expect(page.getByText('Ada', { exact: true })).toBeVisible()
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  // Beside what matches, since this Ada may be someone else, and in the words of a sentence.
+  await expect(page.getByRole('listbox').getByRole('option')).toHaveText(['Ada Lovelace', 'New person: Ada'])
+  await page.getByRole('option', { name: 'New person: Ada' }).click()
+  await expect(line(page, 'Keeper')).toContainText(/^Keeper\s*Ada\b(?! Lovelace)/)
+  await expect
+    .poll(async () => (await (await page.request.get(`/api/v1/entries/${entry.id}`)).json()).values.keeper)
+    .toHaveLength(1)
   await expect
     .poll(async () => (await (await page.request.get(`/api/v1/entries?type=${person.id}`)).json()).items.length)
-    .toBe(1)
+    .toBe(2)
 })
 
 /** A song with a stage, a day and whether it is finished, shown as a table. */

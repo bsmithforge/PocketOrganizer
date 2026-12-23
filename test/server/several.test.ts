@@ -298,8 +298,59 @@ onBothEngines('marking several sent', db => {
       cells: [{ entry: b.id, marker: await marker(b.id, 'en', blog.id) }],
       anyway: true,
     })
-    expect(anyway.json).toEqual({ done: [b.id], failed: [] })
-    expect((await sends(b.id, 'en', blog.id))[0]!.missing.map(each => each.name)).toEqual(['Code'])
+    const [recorded] = await sends(b.id, 'en', blog.id)
+    expect(recorded!.missing.map(each => each.name)).toEqual(['Code'])
+    expect(anyway.json).toEqual({
+      done: [b.id],
+      failed: [],
+      sends: [{ id: recorded!.id, entry: b.id, missing: recorded!.missing }],
+    })
+  })
+
+  test('takes several sends back at once, each as for one, and their plans come back', async () => {
+    const { owner, add, make, mole, blog, sends, marker, plan, cell, mark } = await setUp(db())
+    const [a, b] = [await make({ name: 'A', code: 'A1' }), await make({ name: 'B', code: 'B1' })]
+    await plan(owner, a.id, 'en', blog.id, { planned: '2027-01-02' })
+    const marked = await owner.ask('POST', '/several/sent', {
+      language: 'en',
+      channel: blog.id,
+      cells: [
+        { entry: a.id, marker: await marker(a.id, 'en', blog.id) },
+        { entry: b.id, marker: await marker(b.id, 'en', blog.id) },
+      ],
+    })
+    const ids = (marked.json.sends as { id: string; entry: string }[]).map(each => each.id)
+    expect(marked.json.sends.map((each: { entry: string }) => each.entry)).toEqual([a.id, b.id])
+    const hidden = await make({ name: 'Mole' }, mole)
+    const theirs = await mark(hidden.id, 'en', blog.id)
+    const ask = async (who: typeof owner, sent: string[]) => {
+      const { status, codes, json } = await who.ask('POST', '/several/unsend', { sends: sent })
+      return [status, codes, json]
+    }
+    // Hidden and missing are the same: not found.
+    const editor = await add('Ed', editorWith(['send']))
+    expect(await ask(editor, [theirs.id, 'missing'])).toEqual([404, ['not_found'], expect.anything()])
+    expect((await ask(await add('Vi', viewerWith([])), ids)).slice(0, 2)).toEqual([403, ['not_allowed']])
+    expect((await ask(owner, [ids[0]!, ids[0]!]))[0]).toBe(400)
+    expect((await ask(owner, []))[0]).toBe(400)
+    expect(
+      (
+        await ask(
+          owner,
+          Array.from({ length: 101 }, (_, i) => `s${i}`),
+        )
+      )[0],
+    ).toBe(400)
+
+    expect(await ask(editor, [...ids, theirs.id])).toEqual([
+      200,
+      [],
+      { done: ids, failed: [{ id: theirs.id, problems: [expect.objectContaining({ code: 'not_found' })] }] },
+    ])
+    expect(await sends(a.id, 'en', blog.id)).toEqual([])
+    expect(await sends(b.id, 'en', blog.id)).toEqual([])
+    expect((await cell(a.id, 'en', blog.id))!.planned).toEqual({ day: '2027-01-02' })
+    expect(await sends(hidden.id, 'en', blog.id)).toHaveLength(1)
   })
 })
 

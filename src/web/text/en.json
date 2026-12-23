@@ -1239,7 +1239,6 @@
     "sentTitle_other": "Mark {{count}} entries sent",
     "sentHint": "Each gets a record of its own, with an exact copy of what it said.",
     "where": "Where it went",
-    "anyway": "Mark these sent anyway",
     "planTitle_one": "Plan {{count}} entry",
     "planTitle_other": "Plan {{count}} entries",
     "planHint": "Each keeps its own text and hold. Any that someone changed meanwhile stay as they are.",
@@ -1257,6 +1256,10 @@
     "restored_other": "Restored {{count}} entries.",
     "sent_one": "Marked {{count}} entry as sent.",
     "sent_other": "Marked {{count}} entries as sent.",
+    "unsent_one": "Undid marking {{count}} entry as sent.",
+    "unsent_other": "Undid marking {{count}} entries as sent.",
+    "emptyThen_one": "{{count}} had empty fields:",
+    "emptyThen_other": "{{count}} had empty fields:",
     "planned_one": "Planned {{count}} entry.",
     "planned_other": "Planned {{count}} entries.",
     "failed_one": "{{count}} stayed as it was:",
@@ -1272,6 +1275,19 @@
       "required": "Empty here: {{names}}.",
       "is_running": "{{names}} keeps every value with its date. Add one in the entry itself."
     }
+  },
+  "thrown": {
+    "drop": "Drop it to add it to this page",
+    "where": "Where does it go?",
+    "picture_one": "Picture",
+    "picture_other": "Pictures",
+    "files_one": "File",
+    "files_other": "Files",
+    "address": "Web address",
+    "filesTo_one": "Added {{count}} file to {{name}}.",
+    "filesTo_other": "Added {{count}} files to {{name}}.",
+    "addressTo": "Added the web address to {{name}}.",
+    "noRoom": "There is no field for it here, and no room for another of this entry's own."
   },
   "tests": {
     "contains": "contains",
