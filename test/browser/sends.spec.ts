@@ -21,11 +21,11 @@ test.afterEach(async ({ page }) => {
 
 const button = (page: Page | Locator, name: string) => page.getByRole('button', { name, exact: true })
 const cell = (page: Page, label: string | RegExp) => page.getByRole('button', { name: label })
-const planButton = (page: Page, label: string | RegExp) =>
-  page
-    .getByRole('group')
-    .filter({ has: cell(page, label) })
-    .getByRole('button', { name: /^Plan / })
+/** Opens the short menu of a channel and picks from it. */
+async function pick(page: Page, label: string | RegExp, item: string) {
+  await cell(page, label).click()
+  await page.getByRole('menu').getByRole('menuitem', { name: item, exact: true }).click()
+}
 const dialogOf = (page: Page) => page.getByRole('dialog')
 const notice = (page: Page) => page.getByRole('status').filter({ hasText: /Recorded as sent/ })
 const name = { name: 'Name', kind: 'text', title: true }
@@ -71,10 +71,17 @@ async function setUp(page: Page, extraFields: object[] = [], channel = { name: '
   })
   return { blog, authors, posts }
 }
+/** Its own text and what went out. */
 async function openCell(page: Page, entry: string, label: string | RegExp = 'Blog: To do') {
   await page.goto(`/entries/${entry}`)
-  await cell(page, label).click()
+  await pick(page, label, 'Its own text and what went out…')
   await expect(dialogOf(page)).toBeVisible()
+}
+/** Marks it sent at once, from its menu. */
+async function markSent(page: Page, entry: string, label: string | RegExp = 'Blog: To do', again = false) {
+  await page.goto(`/entries/${entry}`)
+  await pick(page, label, again ? 'Mark sent again' : 'Mark sent')
+  await expect(notice(page)).toContainText('Recorded as sent')
 }
 const sendItems = (page: Page) => dialogOf(page).locator('[data-slot=send]')
 
@@ -89,9 +96,7 @@ test('an old send shows what went out, after the entry, its picture and its auth
     writer: [ada.id],
     secret: 'keep this',
   })
-  await openCell(page, entry.id)
-  await button(dialogOf(page), 'Mark sent').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, entry.id)
   await expect(cell(page, /^Blog: Sent/)).toBeVisible()
 
   // Everything it said changes.
@@ -129,10 +134,9 @@ test('a missing required field is said, and can be recorded anyway', async ({ pa
     { name: 'Teaser', kind: 'text', required: true, shared: true },
   ])
   const entry = await addEntry(page, posts, { name: 'Tide', teaser: 'Soon' })
-  await openCell(page, entry.id)
-  await button(dialogOf(page), 'Mark sent').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, entry.id)
   await expect(notice(page)).toContainText('Empty then: Hashtags')
+  await expect(notice(page)).not.toContainText('Teaser')
   await expect(cell(page, /^Blog: Sent/)).toBeVisible()
   await openCell(page, entry.id, /^Blog: Sent/)
   await expect(sendItems(page)).toHaveCount(1)
@@ -143,32 +147,29 @@ test('undo right after marking sent brings back the label and the planned day', 
   const { posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
   await page.goto(`/entries/${entry.id}`)
-  await planButton(page, 'Blog: To do').click()
+  await pick(page, 'Blog: To do', 'Another day or time…')
   await dialogOf(page).getByLabel('Day').fill(day(6))
   await button(dialogOf(page), 'Save').click()
   await expect(dialogOf(page)).toHaveCount(0)
   const planned = page.getByRole('button', { name: /^Blog: Planned/ })
-  const label = await planned.getAttribute('aria-label')
-  await planned.click()
-  await button(dialogOf(page), 'Mark sent').click()
+  const label = (await planned.getAttribute('aria-label')) as string
+  await pick(page, label, 'Mark sent')
   await expect(notice(page)).toContainText('Recorded as sent')
-  await expect(dialogOf(page)).toHaveCount(0)
+  await expect(cell(page, /^Blog: Sent/)).toBeVisible()
   await notice(page).getByRole('button', { name: 'Undo' }).click()
-  await expect(dialogOf(page)).toHaveCount(0)
-  await expect(cell(page, label as string)).toBeVisible()
-  await expect(cell(page, label as string)).toHaveAttribute('aria-label', label as string)
-  await cell(page, label as string).click()
+  await expect(cell(page, label)).toBeVisible()
+  await expect(cell(page, label)).toBeFocused()
+  await pick(page, label, 'Its own text and what went out…')
+  await expect(dialogOf(page)).toBeVisible()
   await expect(sendItems(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect(cell(page, label as string)).toBeVisible()
+  await expect(cell(page, label)).toBeVisible()
 })
 
 test('labels: sent, sent twice, and changed since sent only after a shared field changes', async ({ page }) => {
   const { posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
-  await openCell(page, entry.id)
-  await button(dialogOf(page), 'Mark sent').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, entry.id)
   await expect(cell(page, /^Blog: Sent (\d+ \w+|\w+ \d+)$/)).toBeVisible()
 
   // A field that isn't shared changes nothing.
@@ -180,32 +181,18 @@ test('labels: sent, sent twice, and changed since sent only after a shared field
   await change(page, `/entries/${entry.id}`, { values: { name: 'Tide, new' } })
   await page.reload()
   await expect(cell(page, 'Blog: Changed since sent')).toBeVisible()
-  await cell(page, 'Blog: Changed since sent').click()
-  await button(dialogOf(page), 'Mark sent again').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, entry.id, 'Blog: Changed since sent', true)
   await expect(cell(page, /^Blog: Sent twice, last /)).toBeVisible()
   await expect(cell(page, /Changed since sent/)).toHaveCount(0)
 })
 
-test('another time, a link and a note, then correct and remove', async ({ page }) => {
+test('a send is corrected with another time, a link and a note, then removed', async ({ page }) => {
   const { blog, posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
-  await openCell(page, entry.id)
-  const dialog = dialogOf(page)
-  await button(dialog, 'Another time, a link or a note').click()
-  await dialog.getByLabel('When it went out').fill(`${day(-2)}T09:30`)
-  await dialog.getByLabel('Link to it').fill('https://example.com/tide')
-  await dialog.getByLabel('Note', { exact: true }).fill('Posted by hand')
-  await button(dialog, 'Mark sent').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, entry.id)
   await openCell(page, entry.id, /^Blog: Sent/)
   await expect(sendItems(page)).toHaveCount(1)
   const item = sendItems(page).first()
-  await expect(item.getByRole('link', { name: 'https://example.com/tide' })).toBeVisible()
-  await expect(item).toContainText('Posted by hand')
-  // The channels of other tests are there too, so it is asked about its own.
-  const sent = (await read(page, `/entries/${entry.id}/releases/en/${blog.id}/sends`)).items
-  expect(sent[0].at).toContain(day(-2))
 
   await button(item, 'Correct').click()
   await item.getByLabel('When it went out').fill(`${day(-3)}T18:15`)
@@ -217,6 +204,10 @@ test('another time, a link and a note, then correct and remove', async ({ page }
   await expect(item.getByRole('link', { name: 'https://example.com/tide-2' })).toBeVisible()
   await expect(item).toContainText('Posted again by hand')
   await expect(item).toContainText('Corrected by Sam Lee')
+  // The channels of other tests are there too, so it is asked about its own.
+  const sent = (await read(page, `/entries/${entry.id}/releases/en/${blog.id}/sends`)).items
+  expect(sent[0].at).toContain(day(-3))
+  expect(sent[0].note).toBe('Posted again by hand')
 
   await button(item, 'Remove').click()
   await expect(item).toContainText('Remove this record?')
@@ -272,9 +263,7 @@ test('someone who can only look sees what went out, and no way to change it', as
   const { blog, posts } = await setUp(page)
   const sent = await addEntry(page, posts, { name: 'Sent one', body: 'Old words' })
   const fresh = await addEntry(page, posts, { name: 'Fresh one' })
-  await openCell(page, sent.id)
-  await button(dialogOf(page), 'Mark sent').click()
-  await expect(notice(page)).toContainText('Recorded as sent')
+  await markSent(page, sent.id)
   await openCell(page, sent.id, /^Blog: Sent/)
   await expect(sendItems(page)).toHaveCount(1)
 
@@ -345,21 +334,45 @@ test('on a phone, in dark mode and by keyboard alone: open a cell, mark sent, un
   await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
   await cell(page, 'Blog: To do').focus()
   await page.keyboard.press('Enter')
-  const dialog = dialogOf(page)
-  await expect(dialog).toBeVisible()
-  // Tab to Mark sent, however many stops it takes.
-  for (let i = 0; i < 12 && !(await button(dialog, 'Mark sent').evaluate(el => el === document.activeElement)); i++)
-    await page.keyboard.press('Tab')
-  await expect(button(dialog, 'Mark sent')).toBeFocused()
-  const box = (await dialog.boundingBox())!
+  const menu = page.getByRole('menu')
+  await expect(menu).toBeVisible()
+  // Down to Mark sent, however many stops it takes.
+  const mark = menu.getByRole('menuitem', { name: 'Mark sent', exact: true })
+  for (let i = 0; i < 12 && !(await mark.evaluate(el => el === document.activeElement)); i++)
+    await page.keyboard.press('ArrowDown')
+  await expect(mark).toBeFocused()
+  const box = (await menu.boundingBox())!
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.keyboard.press('Enter')
   // The notice hands the focus to its Undo button.
   await expect(notice(page).getByRole('button', { name: 'Undo' })).toBeFocused()
-  await expect(dialog).toHaveCount(0)
+  await expect(menu).toHaveCount(0)
+  await expect(cell(page, /^Blog: Sent/)).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(cell(page, 'Blog: To do')).toBeVisible()
   await expect(cell(page, 'Blog: To do')).toBeFocused()
+})
+
+test.describe('someone in another time zone than the place', () => {
+  test.use({ timezoneId: 'America/New_York' })
+
+  test('reads the day a send went out the same where it goes and in the story', async ({ page }) => {
+    const { blog, posts } = await setUp(page)
+    const entry = await addEntry(page, posts, { name: 'Tide' })
+    // Just after midnight in Paris, which is still the day before in New York.
+    const answer = await page.request.post(`/api/v1/entries/${entry.id}/releases/en/${blog.id}/sends`, {
+      data: { marker: 0, at: `${day(-2)}T00:30:00+01:00`, anyway: true },
+    })
+    expect(answer.status(), await answer.text()).toBe(201)
+    await page.goto(`/entries/${entry.id}`)
+    const sent = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+      new Date(`${day(-2)}T00:00:00Z`),
+    )
+    await expect(cell(page, `Blog: Sent ${sent}`)).toBeVisible()
+    const story = page.getByRole('listitem').filter({ hasText: 'Sent to Blog' })
+    await expect(story).toContainText(`${sent}, `)
+    await expect(story).toContainText('12:30')
+  })
 })

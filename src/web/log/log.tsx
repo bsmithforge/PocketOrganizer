@@ -23,7 +23,7 @@ import { ShowMore, useList } from '../parts/list.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { formatTime, formatWhen, languageName } from '../text/format.ts'
+import { formatDay, formatMoment, formatTime, formatWhen, languageName } from '../text/format.ts'
 import { Formatted } from '../write/formatted.tsx'
 import { linksApart } from './links.ts'
 import { Say } from './say.tsx'
@@ -149,6 +149,14 @@ export function Log({
 
 function Happened({ event, type, language }: { event: Event; type: EntryType; language: string | undefined }) {
   const { t } = useTranslation()
+  const { timeZone } = useMe()
+  // Plans and sends go by the place's clock, as they do where it goes.
+  const when =
+    event.kind !== 'plan' && event.kind !== 'send'
+      ? formatWhen(event.at)
+      : event.at.includes('T')
+        ? formatMoment({ at: event.at, zone: timeZone }, timeZone)
+        : formatDay(event.at)
   const what = () => {
     if (event.kind === 'edit')
       return event.fields.length ? t('story.changed', { fields: event.fields.join(', ') }) : t('story.edited')
@@ -168,9 +176,7 @@ function Happened({ event, type, language }: { event: Event; type: EntryType; la
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
       <span className="break-words">{what()}</span>
-      <span className="text-muted-foreground">
-        {t('log.said', { time: formatWhen(event.at), name: event.by.name })}
-      </span>
+      <span className="text-muted-foreground">{t('log.said', { time: when, name: event.by.name })}</span>
     </li>
   )
 }

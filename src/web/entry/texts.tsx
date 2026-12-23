@@ -9,6 +9,7 @@ import { Textarea } from '../parts/textarea.tsx'
 import { current } from './draft.ts'
 import { Clash, type FormState, Refusal } from './fields.tsx'
 import { Editor } from './input.tsx'
+import type { LineField } from './line.tsx'
 import { Value } from './value.tsx'
 
 /** The formatted text that an entry is mostly about, such as the body of a post. */
@@ -43,34 +44,48 @@ export function Texts({
   )
 }
 
-function Text({
+/** Long text, or text of another language beside its first one. */
+export function Text({
   field,
   form,
   canWrite,
-  autoFocus,
+  autoFocus = false,
+  value = current(form.draft, field.id),
+  onValue = next => form.onChange(field.id, next),
+  placeholder,
+  lang,
 }: {
-  field: Field
+  field: LineField
   form: FormState
   canWrite: boolean
-  autoFocus: boolean
+  autoFocus?: boolean
+  /** For a field of one entry, whose value is part of what it is. */
+  value?: unknown
+  onValue?: (value: unknown) => void
+  placeholder?: string | undefined
+  lang?: string | undefined
 }) {
   const id = useId()
-  const value = current(form.draft, field.id)
   const refused = form.draft.refused[field.id]
+  // Short text is one line: Enter saves it.
+  const isShort = field.kind === 'text'
   return (
     <section data-slot="long-text" data-part={field.id} className="flex flex-col gap-1">
       <label htmlFor={id} id={`${id}-label`} className="text-sm text-muted-foreground">
         {field.name}
       </label>
       {!canWrite ? (
-        <Value field={field} value={value} linked={form.linked} />
+        <div lang={lang}>
+          <Value field={field} value={value} linked={form.linked} />
+        </div>
       ) : field.kind === 'rich_text' ? (
         <Suspense fallback={<div className="min-h-24" />}>
           <Editor
             quiet
             value={typeof value === 'string' ? value : ''}
             onChange={read => form.onHold?.(field.id, read)}
-            attributes={{ id, autoFocus, ...(refused ? { 'aria-invalid': true } : {}) }}
+            attributes={{ id, autoFocus, ...(lang ? { lang } : {}), ...(refused ? { 'aria-invalid': true } : {}) }}
+            {...(placeholder ? { placeholder } : {})}
             linked={form.linked}
             onPicked={form.onPicked}
             self={form.self}
@@ -81,9 +96,17 @@ function Text({
           id={id}
           data-back
           autoFocus={autoFocus}
+          lang={lang}
+          rows={1}
+          placeholder={placeholder}
           className="-mx-2.5 min-h-0 resize-none field-sizing-content border-transparent bg-transparent px-2.5 shadow-none hover:border-input focus-visible:bg-card md:text-base dark:bg-transparent"
           value={typeof value === 'string' ? value : ''}
-          onChange={({ target }) => form.onChange(field.id, target.value || null)}
+          onChange={({ target }) => onValue((isShort ? target.value.replace(/\s*\n\s*/g, ' ') : target.value) || null)}
+          onKeyDown={event => {
+            if (!isShort || event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            form.onSave?.()
+          }}
           onBlur={() => form.onSave?.()}
           {...(refused ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } : {})}
         />

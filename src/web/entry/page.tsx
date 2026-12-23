@@ -19,12 +19,13 @@ import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { Back, Page, useMe } from '../screens/shell.tsx'
 import { gridKey } from '../sending/read.ts'
+import { languageName } from '../text/format.ts'
 import { Catch } from '../thrown/catch.tsx'
 import { current, extrasOf, unsaved } from './draft.ts'
 import { CopyNote } from './duplicate.tsx'
 import { Face } from './face.tsx'
 import type { FormState } from './fields.tsx'
-import { LanguageSwitch, typeIn } from './languages.tsx'
+import { LanguageSwitch, typeIn, useEntryIn } from './languages.tsx'
 import { focusBack } from './line.tsx'
 import { inLines, Lines } from './lines.tsx'
 import { More } from './menu.tsx'
@@ -34,8 +35,8 @@ import { mainText, Texts } from './texts.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from './trash.tsx'
 import { Value } from './value.tsx'
 
-// Only for those who write in more than one language.
-const SourceBar = lazy(() => import('./beside.tsx'))
+// Only for those who read more than one language.
+const Pairs = lazy(() => import('./beside.tsx'))
 const SendGrid = lazy(() => import('../sending/grid.tsx'))
 
 export interface PageProps {
@@ -67,7 +68,10 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
   )
   const [open, setOpen] = useState<string>()
   const [added, setAdded] = useState<string[]>([])
+  const [reaching, setReaching] = useState<{ cell: string; at: number }>()
   const trashed = entry?.trashed
+  // What the name is in the first language, under the name being written.
+  const source = useEntryIn(entry?.id, type, type.language, !isFirst && Boolean(entry))
   const { data: grid } = useQuery({
     queryKey: gridKey(entry?.id ?? ''),
     queryFn: () => ask<Grid>(`/entries/${entry!.id}/releases`),
@@ -103,7 +107,8 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
         params: { id: entry!.id },
         search: next.language === type.language ? {} : { language: next.language },
       })
-    document.querySelector('[data-slot=where-it-goes]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    // A planned channel opens its menu.
+    setReaching({ cell: `/entries/${entry!.id}/releases/${next.language}/${next.channel}`, at: Date.now() })
   }
 
   return (
@@ -144,18 +149,6 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
     >
       <CopyNote />
       {trashed && entry && <InTrash type={type} entry={entry} />}
-      {entry && !isFirst && saving && (
-        <Suspense>
-          <SourceBar
-            entry={entry}
-            type={type}
-            language={language!}
-            from={type.language}
-            onFrom={() => {}}
-            saver={saving.saver}
-          />
-        </Suspense>
-      )}
       <article {...panel('box', '@container flex flex-col gap-7 px-5 py-6 sm:px-9 sm:py-9')} data-entry>
         <Face
           type={shown}
@@ -172,32 +165,62 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
           grid={grid}
           form={form}
           canWrite={canWrite}
-          title={title}
+          title={
+            isFirst
+              ? title
+              : { ...title, name: t('page.titleIn', { name: title.name, language: languageName(language!) }) }
+          }
           isNew={!entry}
           advice={advice}
           onNext={onNext}
+          under={
+            !isFirst &&
+            canWrite &&
+            source?.title && (
+              <p data-slot="face-source" className="text-muted-foreground">
+                {t('page.inLanguage', { language: languageName(type.language) })}{' '}
+                <span lang={type.language}>{source.title}</span>
+              </p>
+            )
+          }
         />
         {canWrite && !trashed && <Catch type={shown} form={form} />}
-        <Lines
-          type={shown}
-          form={form}
-          canWrite={canWrite}
-          entry={entry}
-          open={open}
-          onOpen={setOpen}
-          fields={fields.filter(each => inLines(each, steps))}
-          texts={texts
-            .filter(each => isEmpty(current(form.draft, each.id)) && !added.includes(each.id))
-            .map(field => ({ field, onAdd: () => reach(field) }))}
-        />
+        {isFirst ? (
+          <Lines
+            type={shown}
+            form={form}
+            canWrite={canWrite}
+            entry={entry}
+            open={open}
+            onOpen={setOpen}
+            fields={fields.filter(each => inLines(each, steps))}
+            texts={texts
+              .filter(each => isEmpty(current(form.draft, each.id)) && !added.includes(each.id))
+              .map(field => ({ field, onAdd: () => reach(field) }))}
+          />
+        ) : (
+          entry && (
+            <Suspense>
+              <Pairs
+                entry={entry}
+                type={type}
+                shown={shown}
+                language={language!}
+                form={form}
+                canWrite={canWrite && !trashed}
+                saver={saving?.saver}
+              />
+            </Suspense>
+          )
+        )}
         {type.sending && entry && !trashed && (
           <div data-slot="where-it-goes">
             <Suspense>
-              <SendGrid type={shown} entry={entry} {...(saving ? { before } : {})} />
+              <SendGrid type={shown} entry={entry} reach={reaching} {...(saving ? { before } : {})} />
             </Suspense>
           </div>
         )}
-        <Texts fields={texts} main={main} form={form} canWrite={canWrite} shown={added} />
+        {isFirst && <Texts fields={texts} main={main} form={form} canWrite={canWrite} shown={added} />}
         {saving && <Leftovers state={saving.state} type={type} />}
         {entry && <Log type={type} entry={entry} {...(canWrite ? { form } : {})} onChanged={onChanged} {...log} />}
       </article>

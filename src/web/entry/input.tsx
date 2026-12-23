@@ -25,6 +25,7 @@ export interface InputAttributes {
   'aria-invalid'?: true
   'aria-describedby'?: string
   autoFocus?: boolean
+  lang?: string
 }
 
 export interface InputProps {
