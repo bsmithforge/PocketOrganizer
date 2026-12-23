@@ -73,13 +73,23 @@ const wide: Kind[] = ['link', 'file', 'date_time', 'tags', 'long_text']
 /** Keys pressed just before a date changes mean that it is being typed rather than picked. */
 let lastKey = 0
 
-/** Gives the keyboard back to a line, or to the button that adds it again. */
-export function focusBack(part: string) {
-  requestAnimationFrame(() =>
+/**
+ * Gives the keyboard back to a line, or to the button that adds it again, once it is there. A line that closes only
+ * takes it back if the focus went nowhere else meanwhile: on a busy page, someone may have gone on to the next line.
+ */
+export function focusBack(part: string, unlessMoved = false) {
+  let moved = false
+  const note = ({ target }: FocusEvent) => {
+    if (!(target instanceof Element && target.closest(`[data-part="${part}"]`))) moved = true
+  }
+  if (unlessMoved) document.addEventListener('focusin', note)
+  requestAnimationFrame(() => {
+    document.removeEventListener('focusin', note)
+    if (moved) return
     document
       .querySelector<HTMLElement>(`[data-part="${part}"] [data-back], [data-back][data-part="${part}"]`)
-      ?.focus({ preventScroll: true }),
-  )
+      ?.focus({ preventScroll: true })
+  })
 }
 
 export function Line(props: LineProps) {
@@ -98,7 +108,7 @@ export function Line(props: LineProps) {
   const finish = (back: boolean) => {
     onSave?.()
     onOpen(false)
-    if (back) focusBack(field.id)
+    if (back) focusBack(field.id, true)
   }
   const cancel = () => {
     if (onCancel) onCancel()
@@ -107,7 +117,7 @@ export function Line(props: LineProps) {
       onSave?.()
     }
     onOpen(false)
-    focusBack(field.id)
+    focusBack(field.id, true)
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement

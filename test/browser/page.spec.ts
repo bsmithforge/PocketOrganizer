@@ -262,3 +262,53 @@ test('what is typed straight after pressing Add… or reaching a link lands in i
   await page.keyboard.type('Jun')
   await expect(page.getByRole('combobox', { name: 'Find something to link to' })).toHaveValue('Jun')
 })
+
+// On a busy page, as while the first save of a new entry is under way, frames come late. Then the search opens a
+// while after Add… is pressed, and a line that closed gives the focus back a while after Enter. Someone typing fast has
+// moved on by then, and neither may take the next keys from where they are.
+test('what is typed straight after Add… is kept while the page is slow and the first save is under way', async ({
+  page,
+}) => {
+  const type = await addType(page, animal)
+  await page.addInitScript(() => {
+    const frame = requestAnimationFrame.bind(window)
+    const late = new Map<number, ReturnType<typeof setTimeout>>()
+    let last = 0
+    window.requestAnimationFrame = each => {
+      const id = ++last
+      late.set(
+        id,
+        setTimeout(() => late.delete(id) && frame(each), 150),
+      )
+      return id
+    }
+    window.cancelAnimationFrame = id => {
+      clearTimeout(late.get(id))
+      late.delete(id)
+    }
+  })
+  await page.route('**/api/v1/entries', async route => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    const answer = await route.fetch()
+    await new Promise(done => setTimeout(done, 1000))
+    await route.fulfill({ response: answer })
+  })
+  await page.goto(`/entries/new?type=${type.key}`)
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Juniper')
+  for (const n of [1, 2]) {
+    await page.getByRole('combobox', { name: 'Add…' }).click()
+    await page.keyboard.type(`Colour ${n}`)
+    await page.keyboard.press('Enter')
+    // A moment later, once the late frame has come.
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(done)))
+    await page.keyboard.type(`Red ${n}`)
+    await page.keyboard.press('Enter')
+    await expect(line(page, `Colour ${n}`)).toContainText(`Red ${n}`)
+  }
+  await page.waitForURL(/\/entries\/[0-9a-f-]{36}$/)
+  await saved(page)
+  expect((await read(page, page.url().split('/').pop()!)).extra).toMatchObject([
+    { name: 'Colour 1', value: 'Red 1' },
+    { name: 'Colour 2', value: 'Red 2' },
+  ])
+})

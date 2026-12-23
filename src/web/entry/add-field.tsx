@@ -50,9 +50,8 @@ export function AddField({
         else if (reason === 'input-change' || reason === 'input-clear') setText(text)
       }}
       open={search.open}
-      onOpenChange={open => {
-        if (open) chose.current = false
-        search.change(open)
+      onOpenChange={(open, details) => {
+        if (search.change(open, details) && open) chose.current = false
       }}
       itemToStringLabel={(each: Choice) => ('field' in each ? each.field.name : each.own)}
       onValueChange={(chosen: Choice | null) => {

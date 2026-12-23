@@ -430,7 +430,7 @@ function StartingLine({
       onOpen={() => {}}
       onCancel={() => {
         onDone()
-        focusBack('add-any')
+        focusBack('add-any', true)
       }}
       linked={form.linked}
       onPicked={form.onPicked}

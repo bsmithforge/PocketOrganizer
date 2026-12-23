@@ -11,11 +11,17 @@ import { goTo } from './go-to.ts'
 export function useSearch(onClose: () => void, opened = false) {
   const [open, setOpen] = useState(opened)
   const box = useRef<HTMLInputElement>(null)
-  const change = (next: boolean) => {
+  const closed = useRef(0)
+  /** Opens or closes it, and says whether it did. */
+  const change = (next: boolean, why?: { event?: Event }) => {
+    // A press opens it a frame later, and on a busy page what was typed meanwhile may have opened it, chosen and
+    // closed it already. Opening again then would take the next keys from the line that was chosen.
+    if (next && why?.event && why.event.timeStamp < closed.current) return false
     if (!next) {
+      closed.current = performance.now()
       setOpen(false)
       onClose()
-      return
+      return true
     }
     goTo(
       () => setOpen(true),
@@ -25,6 +31,7 @@ export function useSearch(onClose: () => void, opened = false) {
         return box.current
       },
     )
+    return true
   }
   return { open, change, box }
 }
