@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addChannel, addEntry, addType, openAsOwner, removeTypes } from './people.ts'
+import { addChannel, addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
@@ -52,12 +52,12 @@ test('the builder keeps each switch to one line that says how it stands', async 
   await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Sent somewhere Quick Blog' })).toBeVisible()
 
-  // A field says only what is not as usual for it: here, what goes out and what doesn't.
+  // A field says only what is not as usual for it: here, which are shared with what is sent.
   const notes = page.locator('[data-field]')
   await expect(notes.nth(1)).toContainText('Long text · Varies by language')
-  await expect(notes.nth(1)).not.toContainText('Goes out')
-  await expect(notes.nth(2)).not.toContainText('Not sent')
-  await expect(notes.nth(3)).toContainText('Short text · Not sent')
+  await expect(notes.nth(1)).not.toContainText('Shared')
+  await expect(notes.nth(2)).not.toContainText('Not shared')
+  await expect(notes.nth(3)).toContainText('Short text · Not shared')
 })
 
 test('a type with one language says nothing about languages on its fields', async ({ page }) => {
@@ -101,6 +101,42 @@ test('a type with entries says in its menu why it cannot be deleted yet, and Try
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Change Plants' })).toBeVisible()
   expect((await (await page.request.get(`/api/v1/entries?type=${type.id}`)).json()).items).toHaveLength(1)
+})
+
+test('a type whose entries are only in the trash says so, and can be deleted once that is empty', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  const fern = await addEntry(page, type, { name: 'Fern' })
+  expect((await page.request.delete(`/api/v1/entries/${fern.id}`)).status()).toBe(204)
+  await page.goto(`/types/${type.id}`)
+  await page.getByRole('button', { name: 'More type actions' }).click()
+  await expect(page.getByRole('menuitem', { name: /Delete this type/ })).toHaveText(
+    'Delete this typeThere is still 1 entry in the trash. Delete it for good first.',
+  )
+  await page.keyboard.press('Escape')
+  expect((await page.request.post(`/api/v1/entries/${fern.id}/delete-for-good`)).status()).toBe(204)
+  await page.reload()
+  await page.getByRole('button', { name: 'More type actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete this type' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete this type' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  expect((await page.request.get(`/api/v1/types/${type.id}`)).status()).toBe(404)
+})
+
+test('someone who may not change a type has no Delete for it', async ({ page, browser }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  const ed = await invite(page, browser, 'Ed', { role: 'editor', usual: 'edit', permissions: [] })
+  await ed.goto(`/types/${type.id}`)
+  await expect(ed.getByText("You don't have permission to change this.")).toBeVisible()
+  await expect(ed.getByRole('button', { name: 'More type actions' })).toHaveCount(0)
+  await removeOthers(page)
 })
 
 test('where an entry goes is text in a list until someone reaches for it', async ({ page }) => {

@@ -1727,6 +1727,7 @@ It is an object with an object with text under each name under each name.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.
+- `trashed`: a whole number, optional. How many are in the trash. Only for someone who may change types and edit entries of this one.
 
 ### Version
 

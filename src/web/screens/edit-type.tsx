@@ -32,6 +32,7 @@ export function EditType() {
   const type = types?.find(each => each.id === id)
   if (!types) return <ProblemText error={error} />
   if (!type) return <NotFound />
+  const mayChange = can(access, 'types') && type.level === 'edit'
   return (
     <Page
       title={t('type.change', { name: type.plural })}
@@ -40,9 +41,9 @@ export function EditType() {
           {type.plural}
         </Back>
       }
-      actions={<Delete type={type} />}
+      actions={mayChange && <Delete type={type} />}
     >
-      {can(access, 'types') && type.level === 'edit' ? (
+      {mayChange ? (
         <Builder key={id} type={type} start={draftOf(type)} types={types} onSaved={() => {}} />
       ) : (
         <p>{t('type.notAllowed')}</p>
@@ -51,7 +52,7 @@ export function EditType() {
   )
 }
 
-function Delete({ type: { id, name, entries } }: { type: EntryType }) {
+function Delete({ type: { id, name, entries, trashed = 0 } }: { type: EntryType }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -69,12 +70,14 @@ function Delete({ type: { id, name, entries } }: { type: EntryType }) {
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t('type.more')} />}>
           <EllipsisIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {entries > 0 ? (
+        <DropdownMenuContent align="end" className="w-auto">
+          {entries + trashed > 0 ? (
             // It can't be done yet. The menu says why, rather than offering what would be refused.
             <DropdownMenuItem disabled className="max-w-72 flex-col items-start gap-0.5 data-disabled:opacity-100">
               <span className="text-muted-foreground">{t('type.delete')}</span>
-              <span className="text-xs text-muted-foreground">{t('type.notEmpty', { count: entries })}</span>
+              <span className="text-xs text-muted-foreground">
+                {entries > 0 ? t('type.notEmpty', { count: entries }) : t('type.inTrash', { count: trashed })}
+              </span>
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem variant="destructive" onClick={() => setOpen(true)}>

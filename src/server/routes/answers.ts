@@ -188,6 +188,9 @@ export const entryType = named<EntryType>()(
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
+    trashed: count
+      .optional()
+      .describe('How many are in the trash. Only for someone who may change types and edit entries of this one'),
   }),
 )
 export const conversion = z.strictObject({

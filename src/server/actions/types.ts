@@ -15,6 +15,7 @@ import { changeMember, findMember } from '../data/people.ts'
 import { listChannels } from '../data/sending.ts'
 import {
   addType,
+  type Counts,
   changeType,
   countEntries,
   hasEntries,
@@ -74,16 +75,19 @@ export async function findType(db: Db, person: Person, id: string, needed: Level
 }
 
 /** A type as this person may see it. */
-function show(person: Person, { fields, ...type }: StoredType, entries = 0): EntryType {
+function show(person: Person, { fields, ...type }: StoredType, counts?: Counts): EntryType {
   const toTypes = (to: string[]) => {
     const seen = to.filter(each => levelFor(person, each) !== 'none')
     // Hidden ones are mentioned, or they would get lost when the type is saved again.
     return seen.length < to.length ? [...seen, 'other'] : seen
   }
+  const level = levelFor(person, type.id)
   return {
     ...type,
-    level: levelFor(person, type.id),
-    entries,
+    level,
+    entries: counts?.entries ?? 0,
+    // Only someone who may delete the type, and empty its trash, learns what is in there.
+    ...(can(person.access, 'types') && level === 'edit' ? { trashed: counts?.trashed ?? 0 } : {}),
     fields: fields
       .filter(each => !each.hidden || can(person.access, 'types'))
       .map(each => (each.to ? { ...each, to: toTypes(each.to) } : each)),

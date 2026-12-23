@@ -354,6 +354,7 @@ const nothing = () => undefined
 
 /** A toggle flips with one click and saves at once, as on the entry's page. Clicking again puts it back. */
 function Toggle({ type, field, entry, name, language, say }: Props) {
+  const { t } = useTranslation()
   const id = useId()
   const [kept, setKept] = useState<Kept>()
   const working = useRef<Working>(undefined)
@@ -362,6 +363,7 @@ function Toggle({ type, field, entry, name, language, say }: Props) {
   useEffect(() => saver?.stop, [saver])
   const start = startOf(kept, entry)
   const value = state ? current(state.draft, field.id) : start.values[field.key]
+  const text = say(value)
 
   const settle = async (now: Working) => {
     // Not while something is refused, or someone else changed it too.
@@ -386,7 +388,15 @@ function Toggle({ type, field, entry, name, language, say }: Props) {
   }
   return (
     <>
-      <AtRest name={name} text={say(value)} switched={value === true} onOpen={flip} />
+      <AtRest name={name} text={text} switched={value === true} onOpen={flip}>
+        {text ? (
+          <>
+            {/* On a phone, where a row is lines, a bare Yes or No says nothing without its name. */}
+            <span className="sm:hidden">{t('list.nameOf', { name })} </span>
+            {text}
+          </>
+        ) : undefined}
+      </AtRest>
       {saver && state && (
         <>
           <Unsaved saver={saver} />

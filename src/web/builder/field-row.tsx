@@ -53,11 +53,11 @@ export function FieldRow({
     field.running && t('field.runs'),
     !field.title && field.required && t('field.required'),
     !field.title && languages && field.perLanguage && t('field.varies'),
-    // Most fields of a type that sends go out, and none of one that doesn't. Only what differs says so.
+    // Most fields of a type that sends are shared, and none of one that doesn't. Only what differs says so.
     !field.title &&
       sharing &&
       field.shared !== sharedFirst(field.kind, sending) &&
-      t(field.shared ? 'field.goesOut' : 'field.notSent'),
+      t(field.shared ? 'field.shared' : 'field.notShared'),
     field.kind === 'choice' && field.steps && t('field.stepsShort'),
   ]
   return (

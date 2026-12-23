@@ -141,18 +141,21 @@ test('a value in a list is text until someone reaches for it, and saves when it 
   await expect(live).toHaveAttribute('aria-checked', 'false')
   await live.click()
   await expect(live).toHaveAttribute('aria-checked', 'true')
-  await expect(live).toHaveText('Yes')
+  await expect(live).toHaveText('Yes', { useInnerText: true })
   await expect(live).toBeFocused()
   // Sooner than the pause after writing something.
   const soon = { timeout: 1500 }
   await expect.poll(async () => (await values()).live, soon).toBe(true)
   await page.keyboard.press('Space')
-  await expect(live).toHaveText('No')
+  await expect(live).toHaveText('No', { useInnerText: true })
   await expect(live).toHaveAttribute('aria-checked', 'false')
   await expect.poll(async () => (await values()).live, soon).toBe(false)
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await values()).live, soon).toBe(true)
   await expect(live).toBeFocused()
+  // On a phone, where a row is lines, it says what it is.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(live).toHaveText('Live: Yes', { useInnerText: true })
 })
 
 test('a value in a list changes by keyboard: Enter saves it and Escape puts it back', async ({ page }) => {
