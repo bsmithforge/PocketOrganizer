@@ -63,6 +63,9 @@ export type When = Moment | string
 export const isMoment = (value: unknown): value is Moment =>
   typeof value === 'object' && value !== null && 'at' in value
 
+/** A day alone, or a day and time. */
+export const isWhen = (value: unknown): value is When => isMoment(value) || (typeof value === 'string' && isDay(value))
+
 /** The day of a date and time, by the clock of its own time zone. */
 export const theDay = (value: When) => (isMoment(value) ? localTime(value.at, value.zone).slice(0, 10) : value)
 

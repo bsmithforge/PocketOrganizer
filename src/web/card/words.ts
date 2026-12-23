@@ -8,11 +8,11 @@ import { type Grid, today } from '../../shared/sending.ts'
 import { translated } from '../../shared/translations.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { hereZone } from '../calendar/days.ts'
-import { useWords } from '../entry/words.ts'
 import { useMe } from '../screens/shell.tsx'
 import { channelName, useChannels } from '../sending/read.ts'
 import { formatClock, languageName, locale } from '../text/format.ts'
 import { type Card, type CardEntry, cardOf, type Next } from './content.ts'
+import { useLine } from './line.ts'
 
 interface Whole {
   whole?: boolean
@@ -30,19 +30,10 @@ export interface Said extends Card {
 
 type Of = CardEntry & Partial<Pick<Entry, 'language'>> & { grid?: Grid | undefined }
 
-function useLine() {
-  const words = useWords()
-  return (fields: Field[], entry: CardEntry) =>
-    fields
-      .map(field => words(field, entry.values[field.key], entry.linked))
-      .filter(Boolean)
-      .join(' · ')
-}
-
 /** A search row has no stage or Next line. Its missing fields may have values. */
 export function useRow(entry: CardEntry, type: EntryType) {
   const line = useLine()
-  return { ...pictureOf(entry, type), line: line(summaryOf(entry, type), entry) }
+  return { ...pictureOf(entry, type), line: line(summaryOf(entry, type), entry, type) }
 }
 
 /**
@@ -96,7 +87,7 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
 
   // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
   const shownNext = card.next.filter(each => !('channel' in each) || channels)
-  return { ...card, line: line(card.summary, entry), said: shownNext.map(say), shownNext }
+  return { ...card, line: line(card.summary, entry, type), said: shownNext.map(say), shownNext }
 }
 
 /** A day in few letters: with its weekday within a week, and with its year when that isn't this one. */

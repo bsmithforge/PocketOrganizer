@@ -19,7 +19,7 @@ import { useMe } from '../screens/shell.tsx'
 import { useUnsaved } from '../unsaved.ts'
 import { AddField } from './add-field.tsx'
 import { current, type ExtraPart, extrasOf, newId } from './draft.ts'
-import { startFor } from './ends.ts'
+import { beginsFrom } from './ends.ts'
 import { Clash, type FormState, Refusal, useOthers } from './fields.tsx'
 import { guessKind, typed } from './guess.ts'
 import { focusBack, Line, type LineField } from './line.tsx'
@@ -92,10 +92,7 @@ export function Lines({
   // Removed here while someone else changed it, so it has no line, only the question which to keep.
   const removed = canWrite ? extrasOf(form.draft).filter(([, value]) => !value) : []
   const reach = (part: string) => onOpen(part)
-  const startsFrom = (field: Field) => {
-    const start = startFor(type, field.id)
-    return start && current(form.draft, start)
-  }
+  const startsFrom = (field: Field) => beginsFrom(type, field.id, part => current(form.draft, part))
 
   return (
     <>

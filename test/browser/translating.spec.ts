@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { line } from './lines.ts'
+import { line, reach } from './lines.ts'
 import { addEntry, addType, openAsOwner, openSection, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -178,4 +178,31 @@ test('what a field of one entry says in English is shown when writing it in Fren
   await expect(page.locator('[data-slot=pair]').filter({ hasText: 'Hello' })).toContainText('Memo')
   await page.setViewportSize({ width: 390, height: 800 })
   await expect(page.getByText('In English: Hello')).toBeVisible()
+})
+
+test('where a date ends begins at its start in French too', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const type = await addType(page, {
+    name: 'Show',
+    plural: 'Shows',
+    languages: true,
+    language: 'en',
+    calendar: true,
+    fields: [
+      { name: 'Name', kind: 'text', title: true, perLanguage: true },
+      { name: 'Start', kind: 'date_time', perLanguage: true },
+      { name: 'End', kind: 'date_time', perLanguage: true },
+    ],
+    dates: [{ field: 'Start', end: 'End' }],
+  })
+  const { id } = await addEntry(page, type, {
+    name: 'Gala',
+    start: { at: '2026-12-30T18:00:00.000Z', zone: 'Europe/Paris' },
+  })
+  await page.goto(`/entries/${id}?language=fr`)
+  await button(page, 'Start from English').click()
+  await expect(line(page, 'Start')).toContainText('Dec 30, 2026')
+  await reach(page, 'End')
+  await expect(page.getByLabel('End', { exact: true }).and(page.locator('input'))).toHaveValue('2026-12-30')
+  await expect(page.getByLabel('Time of End', { exact: true })).toHaveValue('19:00')
 })

@@ -15,6 +15,7 @@ import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { formatList, languageName } from '../text/format.ts'
 import { current, type ExtraPart, extrasOf } from './draft.ts'
+import { beginsFrom } from './ends.ts'
 import { Clash, type FormState, Refusal } from './fields.tsx'
 import { useEntryIn } from './languages.tsx'
 import { Line, type LineField } from './line.tsx'
@@ -120,7 +121,14 @@ export default function Pairs({
           field.kind === 'text' || field.kind === 'long_text' || field.kind === 'rich_text' ? (
             <Text field={field} form={form} canWrite={canWrite} placeholder={writeIn} lang={language} />
           ) : (
-            <OtherLine field={field} form={form} canWrite={canWrite} open={open} onOpen={setOpen} />
+            <OtherLine
+              field={field}
+              form={form}
+              canWrite={canWrite}
+              open={open}
+              onOpen={setOpen}
+              startsFrom={beginsFrom(type, field.id, part => current(form.draft, part))}
+            />
           )
         return pair(field.id, first(english, source?.values[field.key]), right)
       })}
@@ -170,12 +178,15 @@ function OtherLine({
   canWrite,
   open,
   onOpen,
+  startsFrom,
 }: {
   field: Field
   form: FormState
   canWrite: boolean
   open: string | undefined
   onOpen: (part: string | undefined) => void
+  /** Where a date ends begins from where it starts. */
+  startsFrom: unknown
 }) {
   const refused = form.draft.refused[field.id]
   return (
@@ -189,6 +200,7 @@ function OtherLine({
       onPicked={form.onPicked}
       onCreate={form.onCreate}
       self={form.self}
+      startsFrom={startsFrom}
       invalid={Boolean(refused)}
       below={
         <>

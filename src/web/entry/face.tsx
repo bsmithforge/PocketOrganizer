@@ -8,11 +8,11 @@ import type { Grid } from '../../shared/sending.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { CardPicture } from '../card/card.tsx'
 import type { CardEntry, Next } from '../card/content.ts'
+import { useLine } from '../card/line.ts'
 import { useCard } from '../card/words.ts'
 import { Details } from '../files/view.tsx'
 import { current } from './draft.ts'
 import { type FormState, Refusal } from './fields.tsx'
-import { useWords } from './words.ts'
 
 export interface FaceProps {
   /** In the language shown. */
@@ -33,15 +33,15 @@ export interface FaceProps {
 
 export function Face({ type, entry, grid, form, canWrite, title, isNew, advice, onNext, under }: FaceProps) {
   const { t } = useTranslation()
-  const words = useWords()
+  const lineOf = useLine()
   const card = useCard(entry, type, { whole: true, grid })
   const steps = card.steps
   // The steps say where it is, so the line under the name doesn't say it again.
-  const line = card.summary
-    .filter(each => each.id !== steps?.field.id)
-    .map(each => words(each, entry.values[each.key], entry.linked))
-    .filter(Boolean)
-    .join(' · ')
+  const line = lineOf(
+    card.summary.filter(each => each.id !== steps?.field.id),
+    entry,
+    type,
+  )
   const name = String(current(form.draft, title.id) ?? '')
   const refused = form.draft.refused[title.id]
   return (

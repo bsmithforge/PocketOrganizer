@@ -1,13 +1,17 @@
 // Where a date starts and where it ends belong together, as the type's dates pair them.
 
-import { isDay, isMoment, moveEnd, type When } from '../../shared/fields/date.ts'
+import { isWhen, moveEnd } from '../../shared/fields/date.ts'
 import type { EntryType } from '../../shared/types.ts'
-
-const isWhen = (value: unknown): value is When => isMoment(value) || (typeof value === 'string' && isDay(value))
 
 /** For a field where a date ends: the field where it starts. */
 export const startFor = (type: Pick<EntryType, 'dates'>, end: string) =>
   type.dates.find(each => each.end === end)?.field
+
+/** What a field where a date ends begins from when it is added: the value where that date starts. */
+export const beginsFrom = (type: Pick<EntryType, 'dates'>, field: string, read: (part: string) => unknown) => {
+  const start = startFor(type, field)
+  return start && read(start)
+}
 
 /** For a field where a date starts: the field where it ends. */
 export const endFor = (type: Pick<EntryType, 'dates'>, start: string) =>
