@@ -21,6 +21,7 @@ import { isEmpty } from '../../shared/fields/index.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { ask, onRefused, queries, send } from '../api.ts'
 import { current } from '../entry/draft.ts'
+import { startFor, withEnd } from '../entry/ends.ts'
 import { ValueInput } from '../entry/input.tsx'
 import { isSaved, type Saver, type Server, type State } from '../entry/saver.ts'
 import { refreshLists } from '../entry/trash.tsx'
@@ -69,7 +70,25 @@ export function InlineValue(props: Props) {
         }}
       />
     )
-  return <AtRest ref={button} name={name} text={text} onOpen={() => setOpen(true)} />
+  return (
+    <AtRest ref={button} name={name} text={text} onOpen={() => setOpen(true)}>
+      {text && isDated(field) ? <Named name={name}>{text}</Named> : undefined}
+    </AtRest>
+  )
+}
+
+/** Dates, which on a phone can be side by side in a row, and when something was added or changed. */
+export const isDated = ({ kind }: { kind: string }) => ['date', 'date_time', 'moment', 'last'].includes(kind)
+
+/** On a phone, where a row is lines, some values say nothing without their name. */
+export function Named({ name, children }: { name: string; children: ReactNode }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <span className="sm:hidden">{t('list.nameOf', { name })} </span>
+      {children}
+    </>
+  )
 }
 
 /**
@@ -198,6 +217,8 @@ function Editor({
   const clash = draft.clashes[field.id]
   const refused = draft.refused[field.id]
   useUnsaved(!isSaved(state), saver.finish)
+  const start = type.fields.find(each => each.id === startFor(type, field.id))
+  const startsFrom = start && first.values[start.key]
 
   // The browser's own list opens at once, where it can, so that a choice takes one click more than the text.
   useEffect(() => {
@@ -221,9 +242,14 @@ function Editor({
     onClose(isChanged ? after.entry : undefined, refocus)
   }
   const change = (next: unknown) => {
-    saver.change(field.id, next)
+    withEnd(type, part => current(saver.state().draft, part), saver.change)(field.id, next)
     if (field.kind === 'choice') void finish(true)
   }
+  // Where it ends only moves along. When someone else changed it meanwhile, theirs stays, and this one is kept in the
+  // history.
+  useEffect(() => {
+    for (const part of Object.keys(draft.clashes)) if (part !== field.id) saver.decide(part, 'theirs')
+  }, [draft.clashes, field.id, saver])
   const onKeyDown = (event: KeyboardEvent) => {
     // The buttons of a clash do what they say.
     if (!input.current?.contains(event.target as Node)) return
@@ -232,7 +258,7 @@ function Editor({
       event.stopPropagation()
       // Puts it back. Something written that someone else changed meanwhile still goes into the history.
       if (clash) saver.decide(field.id, 'theirs')
-      else saver.change(field.id, draft.base[field.id])
+      else for (const part of Object.keys(draft.mine)) saver.change(part, draft.base[part])
       void finish(true)
     } else if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
       event.preventDefault()
@@ -244,7 +270,8 @@ function Editor({
   }
 
   return (
-    <Over text={text} still={Boolean(clash || refused || error || doing === 'retrying')}>
+    // A date and time grows as a time and its zone are added, so it takes the text's place, and the row grows with it.
+    <Over text={text} still={field.kind === 'date_time' || Boolean(clash || refused || error || doing === 'retrying')}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only listens to the keys of the editor inside it */}
       <div className="flex min-w-40 flex-col items-start gap-1.5" onKeyDown={onKeyDown} onBlur={onBlur}>
         <div ref={input} className="w-full">
@@ -254,6 +281,8 @@ function Editor({
             onChange={change}
             linked={[]}
             onPicked={() => {}}
+            onChosen={() => void saver.save()}
+            startsFrom={startsFrom}
             self={entry.id}
             attributes={{
               id,
@@ -356,7 +385,6 @@ const nothing = () => undefined
 
 /** A toggle flips with one click and saves at once, as on the entry's page. Clicking again puts it back. */
 function Toggle({ type, field, entry, name, language, say }: Props) {
-  const { t } = useTranslation()
   const id = useId()
   const [kept, setKept] = useState<Kept>()
   const working = useRef<Working>(undefined)
@@ -391,13 +419,8 @@ function Toggle({ type, field, entry, name, language, say }: Props) {
   return (
     <>
       <AtRest name={name} text={text} switched={value === true} onOpen={flip}>
-        {text ? (
-          <>
-            {/* On a phone, where a row is lines, a bare Yes or No says nothing without its name. */}
-            <span className="sm:hidden">{t('list.nameOf', { name })} </span>
-            {text}
-          </>
-        ) : undefined}
+        {/* A bare Yes or No says nothing without its name. */}
+        {text ? <Named name={name}>{text}</Named> : undefined}
       </AtRest>
       {saver && state && (
         <>

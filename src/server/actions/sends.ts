@@ -1,7 +1,7 @@
 // Each time a cell of the grid went out: recording it, correcting it, and taking it back.
 
 import { Refused } from '../../shared/errors.ts'
-import { dateTime } from '../../shared/fields/date.ts'
+import { checkMoment } from '../../shared/fields/date.ts'
 import { url } from '../../shared/fields/text.ts'
 import { canPlan, type Post, type Release, type Send } from '../../shared/sending.ts'
 import type { Field } from '../../shared/types.ts'
@@ -35,7 +35,7 @@ function mayRecord(person: Person, grid: OpenGrid) {
 /** A moment that has passed, or now. A few minutes ahead is allowed, for clocks that are a little fast. */
 function momentOf(given: string | undefined, person: Person) {
   if (given === undefined) return new Date().toISOString()
-  const moment = dateTime.check(given, {} as Field, person.brand.timeZone)
+  const moment = checkMoment(given, person.brand.timeZone)
   if (!moment)
     throw new Refused({
       code: 'invalid_value',

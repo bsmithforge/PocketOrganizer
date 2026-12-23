@@ -62,6 +62,8 @@ export interface LineProps {
   /** Under the line: what is wrong with it, or what someone else made of it. */
   below?: ReactNode
   invalid?: boolean
+  /** For where a date ends: where it starts, which an empty one begins at. */
+  startsFrom?: unknown
 }
 
 /** Kinds whose value at rest leads somewhere, so changing them has a button of its own. */
@@ -373,9 +375,11 @@ function Editor({
   field,
   value,
   onValue,
+  onSave,
   onPicked,
   linked,
   self,
+  startsFrom,
 }: LineProps & { id: string; onPicked: () => void }) {
   return (
     <div className="flex min-w-0 flex-1 justify-end">
@@ -385,11 +389,13 @@ function Editor({
           value={value}
           onChange={next => {
             onValue!(next)
-            // Picked from the browser's own calendar, rather than typed.
-            if (field.kind === 'date' && next && Date.now() - lastKey > 150) onPicked()
+            // Picked from the browser's own calendar, rather than typed. Not where an end begins, at its start.
+            if (field.kind === 'date' && next && next !== startsFrom && Date.now() - lastKey > 150) onPicked()
           }}
           linked={linked}
           onPicked={() => {}}
+          onChosen={onSave}
+          startsFrom={startsFrom}
           self={self}
           attributes={{ id: `${id}-input`, 'aria-label': field.name, autoFocus: true }}
         />

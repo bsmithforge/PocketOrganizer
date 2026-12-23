@@ -23,6 +23,7 @@ Each entry is one page that grows as you add to it. At the top is its face: its 
 
 - **A value is text until you reach for it.** Click it, or press Enter on it, to change it. Enter or moving on saves it, and Escape puts it back. A choice, a date or a switch saves as soon as it is picked.
 - **An empty field is a name to add,** such as **+ Arrived**. One that is needed is a line that says **Needed**. **Add…** finds any other by its name.
+- **A date and time starts with a day.** That alone is the whole day. **Add time** gives it a time, with its time zone beside it, such as **Paris time**, which you can change to where it happens. The clock stays as you wrote it. The cross takes the time away again.
 - **Something only this one needs** can be a field of its own: type its name in **Add…**. Its kind is guessed from what you type in it first, and can be changed. If it turns out that they all need it, give it to all of them later.
 - **Links** connect entries, such as a song to the people who wrote it. Type a name to find one, or choose **New person: Ada** to add someone who isn't there yet. The other entry shows the link too, under *Linked from*.
 - **A picture, a file or a web address** can be dropped or pasted on the page. It goes to the field it fits, and asks which when more than one does.
@@ -81,6 +82,8 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 
 - **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
 - **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **An event of one day** needs only its start. Adding its end starts at the same day and time, and moving the start moves the end along, so that it lasts as long. An end can't come before its start.
+- **While something goes on,** its card says so, and until when.
 - **A birthday on 29 February** shows on 28 February in other years.
 - **A day stays the same day everywhere.** Something with a time shows on the day your own clock says, with the time where it happens when that is somewhere else.
 - **For things that are sent somewhere,** the calendar shows what is planned and what went out. **To send** on the home screen lists what is planned, with what is due at the top.

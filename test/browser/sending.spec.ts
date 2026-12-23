@@ -265,7 +265,7 @@ test('Next opens the menu of the channel it names, also in another language', as
   })
   await page.goto(`/entries/${entry.id}`)
   const next = page.locator('[data-slot=next]')
-  await next.getByRole('button', { name: /^Blog in French/ }).click()
+  await next.getByRole('button', { name: /^Planned for Blog in French/ }).click()
   await expect(page.getByRole('menu', { name: 'Blog, French' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(cell(page, /^Blog, French: Planned/)).toBeFocused()

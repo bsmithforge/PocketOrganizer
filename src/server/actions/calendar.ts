@@ -13,7 +13,7 @@ import {
   type ToSend,
 } from '../../shared/calendar.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { isDay, type Moment } from '../../shared/fields/date.ts'
+import { isDay, isMoment, theDay, type When } from '../../shared/fields/date.ts'
 import { dueBy, takes } from '../../shared/sending.ts'
 import { levelFor, type Person } from '../access.ts'
 import { allPlanned, datesIn, plansIn, sendsIn, titlesIn } from '../data/calendar.ts'
@@ -121,14 +121,13 @@ export async function calendarOf({ db }: Tools, person: Person, from: string, to
           end: each.end ?? null,
           place: each.place ?? null,
           yearly: each.yearly,
+          // Those that can have a time are looked for on more days, because the day of a time depends on who reads it.
           moment: type.fields.find(field => field.id === each.field)!.kind === 'date_time',
         })),
     )
   for (const found of await datesIn(db, brand, rules, from, to)) {
     const rule = rules.find(each => each.type === found.type && each.field === found.field)!
-    const [start, end, zone] = rule.moment
-      ? [(found.start as Moment).at, (found.end as Moment | null)?.at, (found.start as Moment).zone]
-      : [found.start as string, (found.end as string | null) ?? undefined, undefined]
+    const [start, end, zone] = timesOf(found.start as When, found.end as When | null)
     const [first, last] = zone ? [addDays(from, -2), addDays(to, 2)] : [from, to]
     for (const each of occurrences({ start, end, zone, yearly: rule.yearly }, first, last))
       items.push({
@@ -219,6 +218,15 @@ async function cellsOf(db: Tools['db'], person: Person, types: StoredType[]) {
     }
   }
   return { sending, shown, planned }
+}
+
+/**
+ * A start and an end as moments with their zone, or as days. A day alone is the whole day, so when either has no time,
+ * both count in days, each by the clock of its own zone.
+ */
+function timesOf(start: When, end: When | null): [string, string | undefined, string | undefined] {
+  if (isMoment(start) && (end === null || isMoment(end))) return [start.at, end?.at, start.zone]
+  return [theDay(start), end === null ? undefined : theDay(end), undefined]
 }
 
 const whenOf = (item: CalendarItem) =>

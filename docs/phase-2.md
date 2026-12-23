@@ -875,3 +875,14 @@ On 22 December 2026:
 | How does a list start? | It switches freely between Table and Cards. A list that isn't a saved view starts as Cards when one of its type's fields shown in lists holds pictures or files, and as a Table otherwise. Each device then remembers the last choice for each type. This replaces "lists start as tables", written earlier in the day |
 | What happens when someone leaves a new entry without a name? | If nothing was written, it is gone. If something was written, PocketOrganizer asks first |
 | In what order does phase 3 do Markdown? | Managing a collection in the app comes first, then keeping a folder in step, then the local edition. See [phase 3](phase-3.md) |
+
+On 23 December 2026, after the maintainer tried an event and asked for a day without a time:
+
+| Question | Decision |
+|---|---|
+| Can a date and time be a day without a time? | Yes. A day alone is the whole day. It is kept as a date is, has no time zone, and comes before the times of that day. No update of the database is needed |
+| How is a date and time filled in? | A day first, then Add time. Only once there is a time do its box and its time zone show. The zone is a chip that names it, such as "Paris time", and opens the list of time zones. Changing it keeps the clock as it was written, and saves at once. Taking the time away takes the zone with it |
+| Does a one-day event need its day twice? | No. An empty End stays a name to add. Once added, it starts at the day of its Start, and its time if it has one. Moving the Start moves the End with it, so that it lasts as long |
+| Can an End come before its Start? | No. The server refuses it, going by the type's pairs of dates, and only when one of the two is changed, so older entries can still be changed |
+| What does a card say while an event goes on? | That it is under way, and until when, from its End. What is coming reads as a fact, such as "Start is today", rather than an instruction |
+| In a list, where does the editor of a date and time go? | In its cell, which grows with it, rather than over the next row or cut off by the table |

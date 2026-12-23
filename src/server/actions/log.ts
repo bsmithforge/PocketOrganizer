@@ -1,7 +1,7 @@
 // The log of an entry: adding notes and values, and correcting them without losing what they said.
 
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { dateTime, isDay, momentAt } from '../../shared/fields/date.ts'
+import { checkMoment, isDay, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { startValue } from '../../shared/fields/start.ts'
 import { type Log, type LogItem, mostInLog, type Said } from '../../shared/log.ts'
@@ -375,7 +375,7 @@ function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' |
     if (given < '1000' || given > latest) return undefined
     return given >= today ? { at: now, day: null } : { at: momentAt(`${given} 12:00`, zone), day: given }
   }
-  const at = dateTime.check(given, {} as Field, zone)?.at
+  const at = checkMoment(given, zone)?.at
   // Clocks are never quite the same.
   if (!at || at < '1000' || Date.parse(at) > Date.parse(now) + 5 * 60_000) return undefined
   return { at: at < now ? at : now, day: null }

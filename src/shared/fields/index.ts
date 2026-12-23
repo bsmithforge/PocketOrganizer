@@ -3,7 +3,7 @@
 import { plain } from '../keys.ts'
 import type { Field, Kind } from '../types.ts'
 import { choice, choices, tags } from './choice.ts'
-import { date, dateTime } from './date.ts'
+import { date, dateTime, isMoment } from './date.ts'
 import { number, toggle } from './number.ts'
 import { pointer } from './pointer.ts'
 import { hasFormatting, richText } from './rich-text.ts'
@@ -82,7 +82,8 @@ export function convert(
   if (isEmpty(checked)) return undefined
   // A time of day has no place in a plain date, nor has formatting in plain words.
   const loses =
-    (from.kind === 'rich_text' && hasFormatting(value as string)) || (from.kind === 'date_time' && to.kind === 'date')
+    (from.kind === 'rich_text' && hasFormatting(value as string)) ||
+    (from.kind === 'date_time' && to.kind === 'date' && isMoment(value))
   return { value: checked, loses }
 }
 

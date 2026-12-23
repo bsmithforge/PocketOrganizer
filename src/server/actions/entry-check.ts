@@ -3,6 +3,7 @@
 import { type ExtraField, extraKinds, isTranslatable, mostExtra } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
 import { findOption } from '../../shared/fields/choice.ts'
+import { endsBefore, type When } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { plain } from '../../shared/keys.ts'
 import { same } from '../../shared/same.ts'
@@ -64,7 +65,8 @@ export async function checkValues(
     else record[id] = value
   }
 
-  const seen = new Set<string>()
+  /** The fields that were given, and the name each was given by. */
+  const seen = new Map<string, string>()
   const title = type.fields.find(each => each.title)!
   for (const [name, given] of Object.entries(values)) {
     const at = `values.${name}`
@@ -74,7 +76,7 @@ export async function checkValues(
       continue
     }
     if (seen.has(field.id)) wrong('invalid_value', at, 'This field is there twice.')
-    seen.add(field.id)
+    seen.set(field.id, name)
     if (field.kind === 'link') {
       const had = before?.links[field.id] ?? []
       const ids = await checkLinks(db, person, field, given, { had, self: before?.id }, message =>
@@ -110,9 +112,30 @@ export async function checkValues(
   }
 
   if (!before && !seen.has(title.id)) wrong('required', `values.${title.key}`, `"${title.name}" can't be empty.`)
+  checkEnds(type, { shared, own }, seen, wrong)
 
   const extras = await checkExtra(db, person, type, extra, { before, at }, { links, files }, wrong)
   return { change: { shared, own, extra: extras, texts, links, files }, problems }
+}
+
+/**
+ * An end can't come before its start. Only when one of them is given, so that changing something else never fails
+ * because of them. The problem is about the end, unless only the start was given.
+ */
+function checkEnds(type: StoredType, values: Pick<Change, 'shared' | 'own'>, seen: Map<string, string>, wrong: Wrong) {
+  const given = (field: Field) => (placeOf(field) === 'versions' ? values.own : values.shared)[field.id] as When
+  for (const date of type.dates) {
+    const [start, end] = [date.field, date.end].map(id => type.fields.find(each => each.id === id && !each.hidden))
+    if (!start || !end || !(seen.has(start.id) || seen.has(end.id))) continue
+    const [from, to] = [given(start), given(end)]
+    if (from === undefined || to === undefined || !endsBefore(from, to)) continue
+    const [about, other] = seen.has(end.id) ? [end, start] : [start, end]
+    const message =
+      about === end
+        ? `"${end.name}" can't be before "${other.name}".`
+        : `"${start.name}" can't be after "${other.name}".`
+    wrong('before_start', `values.${seen.get(about.id)}`, message)
+  }
 }
 
 /** Checks one value, where choices can also be given by name. */

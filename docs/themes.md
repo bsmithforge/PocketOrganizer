@@ -143,6 +143,7 @@ To change more than colours, find a part by its name:
 | `dropdown-menu-trigger`, `dropdown-menu-content`, `dropdown-menu-group`, `dropdown-menu-item`, `dropdown-menu-radio-group`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-radio-item-indicator`, `dropdown-menu-checkbox-item-indicator`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu: the button that opens it, the menu, a group of its lines, a line, lines of which one is chosen, lines that are each on or off, the mark beside a chosen one, a heading, and a rule between groups. The line that is pointed at has the focus |
 | `popover`, `option` | Suggestions while typing, and small boxes in a text. The option that is pointed at has `data-highlighted` or `aria-selected="true"` |
 | `input`, `textarea`, `select`, `tags`, `drop-area` | Fields. `aria-invalid` marks one with a problem |
+| `day-time`, `zone` | A date and time while it is changed: its day, then its time once it has one, and the chip that names its time zone and opens the list of them |
 | `editor`, `toolbar` | A field for formatted text, and its buttons |
 | `text` | Formatted text itself, while writing and while reading |
 | `field`, `field-label`, `field-description`, `field-error`, `field-content`, `field-group`, `label` | A field with what stands around it, the part beside a switch or a box that holds its name and description, a group of fields, and a name on its own |

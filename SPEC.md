@@ -221,7 +221,9 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 Any field can be used to filter, sort and group, and there is nothing to set up for that. Only long and formatted text can't be grouped by, since it hardly ever repeats.
 
-Date and time fields use the time zone in the settings unless another is chosen, so an event in Paris keeps Paris time. Plain dates, such as a birthday, have no time zone and never shift.
+A date and time field holds a day, and a time if it has one. A day alone is the whole day, and like a plain date, such as a birthday, it has no time zone and never shifts. A time uses the time zone in the settings unless another is chosen, so an event in Paris keeps Paris time.
+
+Where a date ends, as the type's dates pair them, begins at its start when it is added, moves along when the start moves, so that it lasts as long, and can't come before the start.
 
 ### Changing a type later
 
@@ -1120,6 +1122,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
 | On your own computer | In phase 3, the same app with no hosting. How it is packaged isn't decided yet |
+| Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
 | Licence | MIT |
 
 ### Open

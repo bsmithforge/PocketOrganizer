@@ -19,7 +19,7 @@ import { useMe } from '../screens/shell.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
 import { ChannelCell } from './channel-cell.tsx'
 import { changesInPlace } from './in-place.ts'
-import { InlineValue } from './inline.tsx'
+import { InlineValue, isDated } from './inline.tsx'
 import { findPart, type Named, startingColumns, useCell } from './parts.ts'
 import type { Choice } from './several.tsx'
 
@@ -212,8 +212,8 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                         />
                       ) : text ? (
                         <Fragment>
-                          {/* On a phone, a state says nothing without its channel. */}
-                          <span className={part.kind === 'cell' ? 'sm:hidden' : 'sr-only sm:hidden'}>
+                          {/* On a phone, a state says nothing without its channel, nor a date without its name. */}
+                          <span className={part.kind === 'cell' || isDated(part) ? 'sm:hidden' : 'sr-only sm:hidden'}>
                             {t('list.nameOf', { name: part.name })}{' '}
                           </span>
                           {text}
