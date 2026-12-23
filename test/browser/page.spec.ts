@@ -142,6 +142,13 @@ test('empty fields wait as buttons, and Add… adds a field for this one only, i
   await page.getByRole('button', { name: 'Remove Microchip' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Removed Microchip' })).toBeVisible()
   await expect(line(page, 'Microchip')).toHaveCount(0)
+  // In something being written, Ctrl or Cmd and Z belongs to what is written, and the notice waits.
+  const title = page.getByRole('textbox', { name: 'Name', exact: true })
+  await title.focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(await line(page, 'Microchip').count()).toBe(0)
+  await title.blur()
   await page.keyboard.press('ControlOrMeta+z')
   await expect(line(page, 'Microchip')).toBeVisible()
   await saved(page)
@@ -160,6 +167,9 @@ test('a new entry starts in its name. Left with nothing written it is gone, and 
   await expect(page).toHaveURL(/\/t\/animal$/)
 
   await page.goto('/entries/new?type=animal')
+  // A field that is needed is a line even while it is empty, and says so.
+  await expect(line(page, 'Enclosure')).toContainText('Needed')
+  await expect(page.getByRole('button', { name: 'Add Arrived' })).toBeVisible()
   await page.getByRole('button', { name: 'Enclosure is needed' }).click()
   await expect(page.getByLabel('Enclosure', { exact: true })).toBeFocused()
   await page.keyboard.type('Barn')

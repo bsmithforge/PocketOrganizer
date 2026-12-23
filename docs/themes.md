@@ -113,7 +113,7 @@ To change more than colours, find a part by its name:
 
 | Name | What it is |
 |---|---|
-| `[data-button]` | Every button, also links that look like one. Its value is the kind: `default`, `outline`, `secondary`, `ghost`, `destructive` or `link`. `data-size` is its size, and begins with `icon` when it has no words |
+| `[data-button]`, `button` | Every button, also links that look like one. The value of `data-button` is the kind: `default`, `outline`, `secondary`, `ghost`, `destructive` or `link`. `data-size` is its size, and begins with `icon` when it has no words. The name `button` is only on real buttons, not on links |
 | `side-menu`, `menu-item`, `menu-foot` | The menu beside every screen, which slides in on a phone, the lines in it, and the part at its bottom with the account. The current line has `aria-current="page"` |
 | `top-bar` | The bar at the top on a phone |
 | `page-title` | The title of a screen |
@@ -139,19 +139,21 @@ To change more than colours, find a part by its name:
 | `send` | One time a cell went out, in the list in its window |
 | `pairs`, `pair`, `shared`, `face-source` | Another language beside the first: the fields that differ in each, each field as a pair with the first language beside it on a wide screen, the sentence about the fields all languages share, and the name in the first language under the face |
 | `story`, `story-filters`, `story-filter`, `note-box`, `story-items`, `story-item`, `story-mark`, `story-by` | The story of an entry, the buttons that narrow it, each of them, where a note is written, the timeline, each thing in it, the coloured mark beside it, and who did it. `data-kind` on an item is `note`, `reading`, `edit`, `stage`, `send` or `plan`. The pressed filter has `aria-pressed="true"`. The timeline was a `panel` of the kind `list` before |
-| `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest, its parts, the button that closes it, and what dims the page behind it |
-| `dropdown-menu-content`, `dropdown-menu-item`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu that a button opens. The line that is pointed at has the focus |
+| `dialog-trigger`, `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest: the button that opens it, its parts, the button that closes it, and what dims the page behind it |
+| `dropdown-menu-trigger`, `dropdown-menu-content`, `dropdown-menu-group`, `dropdown-menu-item`, `dropdown-menu-radio-group`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-radio-item-indicator`, `dropdown-menu-checkbox-item-indicator`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu: the button that opens it, the menu, a group of its lines, a line, lines of which one is chosen, lines that are each on or off, the mark beside a chosen one, a heading, and a rule between groups. The line that is pointed at has the focus |
 | `popover`, `option` | Suggestions while typing, and small boxes in a text. The option that is pointed at has `data-highlighted` or `aria-selected="true"` |
 | `input`, `textarea`, `select`, `tags`, `drop-area` | Fields. `aria-invalid` marks one with a problem |
 | `editor`, `toolbar` | A field for formatted text, and its buttons |
 | `text` | Formatted text itself, while writing and while reading |
-| `field`, `field-label`, `field-description`, `field-error` | A field with what stands around it |
-| `switch`, `switch-thumb`, `radio-group-item` | On and off, and one of several. `data-checked` marks what is on |
+| `field`, `field-label`, `field-description`, `field-error`, `field-content`, `field-group`, `label` | A field with what stands around it, the part beside a switch or a box that holds its name and description, a group of fields, and a name on its own |
+| `switch`, `switch-thumb`, `radio-group`, `radio-group-item` | On and off, and one of several. `data-checked` marks what is on |
 | `chip` | A tag, or a choice |
 | `type-icon` | The icon of a type. `data-tone` is its colour |
 | `swatch` | A colour to choose |
 
 Kinds of widgets on the home screen can be told apart by `data-widget`.
+
+A row or a card that is chosen grows into the `face` of its page, and going back shrinks it again. The move is the browser's own, named `entry`, so a theme can change how it goes with `::view-transition-group(entry)`. Nothing moves for those who ask for less movement.
 
 **Good to know:**
 

@@ -84,7 +84,7 @@ Fields are lines under the face, never in a column beside the main text. On a wi
 
 Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: To do, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
 
-That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text and the exact copy of what went out. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
+That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text, Copy for posting and the exact copy of what went out. The menu's last item, "Its own text and what went out…", opens it. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
 
 ### Another language
 
@@ -104,7 +104,7 @@ The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. D
 
 Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written.
 
-Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. How each channel stands still shows, but not as buttons. An entry in the trash has the same page, with Restore at the top.
+Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. Next is plain text. How each channel stands still shows, but not as buttons, except a channel that was sent, which still opens what went out. An entry in the trash has the same page, with Restore at the top.
 
 ## Fewer steps, and boards
 

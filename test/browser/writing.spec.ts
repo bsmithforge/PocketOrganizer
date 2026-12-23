@@ -147,6 +147,12 @@ test('what cannot be edited is kept, and everything around it can', async ({ pag
 test('parts of a text are moved by keyboard, with the menu and by dragging', async ({ page }) => {
   const id = await write(page, 'One\n\nTwo\n\nThree')
   const grip = page.getByRole('button', { name: 'Move or delete this part' })
+  // A text at rest reads as text: the grip only shows while it is pointed at or being written.
+  await body(page).blur()
+  await page.mouse.move(0, 0)
+  await expect(grip).toBeHidden()
+  await body(page).getByText('One').hover()
+  await expect(grip).toBeVisible()
   /** The grip follows the mouse, which a test moves faster than anyone can. */
   const point = async (word: string) => {
     const part = body(page).getByText(word)

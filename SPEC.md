@@ -503,9 +503,9 @@ A song, a goat or a post should feel like something you hold and add to, not an 
 - A thing starts with a name, from anywhere: the line at the top of a list or a list widget, or a new name typed into a link, such as "New person: Ada". It is saved at once.
 - Fields that are still empty are a row of their names. Choosing one adds its line, so the page grows as the thing does. A required field that is empty stays a line, and says it is needed.
 - **Add…** takes any name. One the type has adds that field, and a new one becomes a field of this thing only, with its kind guessed from its first value.
-- A picture or a file dropped on the page goes where it fits: its first empty field of that kind, or else a new note. A web address that is pasted goes to an empty web address field the same way. Where there is more than one place, it asks which.
+- A picture or a file dropped on the page goes where it fits: its first empty field of that kind, or else a field of this thing only. A web address that is pasted goes to an empty web address field the same way. Where there is more than one place, it asks which.
 - A value has no box until someone reaches for it. Clicking anything changes it, and it saves as it goes.
-- Someone who can only look sees the same page, without the names to add or the menus. Something in the trash is the same page, faded, with Restore at the top.
+- Someone who can only look sees the same page, without the names to add or anything that changes it. Something in the trash is the same page, with Restore at the top.
 - What is rarely needed is in one "⋯" menu: its history, its short name, Duplicate and Delete. Deleting moves it to the trash at once, with Undo.
 
 **Another language** is the same thing in other words: the same page, with each field that varies written beside the first language on a wide screen. What every language shares stays with the first language and is one line here.

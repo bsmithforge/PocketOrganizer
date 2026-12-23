@@ -640,6 +640,61 @@ The same change, #11, also brought the switch between Table and Cards, the story
 
 #11 was merged without a security review written down, and its description says no address was added, though it adds two: `GET /entries/{id}/story` and `PATCH /entries/{id}/releases`. Both were read afterwards. The story uses the same rules as the entry, its log and its history, for hidden fields, hidden types and who may open it. Planning several cells together asks for the same permission as planning one, refuses a cell that someone changed meanwhile, and does it all in one transaction. Nothing was found.
 
+#### Result so far, on 23 December 2026
+
+The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. **Still to come, once the work on dates and times is in:** the five journeys, measuring [Ease of use](#ease-of-use) again, the weight of a list of 50 photo cards, the full runs on both engines and in the browser, and the security review.
+
+What it does now:
+
+- **One page** adds, reads and changes an entry, and shows one in the trash, with Restore at the top. A new entry is the same page, empty, with the cursor in its name. Left with nothing written, it is gone. Left with something written and no name, it asks first, in the app, and "Give it a name" goes back to the name. Leaving with anything not saved yet asks in the app too.
+- **The face** has the picture, 104 px wide and 72 px on a phone, the name changed in place, the summary, and the steps of a field marked "Show as steps", which save when pressed. Clicking the picture opens its description. The **Next** band does what each item says: it opens the field that is needed or the date coming soon, opens the menu of the channel that is due, or goes to the language that isn't written yet. A language shows there only when the entry is planned for a channel that takes it. The type's advice is a quiet line under the face, only on a new or empty entry, and only for those who can write.
+- **The lines** are up to three columns wide, and one on a phone. A value is text until someone clicks it or presses Enter on it. Enter or leaving saves it, Escape puts it back, and a choice, a date or a toggle saves when it is picked. An empty required field is a line marked **Needed**. An empty optional one is a button, such as **+ Arrived**. **Add…** offers the type's other empty fields by name, and a field for this entry only, marked "only here", whose kind is guessed from the first value typed and can be changed. A field that keeps every value shows its newest one with its day. Links are chips, and their search offers "New person: Ada" even when something else matches, unless one is called exactly that. Choosing it adds Ada at once, with Undo. Long texts follow the lines with their names, and the main text, which has none, is always there for those who can write.
+- **Where it goes** has a line for each channel, with a button that says how it stands. It opens a short menu: Today, Tomorrow, the next Friday and Monday, Another day or time…, Mark sent, On hold, Not going, and "Its own text and what went out…". The name of a language plans all its channels at once, and **All languages** shows the whole grid, where each row and column plans its cells too. Mark sent happens at once, and its notice names the empty fields beside Undo.
+- **Another language** sits beside the first on a wide screen, which stays muted to read. "Start from English" is in the heading, until the language has been started. Fields that every language shares are one sentence, such as "Born is the same in every language.", with a link to change them in English. On a phone each pair stacks, the language being written first, with "In English: …" under it.
+- **The story** is one timeline, newest first, with the day, a coloured mark for each kind, and who did it. It narrows to All, Notes, each field that keeps every value, Where it went and Changes. Changes by the same person on the same day, one after another, are one item, such as "Changed Enclosure and Vet". It says when the entry was added. The note box starts as one line: Enter adds the note, and Shift and Enter start a new line. The "Added by" and "Changed by" lines at the foot are gone.
+- **The "⋯" menu** has the earlier versions, the short name, Duplicate and Delete. Delete moves it to the trash at once and goes back to the list, and the notice says if anything links to it, with Undo. Download as a file waits for phase 3, as [How an entry and its card look and work](phase-2-ui.md) says.
+- **Undo** is in the one notice: after Delete, Mark sent, planning several channels, Not going, removing a field of one entry, and adding "New person: Ada". The notice takes the focus, unless someone is writing. Ctrl or Cmd and Z also undoes, except in something being written, where it belongs to the text.
+- **Looking only** gives the same page and card, with no editors, no "+ Name", no Add… and no note box. Steps can't be pressed, Next is plain text, and how each channel stands is words, apart from a channel that was sent, which still opens what went out.
+- **Themes** can name the face, the lines, Add…, where it goes, the pairs and the story. They are in [themes.md](themes.md), and no name that themes used was removed. Those that changed say what replaces them, such as the notice, which was a `bar` panel.
+- **A list starts as Cards** when one of its type's fields shown in lists holds pictures or files, and as a Table otherwise, then each device keeps the last choice for that type. Saved views keep their layout. In the templates, Person's photo and Event's cover are now shown in lists, so those lists start as cards. Blog post's cover isn't, because posts are compared by channel, which a table does better.
+
+What was checked:
+
+- **New tests:** in the browser, the page itself (9 tests, among them typing straight after Add… while the page is slow and the first save is under way), the story, where it goes, sends, the pairs, how lists start, and the grip of the main text. Tests of the rules cover guessing a field's kind, the days the menu offers, grouping the story, and, on both engines, the story's new filters.
+- **Breaking the rules on purpose:** 39 times in all. 30 of them were breaks of the page, its lines, Undo, looking only, where it goes, the pairs, the story and how lists start, run one at a time on 23 December. Three needed a new test first: Ctrl or Cmd and Z in a box being written, the Needed mark, and the grip of the text at rest. Two went unnoticed alone, because each guards the same thing as the other: Shift and Enter in a note is kept from adding it both by the editor and by the note box. Broken together, the test noticed. Every other break was noticed.
+- **Text typed straight after Add… was lost on a busy page,** about four runs in six under load. A search opens a frame after its button is pressed, and a closed line gives the focus back a frame later. When frames come late, as while a new entry is first saved, a fast typist had moved on by then, and their next keys went elsewhere. Neither may take the focus now once someone has moved on, and the test that slows the page down fails without either fix.
+
+Decisions made along the way:
+
+- **The main formatted text** is the type's first visible one, with no name above it. It is always there for those who can write, without an edge and with a quiet placeholder. For those who may only look, an empty one doesn't show.
+- **A toggle flips when it is clicked,** and saves at once, as a choice does.
+- **A line that was emptied stays a line** until the page is left, so nothing jumps away while someone works.
+- **A link, a web address, an email and a phone number change through a small button of their own,** named for the field, such as "Change Vet", because clicking the value itself follows it.
+- **Leaving the name saves it,** like every other value.
+- **Leaving with something unsaved asks in the app,** rather than with the browser's own question, which only closing the tab still uses.
+- **Removing a field of one entry that keeps every value asks first** when it has values, because they leave the story with it and Undo couldn't bring them back. Without values it goes at once, with Undo.
+- **Mark sent records it at once,** at the moment it was marked. Another time, a link and a note are added afterwards with Correct, in the channel's own window, so the usual case takes one click.
+- **Planning or holding one channel has no notice.** The button's words show the change, and the same menu changes it back.
+- **On hold is offered** only when a channel is planned or on hold already, because holding something unplanned changes nothing.
+- **Planning every channel at once leaves alone** what was sent already or isn't going, and its notice says so, such as "Blog was sent already."
+- **The channel's window keeps Copy for posting,** beside its own text and what went out, because it is about what goes out. The plan's "More" became "Its own text and what went out…", which says where it leads.
+- **The first language is always the one beside.** The chooser for which one sits beside is gone, as [How an entry and its card look and work](phase-2-ui.md) says.
+- **Sends and plans in the story go by the place's clock,** as the grid does since step 5. The story showed a send a day apart from the grid before.
+- **The story's address takes `went` and `changes`,** each of which covers two kinds, so the filters need no address of their own.
+- **Changes are joined into one item in the browser,** from what the page has loaded.
+- **What is planned stays at the top of the story,** at its planned day, so what is coming is seen first.
+- **The grip that moves parts of the main text** shows only while the text is pointed at or written in, so a text at rest reads as text.
+
+What still gets in the way: *to be written after the journeys.*
+
+Left for later:
+
+- **The server could keep a field's values when it is removed from one entry,** so that Undo works there too. Until then it asks first, as above. It would change what is stored, so it waits.
+- **Someone who may only look sees only the name** of an empty pair in another language.
+- **When two people change a field of one entry in a pair at once,** the question which to keep shows the value as it is stored, not as the field shows it.
+- **Changes are joined only within a page of the story,** so two on either side of "Show more" stay apart.
+- **The full moment of an item in the story** shows only when it is pointed at, not by keyboard.
+
 ### 10. Fewer steps
 
 Lists, the home screen and the type builder, the same way as the entry.
@@ -658,6 +713,36 @@ These keep the one card and the one page of step 9, as [How an entry and its car
 2. *Last week's newsletter is a good start for this week's. Make this week's, called "Winter hours", and plan it for the newsletter on Friday.*
 3. *You took a photo of Juniper the goat this morning. Put it on her page.*
 4. *Every post of this week goes out on LinkedIn on Thursday, in English and in French. Plan them all.*
+
+#### Result so far, on 23 December 2026
+
+Step 10 was built beside step 9, on a branch of its own, and joined it in #15 on 23 December, so the two are checked and finished together. Everything below works and has tests. **Still to come, with step 9's:** the four journeys, measuring [Ease of use](#ease-of-use) again, the full runs, and the security review, which reads the two new addresses.
+
+What it does now:
+
+- **One line to add** sits at the top of every list and every list on the home screen, as "New song…". Add shows once something is typed. Enter adds the entry, and the line is ready for the next. The Add button stays, for the whole page.
+- **The same thing when it moves.** Choosing a row or a card grows it into the face of the entry's page, and going back shrinks it into its row again, with the browser's own view transitions and no package. Nothing moves for those whose device asks for less movement. Coming back to a list, it is where it was from the first moment, with the focus on the entry that was opened.
+- **Space on a row or a card** shows its card at once, and Space again closes it.
+- **Changing a value where it shows.** A choice, a toggle, a date, or a date with a time, is text in a list until someone reaches for it, then saves with the entry's version marker, as on the page. Fields that keep every value, and entries in the trash, don't change there. A channel's cell is text too, and opens the same short menu as on the entry's page, for those who may plan.
+- **Throwing things at it.** A picture, a file or a web address dropped or pasted on an entry's page goes to the field it fits. It asks where when more than one fits, and gets a field of this entry's own when none does. The notice says where it went, with Undo, once it has arrived.
+- **Several at once:** **Plan…** in the bar gives the same channel and language of each chosen entry a day, and a time if you like. Mark sent for several happens at once, says which had empty fields, and can be undone. The API has `POST /several/plan` and `POST /several/unsend` for this.
+- **The type builder** keeps its fields first. Each other part is one line that says how it stands, such as "English and French" or "Blog, LinkedIn, Newsletter", and opens by itself when something in it is missing. Names in other languages are one line, such as "Names in French: 0 of 13". Delete is in the type's "⋯" menu, which shows only to those who may change the type. It says why it can't be done yet while the type still has entries, and when they are only in the trash. Once a type is saved, **Try the form** opens a new entry, which is kept only once it has a name.
+- **On a phone,** a yes-or-no value in a list says what it is, such as "Live: Yes".
+- **The first page** may load up to 290 KB of scripts, up from 285 KB. [SPEC.md](../SPEC.md) says why under "Size budgets": the words of step 10 come with the first page, and so does what lets a row grow into its page.
+
+Decisions made along the way:
+
+- **A toggle flips with one click,** in a list as on the page, and another click puts it back.
+- **Planning several is Plan… in the bar,** beside Change, Mark sent and Delete.
+- **A field's note in the builder says only what differs from the default,** with the setting's own word, "Shared" or "Not shared".
+- **Planning several leaves alone** entries in the trash, those someone changed meanwhile and those that aren't going there, and the bar says why for each.
+
+What still gets in the way: *to be written after the journeys.*
+
+Left for later:
+
+- **Undo after changing a field of several,** as step 8 left it. Undo after marking several sent came with this step.
+- **Names for themes** for the line that adds entries, a value being changed in a list, and the parts of the builder. Until then a theme reaches them through the names around them, such as `table` and `line`.
 
 ### 11. Boards
 
