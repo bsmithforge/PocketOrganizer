@@ -356,11 +356,9 @@ test('on a phone, in dark mode and by keyboard alone: open a cell, mark sent, un
   expect(box.x + box.width).toBeLessThanOrEqual(375)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   await page.keyboard.press('Enter')
-  // The notice takes focus, and its Undo button is next in the keyboard order.
-  await expect(notice(page)).toBeFocused()
-  await expect(dialog).toHaveCount(0)
-  await page.keyboard.press('Tab')
+  // The notice hands the focus to its Undo button.
   await expect(notice(page).getByRole('button', { name: 'Undo' })).toBeFocused()
+  await expect(dialog).toHaveCount(0)
   await page.keyboard.press('Enter')
   await expect(cell(page, 'Blog: To do')).toBeVisible()
   await expect(cell(page, 'Blog: To do')).toBeFocused()

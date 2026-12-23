@@ -106,7 +106,7 @@ test('a link leads to an address or to another entry', async ({ page }) => {
   // It can be followed from where it is, and back.
   await body(page).getByRole('link', { name: 'Mara' }).click()
   await page.getByRole('dialog', { name: 'Link' }).getByRole('link', { name: 'Mara Quill' }).click()
-  await expect(page.getByRole('heading', { name: 'Linked from' })).toBeVisible()
+  await expect(page.locator('[data-part=linked-from]').getByText('Linked from')).toBeVisible()
   await page.getByRole('link', { name: 'Winter' }).click()
 
   await body(page).getByRole('link', { name: 'Mara' }).click()

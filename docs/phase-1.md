@@ -20,7 +20,7 @@ One person starts PocketOrganizer in a container, defines a few unrelated kinds 
 | Left out | Arrives in |
 |---|---|
 | The Languages, Sending and Calendar switches, and the calendar | Phase 2 |
-| API tokens, webhooks, Markdown import and export, calendar links | Phase 3 |
+| Markdown import and export, collections of Markdown files, running on your own computer, API tokens, webhooks, calendar links | Phase 3 |
 | A second brand, full white labelling, restoring backups in one command | Phase 4 |
 
 The database is ready for languages and several brands from the first day, because adding either later is expensive. The interface shows no sign of them.

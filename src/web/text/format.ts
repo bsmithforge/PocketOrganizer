@@ -92,3 +92,7 @@ export function formatAgo(at: string) {
   const days = Math.round(minutes / (24 * 60))
   return days <= 7 ? ago.format(-days, 'day') : formatDate(at)
 }
+
+/** A name in the middle of a sentence, such as "person" in "New person: Ada". Names in capitals stay as they are. */
+export const inSentence = (name: string) =>
+  /^\p{Lu}\p{Ll}/u.test(name) ? name[0]!.toLocaleLowerCase() + name.slice(1) : name

@@ -36,7 +36,8 @@ export interface InputProps {
   attributes: InputAttributes
   linked: Linked[]
   onPicked: (picked: Linked) => void
-  onCreate?: (type: EntryType, title: string) => Promise<Linked>
+  /** Adds an entry to link to, from the name that was typed. */
+  onCreate?: ((type: EntryType, title: string) => Promise<Linked>) | undefined
   /** The entry this is in, once it was saved. */
   self: string | undefined
   /** Says when a file is still on its way. */
@@ -126,7 +127,6 @@ export function ValueInput(props: InputProps) {
             attributes={attributes}
             linked={props.linked}
             onPicked={props.onPicked}
-            onCreate={props.onCreate}
             self={props.self}
           />
         </Suspense>

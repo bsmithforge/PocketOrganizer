@@ -1,6 +1,6 @@
 # PocketOrganizer specification
 
-Status: draft 7, 18 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md). Decisions are in section 20.
+Status: draft 8, 22 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md), [docs/phase-2.md](docs/phase-2.md) and [docs/phase-3.md](docs/phase-3.md). Decisions are in section 20.
 
 ## 1. What it is
 
@@ -12,7 +12,7 @@ Every kind of thing gets fields, running notes, running fields that remember eve
 - **Sending**, for things that go out to a website or social channel, with a record of each time
 - **Calendar**, for things with dates. They show on a light calendar, and can go to the one you already use
 
-The database, sign-in, permissions, file storage, API and webhooks all come in one app that runs as a single container with nothing else to set up. It is MIT licensed and can be fully rebranded. It feels like a tool made for one brand, and can hold several for those who need it.
+The database, sign-in, permissions, file storage, API and webhooks all come in one app that runs as a single container with nothing else to set up, or later on your own computer with no hosting at all. It is MIT licensed and can be fully rebranded. It feels like a tool made for one brand, and can hold several for those who need it.
 
 ### The same few parts for everything
 
@@ -43,9 +43,9 @@ That is also what keeps it light. A new kind of thing adds a few rows to the dat
 - Two-way calendar sync. PocketOrganizer feeds your calendar, and changes made there don't come back.
 - PostgreSQL, Vercel and managed AWS. They come next, and version 1 is built to allow them.
 - A custom domain for each brand.
-- Keeping a folder of Markdown files in sync.
 - Running user-written code or edge functions. The API and webhooks cover this from outside the app.
 - Rendering a public website.
+- Letting files decide over the database. A folder kept in step with a collection is a copy.
 - Real-time collaborative editing.
 - High traffic.
 
@@ -55,10 +55,10 @@ That is also what keeps it light. A new kind of thing adds a few rows to the dat
 2. **No feature for just one kind of thing.** If animals need something, it has to be a general part that songs and contacts could use too. Otherwise it stays out.
 3. **Only show what's in use.** A type without Sending or Languages shows no trace of them.
 4. **Private until shared.** Nothing leaves PocketOrganizer unless someone chose to send or share it.
-5. **One container is enough.** Everything lives in one data folder. Outside services are options, never requirements.
+5. **One app is enough.** Everything lives in one data folder. Outside services are options, never requirements.
 6. **No tie to a vendor.** Outside services are reached through common standards: PostgreSQL, S3 storage, SMTP email, iCalendar.
 7. **Types are data, not code.** Adding a type or field never needs a developer, a migration or a restart.
-8. **People never see Markdown.** It is the file format for import and export, not something you type.
+8. **Markdown is there for those who want it.** Nobody has to see or type it in the app. A collection can show entries as ordinary Markdown files, for people and AI agents who prefer to work that way.
 9. **Nothing lost on the way out.** Exporting and re-importing gives you the same content back.
 10. **One brand until you add another.** Nobody with a single brand should notice that more are possible.
 11. **No hardcoded brand.** The product name appears only as a default setting.
@@ -217,6 +217,7 @@ Each field has a label, a key used in files and the API, optional help text, and
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
 - **Show in list.** A starting column, which any view can change
+- **Show as steps.** For one single choice field on a type, and off at first. Its options show as steps on the entry's face, in their order, and choosing a step changes the field and adds it to the story
 
 Any field can be used to filter, sort and group, and there is nothing to set up for that. Only long and formatted text can't be grouped by, since it hardly ever repeats.
 
@@ -339,7 +340,7 @@ Any entry can also be duplicated, to start another like it. The copy has every l
 
 ### Saved views
 
-A view keeps the filters, sorting, grouping, columns and layout under a name, such as "Speakers we haven't contacted". The layout is a table or cards, switched above every list. A table is for comparing values, such as weights, dates or where each post went. Cards show each entry's card larger, with its picture, its summary and its Next line, for things people know by sight, such as animals, people or posts with a cover. In cards, the columns make the summary line, and grouping gives each group a heading. A list that isn't a saved view keeps the layout last chosen for its type, on that device. A board with a column per stage comes later.
+A view keeps the filters, sorting, grouping, columns and layout under a name, such as "Speakers we haven't contacted". The layout is a table, cards or a board, switched above every list. A table is for comparing values, such as weights, dates or where each post went. Cards show each entry's card larger, with its picture, its summary and its Next line, for things people know by sight, such as animals, people or posts with a cover. In cards, the columns make the summary line, and grouping gives each group a heading. A board has one lane for each option of a single choice field, so entries can move through stages without a feature for one kind of thing. A list that isn't a saved view starts as cards when one of its type's fields shown in lists holds pictures or files, and as a table otherwise. After that it keeps the layout last chosen for its type, on that device.
 
 Views are yours alone until you share them. A shared view only ever shows each person what they are allowed to see.
 
@@ -347,6 +348,16 @@ Views are yours alone until you share them. A shared view only ever shows each p
 - A shared view can be changed by whoever made it, and by people who can change types. Everyone else can adjust it for themselves, and keep that as a view of their own.
 - Shared views stay when whoever made them leaves.
 - If a view looks for something that was deleted, or that you can't see, it says so. An empty list would be misleading.
+
+#### Boards
+
+A board is a saved view shown as **Board**. Its lanes are the options of one single choice field, in their order, with **Unassigned** for entries without one. A card is in one lane only.
+
+- Moving a card changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
+- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo.
+- The board uses the same card as every other screen. Choosing a card opens the same page, and filters and search still limit what shows.
+- A board works on a phone, in dark mode and with a screen reader. A wide board scrolls a lane at a time, and the keyboard moves between lanes.
+- A board stores nothing for its lanes, has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one.
 
 ### Calendar
 
@@ -452,11 +463,11 @@ With a single brand:
 ### Screens
 
 1. **Home:** widgets you choose (see below)
-2. **List:** one type, with its views, filters and search, as a table or as cards. Each row starts like the entry's card, and types with Sending show the grid condensed into it
+2. **List:** one type, with its views, filters and search, as a table, cards or a board. Each row starts like the entry's card, and types with Sending show the grid condensed into it
 3. **Calendar:** the one from the home screen, at its full size
 4. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
 5. **Activity:** who did what, for those who manage people or settings
-6. **Settings:** types, languages, channels, people, look, API tokens, webhooks, import and export
+6. **Settings:** types, languages, channels, people, collections, look, API tokens, webhooks, import and export
 
 Types are listed in the sidebar, each with its own icon. Someone who only tracks contacts never sees the words "channel" or "language".
 
@@ -479,11 +490,11 @@ The home screen is made of widgets. Each person arranges their own.
 
 A song, a goat or a post should feel like something you hold and add to, not an application you fill in. So every entry looks like itself wherever it shows, and has one page that grows with it.
 
-**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and colour, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen.
+**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and colour, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen. It comes in three sizes, a row, a tile and the face of its page, and no screen has a design of its own. Tiles are tight: a picture 3 by 2, one line each for the title, the summary and Next, and two to a row on a phone. [docs/phase-2-ui.md](docs/phase-2-ui.md) has the sizes.
 
 **Its page** is the card, opened. Choosing a row grows it into the page, and going back shrinks it into its row again, so that it stays the same thing. The page has three parts:
 
-1. **Its face.** The card, larger. A single choice with an order, which works as a stage, shows as steps under the title. Below that, a **Next** line says in plain words what it needs or what comes next: a required field that is empty, a language not written yet, something due or planned, its next date. When nothing is needed, there is no line.
+1. **Its face.** The card, larger. A single choice field marked **Show as steps** shows its options as steps under the title. Below that, a **Next** line says in plain words what it needs or what comes next: a required field that is empty, a language not written yet, something due or planned, its next date. Each part of it opens what it names. When nothing is needed, there is no line.
 2. **What is on it.** Fields are short lines, the name at the start and the value at the end, written on the page rather than in boxes. Long and formatted text run the full width, and the main text comes last, as the body of the page. A type with Sending has a line for each channel, in the language being read. What links to it is a line too, **Linked from**, which is only read there.
 3. **Its story.** Everything that happened to it, newest first: notes, running values, sends, plans, changes of stage, and who changed it when. It can be narrowed to one of those. Writing a note starts as one line.
 
@@ -562,9 +573,33 @@ Works on a phone, by keyboard and with a screen reader, in light and dark.
 
 A theme changes how everything looks, and can add fonts, pictures and sounds. It is a folder with a stylesheet, not code, which whoever runs the server puts in the data folder. Each person chooses one for their own device. Without any, nothing about them shows. [docs/themes.md](docs/themes.md) says how to make one.
 
-## 10. Markdown files
+## 10. Markdown files and collections
 
-The database is the source of truth. Markdown is the way in and out.
+The database is the source of truth. Markdown is the way in and out, and the way to work with a collection as files.
+
+### Collections
+
+A collection is a named set of entries, usually one type or one saved view, kept as a folder of files for a person or an AI agent to read and change. It isn't a new kind of entry, and it doesn't replace a type or a view. Its folder is kept tidy:
+
+```text
+goats/
+  juniper.md
+  marigold.md
+  pip.md
+  .pocketorganizer/
+    collection.json
+```
+
+- The folder holds one Markdown file for each entry. A collection of several types names the type in each file.
+- Each file keeps the entry's permanent `id`. The file's name is only for reading, and changing it doesn't make a second entry.
+- The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
+- The `.pocketorganizer` folder belongs to the app. It is never a second source of truth, never holds keys or passwords, and can be made again if it is damaged or removed.
+- A change from a file goes through the same checks as one made in the app or through the API, and gets the usual history and activity.
+- If both the file and the entry changed since they last matched, neither wins. Both are kept, and someone chooses.
+- Removing a file offers to move its entry to the trash, with Undo. Deleting for good is always done in the app.
+- Files that can't be read, or aren't entries, stay in the folder and are reported. They are never quietly dropped.
+
+At first, changes come back through a preview, by dropping the folder or its zip on the collection. Later a collection can be kept in step with a folder by itself while the app runs: one on the server, and then one on someone's own computer (section 14). Google Drive and other cloud folders come after that, with the same rules.
 
 ### Layout
 
@@ -608,7 +643,7 @@ releases:
 We had outgrown the old setup...
 ```
 
-- Fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged.
+- Fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection shows one language, chosen with it, so its files hold the shared fields too.
 - `type`, `id`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false".
 - The exact copies kept with each send are in the backup archive, not in these files.
@@ -672,7 +707,7 @@ One entry, a view or everything, as a file or zip. One entry is downloaded from 
 
 ### Working with AI agents
 
-**Settings > Import > Guide for AI agents** produces one Markdown file describing your types, fields, allowed values and file format, with an example of each. You give it to an agent along with your existing content, and the files it returns import cleanly. An agent that can make web requests can skip the files and use the API instead. No AI service is built in.
+**Settings > Collections > Guide for AI agents** produces one Markdown file describing the collection's types, fields, allowed values and file format, with an example of each. You give it to an agent along with the collection's folder, and the files it adds or changes come back through the same checks as a person's. An agent that can make web requests can skip the files and use the API instead. No AI service is built in.
 
 ## 11. API
 
@@ -717,6 +752,9 @@ Tokens are shown once, stored only as a hash, and can be revoked at any time. Cr
 | `/files/{id}/content` | The file itself, or a part of it |
 | `/files/{id}/delete-for-good` | Delete it everywhere it is used |
 | `/languages`, `/channels` | Read and change the lists |
+| `/collections` | List, make, read, change and remove collections, and the folders they keep in step with |
+| `/collections/{id}/sync`, `/collections/{id}/conflicts` | Catch up with the folder and see how it went, and read or settle clashes |
+| `/collections/{id}/guide` | The guide for AI agents to this collection |
 | `/import`, `/export` | Markdown in and out, including the import preview |
 
 Reading or changing an entry can name a language, as in `/entries/{id}?language=fr`. Without one, it is the language the type was first written in.
@@ -743,6 +781,7 @@ PocketOrganizer's own interface uses this API, so these apply from phase 1.
 
 - **The same filters as views.** Any field can be used. `/entries?type=event&field.speakers=person/sam-lee` finds Sam's events, and `/entries?type=blog-post&language=fr&channel=linkedin&state=to-do` answers "what still needs posting on LinkedIn in French?"
 - **Markdown on request.** Any entry can be read or written as Markdown instead of JSON.
+- **Collections use the same rules.** Catching up with a folder goes through the same actions as everything else, says how it went and what clashed, and can be repeated safely.
 - **Catching up.** `updated_since` returns only what changed.
 - **Safe retries.** Repeating a request with the same key doesn't create a duplicate.
 - **Generated reference.** Each install gives an OpenAPI description at `/api/v1/openapi.json`, which tools such as n8n and Postman can read. [docs/api.md](docs/api.md) is made from the same. From phase 3 on it also describes the install's own types.
@@ -826,6 +865,12 @@ One Docker image that runs anywhere with a permanent disk: your own server, a co
 - **Local:** one `npx` command for trying it out, with Node.js 24 or newer
 
 The app checks at startup and warns clearly if its data folder looks temporary. Only one copy of the app runs at a time.
+
+### On your own computer
+
+In phase 3, one person can run PocketOrganizer on their own computer with no hosting, and keep a folder they pick in step with it. It is the same app: the same server, actions, database code, screens and permissions as the container. Only what starts it, stops it and opens it is added. Its data stays in a folder of its own, and only that computer can reach it.
+
+How it is packaged isn't decided yet. The options are the server opening the person's own browser, one program to download, or a window around the app, such as Electron. A comparison of them was asked for on 22 December 2026, and what is chosen is written here.
 
 **HTTPS.** Signing in over the internet needs it. Container hosts provide it. For your own server, the Compose file includes an optional Caddy service that gets and renews a certificate. The app warns if it is used over plain HTTP anywhere but your own computer.
 
@@ -931,6 +976,7 @@ Each is on or off for each person. These are the starting points:
 | Usual access to types | Edit | Edit | Edit | View |
 | Plan, hold and record sends | Yes | Yes | Yes | |
 | Import, export and calendar links | Yes | Yes | Yes | |
+| Manage collections | Yes | Yes | Yes | |
 | Delete for good | Yes | Yes | | |
 | Change types, languages, channels | Yes | Yes | | |
 | Manage members | Yes | Yes | | |
@@ -948,7 +994,7 @@ Each is on or off for each person. These are the starting points:
 
 - **Nobody can give what they don't have.** An Admin without access to Contacts can't give it to themselves or anyone else. Only an Owner, or someone who already has it, can.
 - **Nobody can change someone who has more than they do.**
-- **The same permissions apply everywhere:** lists, search, counts, views, calendar links, history, the activity log, exports, webhooks and the API.
+- **The same permissions apply everywhere:** lists, search, counts, views, calendar links, collections, history, the activity log, exports, webhooks and the API.
 - **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see its shared fields, or "Private entry" if it has none.
 
 In version 1, access is per type, not per field. To let Editors choose a post's author without seeing phone numbers, keep public profiles and private contacts as two types and link them.
@@ -1004,6 +1050,10 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | `tokens` | Name, types, access level, hash, expiry, last used |
 | `webhooks` | Address, events, limits, signing key |
 | `events`, `deliveries` | Messages to send, and the result of each attempt |
+| `collections` | Name, the type or view it covers, its language, owner, marker |
+| `collection_folders` | Collection, where the folder is, whether it is kept in step, and how and when it last caught up |
+| `collection_files` | Collection, entry, language, path, fingerprint, and the marker it last matched |
+| `collection_clashes` | File, entry, both versions and the one they started from, and how it was settled |
 | `activity` | Which person or token did what, when |
 
 For a type without Languages, `main` is stored in place of the language.
@@ -1016,9 +1066,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 1: keep track of anything.** The detailed plan is in [docs/phase-1.md](docs/phase-1.md). Two of the riskiest parts are already measured: failed saves undo everything, and filtering by any field is fast. It starts by proving the third, that imported content survives the editor. Then container, a simple backup command, setup, sign-in, people and permissions, types, entries, running notes and fields, extra fields, links, the editor, uploads, history, and saved views. Ends with a check: starting from Blank, people can define several unrelated types, such as songs, craft projects and animals, in a few minutes each. Works as a single brand, with brands and languages already in the database and tests.
 
-**Phase 2: dates and sending.** A first draft of the plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), and what people do often takes fewer steps.
+**Phase 2: dates, sending, and each entry as one thing.** The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
-**Phase 3: in and out.** Calendar links, API tokens and reference, webhooks, channels read by a website, Markdown export, import with preview, suggested types, guide for AI agents, and a demo with sample data (section 14). Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
+**Phase 3: collections and connections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents. Then keeping a collection in step with a folder, calendar links, API tokens and reference, webhooks, channels read by a website, running on your own computer with no hosting, and a demo with sample data (section 14). Google Drive comes later. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
 
 **Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
 
@@ -1059,15 +1109,17 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Files in a send | Kept as long as the send is |
 | History | Newest 50 versions per entry and language. Notes, running fields and sends are never trimmed |
 | Private types | Seen only by Owners and the people you pick. People start private |
-| Markdown | Import and export only, with no folder sync |
+| Markdown | Import and export, and collections kept as folders of files. The database stays the source of truth |
 | Sign-in | Passwords first. Passkeys and outside providers in phase 4, then two-factor codes. Whether passwords and codes are required is a setting |
 | Demo | Its own image, in phase 3. Each visitor gets a copy of the sample data, and real installs hold no demo code |
-| Editor | Visual only. Markdown is never shown |
+| Editor | Visual only. The app never shows Markdown, and a collection's files are Markdown for those who open them |
 | Formatting | Only what Markdown can hold, so no colours, font sizes or columns |
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
-| Lists | A table or cards, switched above every list and kept with a view. A board comes later |
+| Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
+| Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
+| On your own computer | In phase 3, the same app with no hosting. How it is packaged isn't decided yet |
 | Licence | MIT |
 
 ### Open
