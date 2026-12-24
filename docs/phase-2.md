@@ -634,7 +634,7 @@ Chrome checked the built app twice with cold caches. The test counts scripts unt
 
 We tried Home, the preview and Arrange at 1280 and 390 px in light and dark. Browser tests cover the first hover and Tab, Escape, the order of the controls, Done, and slow or failed downloads.
 
-The same change, #11, also brought the switch between Table and Cards, the story's address, the Undo notice, and the short menu for each channel. Still to come: the one page for an entry, with its face, its lines and Add…, two languages side by side, the "⋯" menu, the names of parts for themes, how lists start, and the journeys above.
+The same change, #11, also brought the switch between Table and Cards, the story's address, the Undo notice, and the short menu for each channel. That left the one page for an entry, with its face, its lines and Add…, two languages side by side, the "⋯" menu, the names of parts for themes, how lists start, and the journeys above.
 
 #### Done so far, checked on 22 December 2026
 
@@ -642,7 +642,7 @@ The same change, #11, also brought the switch between Table and Cards, the story
 
 #### Result so far, on 23 December 2026
 
-The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. The five journeys were tried and [Ease of use](#ease-of-use) was measured again on 23 December, as written below. **Still to come:** the full runs on both engines and in the browser, and the security review.
+The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. The five journeys were tried and [Ease of use](#ease-of-use) was measured again on 23 December, as written below. The full runs on both engines and in the browser passed, and `/security-review` found nothing. The step is not marked done, because a post on a phone is not half as tall, as written below. Whether that is enough is for the maintainer to decide.
 
 What it does now:
 
@@ -766,7 +766,7 @@ These keep the one card and the one page of step 9, as [How an entry and its car
 
 #### Result so far, on 23 December 2026
 
-Step 10 was built beside step 9, on a branch of its own, and joined it in #15 on 23 December, so the two are checked and finished together. Everything below works and has tests. **Still to come, with step 9's:** the four journeys, measuring [Ease of use](#ease-of-use) again, the full runs, and the security review, which reads the two new addresses.
+Step 10 was built beside step 9, on a branch of its own, and joined it in #15 on 23 December, so the two are checked and finished together. Everything below works and has tests. The four journeys were tried, [Ease of use](#ease-of-use) was measured again, the full runs passed, and `/security-review` read the new addresses and found nothing. The step is not marked done, because the houseplants journey kept rooms in the names, as written below. Whether that is enough is for the maintainer to decide.
 
 What it does now:
 
