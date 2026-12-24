@@ -823,9 +823,9 @@ In this order:
 
 The tests check a board with filters, a shared view, an empty lane, a conflict and 10,000 entries without one query per item. Browser journeys cover pointer, keyboard, phone, dark mode, reduced motion and a screen reader's names.
 
-#### Result so far, on 24 December 2026
+#### Result, on 24 December 2026
 
-The rough version was approved on 24 December. The server, the board in a list, the Boards page, the home widget and the order of the cards are built. The checks of the whole step come next.
+The rough version was approved on 24 December. Everything below works and has tests. The three journeys were tried in the real app, wide and on a phone, and [Ease of use](#ease-of-use) was measured again. The full runs pass: 1,878 tests of the rules on both engines, and 275 in a browser. What is left before the step is marked done is the complete `/security-review` of the pull request, and the maintainer's word on the suggestions below.
 
 What it does now:
 
@@ -834,7 +834,8 @@ What it does now:
 - **The type chooses the lanes.** The type builder has a **Boards** line when a type has more than one single choice field, and `lanes` on a type keeps it. Make a board sets its new field there, and its Undo puts the one before back.
 - **Board is beside Table and Cards** above the list. When a type has more than one single choice field, **Lanes** shows another for that list, as Filter does, and **Save as a new view** keeps it. **Sort** says **As arranged** on a board without one.
 - **A card moves** by dragging it, by holding it on a phone, or by keyboard: Space picks it up, Left and Right choose the lane, Up and Down the spot, Space drops it and Escape puts it back. Shift and an arrow move it at once. A line shows where a dragged card would go. The focus stays on the card, and a screen reader hears where it is, such as "2 of 5 in Needs care". On a board with a sort, Up and Down say that the sort chooses the spot.
-- **One notice for the moves of a card,** with Undo, which puts back its lane and its spot. Moving it back where it started closes the notice.
+- **One notice for the last move,** with Undo, which puts back the card's lane and its spot. A move takes the place of any notice shown, so that Undo is always about the last move, and moving a card back where it started closes it. Ctrl or Cmd and Z do the same, and the notice shows those keys whenever a key did the work, also on a phone.
+- **Lanes share the width,** and narrow to 11rem before the board scrolls, so five fit on a wide screen. A long line is cut short rather than widening its lane. On a phone, a card dropped on a lane's name goes there, while the board stays on the lane it came from.
 - **When someone else moved it meanwhile,** the card asks which to keep, as a value in a list does.
 - **Someone who may only look** sees the board without boxes to choose cards, and Space shows a card.
 - **Make a board** shows on Board for a type without a single choice field, to someone who may change the type. It adds the field, saves the board as a view and opens it, with Undo.
@@ -859,6 +860,50 @@ Suggested, until the maintainer agrees:
 - **New board** shows to someone who may change entries of a type that has a single choice field, or who may change types. Someone who may only look doesn't see it, as in the rough version.
 - **A card picked up by pointer on the home screen** waits on the full board for a lane to be chosen, with "Put it back" beside it, because the press that began on the home screen has ended by then.
 - **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it.
+- **A move takes the place of the notice shown,** while other notices still wait for the one before them. Should every new notice do the same? Then Undo would always be about the last thing done, and nothing would wait, but a notice that waits now, such as a file that arrived, could be missed.
+- **On a phone, the board stays on the lane a card came from** when it is dropped on another lane's name, so that sorting a lane takes one gesture a card. The notice and the count on the name say where it went.
+
+**The journeys,** tried on 24 December by AI assistants with only a browser and the journey, each on an install of its own, and checked afterwards through the API:
+
+1. Three craft projects, wide: passed, with 3 clicks and the 3 lanes typed to make the board, and a drag for each project. On a phone in dark mode: passed with friction, with about 11 taps and keys to make the board and a hold and a drag for each project, after 4 taps lost first, as below.
+2. Juniper to the vet and back, on a phone with a keyboard: failed at first, because Undo couldn't be reached by keyboard. After the fix below, passed in dark mode: 6 Tabs to Juniper on the home screen, then Space, Right, Space, and ⌘Z.
+3. The team's projects, as someone who may only look, wide and on a phone in dark mode: passed with friction, in about 20 clicks and keys each. The lanes held 1, 2, 1, 1 and 1, and every count agreed. No client and no project in the trash was in any answer Kim got, the board, the list or a search. Both walkers noticed "Something you can't see" where a client would be, which step 12 takes away.
+
+What they found, now fixed:
+
+- **Undo couldn't be reached by keyboard on a phone.** The focus stays on a moved card, the notice comes after every card, and it showed its keys only where there is a mouse. It now shows them whenever a key did the work.
+- **A move waited behind the notice of Make a board,** so the first two moves said nothing, and Undo would have taken back the board. A move now takes the place of the notice shown.
+- **The keys on a phone ran off the screen,** as "Space d…". They take two lines there now.
+- **The card shown on pointing or by keyboard kept the lane from before a move,** for up to 30 seconds. Saving a value where it shows now refreshes it, in lists too. It also no longer opens over a card that was just dropped.
+- **Lanes grew with a long line,** so only three of five fit on a wide screen, and the others hid at its edge. They share the width now.
+- **On a phone, the board followed each card to the lane it was dropped on,** so the next card of the same lane took a tap back. It stays now, as suggested above.
+
+What still gets in the way:
+
+- **On a phone, nothing says that a card can be held.** One walker chose a card and tried Change first. A hold is how phones move things, and the rough version had no hint for it either, so none was added.
+- **Space on the home screen opens the Boards page,** which surprised both walkers of the second journey, though the keys shown there made the next step clear. That is as the maintainer decided on 24 December.
+- **The card shown by keyboard covers the cards below it** a moment after a move by keys. Every list shows a card that way since step 9, and on a board Space picks up instead, so the focus is the only way for keys to show one.
+- **The counts on the lanes' names stay as they were while a card is held,** and change once it is dropped, because until then nothing has moved.
+- **Seen on the way, not part of boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and Change for several says "Any that someone else changed since the list was shown stay as they are", which a walker found clumsy.
+
+**Ease of use,** measured again on 24 December. Step 11's own tasks:
+
+| | Takes |
+|---|---|
+| Making a board, for a type without a single choice field | 3 clicks, Board, the lanes and Make the board, with each lane's name and Enter |
+| Moving a card to another lane | A drag. By keyboard, Space, an arrow and Space, or Shift and an arrow. On a phone, a hold and a drag to a lane's name |
+| Moving one from the home screen | The same keys, which open the full board. On a phone, a hold, then a tap on a lane |
+| Taking a move back | One click on Undo, or Ctrl or Cmd and Z |
+
+The table above, with the same post: 1,039 px in English on a wide screen, 1,065 px in French, 1,486 px on a phone and 1,600 px in French, a new post with its title, its main text and the names of the rest, planning in 5 clicks, ten posts from one click on the line, and the type at 1,527 px. Boards change none of these screens. The French page is 34 px taller than on 23 December, and on a phone 25 px, because it now shows English beside French, which came to `main` after step 10.
+
+**The first page** loads 284.5 KB of scripts, and 298.1 KB with every widget, of the 300 KB allowed.
+
+Left for later:
+
+- **Links to entries someone can't see** show "Something you can't see" on cards, until step 12 shows nothing there, as decided.
+- **Places that grow long.** A card's place grows by a character about every sixth time a card is put right after the same one. Nothing shortens places yet, which only matters after hundreds of moves into one spot.
+- **Names for themes** for the form of Make a board and the Boards page's tabs. Until then a theme reaches them through the parts they are made of, such as `panel` and `chip`.
 
 ### 12. Finish
 

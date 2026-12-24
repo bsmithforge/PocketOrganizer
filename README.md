@@ -41,19 +41,18 @@ It is designed around a few simple ideas:
 | Keep track of | Work with it | Keep it yours |
 | --- | --- | --- |
 | Define types and fields without code | Filter, sort and group any list | Run it in one Docker container |
-| Add links, files, rich text and per-entry fields | Save views and choose table or card layouts | Keep data in your own data folder |
+| Add links, files, rich text and per-entry fields | Save views and choose a table, cards or a board | Keep data in your own data folder |
 | Add running notes and fields that remember past values | Search entries and notes | Use SQLite with no separate database to install |
 | See an entry’s story and restore earlier versions | Add entries one line at a time | Change the name, logo, color and theme |
 | Invite people and set access per type | Change choices, dates and switches in lists | Use it by keyboard, on a phone and in dark mode |
 | Turn on translations, channels and dates only where needed | Plan and record sends, with an exact copy of what went out | Back up and restore the database and uploaded files |
 
-The current build also includes a home screen, saved views, a light calendar, bulk changes for up to 100 entries, duplicate entries, file uploads and a documented read/write API. See the [user guide](docs/guide.md) for the screen-by-screen tour.
+The current build also includes a home screen, saved views, boards whose cards move between lanes by pointer, finger or keyboard, a light calendar, bulk changes for up to 100 entries, duplicate entries, file uploads and a documented read/write API. See the [user guide](docs/guide.md) for the screen-by-screen tour.
 
 ## What is still being built
 
 The roadmap is deliberately clear about what is not ready yet:
 
-- **Boards**: show a saved view as lanes, with cards that can move by pointer or keyboard.
 - **Markdown in and out**: export and import entries with a preview of what will change.
 - **Collections**: manage a type or view as a tidy folder of Markdown files, including a guide for AI agents.
 - **Local edition**: run the same app in its own window, without hosting a server, or keep a folder on your computer in step with a server.

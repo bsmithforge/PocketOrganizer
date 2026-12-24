@@ -137,23 +137,27 @@ function Lanes({
   const spotOf = (entry: string) => shown[laneAt(entry)]?.items.findIndex(each => each.id === entry) ?? -1
   /** How many cards a lane holds with this one in it. */
   const cardsIn = (at: number, entry: string) => (shown[at]?.entries ?? 0) + (laneAt(entry) === at ? 0 : 1)
-  /** Moves a card to a lane, among its other cards. Undo puts it back where it shows now. */
-  const moveTo = (entry: ListedEntry, to: number, spot: number) => {
+  /**
+   * Moves a card to a lane, among its other cards. Undo puts it back where it shows now. The keyboard follows the card,
+   * and a pointer stays where it is, so that on a phone the next card of the same lane is still in sight.
+   */
+  const moveTo = (entry: ListedEntry, to: number, spot: number, follow = true) => {
     const from = laneAt(entry.id)
     const others = othersIn(to, entry.id)
     const was: Spot = { lane: shown[from]!.value, after: afterAt(shown[from]!.items, spotOf(entry.id)) }
     const after = sorted ? undefined : afterAt(others, Math.min(spot, others.length))
     if (to === from && (sorted || after === was.after)) return say(t('board.droppedThere'))
     setArrived(entry.id)
-    void moves.moveTo(entry, { lane: shown[to]!.value, after }, was)
+    void moves.moveTo(entry, { lane: shown[to]!.value, after }, was, { follow })
   }
   /** Puts down the card that is picked up, in the lane at this place, or with this key, and at this spot. */
   const drop = (now: Held, at: number | string = now.at, spot = now.spot) => {
     const to = typeof at === 'number' ? at : shown.findIndex(lane => laneKey(lane.value) === at)
     const found = entryOf(now.id)
     setHeld(undefined)
-    focus(now.id)
-    if (found && to >= 0) moveTo(found, to, spot)
+    const follow = now.by === 'keys'
+    if (follow) focus(now.id)
+    if (found && to >= 0) moveTo(found, to, spot, follow)
   }
   const dropping = useRef(drop)
   dropping.current = drop
@@ -229,7 +233,7 @@ function Lanes({
       const found = entryOf(entry)
       const to = shown.findIndex(lane => laneKey(lane.value) === key)
       if (!found || to < 0) return say(t('board.droppedThere'))
-      moveTo(found, to, spot)
+      moveTo(found, to, spot, false)
     },
   })
 

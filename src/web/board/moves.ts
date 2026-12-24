@@ -36,6 +36,10 @@ export interface Spot {
   after?: string | null | undefined
 }
 
+/** The one notice of moves on boards, and the card it is about. A move of another card takes its place. */
+const key = 'board-move'
+let noticed: string | undefined
+
 const idle = (saver: Saver) => isSaved(saver.state()) && saver.state().doing === 'nothing'
 
 /** Whether the focus is on a card, or nowhere, as after a notice that had it went away. */
@@ -108,21 +112,26 @@ export function useMoves(board: Board) {
     return true
   }
 
-  /** Tells what was moved, with Undo. Moves of one card while its notice shows are one, back to where it started. */
+  /**
+   * Tells what was moved, with Undo. Moves of one card while its notice shows are one, back to where it started. A
+   * move of another card takes the notice's place, so that Undo is always about the last one.
+   */
   function tell(id: string) {
     const move = latest.current.get(id)
     const first = firsts.current.get(id)
     if (!move || first === undefined) return
-    const key = `move:${id}`
     if (first.lane === move.lane && (move.after === undefined || first.after === move.after)) {
       firsts.current.delete(id)
-      dismiss(key)
+      if (noticed === id) dismiss(key)
       return
     }
+    if (noticed !== undefined && noticed !== id) firsts.current.delete(noticed)
+    noticed = id
     const words = { title: title(move.entry), lane: laneName(move.lane) }
     notify({
       key,
       keepFocus: true,
+      now: true,
       text: t(first.lane === move.lane ? 'board.movedIn' : 'board.moved', words),
       undo: () => moveTo(latest.current.get(id)?.entry ?? move.entry, first, undefined, { undo: true }),
       afterUndo: () => {
@@ -135,19 +144,19 @@ export function useMoves(board: Board) {
    * Moves a card to a spot, from where it shows now, which is where Undo puts it back. Within a lane it only
    * arranges the cards. To another lane it changes the entry, and the card goes to its spot there too.
    */
-  async function moveTo(entry: ListedEntry, to: Spot, was: Spot | undefined, { undo = false } = {}) {
+  async function moveTo(entry: ListedEntry, to: Spot, was: Spot | undefined, { undo = false, follow = true } = {}) {
     const id = entry.id
     const kept = known(entry)
     const start = kept?.entry ?? entry
     const from = kept?.lane ?? laneOf(entry)
     if (from === to.lane && (to.after === undefined || to.after === was?.after)) return
-    const key = `move:${id}`
     const saver = savers.current.get(id)
     if (saver?.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
-    const joins = firsts.current.has(id) && (isNoticed(key) || (saver !== undefined && !idle(saver)))
+    const joins =
+      firsts.current.has(id) && ((noticed === id && isNoticed(key)) || (saver !== undefined && !idle(saver)))
     if (undo) firsts.current.delete(id)
     else if (!joins) firsts.current.set(id, was ?? { lane: from })
-    if (hasFocus(id)) focus(id)
+    if (follow && hasFocus(id)) focus(id)
     const counted = kept ? (isCounted(kept, updated.current) ? kept.lane : kept.from) : laneOf(entry)
     put(id, () => ({ entry: withLane(start, to.lane), lane: to.lane, after: to.after, from: counted }))
     if (from === to.lane) {
@@ -175,7 +184,8 @@ export function useMoves(board: Board) {
       latest.current = rest
       setMoves(rest)
       firsts.current.delete(id)
-      notify({ key: `move:${id}`, keepFocus: true, text: t('board.notMoved', { title: title(entry) }) })
+      noticed = id
+      notify({ key, keepFocus: true, now: true, text: t('board.notMoved', { title: title(entry) }) })
       void refreshLists()
       return false
     }

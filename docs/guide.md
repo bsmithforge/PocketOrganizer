@@ -94,11 +94,11 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 Choose **Board** above a list, and its entries stand in lanes, one for each option of a single choice field, such as Idea, Making and Done. Those without one are in **Unassigned**. A type without such a field offers **Make a board**, which adds one.
 
 - **Which field gives the lanes** is chosen where you change the type, under **Boards**, when it has more than one. **Lanes** above the list shows another for a while, and **Save as a new view** keeps it.
-- **Move a card** by dragging it, or on a phone by holding it a moment first. Dropped in another lane, its field changes, as it would on its page. Dropped between two cards, it stays there.
+- **Move a card** by dragging it, or on a phone by holding it a moment first. Dropped in another lane, its field changes, as it would on its page. Dropped between two cards, it stays there. On a phone, one lane shows at a time, and a card dropped on a lane's name above the board goes first in that lane, while the board stays on the lane you took it from.
 - **The order is everyone's.** Where you put a card is where everyone sees it, on every board of that type. New entries come first. A board's filters only leave cards out.
 - **A board with a sort of its own** follows it. A card goes where the sort puts it, and **Sort** says **As arranged** when there is none.
 - **By keyboard,** Space picks a card up. Left and Right choose its lane, Up and Down its spot, Space drops it and Escape puts it back. Shift and an arrow move it at once.
-- **Undo** in the notice puts a card back in its lane and its spot.
+- **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot.
 - **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Trying to move a card there opens the whole board with it picked up.
 
 ## Notes, and values that change

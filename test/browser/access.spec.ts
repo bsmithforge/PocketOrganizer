@@ -80,6 +80,8 @@ test('no screen has a fault that a screen reader or a keyboard would meet, in li
   const person = (await (await page.request.get('/api/v1/members')).json()).items.find(
     (each: { name: string }) => each.name === 'Jo',
   )
+  const view = { type: song.id, name: 'Stages', shared: true, shape: { display: 'board' } }
+  const board = (await (await page.request.post('/api/v1/views', { data: view })).json()).id
   /** An address, and then what to press there. */
   const at = (path: string, then?: (page: Page) => Promise<unknown>) => async () => {
     await page.goto(path)
@@ -121,6 +123,25 @@ test('no screen has a fault that a screen reader or a keyboard would meet, in li
       }),
     ],
     ['earlier versions', at(`/entries/${id}/history`)],
+    ['a board', at(`/boards?board=${board}`)],
+    [
+      'a card picked up on a board',
+      at(`/boards?board=${board}`, async () => {
+        await page.getByRole('link', { name: 'Tide', exact: true }).focus()
+        await page.keyboard.press('Space')
+        await expect(page.locator('[data-held]')).toBeVisible()
+      }),
+    ],
+    [
+      'a board on the home screen',
+      at('/', async () => {
+        const widgets = [{ id: board, kind: 'board', type: song.id, view: board, wide: true }]
+        expect((await page.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
+        await page.reload()
+        await expect(page.locator('[data-widget=board] [data-slot=lane]').first()).toBeVisible()
+        expect((await page.request.delete('/api/v1/home')).status()).toBe(204)
+      }),
+    ],
     ['a new type', at('/types/new?from=blank')],
     ['the settings of a field', at('/types/new?from=blank', () => open(page, 'Settings of Name'))],
     ['an old type', at(`/types/${song.id}`)],

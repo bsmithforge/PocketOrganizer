@@ -359,7 +359,7 @@ A board is a saved view shown as **Board**. Its lanes are the options of one sin
 - Moving a card to another lane changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
 - The cards keep the order people put them in, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Moving a card within its lane changes nothing in its entry, so it makes no version and no story, and the last move counts. New entries come first, until someone moves them.
 - A board with a sort of its own follows it. A moved card goes where the sort puts it, and cards don't move within a lane.
-- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo, which puts back both its lane and its spot.
+- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo, which puts back both its lane and its spot. Undo is always about the last move, and Ctrl or Cmd and Z reach it from the card.
 - The board uses the same card as every other screen. Choosing a card opens the same page, and filters and search still limit what shows.
 - A board works on a phone, in dark mode and with a screen reader. A wide board scrolls a lane at a time, and the keyboard moves between lanes.
 - A board has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one. Its lanes and its order are kept on the server, never on a device.

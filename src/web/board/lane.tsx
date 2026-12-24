@@ -37,7 +37,7 @@ export function LaneBox({
       data-lane={laneKey(lane.value)}
       data-over={over ? '' : undefined}
       aria-labelledby={id}
-      className="relative flex shrink-0 grow basis-56 snap-start flex-col gap-2 rounded-xl bg-lane p-2 transition-[background-color,box-shadow] in-data-dragging:shadow-[inset_0_0_0_1px_var(--input)] data-over:bg-[color-mix(in_oklab,var(--primary)_12%,var(--lane))] data-over:shadow-[inset_0_0_0_2px_var(--ring)] max-sm:basis-[86%] max-sm:grow-0 max-sm:snap-always"
+      className="relative flex min-w-44 shrink grow basis-56 snap-start flex-col gap-2 rounded-xl bg-lane p-2 transition-[background-color,box-shadow] in-data-dragging:shadow-[inset_0_0_0_1px_var(--input)] data-over:bg-[color-mix(in_oklab,var(--primary)_12%,var(--lane))] data-over:shadow-[inset_0_0_0_2px_var(--ring)] max-sm:shrink-0 max-sm:grow-0 max-sm:basis-[86%] max-sm:snap-always"
     >
       <h2 id={id} data-slot="lane-name" className="flex items-baseline gap-2 px-1.5 pt-0.5 text-sm max-sm:sr-only">
         <span className="font-medium break-words">

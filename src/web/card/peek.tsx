@@ -80,8 +80,9 @@ export function Peek() {
     <PreviewCard.Root
       handle={peek}
       onOpenChange={(open, details) => {
-        // A card that is picked up or dragged on a board is being moved, not read.
-        if (open && document.querySelector('[data-holding], [data-dragging]')) details.cancel()
+        // A card that is picked up, dragged or just dropped on a board is being moved, not read.
+        if (open && document.querySelector('[data-holding], [data-dragging], [data-arrived] :is(:hover, :focus)'))
+          details.cancel()
       }}
     >
       {({ payload }) => (

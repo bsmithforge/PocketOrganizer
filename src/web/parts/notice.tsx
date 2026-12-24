@@ -16,6 +16,8 @@ interface Notice {
   key?: string
   /** Leaves the focus where it is, for work that goes on there, such as moving cards on a board. */
   keepFocus?: boolean
+  /** Shown at once, in place of the one shown, when its Undo has to be about the last thing done, such as a move. */
+  now?: boolean
 }
 
 /** How long a notice stays, unless it has the focus or the pointer. */
@@ -34,6 +36,8 @@ const set = (next: Waiting[]) => {
 
 export function notify(notice: Notice) {
   const next = { ...notice, id: ++count }
+  if (notice.now)
+    return set([next, ...waiting.slice(1).filter(each => notice.key === undefined || each.key !== notice.key)])
   const at = notice.key === undefined ? -1 : waiting.findIndex(each => each.key === notice.key)
   set(at < 0 ? [...waiting, next] : waiting.with(at, next))
 }
@@ -51,8 +55,25 @@ const listen = (listener: () => void) => {
   }
 }
 
+/** Whether keys did the last thing, so that a phone with a keyboard is told of Ctrl Z too. */
+let byKeys = false
+const pressed = () => {
+  byKeys = true
+}
+const pointed = () => {
+  byKeys = false
+}
+
 export function Notices() {
   const first = useSyncExternalStore(listen, () => waiting[0])
+  useEffect(() => {
+    document.addEventListener('keydown', pressed, true)
+    document.addEventListener('pointerdown', pointed, true)
+    return () => {
+      document.removeEventListener('keydown', pressed, true)
+      document.removeEventListener('pointerdown', pointed, true)
+    }
+  }, [])
   // What was done before signing out is never offered to whoever signs in next.
   useEffect(
     () => () => {
@@ -79,6 +100,7 @@ function Message({ notice, close }: { notice: Notice; close: () => void }) {
   const undoButton = useRef<HTMLButtonElement>(null)
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
+  const [keyed] = useState(() => byKeys)
   const { mutate, isPending, error, reset } = useMutation({
     mutationFn: async () => notice.undo?.(),
     onSuccess: () => {
@@ -147,7 +169,7 @@ function Message({ notice, close }: { notice: Notice; close: () => void }) {
           onClick={() => mutate()}
         >
           {t('thing.undo')}
-          <kbd className="font-sans text-xs font-normal opacity-70 pointer-coarse:hidden">
+          <kbd className={`font-sans text-xs font-normal opacity-70 ${keyed ? '' : 'pointer-coarse:hidden'}`}>
             {t(isMac() ? 'thing.undoMac' : 'thing.undoKeys')}
           </kbd>
         </button>

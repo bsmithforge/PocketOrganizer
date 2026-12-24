@@ -106,7 +106,8 @@ export function KeysHint({ held, spots }: { held: boolean; spots: boolean }) {
       aria-hidden
       data-slot="board-keys"
       className={cn(
-        'pointer-events-none flex shrink-0 items-center gap-1 rounded-full border bg-popover px-2 text-xs leading-[18px] whitespace-nowrap text-muted-foreground',
+        // On a phone it takes two lines rather than running off the screen.
+        'pointer-events-none flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-0.5 rounded-full border bg-popover px-2 text-xs leading-[18px] whitespace-nowrap text-muted-foreground max-sm:rounded-xl max-sm:py-0.5',
         !held && 'ms-auto',
       )}
     >

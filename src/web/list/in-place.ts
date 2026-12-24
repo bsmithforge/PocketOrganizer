@@ -69,8 +69,9 @@ export const serverFor = (language: string | undefined, more?: (id: string) => o
   }
 }
 
-/** What else shows a saved entry: its history, and where it goes. */
+/** What else shows a saved entry: its history, where it goes, and its card when it is peeked at. */
 export const afterSave = (saved: Entry) => {
+  void queries.invalidateQueries({ queryKey: ['peek', saved.id] })
   void queries.invalidateQueries({ queryKey: ['log'] })
   void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
 }
