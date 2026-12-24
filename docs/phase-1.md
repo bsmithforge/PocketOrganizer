@@ -20,8 +20,9 @@ One person starts PocketOrganizer in a container, defines a few unrelated kinds 
 | Left out | Arrives in |
 |---|---|
 | The Languages, Sending and Calendar switches, and the calendar | Phase 2 |
-| Markdown import and export, collections of Markdown files, running on your own computer, API tokens, webhooks, calendar links | Phase 3 |
-| A second brand, full white labeling, restoring backups in one command | Phase 4 |
+| Markdown import and export, and collections of Markdown files | Phase 3 |
+| Running on your own computer, API tokens, webhooks, calendar links | Phase 4 |
+| A second brand, full white labeling, restoring backups in one command | Phase 5 |
 
 The database is ready for languages and several brands from the first day, because adding either later is expensive. The interface shows no sign of them.
 
@@ -62,7 +63,7 @@ Most suggestions in the notes are already in the spec. These were missing, and b
 | Keep sign-in records for 90 days, and other activity for good | Records should have a stated limit | 11 |
 | Spacing by "start" and "end", and a test language that exposes untranslated text | Almost free now, expensive later | 2 |
 
-**Waiting on purpose:** duplicating entries, changing several entries at once, and a warning about hosts that sleep (phase 2). Token prefixes, checks on outgoing requests, and old keys in webhook messages (phase 3). Encrypted backups and an update notice (phase 4). A command palette, team comments and draft previews (later).
+**Waiting on purpose:** duplicating entries, changing several entries at once, and a warning about hosts that sleep (phase 2). Token prefixes, checks on outgoing requests, and old keys in webhook messages (phase 4). Encrypted backups and an update notice (phase 5). A command palette, team comments and draft previews (later).
 
 **Gaps we found in our own spec**
 
@@ -249,7 +250,7 @@ Project, settings, database, migrations, transaction helper, error format, jobs,
 
 The steps are in [running.md](running.md), and a test follows them with the real image. Three decisions were made along the way:
 
-- **A backup is a folder laid out like the data folder.** A `restore` command puts it back, after checking it and setting aside what was there. The single-file archive still comes in phase 4.
+- **A backup is a folder laid out like the data folder.** A `restore` command puts it back, after checking it and setting aside what was there. The single-file archive still comes in phase 5.
 - **Only one copy can use a data folder.** A second one refuses to start.
 - **The container starts as root, then gives that up.** It needs root only to use whatever folder it was given. The app itself runs as an ordinary user.
 
@@ -273,7 +274,7 @@ Decisions made along the way:
 Left for later steps:
 
 - **Step 11:** clearing out sessions and links that have run out.
-- **Later phases:** permissions for sending, import and tokens arrive with those features. The install administrator arrives with the second brand in phase 4. Other Owners must not be able to reset that person's password.
+- **Later phases:** permissions for sending, import and tokens arrive with those features. The install administrator arrives with the second brand in phase 5. Other Owners must not be able to reset that person's password.
 
 ### 4. Types and fields (done)
 
@@ -325,7 +326,7 @@ Left for later steps:
 - **Step 9:** file fields can be defined, but not filled in.
 - **Step 10:** the text that wasn't chosen in a conflict isn't kept anywhere yet. It will go into the history. Done.
 - **Step 11:** showing who else has an entry open.
-- **Phase 3:** letting a script overwrite on purpose.
+- **Phase 4:** letting a script overwrite on purpose.
 
 ### 6. Lists and views (done)
 
@@ -360,7 +361,7 @@ Left for later steps:
 - **Step 7:** conditions about the log, and searching through it.
 - **Step 9:** filtering by files.
 - **Phase 2:** filtering by missing languages and releases.
-- **Phase 3:** a short way to write a filter in an address, as in the spec's examples. The interface sends a whole shape.
+- **Phase 4:** a short way to write a filter in an address, as in the spec's examples. The interface sends a whole shape.
 
 ### 7. Running notes and fields (done)
 
@@ -521,15 +522,15 @@ A home screen made of widgets, name, logo and color, themes, the activity log, s
 - **There is always a way back.** A theme that is missing or broken gives the ordinary look, and adding `?plain` to any address leaves the theme out once.
 - **Nothing comes from other sites.** The rules that the app sends to browsers block that already. Fonts have to be files in the folder, because those rules also block fonts written into a stylesheet.
 
-Not included: themes that replace the parts themselves. Those would be code that can do whatever the signed-in person can, and would add far more to download. One theme for a whole brand can come with white labeling in phase 4.
+Not included: themes that replace the parts themselves. Those would be code that can do whatever the signed-in person can, and would add far more to download. One theme for a whole brand can come with white labeling in phase 5.
 
 **A reference that can't fall behind.** The list of addresses at the end of this page is kept by hand, so it will become wrong sooner or later. It is replaced by one made from the code:
 
 - **One source.** Each address gets a sentence about what it does, beside its route. What it accepts comes from the same Zod shapes that check each request, and who may use it from the list that the access test goes through. What it answers with needs shapes too, which don't exist yet.
 - **Made from that:** an OpenAPI description at `/api/v1/openapi.json`, for tools, and `docs/api.md`, for people and AI agents.
 - **Kept right by tests.** One fails when an address has no description, or when `docs/api.md` isn't what the code would make now. Another compares real answers from the other tests with the shapes.
-- **It starts here and not in phase 3,** because describing about 50 addresses now is little work, and every later step then adds its own. It is marked as "may still change" until API tokens arrive.
-- **Not included yet:** a page to try requests on, and a description for each install with its own types. Those come with tokens in phase 3.
+- **It starts here and not in phase 4,** because describing about 50 addresses now is little work, and every later step then adds its own. It is marked as "may still change" until API tokens arrive.
+- **Not included yet:** a page to try requests on, and a description for each install with its own types. Those come with tokens in phase 4.
 
 **Result:** both hold. The final check was done in a container by an AI agent that had only [guide.md](guide.md), using only the interface, and all six parts worked. A person who hasn't seen PocketOrganizer should still try it once. Materia, a theme in a repository of its own, changes every screen. Trying it out showed which parts needed names of their own, and after they had them, it needed no change to the app.
 
@@ -589,8 +590,8 @@ Decisions made along the way:
 Left for later steps:
 
 - **Phase 2:** the calendar and what is due to be sent, as widgets.
-- **Phase 3:** a page to try requests on, and a description for each install with its own types.
-- **Phase 4:** a theme for a whole brand.
+- **Phase 4:** a page to try requests on, and a description for each install with its own types.
+- **Phase 5:** a theme for a whole brand.
 - **Later versions:** undoing a whole day's changes from the activity, and looking through it by date.
 
 Permissions are tested in every step from 3 onwards, not left to the end.
@@ -619,4 +620,4 @@ Phase 1 is finished when someone who hasn't seen PocketOrganizer can do all of t
 
 ## Addresses used in phase 1
 
-[docs/api.md](api.md) lists them all. It is made from the code. They may still change until API tokens arrive in phase 3, when `/api/v1` becomes a promise to others.
+[docs/api.md](api.md) lists them all. It is made from the code. They may still change until API tokens arrive in phase 4, when `/api/v1` becomes a promise to others.
