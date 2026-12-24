@@ -39,15 +39,21 @@ export function saverFor(
   })
 }
 
-/** An entry just saved, and the marker the list had before it. */
+/** An entry just saved here. */
 export interface Kept {
   entry: Entry
-  from: string
+}
+
+/** Whether a version marker is later than another. Each of its numbers only grows. */
+function isLater(marker: string, than: string) {
+  const [a, b] = [marker.split('-').map(Number), than.split('-').map(Number)]
+  return a.some((each, i) => each > (b[i] ?? 0)) && a.every((each, i) => each >= (b[i] ?? 0))
 }
 
 /**
  * What a cell starts from: the entry just saved, until the list has caught up with it. A change made meanwhile then
- * goes on from what was saved, rather than asking about a change of one's own.
+ * goes on from what was saved, rather than asking about a change of one's own. The list can load an answer from
+ * before the last save, so whichever is later counts.
  */
 export const startOf = (kept: Kept | undefined, entry: ListedEntry): Entry =>
-  kept && kept.from === entry.marker ? kept.entry : entry
+  kept && isLater(kept.entry.marker, entry.marker) ? kept.entry : entry

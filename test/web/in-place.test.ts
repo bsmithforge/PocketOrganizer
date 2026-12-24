@@ -67,10 +67,15 @@ test('nothing in the trash changes in a list', () => {
 test('a cell shows what was just saved until the list has caught up', () => {
   const entry = listed()
   expect(startOf(undefined, entry)).toBe(entry)
-  const kept = { entry: listed({ marker: '2', values: { stage: 'done' } }), from: '1' }
+  const kept = { entry: listed({ marker: '2', values: { stage: 'done' } }) }
   expect(startOf(kept, entry).values.stage).toBe('done')
   // The list has loaded again, whatever it says now.
   expect(startOf(kept, listed({ marker: '3', values: { stage: 'other' } })).values.stage).toBe('other')
+  expect(startOf(kept, listed({ marker: '2', values: { stage: 'done' } })).values.stage).toBe('done')
+  // An answer the list asked for before the last save came back after it, so it is older than what was saved.
+  const later = { entry: listed({ marker: '3-1', values: { stage: 'later' } }) }
+  expect(startOf(later, listed({ marker: '2-1', values: { stage: 'done' } })).values.stage).toBe('later')
+  expect(startOf(later, listed({ marker: '3-2', values: { stage: 'theirs' } })).values.stage).toBe('theirs')
 })
 
 /** A server with one entry, where someone else can change it too. */
@@ -158,7 +163,7 @@ test('a value changed again before the list has caught up goes on from what was 
   const first = saverFor(type, live, entry, from.server)
   first.change(live.id, true)
   expect(await first.finish()).toBe(true)
-  const kept = { entry: first.state().entry!, from: entry.marker }
+  const kept = { entry: first.state().entry! }
   const again = saverFor(type, live, startOf(kept, entry), from.server)
   again.change(live.id, false)
   expect(await again.finish()).toBe(true)

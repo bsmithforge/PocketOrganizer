@@ -28,7 +28,7 @@ test('adds names from a list and keeps the line ready for the next one', async (
   await add.fill('Willow')
   await add.press('Enter')
   await expect(page.getByRole('link', { name: 'Willow' })).toBeVisible()
-  await expect(page.getByRole('status').filter({ hasText: 'Added Willow' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Added “Willow”' })).toBeVisible()
 
   // Names typed one after the other, without waiting, are all added.
   await page.keyboard.type('Aloe')
@@ -141,7 +141,15 @@ test('a value in a list is text until someone reaches for it, and saves when it 
   await expect(row.getByRole('button', { name: 'Change Stage, now Finished' })).toBeFocused()
   await expect.poll(async () => (await values()).stage).toBe(option('Finished'))
 
-  // A toggle flips with one click and saves at once, and clicking again puts it back.
+  // A toggle flips with one click and saves at once, and clicking again puts it back. Saving is slow and the list
+  // loads again in the meantime, so that the list shows what was saved before the change just made.
+  const wait = (time: number) => new Promise(done => setTimeout(done, time))
+  await page.route(/\/api\/v1\/entries\b/, async route => {
+    const { method, url } = { method: route.request().method(), url: new URL(route.request().url()) }
+    if (method === 'PATCH') await wait(700)
+    else if (method === 'GET' && url.pathname === '/api/v1/entries') await wait(400)
+    await route.continue().catch(() => {})
+  })
   const live = row.getByRole('switch', { name: 'Live' })
   await expect(live).toHaveAttribute('aria-checked', 'false')
   await live.click()

@@ -210,7 +210,7 @@ test('a link offers a new entry with the name typed, even when something else ma
   const vet = (await read(page, goat.id)).linked[0]
   expect(vet).toMatchObject({ title: 'Ada', type: person.id })
   // It was kept at once, as everything on the page is. Undo puts it in the trash and unlinks it.
-  const notice = page.getByRole('status').filter({ hasText: 'Added Ada to people.' })
+  const notice = page.getByRole('status').filter({ hasText: 'Added “Ada” to people.' })
   await notice.getByRole('button', { name: /Undo/ }).click()
   await expect(line(page, 'Vet').getByRole('link', { name: 'Ada', exact: true })).toHaveCount(0)
   await saved(page)

@@ -64,7 +64,7 @@ export function InlineValue(props: Props) {
         say={say}
         text={text}
         onClose={(saved, back) => {
-          if (saved) setKept({ entry: saved, from: entry.marker })
+          if (saved) setKept({ entry: saved })
           refocus(back)
           setOpen(false)
         }}
@@ -376,8 +376,6 @@ const hasNews = ({ draft, doing, error }: State, field: Field) =>
 interface Working {
   saver: Saver
   start: Entry
-  /** The marker the list had. */
-  from: string
 }
 
 const unheard = () => () => {}
@@ -401,7 +399,7 @@ function Toggle({ type, field, entry, name, language, say }: Props) {
     working.current = undefined
     const saved = now.saver.state().entry
     if (saved && saved !== now.start) {
-      setKept({ entry: saved, from: now.from })
+      setKept({ entry: saved })
       void refreshLists()
     }
     setSaver(undefined)
@@ -409,7 +407,7 @@ function Toggle({ type, field, entry, name, language, say }: Props) {
   const flip = () => {
     let now = working.current
     if (!now) {
-      now = { saver: saverFor(type, field, start, serverFor(language), afterSave), start, from: entry.marker }
+      now = { saver: saverFor(type, field, start, serverFor(language), afterSave), start }
       working.current = now
       setSaver(now.saver)
     }

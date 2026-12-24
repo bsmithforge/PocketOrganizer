@@ -81,9 +81,11 @@ test('writes an entry in a second language, and each language keeps its own', as
   await tabs(page).getByRole('link', { name: 'French' }).click()
   await expect(page).toHaveURL(/\?language=fr$/)
   await expectCurrent(page, 'French')
-  expect(await place()).toEqual(before)
   await expect(title(page)).toHaveValue('')
   await expect(title(page)).toHaveAccessibleName('Name in French')
+  // Once the French page shows, rather than while it loads.
+  await expect(tabs(page).getByRole('link').last()).toBeVisible()
+  expect(await place()).toEqual(before)
   await title(page).fill('Genévrier')
   await title(page).press('Enter')
   await saved(page)
