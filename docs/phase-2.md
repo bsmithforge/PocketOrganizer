@@ -800,7 +800,7 @@ Left for later:
 - **Changing where a date starts on several entries at once** leaves where they end as it was. Those that would then end before they start aren't changed, and the bar says which.
 - **Names for themes** for the line that adds entries, a value being changed in a list, and the parts of the builder. Until then a theme reaches them through the names around them, such as `table` and `line`.
 
-### 11. Boards
+### 11. Boards (done)
 
 A board is another layout of a saved view, made of the same card and the same actions on entries. It doesn't keep statuses of its own. Its type chooses the single choice field that gives the lanes, a saved view may choose another, and the order of its options is the order of the lanes. The order of the cards is kept for everyone.
 
@@ -825,7 +825,7 @@ The tests check a board with filters, a shared view, an empty lane, a conflict a
 
 #### Result, on 24 December 2026
 
-The rough version was approved on 24 December. Everything below works and has tests. The three journeys were tried in the real app, wide and on a phone, and [Ease of use](#ease-of-use) was measured again. The full runs pass: 1,878 tests of the rules on both engines, and 275 in a browser. What is left before the step is marked done is the complete `/security-review` of the pull request, and the maintainer's word on the suggestions below.
+The rough version was approved on 24 December. Everything below works and has tests. The three journeys were tried in the real app, wide and on a phone, and [Ease of use](#ease-of-use) was measured again. The full runs pass: 1,878 tests of the rules on both engines, and 275 in a browser. The complete `/security-review` of the pull request found no vulnerabilities, and the five small problems it found are fixed with tests. The maintainer agreed to the choices made while building it on 24 December, and the step was finished that day.
 
 What it does now:
 
@@ -855,16 +855,7 @@ How the decisions were carried out:
 - **A spot is the card it comes after,** or first. Each entry has a place, and a move writes only its own, with a key that sorts between its neighbors' on both engines, so nothing is renumbered and no existing entry needed one. An entry without a place sorts by its ID, which grows with time, so new entries come first.
 - **A board still takes the same number of queries** however many cards it has, and the speed test with 10,000 entries passes.
 
-Suggested, until the maintainer agrees:
-
-- **Cards nobody moved stay among the moved ones,** by when they were added, rather than all of them before the moved ones. That way, a card dropped between two that were never moved writes one row, not every card above it. New entries still come first.
-- **"First" is just above the first card,** rather than above everything that could ever come, so that entries added later still come before it.
-- **The Boards line in the type builder** shows only when a type has two single choice fields or more, because with one there is nothing to choose.
-- **New board** shows to someone who may change entries of a type that has a single choice field, or who may change types. Someone who may only look doesn't see it, as in the rough version.
-- **A card picked up by pointer on the home screen** waits on the full board for a lane to be chosen, with "Put it back" beside it, because the press that began on the home screen has ended by then.
-- **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it.
-- **A move takes the place of the notice shown,** while other notices still wait for the one before them. Should every new notice do the same? Then Undo would always be about the last thing done, and nothing would wait, but a notice that waits now, such as a file that arrived, could be missed.
-- **On a phone, the board stays on the lane a card came from** when it is dropped on another lane's name, so that sorting a lane takes one gesture a card. The notice and the count on the name say where it went.
+The choices made while building it, which the maintainer agreed to on 24 December 2026, are in the decisions at the end.
 
 **The journeys,** tried on 24 December by AI assistants with only a browser and the journey, each on an install of its own, and checked afterwards through the API:
 
@@ -879,7 +870,7 @@ What they found, now fixed:
 - **The keys on a phone ran off the screen,** as "Space d…". They take two lines there now.
 - **The card shown on pointing or by keyboard kept the lane from before a move,** for up to 30 seconds. Saving a value where it shows now refreshes it, in lists too. It also no longer opens over a card that was just dropped.
 - **Lanes grew with a long line,** so only three of five fit on a wide screen, and the others hid at its edge. They share the width now.
-- **On a phone, the board followed each card to the lane it was dropped on,** so the next card of the same lane took a tap back. It stays now, as suggested above.
+- **On a phone, the board followed each card to the lane it was dropped on,** so the next card of the same lane took a tap back. It stays now, as the maintainer agreed.
 
 What still gets in the way:
 
@@ -1061,3 +1052,11 @@ On 24 December 2026:
 | Is the order of the cards on a board kept? | Yes, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | Which field gives a board its lanes? | A setting of the type, in the type builder. Every board of the type uses it, unless a saved board chose another field. Nothing about boards is kept on a device. Decided by the maintainer |
 | What happens to that order on a board with a sort of its own? | The sort wins. A moved card goes where the sort puts it, and cards don't move within a lane. Without a sort, a board shows the order people arranged. Decided by the maintainer |
+| Where do cards that nobody moved go? | **Cards nobody moved stay among the moved ones,** by when they were added, rather than all of them before the moved ones. That way, a card dropped between two that were never moved writes one row, not every card above it. New entries still come first. Suggested while building it, and agreed by the maintainer |
+| Where does a card go when it is put first in a lane? | **"First" is just above the first card,** rather than above everything that could ever come, so that entries added later still come before it. Suggested while building it, and agreed by the maintainer |
+| When does the type builder show its Boards line? | **The Boards line in the type builder** shows only when a type has two single choice fields or more, because with one there is nothing to choose. Suggested while building it, and agreed by the maintainer |
+| Who sees New board? | **New board** shows to someone who may change entries of a type that has a single choice field, or who may change types. Someone who may only look doesn't see it, as in the rough version. Suggested while building it, and agreed by the maintainer |
+| What happens to a card picked up by pointer on the home screen? | **A card picked up by pointer on the home screen** waits on the full board for a lane to be chosen, with "Put it back" beside it, because the press that began on the home screen has ended by then. Suggested while building it, and agreed by the maintainer |
+| How wide is a board on the home screen? | **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it. Suggested while building it, and agreed by the maintainer |
+| What happens to the notice shown when a card moves? | **A move takes the place of the notice shown,** while other notices still wait for the one before them. Suggested while building it, and agreed by the maintainer |
+| Where is a phone's board after a card is dropped on another lane's name? | **On a phone, the board stays on the lane a card came from** when it is dropped on another lane's name, so that sorting a lane takes one gesture a card. The notice and the count on the name say where it went. Suggested while building it, and agreed by the maintainer |
