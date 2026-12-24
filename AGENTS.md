@@ -41,7 +41,7 @@ More than one AI assistant works on PocketOrganizer. These keep the work from dr
 - **Build in the plan's order.** Work on the next step, after reading the steps before it. A new idea goes into the plan, as a step or under "Left for later", before it is built.
 - **One place for each fact.** A page links to another rather than repeating it, so the two can't disagree. The spec says what the app does, a phase says in what order and when each step is done, and [docs/phase-2-ui.md](docs/phase-2-ui.md) says how the entry and its card look.
 - **Write the way these pages are written.** Plain, short words, British spelling, and one line for each paragraph. Words such as "contract", "surface", "adapter" or "authoritative" have a plainer one.
-- **A pull request says what it really does.** It names every new or changed address, says what `/security-review` found, and shows screenshots kept somewhere that lasts, never a link to a branch that will be deleted.
+- **A pull request says what it really does.** It names every new or changed address, records the focused or full security review (or says why one was not needed), and shows screenshots kept somewhere that lasts, never a link to a branch that will be deleted.
 - **Keep `main` green.** When a check fails on `main`, fixing it comes before anything else.
 
 ## How the code is arranged
@@ -90,7 +90,7 @@ You need Node.js 24 or newer. Older ones fail in confusing ways.
 | Command | Use |
 |---|---|
 | `npm run dev` | Runs the app. `/parts` shows every part of the interface |
-| `npm run check` | Types, formatting and layers. Run it after every change |
+| `npm run check` | Full types, formatting and layer check. Run it after a related batch of code changes and before opening a pull request; use a focused check while iterating, and `git diff --check` for a docs-only edit |
 | `npm run api` | Writes `docs/api.md` again, after an address or an answer changed |
 | `npx biome check --write src test` | Fixes formatting |
 | `npx vitest run --project tests` | Tests of the rules, on both engines. Add part of a file name to run fewer |
@@ -98,12 +98,14 @@ You need Node.js 24 or newer. Older ones fail in confusing ways.
 | `npm run test:browser` | Builds, then tests in a browser. `BROWSER=chrome` uses the Chrome you have |
 | `npm run test:container` | Builds the image and tests it. Needs Docker |
 
+While working, use the smallest relevant test for the part being changed. Run the full test suite, browser suite and container checks when preparing a pull request or reproducing CI; the required CI checks are the merge gate.
+
 ## Before a step is done
 
 1. Its "Done when" holds, and someone has looked at it in a browser. A screen that is new or changed was tried as a rough version first.
 2. Its journeys passed, tried by someone who hasn't seen the code: a person, or an AI assistant with only a browser and the journey. What still gets in the way is written in the step, with why. What its common tasks take is measured again, as the phase's "Ease of use" says, and the pull request shows the screens that changed, wide and on a phone.
-3. New rules have tests. Break the rule on purpose to see that a test notices.
-4. `/security-review` in Claude Code has read the change, and what it found is fixed or explained in the pull request. Anything new that can be reached from outside goes through [docs/security-review.md](docs/security-review.md) too.
+3. New behaviour and security rules have regression tests. Break a high-risk rule on purpose to see that its test notices; cosmetic and refactor-only changes do not need failure-injection tests.
+4. The complete `/security-review` has read the pull request before it is merged, and what it found is fixed or explained in the pull request. Run a focused review sooner when a change adds or alters an address, sign-in or session handling, permissions, file or archive handling, an outbound connection, public output, a token, a storage path, an update path or a deployment mode. Follow [docs/security-review.md](docs/security-review.md).
 5. These are up to date, in the same change:
    - `docs/phase-…`: the result, what was decided and why, what was left for later
    - `SPEC.md`, if what it does differs from what was planned

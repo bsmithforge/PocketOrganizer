@@ -6,25 +6,26 @@ The code is public, so whoever attacks PocketOrganizer can read it first. AI has
 
 It has three parts:
 
-1. **Checks that run on every change.** These are cheap and never stop.
-2. **A review of the code** against a standard checklist, so that it doesn't share our blind spots.
-3. **Attacker agents** that go after a throwaway copy of the app, aimed at what fixed tests can't catch.
+1. **Automated checks on every pull request.** These are cheap and never stop.
+2. **A focused review for risky changes.** It follows the changed surface instead of repeating the whole review.
+3. **A full review before a step reaches `main`.** It includes attacker agents against a throwaway copy of the app, aimed at what fixed tests can't catch.
 
 ## In proportion
 
-PocketOrganizer runs on the owner's own server, and people join only by invitation. Here are the risks, most serious first:
+PocketOrganizer has three trust boundaries by phase 3: a hosted install with invited people, a local desktop app with one built-in Owner, and a public demo with temporary synthetic Owners. Here are the risks, most serious first:
 
 1. A member sees or does more than they may. [test/server/reach.test.ts](../test/server/reach.test.ts) already tries every address as someone missing each permission.
-2. A stranger gets in, through setup, signing in or a link.
-3. Something one member writes runs in another member's browser.
-4. From phase 3 on, tokens, webhooks and public file addresses.
+2. A stranger gets in, through setup, signing in, a public demo workspace or a link.
+3. Something one member writes runs in another member's browser, desktop renderer or agent.
+4. A local process crosses the Electron/server boundary, or a folder crosses the approved filesystem boundary.
+5. From phase 3 on, tokens, webhooks and public file and calendar addresses.
 
 A paid penetration test isn't worth it yet. It may be before a hosted version.
 
 ## Ground rules
 
-- **Only ever a throwaway copy.** Each attacker gets its own app, with its own data folder in a temporary folder and its own port. Never the app on port 3000, never a real install, never real people's details.
-- **Nothing leaves the computer.** Attackers talk only to their own copy, on `localhost`. No outside services, no email.
+- **Only ever a throwaway copy.** Each attacker gets its own app, with its own data folder in a temporary folder and its own port. Never the app on port 3000, never a real install, never real people's details. Demo tests use a separate disposable deployment, never a public or production demo.
+- **Nothing leaves the test boundary.** Local attacker copies talk only to their own copy, on `localhost`. Demo copies have outbound network, email and external connections blocked. No test sends real data to an outside service.
 - **Agents read the code but never change it.** Fixes happen in the main session, one at a time.
 - **Every finding is shown, not guessed.** It comes with the exact requests that did it, what should have happened, and what did. A finding nobody can repeat is a lead, not a finding. AI agents often report problems that sound real and aren't, so the main session runs each one again before it counts.
 - **Every finding becomes a test** before it is fixed, and the test fails first. That is the same rule as for any new rule in [AGENTS.md](../AGENTS.md).
@@ -39,8 +40,12 @@ A paid penetration test isn't worth it yet. It may be before a hosted version.
 | Sessions and passwords | `sessions`, `accounts`, cookies, password and invitation links |
 | The app secret and setup code | The data folder, the log, backups |
 | Each brand's content, apart from the others | Every query that takes a brand |
+| Collection folders and sync state | The chosen or approved folder, archives, temporary files and `.pocketorganizer` data |
+| API tokens, webhook keys and public bearer links | Token hashes, encrypted keys, URL secrets, logs, referrers and delivery records |
+| The local desktop boundary | Electron's renderer, IPC, loopback server, install secret, update packages and app-data permissions |
+| Demo visitor data | Temporary databases, uploads, workspaces, logs, caches, backups and cleanup records |
 
-## Part 1: checks on every change
+## Part 1: automated checks on every pull request
 
 | Check | What it does | Where |
 |---|---|---|
@@ -49,9 +54,17 @@ A paid penetration test isn't worth it yet. It may be before a hosted version.
 | CodeQL | Reads the code for known kinds of flaw on each pull request. Free for public repositories | Code scanning, default setup |
 | Dependabot alerts and security updates | Warns when a package we use, or the image we build on, has a known flaw, and opens a pull request to fix it | The repository's security settings |
 | Dependabot version updates | Keeps everything up to date once a month, with small changes together in one pull request | `.github/dependabot.yml`, for npm, Docker and GitHub Actions |
-| `/security-review` | Reads one change for flaws before it is committed | Added to "Before a step is done" in [AGENTS.md](../AGENTS.md) |
+| `/security-review` | Reads the complete step change for flaws before it reaches `main`; a focused review can run sooner for a high-risk change | Added to "Before a step is done" in [AGENTS.md](../AGENTS.md) |
 
 `npm audit` finds nothing today. Dependabot keeps that true after today.
+
+## When to run the deeper review
+
+The automated checks run on every pushed pull-request change. While working, run the smallest relevant test or check for the part being changed. Run the full checks when preparing a pull request or reproducing CI; the required CI checks are the merge gate. A documentation-only change needs the document checks, not a full application security review.
+
+Run a focused security review sooner when a change adds or alters an address, sign-in or session handling, permissions, file or archive handling, an outbound connection, public output, a token, a storage path, an update path or a deployment mode.
+
+Run the complete `/security-review` once against the full pull-request diff before a step is merged to `main`. It does not need to run again for every commit in that pull request unless the change adds another high-risk surface or the review finds a new one. The pull request records what was checked and any finding that remains open.
 
 ## Part 2: reading the code
 
@@ -83,7 +96,7 @@ The app can't stop someone pretending to be a colleague in an email. It can make
 
 ## Part 3: attackers
 
-Before this part, a small start script makes a throwaway copy. It sets up an install with a known setup code, adds an Owner, an Admin, an Editor and a Viewer, and fills in sample types, one of them private. Each attacker gets its own copy, the people it may sign in as, the code, and [docs/api.md](api.md).
+Before this part, a small start script makes a throwaway hosted copy. It sets up an install with a known setup code, adds an Owner, an Admin, an Editor and a Viewer, and fills in sample types, one of them private. Each attacker gets its own copy, the people it may sign in as, the code, and [docs/api.md](api.md). Phase 3 adds separate harnesses for a local Electron copy and a public-demo copy: neither may reuse the hosted copy's database, secret, port or workspace.
 
 **A standard scan first.** The OWASP ZAP baseline scan runs against a copy. It finds missing headers, weak cookies and similar mistakes, without our having to look for them.
 
@@ -119,17 +132,50 @@ How bad: high (reaches hidden data or more access) | medium | low
 Phase 3 adds the most that can be reached from outside, so its plan covers these from the start, not after:
 
 - **AI agents with Write tokens.** Text in an entry is written by people, and an agent reads it. Someone can write words meant to steer another person's agent. The API can't stop an agent from following them, but it can keep the damage small: a token never does more than the person who made it, only reaches the types chosen for it, and everything it does shows in the activity log under its name.
-- **Leaked tokens.** A recognisable start, so that code hosts can spot one, a limit on requests per token, and an expiry date offered when one is made.
-- **Webhooks.** Their requests must never reach the server's own network, including after a redirect or a second name lookup.
-- **Public file addresses and calendar links.** Long and unguessable, and gone as soon as what they show is no longer shared.
+- **Leaked tokens and command lines.** A recognisable start, so that code hosts can spot one, a limit on requests per token, and an expiry date offered when one is made. Tokens must not appear in URLs, referrers, shell arguments, generated scripts, logs or error messages. Revoking or expiring one must stop it on every address, including bulk and import addresses.
+- **Archives, Markdown and collection folders.** Import and sync must refuse absolute paths, `..`, symlinks, junctions, hard links, duplicate names and names that collide after Unicode or case folding. Limits cover compressed and expanded bytes, file count, nesting, YAML aliases and work time, not only `Content-Length`. A preview and its apply step must not be separated by a change that makes it write somewhere else. No file operation may leave the chosen or approved folder, and `.pocketorganizer` cannot change the collection's owner, path or permissions.
+- **Folder sync races.** A watcher must survive a file being replaced, renamed, removed or changed while it is reading it, and must catch up after a crash or restart. It must not follow a mount or a link outside the approved root, overwrite an unrelated file, or turn a flood of changes into unbounded memory, queries or worker processes. The server must never let an ordinary person choose an arbitrary path on its own filesystem.
+- **Webhooks.** Their requests must never reach the server's own network, including after a redirect or a second name lookup. Only intended schemes are allowed; IPv4-mapped IPv6, alternate address forms, DNS rebinding, proxy settings, credentials in URLs, response bodies, timeouts, TLS checks, retry storms and looped events all need tests. Signed deliveries need a timestamp or nonce so a captured request cannot be replayed.
+- **Public copies and calendar links.** Long and unguessable is not enough: scope, revocation, cache headers, referrers, search indexing, timing and error responses must not reveal hidden entries or private fields. Calendar text must not allow line injection or script content, and a public copy must not make a private file, log, draft or hold public by following a link.
+- **The local Electron edition.** Loopback is not an identity boundary: another local process can call it, and a remote page must not be able to use it as a bridge. The app needs an install-scoped secret, an origin and navigation allowlist, a locked-down renderer, no remote code or Node APIs, a single-instance/data-folder lock, safe shutdown, and OS-protected app data. Collection paths need the same link, mount, race and permission checks as server folders. Updates and their backups need signature, rollback, downgrade and permission checks.
+- **The hosted demo.** Demo mode must be an explicit startup mode that fails closed, never an unauthenticated fallback for a real install, and never shares a data folder or secret with one. A workspace handle must not be a trusted client-supplied id. Each browser needs an isolated synthetic Owner and workspace, with reset, expiry and restart races covered. Quotas must cover CPU, memory, disk, files, uploads, archive expansion, requests, connections and concurrent workspaces. User data must not remain in logs, backups, caches, crash files, metrics or a reused temporary folder, and the demo must have no outbound network or persistent mounts.
+- **Mode and identity selection.** Local and demo mode must be chosen at startup, never by a request header, cookie, query or path. Every request must resolve to an internal person and workspace before it calls an action, and an ordinary hosted install must never fall back to a synthetic Owner. Skipping the login ceremony must not skip authorization, history or activity recording.
+- **Backups and path overlap.** The app-data folder, a collection root, temporary extraction folders and backups must be separate and must not contain or redirect into one another. Backup and restore must refuse links and unsafe paths, protect SQLite sidecar files and permissions, and not revive sessions, revoked tokens or public-link secrets that should no longer work.
+- **Abuse of new work.** Search, Markdown parsing, archive expansion, file watching, conflict creation, API bulk calls, webhook retries and demo resets can all be used for denial of service. Every new queue and limit needs a bound, a per-person or per-workspace limit where it makes sense, and a safe result when the limit is reached.
 
 Phase 4's passkeys, outside providers and two-factor codes get the same review when they come.
+
+### Phase 3 review questions
+
+These questions are part 2 of the review for phase 3, not optional hardening after it:
+
+| New surface | The review must show |
+|---|---|
+| Import, export and collections | An archive or file cannot write outside its destination, consume unbounded resources, smuggle in a link, or change what the next sync considers trusted. Export contains only what the person can see, including through a saved view or a language. |
+| Folder sync | The configured root is checked at use time, not just when it is saved. Links, mounts, case changes, Unicode names, partial writes, concurrent changes and restarts cannot cross the root or lose an entry. A server user cannot select an arbitrary host path. |
+| Deployment mode and built-in Owner | Mode is fixed by trusted startup configuration. A request cannot turn a hosted install into local or demo mode, choose a different workspace or person, or bypass the normal action, permission, history and activity checks. |
+| API and AI agents | Every new address applies the token's brand, type, access, expiry and revocation. Tokens are absent from URLs and logs; generated command-line help does not put secrets in shell history; repeated writes are safe or explicitly refused. Prompt-like entry text cannot grant an agent more access. |
+| Webhooks | URL validation is repeated when connecting and delivering, after every redirect and DNS lookup. Delivery has bounded time, size and retries, a non-replayable signature, and no path to private, loopback, link-local, metadata or local-file addresses. |
+| Calendar and public copies | A guessed or leaked link has no useful enumeration signal, can be revoked, does not leak through referrers or caches, and returns only the exact shared copy. Calendar and Markdown output cannot inject headers, HTML or script content. |
+| Electron local mode | A second local process cannot take over the app, read another install's data, or use the app as an open local proxy. The renderer cannot navigate to or load remote code, and an update cannot replace the app or database without verification and a recoverable backup. |
+| Hosted demo mode | A visitor cannot name, reuse or race another workspace, reach a real-install route, enable a disabled capability, make data survive cleanup, or mutate another workspace through a third-party form or ambient cookie. The service remains usable under hostile uploads, archives, resets and concurrent visitors. |
+
+### New attacker journeys
+
+Part 3 adds these journeys to the three existing attackers:
+
+| Attacker | Starts as | Tries to |
+|---|---|---|
+| **Through a collection folder** | A person who can upload an archive or choose a collection folder | Use traversal, links, mounts, duplicate names, Unicode collisions, a changing file or an oversized archive to read or write outside the approved folder, overlap app data or backups, corrupt another collection, or exhaust the server |
+| **From the local computer** | A second local process or a page open in another browser | Find the local port, call the API without the Electron secret, steal the local Owner, navigate the renderer to remote code, read another install's data, or keep using the server after the app stops |
+| **Across demo visitors** | An anonymous visitor with a browser and a workspace cookie | Guess or swap a workspace, race reset or expiry, read another visitor's entries or uploads, enable a disabled integration, recover wiped data, or use the demo for a resource-exhaustion attack |
+| **Against an outbound connection** | A person allowed to create a webhook or calendar link | Use redirects, DNS changes, alternate IP forms or a slow endpoint to make the server call internal services, leak secrets, amplify retries, or expose private content through a public response |
 
 ## Order of work
 
 1. Part 1: `SECURITY.md`, private reporting, CodeQL and Dependabot. About an hour.
-2. `/security-review` on the phase 2 change before it is committed.
+2. While working, run focused checks for the changed surfaces.
 3. The start script for throwaway copies.
 4. Part 2, the most important areas first: who is asking, permissions, hidden and missing, formatted text, files.
-5. Part 3: the ZAP scan, then the three attackers in parallel.
-6. After the review, then the plan for phase 3.
+5. At the pull-request merge gate, run the full `/security-review` on the complete diff, then Part 3: the ZAP scan, the existing attackers and the phase 3 journeys in parallel.
+6. Put the findings and evidence in the phase 3 document, then finish the plan for the next phase.

@@ -872,9 +872,11 @@ The app checks at startup and warns clearly if its data folder looks temporary. 
 
 ### On your own computer
 
-In phase 3, one person can run PocketOrganizer on their own computer with no hosting, and keep a folder they pick in step with it. It is the same app: the same server, actions, database code, screens and permissions as the container. Only what starts it, stops it and opens it is added. Its data stays in a folder of its own, and only that computer can reach it.
+In phase 3, one person can run PocketOrganizer on their own computer with no hosting. The local edition is an Electron application that opens its own window, so it doesn't require a separate browser. It is the same app: the same server, actions, database code, screens and permissions as the container. Only what starts it, stops it and opens it is added.
 
-How it is packaged isn't decided yet. The options are the server opening the person's own browser, one program to download, or a window around the app, such as Electron. A comparison of them was asked for on 22 December 2026, and what is chosen is written here.
+On first launch it creates one local Owner automatically. There is no sign-in screen, password or invitation flow, but every request still resolves to that Owner and goes through the normal actions and permission checks. The app-data folder holds the database, uploads, logs and local secrets. A collection folder is separate and is chosen by the person when they connect a collection; only that folder is read, and only while the app is running.
+
+The local server listens only on the loopback interface and uses an install-scoped secret between Electron and the server. The renderer cannot load remote pages or use Node APIs directly. Updates back up and migrate the database before changing it, and must not lose data.
 
 **HTTPS.** Signing in over the internet needs it. Container hosts provide it. For your own server, the Compose file includes an optional Caddy service that gets and renews a certificate. The app warns if it is used over plain HTTP anywhere but your own computer.
 
@@ -901,15 +903,23 @@ Database changes run automatically when a new version starts, after a copy of th
 
 ### Demo
 
-A demo lets people try PocketOrganizer without installing it, with sample data already in it. It comes in phase 3, after import.
+A demo lets people try PocketOrganizer without installing it, with sample data already in it. It comes in phase 3, after import. It is an explicit deployment mode of the real application, not a folder-only mock.
 
-- **It is its own image.** The demo is a start file in a folder of its own, built into a separate image. The normal image doesn't hold it, so no real install can be turned into a demo by mistake, and a test checks that this stays so. The demo uses the app, and nothing in the app knows the demo exists. The check of the code's layers keeps it that way.
-- **Signing in stays as it is.** The sign-in page offers to look around as one of a few made-up people with different roles, so permissions show too. The demo signs the visitor in to their own copy. The app's own sign-in doesn't change.
-- **Each visitor gets their own copy** of the sample database, made when they arrive and deleted after an hour without use. What one visitor writes or uploads, nobody else sees. The demo makes one small app for each copy and hands each request to the right one, so the app itself still holds a single database.
-- **The sample data is a folder of Markdown files,** imported into each copy. It has several unrelated types, some with languages and sending and some without. It is ordinary data that no code knows about, so every demo that starts also tests import. The same data fills the screenshots, the guide and the tests in a browser.
-- **Some parts are off:** invitations and email, webhooks, calendar links, API tokens, and uploads beyond a small size. A banner says that changes are wiped.
-- **It has limits** on copies at once, on requests from one visitor and on sizes. At worst, the demo is busy for a while.
-- **A public demo runs on its own server and address,** with no keys or passwords and no connection to anything real. The same image also runs on your own computer, to try it there.
+- **It is its own deployment.** The demo can use a separate image and data store so no real install can be turned into a demo by mistake, but it runs the same application code and normal actions. Demo mode is selected at startup and refuses disabled capabilities on the server.
+- **There is no sign-in ceremony.** Each browser gets a private synthetic Demo Owner and workspace, then opens directly to the home screen. This skips login UX, not authorization: every request still resolves to a person and goes through the normal actions, permission checks, history and activity rules.
+- **Each browser gets its own short-lived workspace.** It is made when the visitor arrives, isolated from other visitors and deleted after inactivity, when the demo restarts, or when the visitor resets it. What one visitor writes or uploads is never shown to another, and nothing is treated as durable data.
+- **The sample data is a folder of Markdown fixtures,** imported into each workspace through the same importer used by a real install. It has several unrelated types, some with languages and sending and some without. The same data fills the screenshots, the guide and the browser journeys.
+- **Some parts are off:** invitations, email, webhooks, calendar links, API tokens, external connections, persistent folder mounts and uploads beyond a small size. A clear notice says that changes are wiped. The server refuses these capabilities even if a request skips the interface.
+- **It has limits** on workspaces at once, on requests from one visitor and on sizes. At worst, the demo is busy for a while.
+- **A public demo runs on its own server and address** with no credentials given to visitors and no connection to anything real. It is safe to expose because its workspaces, secrets and storage are temporary and isolated.
+
+### Deployment modes
+
+Hosted mode uses the normal sign-in and session flow.
+
+Local mode creates one local Owner on first launch and opens straight into the app. Demo mode creates a synthetic Owner for each short-lived visitor workspace and also opens straight into the app. Neither mode exposes a password, email link, invitation or sign-in screen.
+
+These modes skip the login ceremony, not authorization. Every request still resolves to a person and goes through the same server actions, permission checks, history and activity rules. Local and demo are explicit startup modes; an ordinary hosted install never falls back to them. Demo-only restrictions are enforced by the server, not only by hiding controls.
 
 ## 15. Sign-in and security
 
@@ -1115,7 +1125,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Private types | Seen only by Owners and the people you pick. People start private |
 | Markdown | Import and export, and collections kept as folders of files. The database stays the source of truth |
 | Sign-in | Passwords first. Passkeys and outside providers in phase 4, then two-factor codes. Whether passwords and codes are required is a setting |
-| Demo | Its own image, in phase 3. Each visitor gets a copy of the sample data, and real installs hold no demo code |
+| Demo | A separate deployment in explicit demo mode, in phase 3. Each browser gets a private short-lived workspace seeded through the normal importer, and real installs never start in demo mode |
 | Editor | Visual only. The app never shows Markdown, and a collection's files are Markdown for those who open them |
 | Formatting | Only what Markdown can hold, so no colours, font sizes or columns |
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
@@ -1123,7 +1133,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
-| On your own computer | In phase 3, the same app with no hosting. How it is packaged isn't decided yet |
+| On your own computer | In phase 3, an Electron app with no hosting, a local Owner without a login ceremony, a separate chosen collection folder and the same app and permission rules |
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
