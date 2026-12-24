@@ -800,9 +800,9 @@ Left for later:
 - **Changing where a date starts on several entries at once** leaves where they end as it was. Those that would then end before they start aren't changed, and the bar says which.
 - **Names for themes** for the line that adds entries, a value being changed in a list, and the parts of the builder. Until then a theme reaches them through the names around them, such as `table` and `line`.
 
-### 11. Boards
+### 11. Boards (done)
 
-A board is another layout of a saved view, made of the same card and the same actions on entries. It doesn't keep statuses of its own. A view chooses one single choice field for its lanes, and the order of its options is the order of the lanes.
+A board is another layout of a saved view, made of the same card and the same actions on entries. It doesn't keep statuses of its own. Its type chooses the single choice field that gives the lanes, a saved view may choose another, and the order of its options is the order of the lanes. The order of the cards is kept for everyone.
 
 It follows [How an entry and its card look and work](phase-2-ui.md): it has no card, status or summary of its own, and a move saves the field the usual way, with history, activity, the warning when someone else changed it, and Undo.
 
@@ -810,21 +810,100 @@ In this order:
 
 1. **A rough version** comes first, with enough entries to show several lanes, an empty value and a long card. It is tried wide and on a phone, in light and dark, by pointer and keyboard.
 2. **The board uses the card from step 9.** It never grows a second card or a board-only summary. Choosing a card opens the same entry page, and the view's filters and search still apply.
-3. **Moving a card changes its lane field.** Dragging and the keyboard choose the next or previous lane. The save uses the entry's version marker, writes history and activity, and offers Undo in the same notice as the rest of the app.
+3. **Moving a card changes its lane field.** Dragging and the keyboard choose the next or previous lane, and a spot in it. The save uses the entry's version marker, writes history and activity, and offers Undo in the same notice as the rest of the app. A move within a lane only arranges the cards, for everyone.
 4. **The lanes are quiet when empty.** The option's name is the heading, and entries without one are in **Unassigned**. A card is in one lane only. There are no rules for one lane, no limits on how many it holds, and no special fields.
 5. **The board works everywhere the list does.** It respects access, hidden entries, sharing, dark mode, reduced motion, phone width and screen readers. A wide board scrolls by lane without using left or right in names or messages.
+6. **A Boards page and a widget, as the calendar has.** The Boards page in the menu gathers every board someone can see, of every type, and shows once there is one. A board can be a widget on the home screen, small, that opens to its full size. Neither has a card or a count of its own, and neither gives away what is hidden.
 
-**Done when** someone can make a board from a type that has a choice field, move entries between stages by pointer and keyboard, open the same entry from a card, and see the change in the entry's story. These journeys pass:
+**Done when** someone can make a board from a type that has a choice field, move entries between stages by pointer and keyboard, open the same entry from a card, and see the change in the entry's story, then find the board on the Boards page and put it on the home screen. These journeys pass:
 
 1. *You are taking three craft projects from an idea to finished. Make a board with Idea, Making and Done, then move each project to the stage it is in.*
 2. *You work at an animal sanctuary. On your phone, move Juniper from Needs care to Vet booked with the keyboard, then Undo it.*
-3. *You can only see two of a team's projects. Open their board and make sure no hidden project or count gives the other one away.*
+3. *You can see a team's projects but not its clients, and some projects are in the trash. Open their board and make sure no client, no project in the trash and no count gives any of them away.* Version 1 can't hide single entries, so this checks what can be hidden: a type someone can't see, and the trash.
 
 The tests check a board with filters, a shared view, an empty lane, a conflict and 10,000 entries without one query per item. Browser journeys cover pointer, keyboard, phone, dark mode, reduced motion and a screen reader's names.
+
+#### Result, on 24 December 2026
+
+The rough version was approved on 24 December. Everything below works and has tests. The three journeys were tried in the real app, wide and on a phone, and [Ease of use](#ease-of-use) was measured again. The full runs pass: 1,878 tests of the rules on both engines, and 275 in a browser. The complete `/security-review` of the pull request found no vulnerabilities, and the five small problems it found are fixed with tests. The maintainer agreed to the choices made while building it on 24 December, and the step was finished that day.
+
+What it does now:
+
+- **The server keeps boards.** `GET /board` gives the first 20 cards of each lane and how many each holds, in one go, and more of one lane on asking. It follows the view's filters, words and language, and its sort, or else the order people arranged. It counts only what the person may see. `POST /types/{id}/boards` makes a board, and `DELETE /types/{id}/boards/{view}` takes it back.
+- **The cards keep their order.** `PUT /entries/{id}/place` puts a card after another of its type, or first, and `PATCH /entries/{id}` can take the same `place` with a move to another lane, in one change. Whoever may change the entry may move it. A move within a lane makes no version, story or activity.
+- **The type chooses the lanes.** The type builder has a **Boards** line when a type has more than one single choice field, and `lanes` on a type keeps it. Make a board sets its new field there, and its Undo puts the one before back.
+- **Board is beside Table and Cards** above the list. When a type has more than one single choice field, **Lanes** shows another for that list, as Filter does, and **Save as a new view** keeps it. **Sort** says **As arranged** on a board without one.
+- **A card moves** by dragging it, by holding it on a phone, or by keyboard: Space picks it up, Left and Right choose the lane, Up and Down the spot, Space drops it and Escape puts it back. Shift and an arrow move it at once. A line shows where a dragged card would go. The focus stays on the card, and a screen reader hears where it is, such as "2 of 5 in Needs care". On a board with a sort, Up and Down say that the sort chooses the spot.
+- **One notice for the last move,** with Undo, which puts back the card's lane and its spot. A move takes the place of any notice shown, so that Undo is always about the last move, and moving a card back where it started closes it. Ctrl or Cmd and Z do the same, and the notice shows those keys whenever a key did the work, also on a phone.
+- **Lanes share the width,** and narrow to 11rem before the board scrolls, so five fit on a wide screen. A long line is cut short rather than widening its lane. On a phone, a card dropped on a lane's name goes there, while the board stays on the lane it came from.
+- **When someone else moved it meanwhile,** the card asks which to keep, as a value in a list does.
+- **Someone who may only look** sees the board without boxes to choose cards, and Space shows a card.
+- **Make a board** shows on Board for a type without a single choice field, to someone who may change the type. It adds the field, saves the board as a view and opens it, with Undo.
+- **The Boards page** is in the menu after Calendar, once there is a board someone can see. It shows one board at a time, with a tab for each when there are more, and its address says which. **Add to home** puts it on the home screen, with Undo, and then it says "On your home screen". **New board** chooses a type and opens its list on Board.
+- **A board on the home screen** shows up to 3 cards a lane, and how many more there are. Unassigned shows only when it holds a card. Space on a card opens the full board with it picked up, and Shift and an arrow open it with the card already moved. Dragging a card, or holding it on a phone, opens the full board with it picked up, and choosing a lane or its name puts it there.
+- **The first page** may load up to 300 KB of scripts, up from 290 KB, when a board is on the home screen. [SPEC.md](../SPEC.md) says why under "Size budgets".
+
+How the decisions were carried out:
+
+- **One Undo takes both back** when it comes within an hour, on your own board: the view goes, and the field too, unless an entry holds a value in it, or ever did, in any language, in the trash or in an earlier version. Then the field is hidden, with its values and its history kept, so nothing written is lost.
+- **The type gets back the lanes it had** with that Undo, if that field still shows as a single choice. If it was hidden or deleted meanwhile, the type goes back to its default lanes, so the Undo still works.
+- **A saved board whose field was hidden or deleted** takes the lanes of the type until the field is back, so it still opens, for everyone who kept it. Lanes someone sends, to save a view or show a list, are still checked, and a field that doesn't show is refused.
+- **Deleting the field of a type's lanes** gives the type its default lanes again, in the same save.
+- **An option taken away** puts its cards in Unassigned, and the card still shows the old value.
+- **The field that Make a board adds** shows in lists, like any other field.
+- **A lane shows 20 cards,** and Show more brings 20 more. The home screen shows 3.
+- **A spot is the card it comes after,** or first. Each entry has a place, and a move writes only its own, with a key that sorts between its neighbors' on both engines, so nothing is renumbered and no existing entry needed one. An entry without a place sorts by its ID, which grows with time, so new entries come first.
+- **A board still takes the same number of queries** however many cards it has, and the speed test with 10,000 entries passes.
+
+The choices made while building it, which the maintainer agreed to on 24 December 2026, are in the decisions at the end.
+
+**The journeys,** tried on 24 December by AI assistants with only a browser and the journey, each on an install of its own, and checked afterwards through the API:
+
+1. Three craft projects, wide: passed, with 3 clicks and the 3 lanes typed to make the board, and a drag for each project. On a phone in dark mode: passed with friction, with about 11 taps and keys to make the board and a hold and a drag for each project, after 4 taps lost first, as below.
+2. Juniper to the vet and back, on a phone with a keyboard: failed at first, because Undo couldn't be reached by keyboard. After the fix below, passed in dark mode: 6 Tabs to Juniper on the home screen, then Space, Right, Space, and ⌘Z.
+3. The team's projects, as someone who may only look, wide and on a phone in dark mode: passed with friction, in about 20 clicks and keys each. The lanes held 1, 2, 1, 1 and 1, and every count agreed. No client and no project in the trash was in any answer Kim got, the board, the list or a search. Both walkers noticed "Something you can't see" where a client would be, which step 12 takes away.
+
+What they found, now fixed:
+
+- **Undo couldn't be reached by keyboard on a phone.** The focus stays on a moved card, the notice comes after every card, and it showed its keys only where there is a mouse. It now shows them whenever a key did the work.
+- **A move waited behind the notice of Make a board,** so the first two moves said nothing, and Undo would have taken back the board. A move now takes the place of the notice shown.
+- **The keys on a phone ran off the screen,** as "Space d…". They take two lines there now.
+- **The card shown on pointing or by keyboard kept the lane from before a move,** for up to 30 seconds. Saving a value where it shows now refreshes it, in lists too. It also no longer opens over a card that was just dropped.
+- **Lanes grew with a long line,** so only three of five fit on a wide screen, and the others hid at its edge. They share the width now.
+- **On a phone, the board followed each card to the lane it was dropped on,** so the next card of the same lane took a tap back. It stays now, as the maintainer agreed.
+
+What still gets in the way:
+
+- **On a phone, nothing says that a card can be held.** One walker chose a card and tried Change first. A hold is how phones move things, and the rough version had no hint for it either, so none was added.
+- **Space on the home screen opens the Boards page,** which surprised both walkers of the second journey, though the keys shown there made the next step clear. That is as the maintainer decided on 24 December.
+- **The card shown by keyboard covers the cards below it** a moment after a move by keys. Every list shows a card that way since step 9, and on a board Space picks up instead, so the focus is the only way for keys to show one.
+- **The counts on the lanes' names stay as they were while a card is held,** and change once it is dropped, because until then nothing has moved.
+- **Seen on the way, not part of boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and Change for several says "Any that someone else changed since the list was shown stay as they are", which a walker found clumsy.
+
+**Ease of use,** measured again on 24 December. Step 11's own tasks:
+
+| | Takes |
+|---|---|
+| Making a board, for a type without a single choice field | 3 clicks, Board, the lanes and Make the board, with each lane's name and Enter |
+| Moving a card to another lane | A drag. By keyboard, Space, an arrow and Space, or Shift and an arrow. On a phone, a hold and a drag to a lane's name |
+| Moving one from the home screen | The same keys, which open the full board. On a phone, a hold, then a tap on a lane |
+| Taking a move back | One click on Undo, or Ctrl or Cmd and Z |
+
+The table above, with the same post: 1,039 px in English on a wide screen, 1,065 px in French, 1,486 px on a phone and 1,600 px in French, a new post with its title, its main text and the names of the rest, planning in 5 clicks, ten posts from one click on the line, and the type at 1,527 px. Boards change none of these screens. The French page is 34 px taller than on 23 December, and on a phone 25 px, because it now shows English beside French, which came to `main` after step 10.
+
+**The first page** loads 284.5 KB of scripts, and 298.1 KB with every widget, of the 300 KB allowed.
+
+Left for later:
+
+- **Links to entries someone can't see** show "Something you can't see" on cards, until step 12 shows nothing there, as decided.
+- **Places that grow long.** A card's place grows by a character about every sixth time a card is put right after the same one. Nothing shortens places yet, which only matters after hundreds of moves into one spot.
+- **Names for themes** for the form of Make a board and the Boards page's tabs. Until then a theme reaches them through the parts they are made of, such as `panel` and `chip`.
 
 ### 12. Finish
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
+
+**Also in this step,** decided by the maintainer on 24 December 2026: a link to an entry someone can't see shows nothing, like an empty value, wherever links show, instead of "Private entry". Saving an entry keeps such a link even though the person saving it can't see it, so nothing anyone wrote is lost.
 
 **Done when** the final check below passes.
 
@@ -958,9 +1037,26 @@ On 23 December 2026, from the last pictures of steps 9 and 10:
 | What does the story show in another language? | Its own changes, and also changes to what every language shares, such as "Stage changed from Idea to Writing", and when the entry was added. Notes and sends were there already. What the first language changed of its own stays in its own story. Agreed by the maintainer |
 | What does a channel with no plan say? | "Not planned". "To do" read like a task. The API and themes still call it `to_do`. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | What is the setting called that sends a field along with its entry? | **Shared**, with "Shared" or "Not shared" in a field's note in the builder. "Sent along" was tried on 23 December 2026, because "Not shared" beside "Varies by language" could read as something about languages, and the maintainer kept Shared on 24 December 2026 |
+| Where else do boards show? | On a Boards page in the menu, which gathers every board someone can see, of every type, and as a widget on the home screen that opens to its full size, as the calendar does. A board across several types was not chosen, because a board's lanes are the options of one field of one type. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 
 On 24 December 2026:
 
 | Question | Decision |
 |---|---|
 | Which spelling? | American, in the interface, the code and these pages, such as "color" and "canceled". British spelling had been used from the start without being decided. What older versions stored as "cancelled" is renamed when an install is updated. Decided by the maintainer |
+| Is the rough version of boards right? | Yes. It was tried by three journeys and approved by the maintainer, with the Boards page and the home widget. It is kept in `rough-version-board`, outside the repository, and [How an entry and its card look and work](phase-2-ui.md) says how a board looks |
+| What does the home screen's board do when someone tries to move a card? | It opens the full board with that card picked up, as the calendar's month opens to its full size. Two of three testers on a phone tried to move cards on the home screen first, so it has to be quick to get from one to the other. Decided by the maintainer |
+| What does Space do on a board? | It picks a card up, then an arrow chooses the lane and Space drops it, as on other boards. In tables and card lists it shows the whole card, and so it does on a board for someone who may only look. Decided by the maintainer |
+| How does a type with no choice field get a board? | Board offers "Make a board", which adds the field and saves the board as a view at once, so it is on the Boards page. One Undo takes both back. For a type that has such a field, Board is a layout like Table and Cards until it is saved as a view. Agreed by the maintainer with the rough version |
+| What does a link to an entry someone can't see show? | Nothing, like an empty value, rather than "Private entry", which two testers read as a trace of something hidden. It is a fix of its own, for every place a link shows, not part of boards. Decided by the maintainer |
+| Is the order of the cards on a board kept? | Yes, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| Which field gives a board its lanes? | A setting of the type, in the type builder. Every board of the type uses it, unless a saved board chose another field. Nothing about boards is kept on a device. Decided by the maintainer |
+| What happens to that order on a board with a sort of its own? | The sort wins. A moved card goes where the sort puts it, and cards don't move within a lane. Without a sort, a board shows the order people arranged. Decided by the maintainer |
+| Where do cards that nobody moved go? | **Cards nobody moved stay among the moved ones,** by when they were added, rather than all of them before the moved ones. That way, a card dropped between two that were never moved writes one row, not every card above it. New entries still come first. Suggested while building it, and agreed by the maintainer |
+| Where does a card go when it is put first in a lane? | **"First" is just above the first card,** rather than above everything that could ever come, so that entries added later still come before it. Suggested while building it, and agreed by the maintainer |
+| When does the type builder show its Boards line? | **The Boards line in the type builder** shows only when a type has two single choice fields or more, because with one there is nothing to choose. Suggested while building it, and agreed by the maintainer |
+| Who sees New board? | **New board** shows to someone who may change entries of a type that has a single choice field, or who may change types. Someone who may only look doesn't see it, as in the rough version. Suggested while building it, and agreed by the maintainer |
+| What happens to a card picked up by pointer on the home screen? | **A card picked up by pointer on the home screen** waits on the full board for a lane to be chosen, with "Put it back" beside it, because the press that began on the home screen has ended by then. Suggested while building it, and agreed by the maintainer |
+| How wide is a board on the home screen? | **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it. Suggested while building it, and agreed by the maintainer |
+| What happens to the notice shown when a card moves? | **A move takes the place of the notice shown,** while other notices still wait for the one before them. Suggested while building it, and agreed by the maintainer |
+| Where is a phone's board after a card is dropped on another lane's name? | **On a phone, the board stays on the lane a card came from** when it is dropped on another lane's name, so that sorting a lane takes one gesture a card. The notice and the count on the name say where it went. Suggested while building it, and agreed by the maintainer |

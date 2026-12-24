@@ -15,6 +15,12 @@ export type Widget = {
       type: string
       view?: string | undefined
     }
+  | {
+      kind: 'board'
+      /** The IDs of a type and of the view that shows it as a board. */
+      type: string
+      view: string
+    }
   | { kind: 'recent' }
   | { kind: 'calendar' }
   | { kind: 'to_send' }

@@ -72,6 +72,7 @@ Most of a theme is giving these other values. They are in [look.css](../src/web/
 | `--accent`, `--accent-foreground` | What is chosen in a menu |
 | `--link`, `--destructive`, `--added` | Links, deleting and problems, and what is new in a version |
 | `--border`, `--input`, `--ring` | Lines, the edge of fields, and the ring around what has the focus |
+| `--lane` | The lanes of a board, a little apart from the page |
 | `--radius` | How round corners are |
 | `--body-font`, `--heading-font`, `--code-font` | Fonts |
 
@@ -152,8 +153,18 @@ To change more than colors, find a part by its name:
 | `chip` | A tag, or a choice |
 | `type-icon` | The icon of a type. `data-tone` is its color |
 | `swatch` | A color to choose |
+| `board`, `lane`, `lane-name` | A board: its lanes side by side, each lane, and its name with how many it holds. `data-lane` on a lane is the ID of its option, or `none` for Unassigned. `data-holding` is on the board while a card is picked up, and `data-dragging` on what holds it while one is dragged. `data-over` marks the lane a card would drop into |
+| `lane-chips`, `lane-chip` | On a phone, the names of the lanes above a board, which go to each and take a card dropped on them. The one in view has `aria-current`, and the one a dragged card is over has `data-over` |
+| `board-keys`, `board-hint` | The keys that move a card, while a card on a board has the keyboard's focus, and "Choose a lane for…" with "Put it back", while a card picked up on the home screen waits for a lane |
 
 Kinds of widgets on the home screen can be told apart by `data-widget`.
+
+A card on a board is the same `[data-card]` of the size `row`, in a `panel` of the kind `tile`, and these say how it moves:
+
+- `data-movable` is on a card that can be picked up, and `data-held` on the `li` of the one picked up by keyboard, which leans and has a ring.
+- `data-lifted` is on a card being dragged, which stays faded where it was, and `data-copy` on the copy that follows the pointer, with `data-small` while it is over a `lane-chip`.
+- `data-drop` shows where a dragged card would go: `before` on the `li` of the card it would come before, or `end` on the `lane` when it would come last. The line is that `li`'s `::before`, or the last `li`'s `::after`, so a board leaves both free.
+- `data-arrived` is on the `li` of a card that just moved, for a moment.
 
 A row or a card that is chosen grows into the `face` of its page, and going back shrinks it again. The move is the browser's own, named `entry`, so a theme can change how it goes with `::view-transition-group(entry)`. Nothing moves for those who ask for less movement.
 

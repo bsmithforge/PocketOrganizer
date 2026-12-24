@@ -5,7 +5,7 @@ import { expect, type Page, test } from '@playwright/test'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 /** From "Size budgets" in the spec. */
-const most = 290
+const most = 300
 
 async function checkSize(page: Page, open: () => Promise<void>) {
   const sizes = new Map<string, Promise<number>>()
@@ -31,7 +31,7 @@ test('the first screen needs little to load', async ({ page }) => {
   await checkSize(page, () => openAsOwner(page))
 })
 
-test('all four widgets fit on a first visit too', async ({ page, browser }) => {
+test('all five widgets fit on a first visit too', async ({ page, browser }) => {
   await openAsOwner(page)
   const type = await addType(page, {
     name: 'Event',
@@ -44,14 +44,27 @@ test('all four widgets fit on a first visit too', async ({ page, browser }) => {
   const fresh = await browser.newPage({ storageState: await page.context().storageState() })
   try {
     await addEntry(page, type, { name: 'Spring fair' })
-    await page.request.delete('/api/v1/home')
+    const made = await page.request.post(`/api/v1/types/${type.id}/boards`, {
+      data: { name: 'Stage', lanes: ['Idea', 'Done'], view: 'Stage board', shape: {} },
+    })
+    expect(made.status(), await made.text()).toBe(201)
+    const { view } = await made.json()
+    const widgets = [
+      { id: 'calendar', kind: 'calendar' },
+      { id: 'to_send', kind: 'to_send' },
+      { id: type.id, kind: 'list', type: type.id },
+      { id: 'recent', kind: 'recent' },
+      { id: view.id, kind: 'board', type: type.id, view: view.id, wide: true },
+    ]
+    expect((await page.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
     await checkSize(fresh, async () => {
       await fresh.goto(new URL('/', page.url()).href)
-      for (const kind of ['list', 'recent', 'calendar', 'to_send'])
-        await expect(fresh.locator(`[data-widget="${kind}"]`)).toBeVisible()
-      await expect(fresh.locator('[data-widget="list"]').getByRole('link', { name: 'Spring fair' })).toBeVisible()
+      for (const { kind } of widgets) await expect(fresh.locator(`[data-widget="${kind}"]`)).toBeVisible()
+      for (const kind of ['list', 'board'])
+        await expect(fresh.locator(`[data-widget="${kind}"]`).getByRole('link', { name: 'Spring fair' })).toBeVisible()
     })
   } finally {
+    await page.request.delete('/api/v1/home')
     await fresh.close()
     await removeTypes(page)
   }

@@ -34,6 +34,7 @@ export function PeekLink({
   tabIndex,
   lang,
   titleLink,
+  describedBy,
   children,
 }: {
   entry: Peeked
@@ -41,6 +42,7 @@ export function PeekLink({
   tabIndex?: number
   lang?: string
   titleLink?: boolean
+  describedBy?: string | undefined
   children: ReactNode
 }) {
   return (
@@ -63,6 +65,7 @@ export function PeekLink({
       }
       data-slot={titleLink ? 'card-title' : undefined}
       lang={lang}
+      aria-describedby={describedBy}
       className={className}
       {...(tabIndex === undefined ? {} : { tabIndex })}
     >
@@ -74,7 +77,14 @@ export function PeekLink({
 export function Peek() {
   useReturnFocus()
   return (
-    <PreviewCard.Root handle={peek}>
+    <PreviewCard.Root
+      handle={peek}
+      onOpenChange={(open, details) => {
+        // A card that is picked up, dragged or just dropped on a board is being moved, not read.
+        if (open && document.querySelector('[data-holding], [data-dragging], [data-arrived] :is(:hover, :focus)'))
+          details.cancel()
+      }}
+    >
       {({ payload }) => (
         <PreviewCard.Portal>
           <PreviewCard.Positioner sideOffset={8} className="isolate z-50 outline-none">

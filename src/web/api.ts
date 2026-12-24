@@ -5,6 +5,7 @@ import { type Problem, Refused } from '../shared/errors.ts'
 import type { FileInfo } from '../shared/files.ts'
 import type { List, Session } from '../shared/people.ts'
 import type { EntryType } from '../shared/types.ts'
+import type { View } from '../shared/views.ts'
 import { hasUnsaved } from './unsaved.ts'
 
 export async function ask<T>(path: string, options?: RequestInit): Promise<T> {
@@ -98,6 +99,10 @@ export const useTypes = () =>
     queryFn: () => ask<List<EntryType>>('/types'),
     select: ({ items }) => items.toSorted((a, b) => a.plural.localeCompare(b.plural, undefined, { numeric: true })),
   })
+
+/** The views of every type at once, because a home screen often has several, and the menu needs to know of boards. */
+export const useAllViews = () =>
+  useQuery({ queryKey: ['views'], queryFn: () => ask<List<View>>('/views'), select: ({ items }) => items })
 
 /** A type as it was last loaded, for code that runs outside a screen. */
 export const findType = (id: string) =>

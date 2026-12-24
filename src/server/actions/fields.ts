@@ -229,7 +229,10 @@ export async function deleteField(
     await clearField(db, typeId, field, 'for good')
     await clearRecords(db, { type: typeId }, fieldId, 'for good')
     await forgetField(db, typeId, fieldId)
-    await saveType(db, person, { ...type, fields: type.fields.filter(each => each.id !== fieldId), marker })
+    // Its boards go back to the default lanes of the type.
+    const { lanes, ...rest } = type
+    const fields = type.fields.filter(each => each.id !== fieldId)
+    await saveType(db, person, { ...rest, ...(lanes && lanes !== fieldId ? { lanes } : {}), fields, marker })
     await record(db, { action: 'field_deleted', brand: person.brand.id, user: person.id, subject: typeId })
   })
   await removeUnused(db, files)

@@ -91,7 +91,7 @@ export function ItemLine({
           {formatShortDay(day)}
         </time>
       )}
-      {type && <TypeIcon {...type} className="size-5 shrink-0 self-start rounded" />}
+      {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 shrink-0 self-start rounded" />}
       <span className="flex min-w-0 flex-1 flex-col">
         <PeekLink entry={linkTo(item, type)} className={lead}>
           {item.title || t('entry.untitled')}

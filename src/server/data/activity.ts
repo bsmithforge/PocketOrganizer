@@ -79,6 +79,23 @@ export async function recordAll(db: Database, all: Activity[]) {
     .execute()
 }
 
+/** What the record of something that happened lately says about it, such as the field a board was made with. */
+export async function detailsOf(
+  db: Database,
+  brand: string,
+  { action, subject, since }: { action: Action; subject: string; since: string },
+): Promise<Record<string, unknown> | undefined> {
+  const row = await db
+    .selectFrom('activity')
+    .select('details')
+    .where('brand_id', '=', brand)
+    .where('at', '>', since)
+    .where('action', '=', action)
+    .where('subject', '=', subject)
+    .executeTakeFirst()
+  return row && readJson(row.details)
+}
+
 /** Nothing says that something was in a log once it was taken out, except to those who can put it back. */
 const isStillThere = sql<boolean>`(activity.details ->> 'item' is null or exists (
   select 1 from log where log.id = activity.details ->> 'item' and log.removed_at is null))`

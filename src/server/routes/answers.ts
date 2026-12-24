@@ -30,7 +30,15 @@ import type { Channel, Copy, Grid, Post, Release, Send } from '../../shared/send
 import type { Story, StoryItem } from '../../shared/story.ts'
 import type { Theme } from '../../shared/themes.ts'
 import type { Conversion, EntryType, Field } from '../../shared/types.ts'
-import type { EntryList, ExtraPart, Shape, View } from '../../shared/views.ts'
+import {
+  type Board,
+  displays,
+  type EntryList,
+  type ExtraPart,
+  type MadeBoard,
+  type Shape,
+  type View,
+} from '../../shared/views.ts'
 import { access, kind, test } from './shapes.ts'
 
 /** Gives a shape a name in the reference, and has the compiler compare it with the type of that name. */
@@ -205,6 +213,11 @@ export const entryType = named<EntryType>()(
         }),
       )
       .describe('Which of its dates are on the calendar. They are kept while the calendar is off'),
+    lanes: id
+      .optional()
+      .describe(
+        'The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first',
+      ),
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
@@ -437,7 +450,8 @@ const viewShape = named<Shape>()(
     sort: z.array(order),
     group: order.nullable(),
     columns: z.array(text).nullable(),
-    display: z.enum(['table', 'cards']).optional().describe('A table when left out'),
+    display: z.enum(displays).optional().describe('A table when left out'),
+    lanes: id.optional().describe('The single choice field whose options are the lanes of a board'),
   }),
 )
 export const view = named<View>()(
@@ -652,6 +666,24 @@ export const entryList = named<EntryList>()(
     linked: z.array(linked).describe('What the conditions link to'),
   }),
 )
+export const board = named<Board>()(
+  'Board',
+  z.strictObject({
+    field: id.describe('The single choice field whose options are the lanes'),
+    lanes: z
+      .array(
+        z.strictObject({
+          value: id.nullable().describe('The ID of an option, or null for the entries without one'),
+          entries: count.describe('How many it holds altogether that fit the shape and the words'),
+          items: z.array(listedEntry),
+          next: text.nullable().describe('Ask again with this lane and this as "after" for more. Null at the end'),
+        }),
+      )
+      .describe('The entries without one first, then one for each option in its order'),
+    linked: z.array(linked).describe('What the conditions link to'),
+  }),
+)
+export const madeBoard = named<MadeBoard>()('MadeBoard', z.strictObject({ type: entryType, view }))
 const states = [
   z.strictObject({ state: z.literal('setup') }),
   z.strictObject({ state: z.literal('signed_out'), place: text, look, themes: z.array(theme) }),
@@ -674,6 +706,7 @@ const widget = named<Widget>()(
   'Widget',
   z.discriminatedUnion('kind', [
     z.strictObject({ ...widgetParts, kind: z.literal('list'), type: id, view: id.optional() }),
+    z.strictObject({ ...widgetParts, kind: z.literal('board'), type: id, view: id }),
     z.strictObject({ ...widgetParts, kind: z.literal('recent') }),
     z.strictObject({ ...widgetParts, kind: z.literal('calendar') }),
     z.strictObject({ ...widgetParts, kind: z.literal('to_send') }),

@@ -1,13 +1,11 @@
 // The first few entries of a type or of one of its views.
 
-import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { List } from '../../shared/people.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { canShow, emptyShape, type Shape, type View } from '../../shared/views.ts'
-import { ask, useTypes } from '../api.ts'
+import { useAllViews, useTypes } from '../api.ts'
 import { CardRow } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
 import { AddEntryLine } from '../list/add.tsx'
@@ -21,10 +19,6 @@ import type { Of } from './widgets.ts'
 
 const most = 5
 
-/** The views of every type at once, because a home screen often has several. */
-export const useAllViews = () =>
-  useQuery({ queryKey: ['views'], queryFn: () => ask<List<View>>('/views'), select: ({ items }) => items })
-
 export function ListWidget({ widget }: { widget: Of<'list'> }) {
   const type = useTypes().data?.find(each => each.id === widget.type)
   const { data: views, error } = useAllViews()
@@ -34,9 +28,11 @@ export function ListWidget({ widget }: { widget: Of<'list'> }) {
   return <Entries type={type} view={view} />
 }
 
-const icon = (type: EntryType) => <TypeIcon {...type} className="size-6 shrink-0 rounded" />
+export const icon = (type: EntryType) => (
+  <TypeIcon icon={type.icon} color={type.color} className="size-6 shrink-0 rounded" />
+)
 
-function NoView({ type, error, isLoading }: { type: EntryType; error: Error | null; isLoading: boolean }) {
+export function NoView({ type, error, isLoading }: { type: EntryType; error: Error | null; isLoading: boolean }) {
   const { t } = useTranslation()
   return (
     <Frame kind="list" icon={icon(type)} title={type.plural}>

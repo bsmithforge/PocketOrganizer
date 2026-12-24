@@ -4,10 +4,11 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { most } from '../../shared/types.ts'
 import { emptyShape, mostOf } from '../../shared/views.ts'
-import { duplicate, editEntry, linkedFrom, makeEntry, oneEntry } from '../actions/entries.ts'
-import { entriesOf, extraParts, searchEntries, valuesOf } from '../actions/find.ts'
+import { duplicate, editEntry, linkedFrom, makeEntry, oneEntry, putEntry } from '../actions/entries.ts'
+import { entriesOf, extraParts, valuesOf } from '../actions/find.ts'
 import { historyOf, oneVersion, restoreVersion } from '../actions/history.ts'
 import { leave, stayIn } from '../actions/openings.ts'
+import { searchEntries } from '../actions/search.ts'
 import { deleteForGood, restore, trash } from '../actions/trash.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
@@ -52,11 +53,22 @@ const newShape = z.strictObject({
   extra: extras,
   once,
 })
+/** Where an entry goes among the others of its type on their boards. */
+const placeShape = z.strictObject({
+  after: z
+    .string()
+    .max(100)
+    .nullable()
+    .describe('The ID of another entry of its type, which it comes right after, or null to come first of all'),
+})
 const changeShape = z.strictObject({
   marker: entryMarker,
   key,
   values,
   extra: extras,
+  place: placeShape
+    .optional()
+    .describe('Where it goes on the boards of its type, such as when it moves to another lane. It makes no version'),
   asides: z
     .array(z.strictObject({ id: z.uuid(), values, extra: extras }))
     .max(100)
@@ -66,31 +78,33 @@ const changeShape = z.strictObject({
 
 /** Says where a page of a shaped list goes on, so it has to hold a value for everything it is sorted by. */
 const after = z.string().max(4000).default('').describe('The "next" of the page before')
-const text = z.string().trim().max(mostOf.words).default('').describe('Words to look for')
+export const text = z.string().trim().max(mostOf.words).default('').describe('Words to look for')
 export const language = z
   .string()
   .max(40)
   .optional()
   .describe('The code of a language, such as "fr". The one the type is first written in if left out')
+/** A shape in the address, as JSON. */
+export const shapeQuery = z
+  .string()
+  .max(mostOf.shape * 2)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text)
+    } catch {
+      context.addIssue({ code: 'custom', message: 'must be JSON' })
+      return z.NEVER
+    }
+  })
+  .pipe(shape)
+  .default(emptyShape)
+  .describe('A Shape, as JSON')
 const entriesQuery = z.strictObject({
   type: z.string().describe('The ID of a type'),
   language,
   trashed: z.stringbool().default(false).describe('"true" for what is in the trash'),
   text,
-  shape: z
-    .string()
-    .max(mostOf.shape * 2)
-    .transform((text, context) => {
-      try {
-        return JSON.parse(text)
-      } catch {
-        context.addIssue({ code: 'custom', message: 'must be JSON' })
-        return z.NEVER
-      }
-    })
-    .pipe(shape)
-    .default(emptyShape)
-    .describe('A Shape, as JSON'),
+  shape: shapeQuery,
   after,
   limit,
 })
@@ -192,6 +206,18 @@ export function entryRoutes(tools: Tools) {
       ),
       async c =>
         c.json(await duplicate(tools, c.get('person'), c.req.param('id'), await readBody(c, duplicateShape)), 201),
+    )
+    .put(
+      '/entries/:id/place',
+      about(
+        'edit',
+        'Puts an entry somewhere else on the boards of its type, among its other entries. It arranges them rather than changing it, so it makes no version, and the last place it was put in is where it stays.',
+        { body: placeShape },
+      ),
+      async c => {
+        await putEntry(tools, c.get('person'), c.req.param('id'), await readBody(c, placeShape))
+        return c.body(null, 204)
+      },
     )
     .delete('/entries/:id', about('edit', 'Puts an entry in the trash, where it stays for 30 days.'), async c => {
       await trash(tools, c.get('person'), c.req.param('id'))

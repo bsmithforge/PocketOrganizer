@@ -93,7 +93,7 @@ export function LinkedName({ id, linked }: { id: string; linked: Linked[] }) {
     )
   return (
     <span className="flex min-w-0 max-w-full items-center gap-2">
-      {type && <TypeIcon {...type} className="size-5 rounded" />}
+      {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded" />}
       <PeekLink
         entry={{ ...found, language: type?.languages && language !== type.language ? language : undefined }}
         className="min-w-0 truncate text-link hover:underline"

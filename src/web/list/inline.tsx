@@ -19,18 +19,17 @@ import { useTranslation } from 'react-i18next'
 import type { Entry, ListedEntry } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
-import { ask, onRefused, queries, send } from '../api.ts'
 import { current } from '../entry/draft.ts'
 import { startFor, withEnd } from '../entry/ends.ts'
 import { ValueInput } from '../entry/input.tsx'
-import { isSaved, type Saver, type Server, type State } from '../entry/saver.ts'
+import { isSaved, type Saver, type State } from '../entry/saver.ts'
 import { refreshLists } from '../entry/trash.tsx'
 import { Button } from '../parts/button.tsx'
 import { FieldError } from '../parts/field.tsx'
 import { ProblemText, problemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { useUnsaved } from '../unsaved.ts'
-import { type Kept, saverFor, startOf } from './in-place.ts'
+import { afterSave, type Kept, saverFor, serverFor, startOf } from './in-place.ts'
 
 interface Props {
   type: EntryType
@@ -197,19 +196,6 @@ export function AtRest({
 
 const whenReached = 'size-3.5 opacity-0 group-hover/value:opacity-100 group-focus-visible/value:opacity-100'
 
-const longestWait = 30_000
-const at = (id: string, language: string | undefined) =>
-  `/entries/${id}${language ? `?language=${encodeURIComponent(language)}` : ''}`
-const serverFor = (language: string | undefined): Server => {
-  const signal = () => AbortSignal.timeout(longestWait)
-  return {
-    // A list only changes entries that are there already.
-    add: () => Promise.reject(new Error('unexpected')),
-    change: (id, body) => send<Entry>('PATCH', at(id, language), body, signal()).catch(onRefused),
-    read: id => ask<Entry>(at(id, language), { signal: signal() }).catch(onRefused),
-  }
-}
-
 /** A choice saves as soon as it is picked. A date saves shortly after, or at once on Enter or leaving. */
 function Editor({
   type,
@@ -337,11 +323,6 @@ function Editor({
       </div>
     </Over>
   )
-}
-
-const afterSave = (saved: Entry) => {
-  void queries.invalidateQueries({ queryKey: ['log'] })
-  void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
 }
 
 /** Why a value isn't saved yet, if it isn't, and what can be done about it. */

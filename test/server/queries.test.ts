@@ -34,6 +34,7 @@ const most: Record<string, number> = {
   'GET /session': 7,
   'GET /types': 9,
   'GET /entries': 15,
+  'GET /board': 15,
   'GET /search': 16,
   'GET /search?compact=true': 16,
   'GET /entries/:id': 14,
@@ -62,14 +63,19 @@ test('are as few for many entries as for few', async () => {
       { name: 'Friends', kind: 'link', many: true },
       { name: 'Photo', kind: 'file', many: true },
       { name: 'Weight', kind: 'number', running: true },
+      { name: 'Stage', kind: 'choice', options: [{ name: 'Idea' }, { name: 'Making' }, { name: 'Done' }] },
     ],
   })
   const type = made.json
+  const stages = type.fields.at(-1).options.map((each: { id: string }) => each.id)
   const added: string[] = []
   const grow = async (count: number) => {
     for (let i = 0; i < count; i++) {
       const photo = (await upload(install, owner, 'a.txt', `hello ${added.length}`)).id
-      const values = { name: `Entry ${added.length}`, body: 'Hi', friends: added.slice(0, 3), photo: [photo] }
+      const values = {
+        ...{ name: `Entry ${added.length}`, body: 'Hi', friends: added.slice(0, 3), photo: [photo] },
+        ...(added.length % 4 ? { stage: stages[added.length % 3] } : {}),
+      }
       const entry = await owner.ask('POST', '/entries', { type: type.id, values })
       added.push(entry.json.id)
       await owner.ask('POST', `/entries/${entry.json.id}/log`, { text: 'A note' })
@@ -88,6 +94,7 @@ test('are as few for many entries as for few', async () => {
     await count('GET /session', 'GET', '/session')
     await count('GET /types', 'GET', '/types')
     await count('GET /entries', 'GET', `/entries?type=${type.id}`)
+    await count('GET /board', 'GET', `/board?type=${type.id}`)
     await count('GET /search', 'GET', '/search?text=entry')
     await count('GET /search?compact=true', 'GET', '/search?text=entry&compact=true')
     await count('GET /entries/:id', 'GET', `/entries/${first}`)

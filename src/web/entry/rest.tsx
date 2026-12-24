@@ -112,7 +112,7 @@ export function LinkChip({ id, linked }: { id: string; linked: Linked[] }) {
     )
   return (
     <span data-slot="chip" className={look}>
-      {type && <TypeIcon {...type} className="size-5 rounded-full" />}
+      {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded-full" />}
       <PeekLink
         entry={{ ...found, language: type?.languages && language !== type.language ? language : undefined }}
         className="min-w-0 truncate hover:underline"

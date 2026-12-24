@@ -256,7 +256,7 @@ function Tile({
   )
 }
 
-function Choose({ choice, entry }: { choice: Choice; entry: ListedEntry }) {
+export function Choose({ choice, entry }: { choice: Choice; entry: ListedEntry }) {
   const { t } = useTranslation()
   return (
     <input
@@ -272,7 +272,7 @@ function Choose({ choice, entry }: { choice: Choice; entry: ListedEntry }) {
 }
 
 /** Chooses every entry that is shown, up to as many as can be changed at once, or none. */
-function ChooseAll({ choice, items }: { choice: Choice; items: ListedEntry[] }) {
+export function ChooseAll({ choice, items }: { choice: Choice; items: ListedEntry[] }) {
   const { t } = useTranslation()
   const shown = new Set(items.map(each => each.id)).size
   const { size } = choice.chosen

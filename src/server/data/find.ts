@@ -5,7 +5,17 @@ import { plain } from '../../shared/keys.ts'
 import type { GroupValue } from '../../shared/views.ts'
 import { isPostgres } from './column-types.ts'
 import type { Database } from './database.ts'
-import { type Around, type Asked, addMonths, type Column, type Piece, pieces, type Step, words } from './find-parts.ts'
+import {
+  type Around,
+  type Asked,
+  addMonths,
+  type Column,
+  listOf,
+  type Piece,
+  pieces,
+  type Step,
+  words,
+} from './find-parts.ts'
 import { mainLanguage } from './languages.ts'
 import type { StoredType } from './types.ts'
 
@@ -122,6 +132,73 @@ export async function findEntries(
         ? await countFound(db, make.from([type.id], asked.trashed, wanted, { first }))
         : found.total,
   }
+}
+
+export interface FoundLane {
+  value: string | null
+  rows: string[]
+  entries: number
+  next: Place | null
+}
+
+/**
+ * The first entries of every lane of a board, and how many each lane holds, all in one go. Or, with a lane, the
+ * page of it after some place. They are in the order of the sort, or else in the order people put them in. A value that isn't one of the options, such as one that was removed, is in none.
+ * Nothing if the place isn't one of this lane.
+ */
+export async function findLanes(
+  db: Database,
+  around: Around,
+  type: StoredType,
+  asked: Omit<Asked, 'group'>,
+  { column, options }: { column: Column; options: string[] },
+  { lane, after, limit }: { lane?: string | null | undefined; after: Place | null; limit: number },
+): Promise<FoundLane[] | undefined> {
+  const make = pieces(db, around)
+  const wanted = wantedBy(make, asked, type)
+  // Without a sort of its own, a board is in the order people put its entries in. See order.ts.
+  const arranged: Step = { by: make.exact(sql`coalesce(entries.place, entries.id)`), down: true, text: true }
+  const steps = asked.sort.length ? asked.sort.flatMap((each, i) => make.sortBy(each, i)) : [arranged]
+  if (after && !fitsIn(steps, after)) return undefined
+  const { text } = make.inside(column)
+  const value: Piece<string | null> = options.length
+    ? sql`case when ${text} in (${listOf(options)}) then ${text} end`
+    : sql`cast(null as text)`
+  const links = asked.sort.flatMap(({ column }, i) => (column.kind === 'link' ? [make.joinFirst(column, i)] : []))
+  const join = links.length ? { join: sql.join(links, sql` `) } : {}
+
+  if (lane !== undefined) {
+    const only = lane === null ? sql<SqlBool>`${value} is null` : sql<SqlBool>`${value} = ${lane}`
+    const from = make.from([type.id], asked.trashed, [...wanted, only], join)
+    const found = await page(db, { steps, from, group: value }, { after, limit })
+    return [{ value: lane, rows: found.rows.map(each => each.id), entries: found.total, next: found.next }]
+  }
+
+  const from = make.from([type.id], asked.trashed, wanted, join)
+  const columns = steps.map(({ by }, i) => sql`, ${by} as ${sql.ref(`step${i}`)}`)
+  const order = steps.map(({ down }, i) => sql`${sql.ref(`every.step${i}`)} ${down ? sql`desc` : sql`asc`}, `)
+  type Row = { id: string; lane: string | null; place: number | string; size: number | string } & Record<
+    `step${number}`,
+    string | number
+  >
+  // One more than fits shows whether a lane goes on.
+  const { rows } = await sql<Row>`
+    select * from (
+      select every.*, count(*) over (partition by every.lane) as size,
+        row_number() over (partition by every.lane order by ${sql.join(order, sql``)} every.id desc) as place
+      from (select entries.id as id, ${value} as lane ${sql.join(columns, sql``)} ${from}) as every
+    ) as found where found.place <= ${sql.lit(limit + 1)}
+    order by found.place`.execute(db)
+  return [null, ...options].map(each => {
+    const all = rows.filter(row => row.lane === each)
+    const last = all[limit - 1]
+    return {
+      value: each,
+      rows: all.slice(0, limit).map(row => row.id),
+      entries: Number(all[0]?.size ?? 0),
+      next: all.length > limit && last ? [...steps.map((_, i) => last[`step${i}`]!), last.id] : null,
+    }
+  })
 }
 
 async function countFound(db: Database, from: Piece) {

@@ -134,7 +134,7 @@ export function EntryOption({ entry, types }: { entry: Linked; types: EntryType[
       data-slot="option"
       className="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 outline-none data-highlighted:bg-accent"
     >
-      {type && <TypeIcon {...type} className="size-5 rounded" />}
+      {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded" />}
       <span className="min-w-0 flex-1 truncate">{entry.title || t('entry.untitled')}</span>
       {type && types.length > 1 && <span className="shrink-0 text-xs text-muted-foreground">{type.name}</span>}
     </Combobox.Item>

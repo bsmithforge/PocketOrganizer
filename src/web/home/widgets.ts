@@ -3,8 +3,8 @@
 import { type ComponentType, lazy } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Widget, WidgetKind } from '../../shared/home.ts'
-import { useTypes } from '../api.ts'
-import { ListWidget, useAllViews } from './list.tsx'
+import { useAllViews, useTypes } from '../api.ts'
+import { ListWidget } from './list.tsx'
 import { RecentWidget } from './recent.tsx'
 
 export type Of<K extends WidgetKind> = Extract<Widget, { kind: K }>
@@ -13,6 +13,7 @@ export const shows: { [K in WidgetKind]: ComponentType<{ widget: Of<K> }> } = {
   list: ListWidget,
   recent: RecentWidget,
   // Only for those who have them, so they load by themselves.
+  board: lazy(() => import('../board/widget.tsx')),
   calendar: lazy(() => import('../calendar/widget.tsx')),
   to_send: lazy(() => import('../calendar/to-send.tsx')),
 }
@@ -44,7 +45,11 @@ export function useChoices(): Choice[] {
         .map(view => ({
           name: t('home.viewOf', { name: view.name, type: type.plural }),
           group: type.plural,
-          widget: { id: view.id, kind: 'list' as const, type: type.id, view: view.id },
+          widget:
+            view.shape.display === 'board'
+              ? // A board needs the room for its lanes.
+                { id: view.id, kind: 'board' as const, type: type.id, view: view.id, wide: true }
+              : { id: view.id, kind: 'list' as const, type: type.id, view: view.id },
         })),
     ]),
   ]

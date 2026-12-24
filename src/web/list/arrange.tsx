@@ -2,7 +2,7 @@
 
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { EntryType } from '../../shared/types.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
 import { canGroup, canShow, canSort, mostOf, type Order, type PartKind, type Shape } from '../../shared/views.ts'
 import { Button } from '../parts/button.tsx'
 import { Select } from '../parts/select.tsx'
@@ -65,7 +65,7 @@ function Direction({
   )
 }
 
-export function SortPanel({ parts, shape: { sort }, onChange }: Props) {
+export function SortPanel({ parts, shape: { sort, display }, onChange }: Props) {
   const { t } = useTranslation()
   const rows = sort.length ? sort : [{ field: '' }]
   const set = (i: number, order: Order) =>
@@ -83,7 +83,8 @@ export function SortPanel({ parts, shape: { sort }, onChange }: Props) {
             value={order.field}
             onChange={field => set(i, { field })}
             label={t(i ? 'list.thenSortBy' : 'list.sortBy')}
-            none={t('list.newestFirst')}
+            // Without a sort, a board shows its cards where people put them.
+            none={t(display === 'board' ? 'list.asArranged' : 'list.newestFirst')}
           />
           <Direction parts={parts} order={order} onChange={each => set(i, each)} />
           {sort.length > 0 && (
@@ -162,5 +163,35 @@ export function ColumnPanel({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Which single choice field gives a board its lanes, for a type that has more than one. */
+export function LanePanel({
+  fields,
+  value,
+  onChange,
+}: {
+  fields: Field[]
+  value: string
+  onChange: (lanes: string) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-muted-foreground">{t('board.lanesBy')}</span>
+      <Select
+        className="sm:w-48"
+        aria-label={t('board.lanesBy')}
+        value={value}
+        onChange={({ target }) => onChange(target.value)}
+      >
+        {fields.map(each => (
+          <option key={each.id} value={each.id}>
+            {each.name}
+          </option>
+        ))}
+      </Select>
+    </div>
   )
 }

@@ -36,6 +36,9 @@
   --body-font: ui-sans-serif, system-ui, sans-serif;
   --heading-font: "Bricolage Grotesque Variable", var(--body-font);
   --code-font: ui-monospace, monospace;
+
+  /* Board: a lane lies a little apart from the page, and its cards on it. */
+  --lane: color-mix(in oklab, var(--muted) 85%, var(--border));
 }
 
 .dark {
@@ -55,6 +58,7 @@
   --added: oklch(0.78 0.14 150);
   --border: oklch(from var(--brand) 0.32 min(c, 0.016) h);
   --input: oklch(from var(--brand) 0.42 min(c, 0.02) h);
+  --lane: color-mix(in oklab, var(--card) 60%, var(--background));
 }
 
 /* The colors a type can have. Text in --tone can be read on --tone-soft. */
@@ -131,6 +135,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-lane: var(--lane);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -172,6 +177,39 @@
    The list names that one row as it is chosen. */
 [data-slot="face"] {
   view-transition-name: entry;
+}
+
+/* Board: a card that was just moved shows where it went. */
+@keyframes arrive {
+  from {
+    border-color: var(--ring);
+    background: color-mix(in oklab, var(--primary) 22%, var(--card));
+  }
+}
+
+/* Board: the copy of a card that follows the pointer while it is dragged, smaller over the names of the lanes. */
+[data-copy] {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+  scale: 1.03;
+  transition: scale 0.12s;
+
+  &[data-small] {
+    scale: 0.72;
+    transform-origin: 0 0;
+    opacity: 0.95;
+  }
+  .dark & {
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.55);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    scale: none;
+  }
 }
 
 /* How far something is. Browsers draw their own unless every part of it is set. */

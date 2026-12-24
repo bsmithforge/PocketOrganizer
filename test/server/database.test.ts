@@ -35,8 +35,9 @@ const put = (db: Database, name: string, value: unknown = {}) =>
     .execute()
 /** Makes it an install from before these migrations, without their tables. */
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
-  // The home screens, the settings, the languages, the translations, sending and the calendar came after history, so
-  // they go first.
+  // The home screens, the settings, the languages, the translations, sending, the calendar and boards came after
+  // history, so they go first.
+  if (names.includes('0019-boards')) await dropBoards(db)
   if (names.includes('0017-calendar')) {
     await db.schema.dropIndex('sends_at').execute()
     for (const column of ['calendar', 'dates']) await db.schema.alterTable('types').dropColumn(column).execute()
@@ -52,6 +53,10 @@ async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
   for (const table of tables) await db.schema.dropTable(table).execute()
   const done = db.withTables<{ kysely_migration: { name: string } }>().deleteFrom('kysely_migration')
   await done.where('name', 'in', names).execute()
+}
+async function dropBoards(db: Database) {
+  await db.schema.alterTable('types').dropColumn('lanes').execute()
+  await db.schema.alterTable('entries').dropColumn('place').execute()
 }
 async function dropSending(db: Database) {
   for (const table of ['releases', 'channels'] as const) await db.schema.dropTable(table).execute()
@@ -79,6 +84,7 @@ const ofHome = [
   '0016-sent-cells',
   '0017-calendar',
   '0018-spelling',
+  '0019-boards',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -280,10 +286,11 @@ onBothEngines('an install from before names were spelled the American way', db =
       .insertInto('activity')
       .values(done.map(action => ({ id: action, brand_id, user_id, action, details: '{}', at: '2026-12-02' })))
       .execute()
+    await dropBoards(db())
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', '=', '0018-spelling')
+      .where('name', 'in', ['0018-spelling', '0019-boards'])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())
@@ -484,10 +491,12 @@ onBothEngines('an install from before there was a history', db => {
           .selectFrom(name as 'entries')
           .selectAll()
           .execute()
-        // The settings, the languages, the translations, sending and the calendar are only there after the update.
+        // The settings, the languages, the translations, sending, the calendar and boards are only there after the
+        // update.
         const later: Record<string, readonly string[]> = {
           brands: ofSettings,
-          types: [...ofLanguages, 'translations', 'sending', 'channels', 'calendar', 'dates'],
+          types: [...ofLanguages, 'translations', 'sending', 'channels', 'calendar', 'dates', 'lanes'],
+          entries: ['place'],
           views: ['translations'],
           files: ['translations'],
           log: ['translations'],

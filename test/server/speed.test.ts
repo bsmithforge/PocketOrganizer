@@ -331,7 +331,25 @@ onBothEngines('with 10,000 entries', db => {
     const option = main.fields.find((each: { key: string }) => each.key === 'status').options[1].id
     const shape = (part: Partial<Shape>) =>
       `/entries?type=${main.id}&shape=${encodeURIComponent(JSON.stringify({ ...emptyShape, ...part }))}`
+    const board = (part: Partial<Shape>, more = '') =>
+      `/board?type=${main.id}&shape=${encodeURIComponent(JSON.stringify({ ...emptyShape, lanes: 'status', ...part }))}${more}`
+    // The board holds every song, in a lane of each status, and goes on in each lane.
+    const lanes = (await owner.ask('GET', board({ sort: [{ field: 'name' }] }))).json.lanes
+    expect(lanes.map((each: { entries: number }) => each.entries).reduce((a: number, b: number) => a + b)).toBe(10_000)
+    expect(
+      lanes.slice(1).every((each: { items: unknown[]; next: string }) => each.items.length === 20 && each.next),
+    ).toBe(true)
+    const goesOn = `&lane=${lanes[2].value}&after=${lanes[2].next}`
     const limits: [string, string, number][] = [
+      ['a board', board({}), 150],
+      [
+        'a board, filtered and sorted',
+        board({ conditions: [{ field: 'size', is: 'above', value: 500 }], sort: [{ field: 'size', down: true }] }),
+        150,
+      ],
+      ['a board sorted by name, in French', `${board({ sort: [{ field: 'name' }] })}&language=fr`, 150],
+      ['more of one lane of a board', board({ sort: [{ field: 'name' }] }, goesOn), 150],
+      ['a board searched', board({}, '&text=lantern42'), 600],
       ['plain', shape({}), 150],
       ['sorted by name', shape({ sort: [{ field: 'name' }] }), 150],
       ['sorted by a link', shape({ sort: [{ field: 'about' }] }), 150],

@@ -1,7 +1,8 @@
 // Which values a list can change where they show, and how one is saved there: the same way as on the entry's page.
 
-import type { Entry, ListedEntry } from '../../shared/entries.ts'
+import { type Entry, isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field, Kind } from '../../shared/types.ts'
+import { ask, onRefused, queries, send } from '../api.ts'
 import { partsOf } from '../entry/draft.ts'
 import { endFor } from '../entry/ends.ts'
 import { createSaver, type Server } from '../entry/saver.ts'
@@ -44,12 +45,6 @@ export interface Kept {
   entry: Entry
 }
 
-/** Whether a version marker is later than another. Each of its numbers only grows. */
-function isLater(marker: string, than: string) {
-  const [a, b] = [marker.split('-').map(Number), than.split('-').map(Number)]
-  return a.some((each, i) => each > (b[i] ?? 0)) && a.every((each, i) => each >= (b[i] ?? 0))
-}
-
 /**
  * What a cell starts from: the entry just saved, until the list has caught up with it. A change made meanwhile then
  * goes on from what was saved, rather than asking about a change of one's own. The list can load an answer from
@@ -57,3 +52,26 @@ function isLater(marker: string, than: string) {
  */
 export const startOf = (kept: Kept | undefined, entry: ListedEntry): Entry =>
   kept && isLater(kept.entry.marker, entry.marker) ? kept.entry : entry
+
+const longestWait = 30_000
+const at = (id: string, language: string | undefined) =>
+  `/entries/${id}${language ? `?language=${encodeURIComponent(language)}` : ''}`
+
+/** Changes entries of a list, in the language it is shown in. */
+/** "More" is what else goes with a change, such as where a card on a board goes. */
+export const serverFor = (language: string | undefined, more?: (id: string) => object | undefined): Server => {
+  const signal = () => AbortSignal.timeout(longestWait)
+  return {
+    // A list only changes entries that are there already.
+    add: () => Promise.reject(new Error('unexpected')),
+    change: (id, body) => send<Entry>('PATCH', at(id, language), { ...body, ...more?.(id) }, signal()).catch(onRefused),
+    read: id => ask<Entry>(at(id, language), { signal: signal() }).catch(onRefused),
+  }
+}
+
+/** What else shows a saved entry: its history, where it goes, and its card when it is peeked at. */
+export const afterSave = (saved: Entry) => {
+  void queries.invalidateQueries({ queryKey: ['peek', saved.id] })
+  void queries.invalidateQueries({ queryKey: ['log'] })
+  void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
+}

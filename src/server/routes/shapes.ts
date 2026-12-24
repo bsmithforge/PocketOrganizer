@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { levels, permissions, roles } from '../../shared/access.ts'
 import { type List, leastPassword } from '../../shared/people.ts'
 import { kinds } from '../../shared/types.ts'
-import { tests } from '../../shared/views.ts'
+import { displays, tests } from '../../shared/views.ts'
 
 export const name = z.string().trim().min(1).max(100, 'can have up to 100 characters')
 export const email = z
@@ -89,7 +89,14 @@ export const shape = z
     sort: z.array(order).default([]),
     group: order.nullable().default(null),
     columns: z.array(z.string().max(200)).nullable().default(null).describe('Null for those of the type'),
-    display: z.enum(['table', 'cards']).optional().describe('A table when left out'),
+    display: z.enum(displays).optional().describe('A table when left out'),
+    lanes: z
+      .string()
+      .max(200)
+      .optional()
+      .describe(
+        "The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the type's, or else the field that shows as steps, or else the first single choice",
+      ),
   })
   .meta({ id: 'ShapeInput' })
 

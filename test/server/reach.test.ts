@@ -15,6 +15,7 @@ const fields = [
   { name: 'Name', kind: 'text', title: true },
   { name: 'Size', kind: 'text', hidden: true },
   { name: 'Photos', kind: 'file', many: true },
+  { name: 'Stage', kind: 'choice', options: [{ name: 'Idea' }, { name: 'Done' }] },
 ]
 
 /**
@@ -58,6 +59,9 @@ const addresses: Record<string, object | null> = {
   'GET /types/:id/extra-fields': null,
   'GET /types/:id/values?field=entry:added_by': null,
   'GET /views': null,
+  'GET /board?type=:type': null,
+  'POST /types/:id/boards': { name: 'Step', lanes: ['Idea', 'Done'], view: 'Steps' },
+  'DELETE /types/:id/boards/:view': null,
   'GET /home': null,
   'PUT /home': { widgets: [{ id: 'recent', kind: 'recent' }] },
   'DELETE /home': null,
@@ -74,6 +78,7 @@ const addresses: Record<string, object | null> = {
   'DELETE /views/:id': null,
   'POST /entries': { type: ':type', values: { name: 'Other' } },
   'PATCH /entries/:id': { marker: '1-1', values: { name: 'Other' } },
+  'PUT /entries/:id/place': { after: null },
   'POST /entries/:id/duplicate': {},
   'DELETE /entries/:id': null,
   'POST /entries/:id/restore': null,
@@ -205,6 +210,7 @@ onBothEngines('every address', db => {
         .replace(':type', thing.id)
         .replace(':language', 'en')
         .replace(':channel', channel.id)
+        .replace(':view', view.id)
       const filled = JSON.stringify(body)
         .replace(':type', thing.id)
         .replace(':entry', entry.id)

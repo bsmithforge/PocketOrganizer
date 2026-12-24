@@ -13,7 +13,7 @@ import * as stored from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { seenTypes } from './entries.ts'
 import { checkShape } from './find.ts'
-import { findType, refuse } from './types.ts'
+import { findType, isLanes, refuse } from './types.ts'
 
 interface NewView {
   type: string
@@ -38,6 +38,16 @@ const mentioned = (type: StoredType, { conditions }: Shape) =>
         type.fields.some(({ id, kind }) => id === each.field && kind === 'link')),
   )
 
+/**
+ * A board whose field of lanes was removed or deleted takes the type's lanes, as one that chose none does, until the
+ * field is back. Only what is kept falls back: a field that someone sends is checked.
+ */
+function lanesThere(type: StoredType, shape: Shape): Shape {
+  if (shape.lanes === undefined || isLanes(type.fields, shape.lanes)) return shape
+  const { lanes: _, ...rest } = shape
+  return rest
+}
+
 async function showViews(db: Database, person: Person, views: stored.StoredView[]): Promise<View[]> {
   const types = await listTypes(db, person.brand.id)
   const links = views.map(view => mentioned(types.find(each => each.id === view.type)!, view.shape))
@@ -47,7 +57,7 @@ async function showViews(db: Database, person: Person, views: stored.StoredView[
     ...view,
     canChange: canChange(person, view),
     shape: {
-      ...view.shape,
+      ...lanesThere(types.find(each => each.id === view.type)!, view.shape),
       conditions: view.shape.conditions.map(each => {
         if (!links[i]!.includes(each)) return each
         const shown = (each.value as string[]).map(id => (seen.some(one => one.id === id) ? id : 'other'))
@@ -86,10 +96,12 @@ function needsToShare(person: Person, type: string) {
     })
 }
 
+/** Its record can say more, such as the field that a board was made with, so that the board can be taken back. */
 export async function makeView(
   { db }: Tools,
   person: Person,
   { type: id, translations, ...input }: NewView,
+  details: Record<string, string> = {},
 ): Promise<View> {
   return save(db, async db => {
     const type = await findType(db, person, id, 'view')
@@ -104,7 +116,7 @@ export async function makeView(
       shape,
       translations: mergeTranslations({}, translations),
     })
-    await record(db, about(person, made, 'view_added', id))
+    await record(db, { ...about(person, made, 'view_added', id), details: { type: id, ...details } })
     return (await showViews(db, person, [await find(db, person, made)]))[0]!
   })
 }

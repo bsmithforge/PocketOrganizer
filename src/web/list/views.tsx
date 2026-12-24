@@ -30,13 +30,15 @@ export function useViews(type: string) {
 const refreshViews = () => queries.invalidateQueries({ queryKey: ['views'] })
 
 /** The one that is open is marked by its address. */
+/** A tab that leads to a view, or to a board on the Boards page. */
+export const tab = {
+  'data-slot': 'tab',
+  className:
+    'flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 pb-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground',
+}
+
 export function ViewTabs({ type, views, language }: { type: EntryType; views: View[]; language: string | undefined }) {
   const { t } = useTranslation()
-  const tab = {
-    'data-slot': 'tab',
-    className:
-      'flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-1 pb-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:text-foreground focus-visible:underline aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground',
-  }
   return (
     <nav id="views" aria-label={t('views.label')} className="flex gap-5 overflow-x-auto border-b">
       <Link
@@ -76,6 +78,7 @@ export function ViewActions({
   view,
   shape,
   changed,
+  offerSave = false,
   onReset,
   language,
 }: {
@@ -85,6 +88,8 @@ export function ViewActions({
   language: string | undefined
   /** Whether the list differs from the view, or from the usual list. */
   changed: boolean
+  /** Offers to keep the list as a view, also as it usually is, such as a board. */
+  offerSave?: boolean
   onReset: () => void
 }) {
   const { t } = useTranslation()
@@ -95,11 +100,11 @@ export function ViewActions({
     // The button that was pressed is gone now, so the keyboard goes on from the tab of what is shown.
     requestAnimationFrame(() => document.querySelector<HTMLElement>('#views [aria-current=page]')?.focus())
   }
-  if (!changed && !view?.canChange) return null
+  if (!changed && !offerSave && !view?.canChange) return null
   return (
     <div className="flex flex-wrap items-center gap-2">
       {changed && view?.canChange && <SaveChanges view={view} shape={shape} onDone={() => show(view.id)} />}
-      {changed && (
+      {(changed || (offerSave && !view)) && (
         <ViewDialog
           type={type}
           trigger={t('views.saveNew')}

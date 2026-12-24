@@ -22,6 +22,7 @@ import { Reorder } from '../parts/reorder.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { useUnsaved } from '../unsaved.ts'
+import { TypeBoard } from './board.tsx'
 import { TypeCalendar } from './calendar.tsx'
 import { ChangeKind } from './change-kind.tsx'
 import { type Draft, draftOf, isNew, moved, newField, pluralOf, toSend } from './draft.ts'
@@ -293,6 +294,8 @@ export function Builder({
         problems={problems.filter(each => each.field?.startsWith('dates.'))}
         onChange={change}
       />
+
+      <TypeBoard draft={draft} onChange={change} />
 
       <section className="grid gap-6 sm:grid-cols-[2fr_1fr]">
         <Row>

@@ -148,7 +148,7 @@ Targets to be checked in CI. They are not measurements.
 - Idle memory under 150 MB, comfortable on a 512 MB server
 - Image under 250 MB uncompressed
 - Ready to serve within 2 seconds of starting
-- The first page loads up to 290 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry
+- The first page loads up to 300 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry. It was 290 KB until step 11 of phase 2, when a board can be on the home screen: its cards come with the first visit, and so does what lets one be picked up there to open the whole board
 
 ## 4. Concepts
 
@@ -355,11 +355,15 @@ Views are yours alone until you share them. A shared view only ever shows each p
 
 A board is a saved view shown as **Board**. Its lanes are the options of one single choice field, in their order, with **Unassigned** for entries without one. A card is in one lane only.
 
-- Moving a card changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
-- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo.
+- Which field gives the lanes is a setting of the type, in the type builder, where it has more than one. Every board of the type uses it, unless a saved board chose another field.
+- Moving a card to another lane changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
+- The cards keep the order people put them in, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Moving a card within its lane changes nothing in its entry, so it makes no version and no story, and the last move counts. New entries come first, until someone moves them.
+- A board with a sort of its own follows it. A moved card goes where the sort puts it, and cards don't move within a lane.
+- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo, which puts back both its lane and its spot. Undo is always about the last move, and Ctrl or Cmd and Z reach it from the card.
 - The board uses the same card as every other screen. Choosing a card opens the same page, and filters and search still limit what shows.
 - A board works on a phone, in dark mode and with a screen reader. A wide board scrolls a lane at a time, and the keyboard moves between lanes.
-- A board stores nothing for its lanes, has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one.
+- A board has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one. Its lanes and its order are kept on the server, never on a device.
+- Every board someone can see is gathered on the Boards page, as the calendar gathers dates, and any board can be a widget on the home screen. Both show only what that person can see.
 
 ### Calendar
 
@@ -467,9 +471,10 @@ With a single brand:
 1. **Home:** widgets you choose (see below)
 2. **List:** one type, with its views, filters and search, as a table, cards or a board. Each row starts like the entry's card, and types with Sending show the grid condensed into it
 3. **Calendar:** the one from the home screen, at its full size
-4. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
-5. **Activity:** who did what, for those who manage people or settings
-6. **Settings:** types, languages, channels, people, collections, look, API tokens, webhooks, import and export
+4. **Boards:** every board you can see, of every type, each at its full size. It shows in the menu once there is a board to see
+5. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
+6. **Activity:** who did what, for those who manage people or settings
+7. **Settings:** types, languages, channels, people, collections, look, API tokens, webhooks, import and export
 
 Types are listed in the sidebar, each with its own icon. Someone who only tracks contacts never sees the words "channel" or "language".
 
@@ -481,6 +486,7 @@ The home screen is made of widgets. Each person arranges their own.
 |---|---|
 | **List** | The first few entries of a type or a saved view, such as "Animals not weighed this month" |
 | **Calendar** | A small month and what comes next. Opens to its full size |
+| **Board** | A saved board, small, with its lanes and the first cards in each. Opens to its full size |
 | **To send** | Planned releases, with those that are due at the top |
 | **Recent changes** | What was changed lately, and by whom |
 
@@ -1167,7 +1173,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
-| Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
+| Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field, chosen on the type |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
 | On your own computer | In phase 4, an Electron app with no hosting, a local Owner who doesn't sign in, a separate chosen collection folder and the same app and permission rules |
 | Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
@@ -1176,7 +1182,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
+| Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
+| Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | License | MIT |
 

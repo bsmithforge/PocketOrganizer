@@ -104,7 +104,7 @@ Writing a note starts as one line that grows. Enter adds the note, and Shift and
 
 The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. Download as a file joins it in phase 3, which brings it. Until then it isn't shown, because a part that does nothing yet stays out of sight. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
-Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written.
+Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written, and the notice shows those keys, also on a phone when a keyboard did the work. A new notice waits for the one shown, except a move on a board, which takes its place, so that Undo is about the last move.
 
 Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. Next is plain text. How each channel stands still shows, but not as buttons, except a channel that was sent, which still opens what went out. An entry in the trash has the same page, with Restore at the top.
 
@@ -118,7 +118,26 @@ Step 10 keeps the one card and the one page:
 - A dropped or pasted picture, file or web address goes where it fits, and asks only when there is more than one place.
 - Pointing at a link, or reaching it with Tab, shows the same card without leaving the page.
 
-Step 11 adds the board, as a layout of a saved view. It uses the one card, the one page and the one Undo notice. Its lanes are the options of one single choice field in their order, with **Unassigned** for entries without one. Moving a card changes that field, with its history and activity, by pointer or by keyboard. A board has no statuses, summaries, limits per lane or cards of its own.
+Step 11 adds the board, as a layout of a saved view. It uses the one card, the one page and the one Undo notice. Its lanes are the options of one single choice field in their order, chosen on the type, with **Unassigned** for entries without one. Moving a card to another lane changes that field, with its history and activity, by pointer or by keyboard. Moving it within its lane only arranges the cards, for everyone, unless the board has a sort of its own. A board has no statuses, summaries, limits per lane or cards of its own.
+
+### Boards
+
+The maintainer approved the rough version of boards on 24 December 2026. It is kept outside the repository, in `rough-version-board`, and this is what it settled.
+
+- **Lanes** stand side by side and share the width, each a little apart from the page. They narrow to 11rem before the board scrolls, so five fit on a wide screen, and a long line is cut short rather than widening its lane. A lane's name is its heading, with how many it holds beside it as a plain number. An empty lane shows only its name. **Unassigned** comes first, and only while it holds something.
+- **A card** is the card as a row: its picture or its type's icon, its name on up to two lines, its line without the lane's own field, and what comes next. A card with nothing to say has no empty line. A lane shows 20 cards, and **Show more** brings 20 more.
+- **Picking a card up by keyboard:** Space picks it up, and it leans a little, with a ring. The arrows show it where it would go, among the cards and the lanes, and Space drops it there. Escape or Tab puts it back. Shift and an arrow move it at once.
+- **By pointer,** a card moves once it is dragged a few pixels, and on a phone once it is held a moment, because moving at once is how a phone scrolls. A copy follows the pointer, the card stays faded where it was, the lane under it is marked, and a line shows which cards it would go between.
+- **The keys show beside the board** only while a card has the keyboard's focus: "Space picks it up", and once it is up, "← → chooses the lane · ↑ ↓ chooses the spot · Space drops it".
+- **On a phone,** one lane shows at a time, most of the screen wide, with the next one in sight at the edge. The names of the lanes stand above the board, stay at the top while it scrolls, and go to each lane. A card dragged onto one gets small, so that the name shows, and goes first in that lane, while the board stays on the lane it came from, where the next card to sort is.
+- **What a screen reader hears:** the board is named after what it shows, such as "Animals by Health", each lane is a list named after its lane, and a card's link says which keys move it. Each step is said, such as "Picked up Fern, 1 of 5 in Vet booked", "2 of 5 in Vet booked" and "Moved Fern to Healthy".
+- **When someone else moved the card meanwhile,** it asks below itself which to keep, such as "Kim changed Health to Healthy meanwhile", with **Leave it in Vet booked** and **Move it to Healthy**.
+- **A board with a sort of its own** puts a card where the sort says. The arrows within a lane say so, and dragging shows no line within a lane.
+- **Someone who may only look** sees the same board with nothing to pick up, and Space shows a card, as in a list. A card links to what they can see, and no count includes what they can't.
+- **A type with Languages** shows its board in the language of the list, as a table does. A type that is sent somewhere shows on each card where it is due, in its Next line, as everywhere.
+- **Make a board,** for a type without a single choice field, asks for the field's name, "Stage" at first, and its lanes, one at a time, then makes the field and the board as a view in one step, with Undo.
+- **The Boards page** shows one board at a time at its full size, with a tab for each. **On the home screen,** a board is as wide as the screen and shows 3 cards a lane and how many more there are. Trying to move a card there opens the full board with it picked up.
+- **With less movement,** a card that is picked up stays straight, and the board jumps to a lane rather than gliding.
 
 ## When it is done
 
@@ -129,7 +148,7 @@ Steps 9 to 12 aren't done until:
 - A new entry can be named, built up, translated, sent and undone without the old form.
 - Every list has Table and Cards, and starts as this page says.
 - The page and the cards work wide, on a phone, in dark mode, by keyboard, with less movement and with a screen reader.
-- Steps, values, channels and board moves all save with the version marker, the permissions, the history, the activity and the warning when someone else changed it.
+- Steps, values, channels and moves to another lane all save with the version marker, the permissions, the history, the activity and the warning when someone else changed it.
 - Every word is in `en.json`, unused parts stay out of sight, and the names of parts are in `docs/themes.md`.
 - Cards and their Next lines are read for a whole list at once, never one entry at a time.
 - The table in "Ease of use" in [phase 2](phase-2.md) is measured again, and a number that got worse says why.
