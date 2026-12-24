@@ -108,6 +108,7 @@ function translationOf(field: ExtraField, code: string): ExtraField {
 /**
  * Finds an entry this person can see, in the language they asked for. What is in the trash is only for
  * those who can bring it back. Anyone else gets the same answer as for an entry that doesn't exist.
+ * It also gives the entry in the first language, which had to be read anyway.
  */
 export async function openEntry(db: Db, person: Person, id: string, needed: Level, asked?: Asked) {
   const first = await findEntry(db, person.brand.id, id)
@@ -118,7 +119,7 @@ export async function openEntry(db: Db, person: Person, id: string, needed: Leve
   const [type] = await listTypes(db, person.brand.id, first.type)
   const at = languageIn(person, type!, asked)
   const entry = at.key === mainLanguage ? first : (await findEntry(db, person.brand.id, id, at))!
-  return { entry, type: type!, at }
+  return { entry, type: type!, at, main: first }
 }
 
 /** Where a type keeps the language someone asked for. */

@@ -9,9 +9,9 @@ PocketOrganizer knows nothing about what you keep track of until you tell it. Ea
 1. Press **Add a type** in the menu, and pick a starting point. *Blank* has only a name.
 2. Say what one of them is called, and what several are called.
 3. Add a field for each thing you want to write down, and choose its kind: a date, a number, one choice from a list, a picture, a link to another entry.
-4. **Try the form** shows how an entry will look. Press **Add this type** when you like it.
+4. **Preview** shows how an entry will look. Press **Add this type** when you like it.
 
-Each part after the fields, such as languages or sending, is one line that says how it stands, and opens when you choose it. Once the type is saved, **Try the form** opens a new entry, which is kept only once it has a name.
+Each part after the fields, such as languages or sending, is one line that says how it stands, and opens when you choose it. Once the type is saved, **New** and its name, such as **New song**, opens a new entry, which is kept only once it has a name.
 
 Two or three fields are plenty to begin with. You can add, rename and remove fields at any time. A removed field keeps what was written in it, so you can bring it back.
 
@@ -49,7 +49,7 @@ Each one is changed as if on its own. If someone changed one after the list was 
 A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it.
 
 - **What varies by language** is set for each field: **Varies by language**. Long texts and the name do. A date or a number is usually the same in all of them. While you write another language, what they share is one sentence, with a link to change it in the first.
-- **Each language keeps its own earlier versions.** What all languages share is kept with the language the type is written in first.
+- **Each language keeps its own earlier versions.** What all languages share is kept with the language the type is written in first. The story of another language shows its own changes and those of what they share.
 - **Settings** lists the languages once there is more than one. The default comes first, and new types start in it. Removing a language hides what was written in it, and adding it again brings that back.
 - **On a wide screen,** writing another language shows the first one beside it, to read. Until a language is started, **Start from English**, or whichever comes first, is in its heading, so you write over the other text. On a phone, each field shows the first language under it.
 - **Names can be translated too,** once there is a second language: under **In other languages** where you change a type, for the type, its fields and their options. A view, a file and a note each have a place for theirs as well. A note's is there when you correct it. Where nothing is translated, the original is shown.
@@ -62,7 +62,7 @@ A type can have its entries written in more than one language. Turn on **Written
 
 For things that go somewhere, such as posts for a blog and social networks, turn on **Sent somewhere** where you change the type. Add the places it goes there, as channels, in the order you want to see them.
 
-- **Each entry shows where it goes:** a line for each channel, with a button that says how it stands: **To do**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
+- **Each entry shows where it goes:** a line for each channel, with a button that says how it stands: **Not planned**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
 - **The button opens a short menu** to plan it for today, tomorrow, the next Friday or Monday, or **Another day or time…**, to hold it, or to say it isn't going there. **Text and what went out…** is for text for that channel alone, when it should say something other than the entry, and shows each time it went.
 - **The name of a language** plans all its channels at once. **All languages** shows every language against every channel.
 - **Mark sent** once you posted it. It happens at once, and keeps an exact copy of what went out, with its pictures, so you can always see what people saw. If fields were empty, the notice names them, beside **Undo**. **Correct** records afterwards when it really went, with a link and a note, and **Remove** takes it back later too.
@@ -70,7 +70,7 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 - **Text to copy,** below the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
 - **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Reach for a cell to open the same menu. Switch the language above the list to see another one's.
 - **Find what is coming up** with **Filter**: choose a channel and a language, such as **LinkedIn, French**, then **is planned in the next 7 days**, or **is any of Due**. Save it as a view to have it a click away. **Sort** by a channel puts the soonest first, and **Group** by one puts together what is due, planned, sent and so on.
-- **What goes out** is every field marked **Shared**. Fields of a type that sends start shared, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
+- **What goes out** is every field marked **Sent along**. Fields of a type that sends start that way, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
 - **A channel you add later** is only for entries added from then on, unless you tick **Also for the entries that are here already**. Any entry can still get another channel with **Also send to**.
 - **Settings** lists the channels. A channel can take only some languages, such as a page in French, and only plain text. Removing one hides it everywhere, with everything planned for it, until you bring it back.
 - **Who may plan** is a permission of its own, **Plan, hold and record sends**. Writing text for a channel is writing, so it takes the right to change that type's entries.

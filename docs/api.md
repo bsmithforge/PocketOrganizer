@@ -537,7 +537,7 @@ The entries that link to this one.
 
 #### `GET /entries/{id}/story`
 
-Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first.
+Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first. In another language, its edits are those of that language and of what every language shares.
 
 - **For:** Anyone who is signed in, about what they can see.
 - **After the question mark:**

@@ -314,6 +314,8 @@ test('the trash gives entries back, or lets go of them for good', async ({ page 
   await expect(page.getByRole('link', { name: 'Moon' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Tide' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Moon' }).click()
+  await expect(page.getByRole('heading', { name: 'Moon', level: 1 })).toBeVisible()
+  await expect(page.locator('[data-slot=field-line]').filter({ hasText: 'See' })).toContainText('Tide')
   await expect(page.getByText('In the trash')).toBeVisible()
   await page.getByRole('link', { name: 'Tide' }).click()
   await expect(page.getByText('will be gone for good in 30 days.')).toBeVisible()

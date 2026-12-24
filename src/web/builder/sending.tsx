@@ -63,7 +63,7 @@ export function TypeSending({
       summary={summary}
       toggle={{ checked: draft.sending, onChange: turn, hint: t('type.sendingHint') }}
       needs={problems.length > 0 || (draft.sending && !chosen.length)}
-      className="max-w-xl"
+      narrow
     >
       {draft.sending && (
         <div className="flex flex-col items-start gap-3">

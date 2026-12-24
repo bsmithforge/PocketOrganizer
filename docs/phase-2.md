@@ -139,7 +139,7 @@ The spec says it is worked out, but not how. The first line that applies wins:
 | Changed since sent | What would go out differs from the last copy |
 | Sent 12 Dec | It was sent. "Sent twice, last 13 Dec" after more than one |
 | No text yet | The entry has nothing in this language |
-| To do | Everything else |
+| Not planned | Everything else |
 
 - **A hold is added to the label,** as in "Planned 18 Dec, on hold". Something on hold is never called due.
 - **Marking something as sent clears its planned time.** Undo brings it back.
@@ -148,13 +148,13 @@ The spec says it is worked out, but not how. The first line that applies wins:
 
 ### What an exact copy holds
 
-- All fields of that entry marked as **Shared**, in that language, with the channel's own text if it has one.
+- All fields of that entry marked as **Sent along**, in that language, with the channel's own text if it has one.
 - For entries it links to, such as an author, their name and shared fields as they were that day.
 - Its files. They stay for as long as the send does.
 
 **Changed since sent** compares exactly that. Changing a private remark, or the log, doesn't set it off.
 
-The setting is called "Shared with websites" in the spec. We suggest **Shared**, because it also decides what is copied, and what someone sees of a linked entry they can't open.
+The setting is called "Shared with websites" in the spec. We suggest **Shared**, because it also decides what is copied, and what someone sees of a linked entry they can't open. Since 23 December 2026 it is called **Sent along**, because "Not shared" beside "Varies by language" read as something about languages.
 
 ### Who can send
 
@@ -345,7 +345,7 @@ How it works:
 
 - **Channels are a list of the place,** in the settings, like languages. Each has a name that can be translated, may be limited to some languages, and takes formatted or plain text. The list only shows once a type has Sending, or there is a channel. A channel that is removed keeps everything, hidden, and can be brought back. Channels have no icon: their name is enough in a grid.
 - **A type with Sending has its usual channels,** in the order its grid shows them. Changing them needs the permission to change types, like the rest of a type.
-- **A channel added to a type is for entries added from then on,** with an offer to take in the earlier ones too. So 300 old posts don't all become "To do" on a new channel. The type remembers from when each channel counts, and the API says so.
+- **A channel added to a type is for entries added from then on,** with an offer to take in the earlier ones too. So 300 old posts don't all become "Not planned" on a new channel. The type remembers from when each channel counts, and the API says so.
 - **The grid** is on each entry of such a type: a row for each language, or one row without Languages, and a column for each channel. An entry also shows a channel it has anything for, even one the type no longer has. Another channel can be added to one entry from its grid. A cell for a language its channel doesn't take is left empty.
 - **A cell is a release.** It holds whether it goes at all, a planned day with a time if wanted, a hold, and text of its own for that channel. Nothing is stored for a cell until someone changes it. Each saves by itself, at once, with its own marker, so two people can plan two cells at the same time.
 - **A plan is a day in the place's time zone,** or a moment when it has a time. A day is due once it starts.
@@ -369,7 +369,7 @@ Decisions made along the way:
 
 - **A channel's own text is plain text,** also for a channel that takes formatted text. It is usually short, and formatted text could hold pictures, whose use this text doesn't keep track of. A formatted channel takes the entry's own formatted text when it has none.
 - **"Not going" clears the plan,** so that nothing that isn't going can be due.
-- **Text of a channel's own counts as text,** so such a cell says "To do" even in a language the entry isn't written in yet.
+- **Text of a channel's own counts as text,** so such a cell says "Not planned" even in a language the entry isn't written in yet.
 - **The Blog post template leaves Sending off,** as it leaves Languages off. A new type has no channels yet, so its grid would be empty.
 - **A cell looks like a button,** with an edge, and "Due" is in bold, because the first walk through the grid didn't show that a cell can be opened.
 - **A channel whose name is taken by a removed one** is refused with words that say it can be brought back, rather than made twice.
@@ -440,7 +440,7 @@ How it works:
 
 - **Each cell of the grid can be a column.** A list of a type that sends starts with a column for each of its channels, in the language the list is shown in, and each says what that cell says in the grid. The columns of other languages can be chosen too. An entry whose grid doesn't have the channel, because it is older than the channel, says nothing there.
 - **A cell is called by its channel and language,** such as "LinkedIn, French", or only "LinkedIn" in a place with one language.
-- **Filtering by a cell** asks what it says, with the words of the grid (Due, Planned, Changed since sent, Sent, To do, No text yet, Not going), or when it is planned: on, before, after or between days, in the next or the last days, or whether anything is planned. "Planned this week on LinkedIn, in French" is "LinkedIn, French is planned in the next 7 days".
+- **Filtering by a cell** asks what it says, with the words of the grid (Due, Planned, Changed since sent, Sent, Not planned, No text yet, Not going), or when it is planned: on, before, after or between days, in the next or the last days, or whether anything is planned. "Planned this week on LinkedIn, in French" is "LinkedIn, French is planned in the next 7 days".
 - **Sorting by a cell** puts the soonest plan first. A day without a time comes before the times of that day, and nothing planned comes last.
 - **Grouping by a cell** puts together what says the same, in the order of the label, with the entries whose grid doesn't have the channel last.
 - **Each cell keeps what its sends come to:** how many, when the last went out, and a fingerprint of what it would send now beside that of the last send. That is worked out again when an entry is saved, a running field gets a value, a field of an entry's own joins its type, a channel's own text changes, or which fields are shared changes. Lists and the grid both read it, so they never disagree, and a list doesn't work it out for each entry.
@@ -464,7 +464,7 @@ Decisions made along the way:
 - **"Changed since sent" is kept with the cell,** as step 5 thought it might need to be. A change that happens elsewhere, such as a linked entry or a file deleted for good, isn't a change until the entry is saved again. The grid reads the same, so it says the same as the list.
 - **Sends recorded before this step are counted once,** when the app is updated, and say they haven't changed since.
 - **Reading the channels has a file of its own,** apart from the dialog that adds one, so that lists don't load that dialog. That kept the first screen under its limit.
-- **On a phone, each state names its channel,** as in "LinkedIn, French: To do", because a phone shows no column heads. Other fields say what they are only to screen readers, since their values speak for themselves.
+- **On a phone, each state names its channel,** as in "LinkedIn, French: Not planned", because a phone shows no column heads. Other fields say what they are only to screen readers, since their values speak for themselves.
 - **Grouped by a cell, the order is "Due first" or "Not going first",** the order of the grid's words, rather than the "First option first" of a field with options.
 - **Saving a view keeps the language the list is shown in,** and moves the focus to the view's tab, so that someone using the keyboard goes on from there.
 - **The home screen's lists start without the cells,** because there is little room. A view chosen for the home screen can have them, and then each state names its channel there too.
@@ -755,7 +755,7 @@ These keep the one card and the one page of step 9, as [How an entry and its car
 - **The same thing when it moves.** Choosing a row grows it into the page, and going back shrinks it into the row, with the browser's own view transitions and no package. Space on a row shows its card. Nothing moves for those whose device asks for less movement.
 - **Changing one value where it shows.** A choice, a toggle, a date or a cell of the grid can be changed in a list without opening the entry. It saves with the entry's version marker, as on the page.
 - **Throwing things at it.** A picture, a file or a web address dropped or pasted on the page goes where it fits, and asks when there is more than one place.
-- **The type builder** keeps its fields first. The switches are lines that say how they stand when closed, such as "English and French" or "Blog, LinkedIn, Newsletter". Names in other languages are one line, such as "Names in French: 0 of 13", that opens their list. Delete is in a "⋯" menu, and "Try the form" shows the page of an empty entry.
+- **The type builder** keeps its fields first. The switches are lines that say how they stand when closed, such as "English and French" or "Blog, LinkedIn, Newsletter". Names in other languages are one line, such as "Names in French: 0 of 13", that opens their list. Delete is in a "⋯" menu, and a button shows the page of an empty entry.
 
 **Done when** ten entries with only a name take ten lines in their list, and these journeys pass:
 
@@ -776,7 +776,7 @@ What it does now:
 - **Changing a value where it shows.** A choice, a toggle, a date, or a date with a time, is text in a list until someone reaches for it, then saves with the entry's version marker, as on the page. Fields that keep every value, and entries in the trash, don't change there. A channel's cell is text too, and opens the same short menu as on the entry's page, for those who may plan.
 - **Throwing things at it.** A picture, a file or a web address dropped or pasted on an entry's page goes to the field it fits. It asks where when more than one fits, and gets a field of this entry's own when none does. The notice says where it went, with Undo, once it has arrived.
 - **Several at once:** **Plan…** in the bar gives the same channel and language of each chosen entry a day, and a time if you like. Mark sent for several happens at once, says which had empty fields, and can be undone. The API has `POST /several/plan` and `POST /several/unsend` for this.
-- **The type builder** keeps its fields first. Each other part is one line that says how it stands, such as "English and French" or "Blog, LinkedIn, Newsletter", and opens by itself when something in it is missing. Names in other languages are one line, such as "Names in French: 0 of 13". Delete is in the type's "⋯" menu, which shows only to those who may change the type. It says why it can't be done yet while the type still has entries, and when they are only in the trash. Once a type is saved, **Try the form** opens a new entry, which is kept only once it has a name.
+- **The type builder** keeps its fields first. Each other part is one line that says how it stands, such as "English and French" or "Blog, LinkedIn, Newsletter", and opens by itself when something in it is missing. Names in other languages are one line, such as "Names in French: 0 of 13". Delete is in the type's "⋯" menu, which shows only to those who may change the type. It says why it can't be done yet while the type still has entries, and when they are only in the trash. Before a type is saved, **Preview** shows how an entry will look. Once it is saved, **New post**, or whatever it is called, opens a new entry, which is kept only once it has a name. The button was "Try the form" until 23 December 2026.
 - **On a phone,** a yes-or-no value in a list says what it is, such as "Live: Yes".
 - **The first page** may load up to 290 KB of scripts, up from 285 KB. [SPEC.md](../SPEC.md) says why under "Size budgets": the words of step 10 come with the first page, and so does what lets a row grow into its page.
 
@@ -784,7 +784,7 @@ Decisions made along the way:
 
 - **A toggle flips with one click,** in a list as on the page, and another click puts it back.
 - **Planning several is Plan… in the bar,** beside Change, Mark sent and Delete.
-- **A field's note in the builder says only what differs from the default,** with the setting's own word, "Shared" or "Not shared".
+- **A field's note in the builder says only what differs from the default,** with the setting's own word, "Sent along" or "Not sent along". They were "Shared" and "Not shared" until 23 December 2026.
 - **Planning several leaves alone** entries in the trash, those someone changed meanwhile and those that aren't going there, and the bar says why for each.
 
 What still gets in the way, after the walkers tried the four journeys on 23 December:
@@ -829,7 +829,7 @@ Templates with the new switches, what [How an entry and its card look and work](
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
-- **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields Shared. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
+- **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields sent along. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
 - **An entry of a type that sends to nowhere** says so, and someone who may change types gets a button, "Choose channels for Blog posts", that leads to the builder.
 - **Updating from phase 1** is tested from what phase 1 really stored. Its own code made an install with made-up data and recorded what its API answered, in `test/server/phase-1/`, which says how to make it again. On both engines, the test runs every update of phase 2 on it and compares 42 answers.
 
@@ -949,3 +949,11 @@ On 23 December 2026, while finishing step 9:
 | Where does a picture or a file go when it is dropped on an entry and no empty field takes it? | Into a field of that entry only, called Picture or Files, as Add… would make one. The spec said a note, but a note can't be a picture on the face or a file in a list. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | How does an entry in the trash look? | The same page, with Restore at the top, and not faded, because faded words are harder to read and Restore already says where it is. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | Where does a copy start in a field shown as steps? | At the first step, because a copy hasn't been through them. A copy of a newsletter that went out said "Out" before. Every other value is copied as it was. Chosen by the assistant that leads the work, and a suggestion until the maintainer agrees |
+
+On 23 December 2026, from the last pictures of steps 9 and 10:
+
+| Question | Decision |
+|---|---|
+| What does the story show in another language? | Its own changes, and also changes to what every language shares, such as "Stage changed from Idea to Writing", and when the entry was added. Notes and sends were there already. What the first language changed of its own stays in its own story. Agreed by the maintainer |
+| What does a channel with no plan say? | "Not planned". "To do" read like a task. The API and themes still call it `to_do`. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| What is the setting called that sends a field along with its entry? | **Sent along**, and a field's note in the builder says "Sent along" or "Not sent along". "Not shared" beside "Varies by language" read as something about languages. Chosen by the assistant that made these fixes, and a suggestion until the maintainer agrees |

@@ -41,6 +41,7 @@ const most: Record<string, number> = {
   'GET /entries/:id/linked-from': 15,
   'GET /entries/:id/history': 15,
   'GET /entries/:id/history/:version': 18,
+  'GET /entries/:id/story': 20,
   'PATCH /entries/:id': 24,
   'GET /home': 7,
   'GET /recent': 8,
@@ -104,6 +105,7 @@ test('are as few for many entries as for few', async () => {
     const { items } = (await owner.ask('GET', `/entries/${first}/history`)).json as History
     await count('GET /entries/:id/history', 'GET', `/entries/${first}/history`)
     await count('GET /entries/:id/history/:version', 'GET', `/entries/${first}/history/${items.at(-2)!.id}`)
+    await count('GET /entries/:id/story', 'GET', `/entries/${first}/story`)
     const { marker } = (await owner.ask('GET', `/entries/${first}`)).json as Entry
     await count('PATCH /entries/:id', 'PATCH', `/entries/${first}`, {
       marker,
@@ -155,6 +157,7 @@ test('are as few for a list in French and a search through several languages', a
       { name: 'Tags', kind: 'tags', perLanguage: true },
       { name: 'Friends', kind: 'link', many: true, perLanguage: true },
       { name: 'Body', kind: 'rich_text' },
+      { name: 'Count', kind: 'number' },
     ],
   })
   expect(made.status).toBe(201)
@@ -221,14 +224,30 @@ test('are as few for a list in French and a search through several languages', a
     await count('search quoting French', '/search?text=chat')
     await count('search quoting German', '/search?text=katze')
     await count('search quoting notes', '/search?text=zzz')
+    await count('story in French', `/entries/${added[0]}/story?language=fr`)
     return counts
   }
+  // Versions in both languages, so that the story in French has its own and those of what all languages share.
+  const addVersions = async (count: number) => {
+    for (let i = 0; i < count; i++)
+      for (const [language, values] of [
+        ['en', { count: i }],
+        ['fr', { note: `chat ${i}` }],
+      ] as const) {
+        await longAgo(db, added[0]!)
+        const at = language === 'fr' ? '?language=fr' : ''
+        const { marker } = (await owner.ask('GET', `/entries/${added[0]}${at}`)).json as Entry
+        expect((await owner.ask('PATCH', `/entries/${added[0]}${at}`, { marker, values })).status).toBe(200)
+      }
+  }
   await grow(4)
+  await addVersions(2)
   const few = await measure()
   await grow(30)
+  await addVersions(20)
   const many = await measure()
   for (const name of Object.keys(few)) {
-    const most = name.startsWith('search') ? 25 : name.startsWith('tags') ? 9 : 16
+    const most = name.startsWith('search') ? 25 : name.startsWith('tags') ? 9 : name.startsWith('story') ? 26 : 16
     expect(few[name], `${name} needs ${few[name]} queries, and may take ${most}`).toBeLessThanOrEqual(most)
     expect(
       many[name],

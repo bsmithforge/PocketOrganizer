@@ -69,8 +69,10 @@ export function Text({
   const refused = form.draft.refused[field.id]
   // Short text is one line: Enter saves it.
   const isShort = field.kind === 'text'
+  // At rest it is text, so its words sit where text would, also beside another language. Its box only shows when it is
+  // pointed at or written in.
   return (
-    <section data-slot="long-text" data-part={field.id} className="flex flex-col gap-1">
+    <section data-slot="long-text" data-part={field.id} className="flex flex-col gap-2">
       <label htmlFor={id} id={`${id}-label`} className="text-sm text-muted-foreground">
         {field.name}
       </label>
@@ -79,18 +81,20 @@ export function Text({
           <Value field={field} value={value} linked={form.linked} />
         </div>
       ) : field.kind === 'rich_text' ? (
-        <Suspense fallback={<div className="min-h-24" />}>
-          <Editor
-            quiet
-            value={typeof value === 'string' ? value : ''}
-            onChange={read => form.onHold?.(field.id, read)}
-            attributes={{ id, autoFocus, ...(lang ? { lang } : {}), ...(refused ? { 'aria-invalid': true } : {}) }}
-            {...(placeholder ? { placeholder } : {})}
-            linked={form.linked}
-            onPicked={form.onPicked}
-            self={form.self}
-          />
-        </Suspense>
+        <div className="-mt-2.25">
+          <Suspense fallback={<div className="min-h-24" />}>
+            <Editor
+              quiet
+              value={typeof value === 'string' ? value : ''}
+              onChange={read => form.onHold?.(field.id, read)}
+              attributes={{ id, autoFocus, ...(lang ? { lang } : {}), ...(refused ? { 'aria-invalid': true } : {}) }}
+              {...(placeholder ? { placeholder } : {})}
+              linked={form.linked}
+              onPicked={form.onPicked}
+              self={form.self}
+            />
+          </Suspense>
+        </div>
       ) : (
         <Textarea
           id={id}
@@ -99,7 +103,7 @@ export function Text({
           lang={lang}
           rows={1}
           placeholder={placeholder}
-          className="-mx-2.5 min-h-0 resize-none field-sizing-content border-transparent bg-transparent px-2.5 shadow-none hover:border-input focus-visible:bg-card md:text-base dark:bg-transparent"
+          className="-mx-2.5 -my-1.75 min-h-0 resize-none field-sizing-content border-transparent bg-transparent px-2.5 shadow-none hover:border-input focus-visible:bg-card md:text-base dark:bg-transparent"
           value={typeof value === 'string' ? value : ''}
           onChange={({ target }) => onValue((isShort ? target.value.replace(/\s*\n\s*/g, ' ') : target.value) || null)}
           onKeyDown={event => {

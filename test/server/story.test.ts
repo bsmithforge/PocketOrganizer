@@ -95,6 +95,43 @@ onBothEngines('the story', db => {
     expect(Date.parse((items[1] as { at: string }).at) - Date.parse(entry.added.at)).toBeLessThan(15)
   })
 
+  test('in another language, also has what every language shares, but not what the first wrote for itself', async () => {
+    const { owner } = await setUpInstall(db())
+    expect((await owner.ask('PUT', '/languages', { languages: ['en', 'fr'], language: 'en' })).status).toBe(200)
+    const type = await makeType(owner, {
+      ...{ name: 'Post', plural: 'Posts', languages: true, language: 'en' },
+      fields: [
+        { name: 'Title', kind: 'text', title: true },
+        { name: 'Summary', kind: 'text', perLanguage: true },
+        { name: 'Author', kind: 'text' },
+        { name: 'Stage', kind: 'choice', steps: true, options: [{ name: 'Idea' }, { name: 'Writing' }] },
+      ],
+    })
+    const writing = type.fields.find(each => each.key === 'stage')!.options!.find(each => each.name === 'Writing')!
+    const { json: entry } = await owner.ask('POST', '/entries', { type: type.id, values: { title: 'Spring hours' } })
+    const change = async (values: object, language?: string) => {
+      await longAgo(db(), entry.id)
+      const at = language ? `?language=${language}` : ''
+      const { json: now } = await owner.ask('GET', `/entries/${entry.id}${at}`)
+      const changed = await owner.ask('PATCH', `/entries/${entry.id}${at}`, { marker: now.marker, values })
+      expect(changed.status).toBe(200)
+    }
+    await change({ stage: writing.id, author: 'Ada', summary: 'From April' })
+    await change({ summary: 'From the first of April' })
+    await change({ title: 'Horaires de printemps' }, 'fr')
+    const { items } = await story(owner, entry.id, 'language=fr')
+    const edits = items.filter(each => each.kind === 'edit' && !('added' in each && each.added))
+    expect(new Set(items.map(kindOf))).toEqual(new Set(['added', 'edit', 'stage']))
+    expect(items.find(each => each.kind === 'stage')).toMatchObject({ now: writing.id })
+    // French's own change, and the shared one without the English summary. The English summary alone isn't there.
+    expect(edits.map(each => (each as { fields: string[] }).fields)).toEqual([['Title'], ['Author']])
+    // The first language keeps its own story as it was.
+    const english = await story(owner, entry.id)
+    expect(
+      english.items.filter(each => each.kind === 'edit').map(each => (each as { fields: string[] }).fields),
+    ).toEqual([['Summary'], ['Summary', 'Author'], []])
+  })
+
   test('narrows to where it went, to changes, to notes and to one running field', async () => {
     const { owner, entry } = await setUp()
     expect(new Set(await kinds(owner, entry.id, 'kind=went'))).toEqual(new Set(['send', 'plan']))

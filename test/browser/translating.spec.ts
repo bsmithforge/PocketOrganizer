@@ -86,6 +86,52 @@ test('French shows the English text of each field beside it, and says what every
   await expect(page.getByText('Born is the same in every language.')).toBeVisible()
 })
 
+test('each French value is on the same line as its English one', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const type = await sheep(page, [
+    { name: 'Name', kind: 'text', title: true, perLanguage: true },
+    { name: 'Code', kind: 'text', perLanguage: true },
+    { name: 'Story', kind: 'long_text', perLanguage: true },
+    { name: 'Body', kind: 'rich_text', perLanguage: true },
+  ])
+  const values = { name: 'Dolly', code: 'dolly', story: 'Born in a field', body: 'She likes the hill.' }
+  const { id } = await addEntry(page, type, values)
+  const fr = await (await page.request.get(`/api/v1/entries/${id}?language=fr`)).json()
+  const french = { name: 'Dolly', code: 'dolly-fr', story: 'Née dans un champ', body: 'Elle aime la colline.' }
+  await page.request.patch(`/api/v1/entries/${id}?language=fr`, { data: { marker: fr.marker, values: french } })
+  await page.goto(`/entries/${id}?language=fr`)
+  const pairs = page.locator('[data-slot=pair]')
+  await expect(pairs).toHaveCount(3)
+  await expect(pairs.last()).toContainText('Elle aime la colline.')
+  // Where the first line of a value starts: in a box, inside its edge and padding, or else its first words that show
+  // after the field's name, less half the space between lines.
+  const tops = await pairs.evaluateAll(all =>
+    all.map(pair =>
+      [...pair.children].map(side => {
+        const box = side.querySelector('textarea')
+        if (box) {
+          const style = getComputedStyle(box)
+          const { top } = box.getBoundingClientRect()
+          return top + Number.parseFloat(style.borderTopWidth) + Number.parseFloat(style.paddingTop)
+        }
+        const words: Text[] = []
+        const walker = document.createTreeWalker(side, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const text = walker.currentNode as Text
+          if (text.textContent?.trim() && text.parentElement?.getClientRects().length) words.push(text)
+        }
+        const range = document.createRange()
+        range.selectNodeContents(words[1]!)
+        const rect = range.getClientRects()[0]!
+        const line = Number.parseFloat(getComputedStyle(words[1]!.parentElement!).lineHeight)
+        return rect.top - (line - rect.height) / 2
+      }),
+    ),
+  )
+  for (const [english, french] of tops)
+    expect(Math.abs(english! - french!), `${english} and ${french}`).toBeLessThan(1.5)
+})
+
 test('names in other languages are saved in the builder and shown on the entry', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const type = await sheep(page, [

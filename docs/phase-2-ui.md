@@ -43,7 +43,7 @@ Cards are a tight grid:
 - At least 156 px wide, about 10 px apart, with corners of 11 px.
 - A picture 3 by 2, or the type's icon of 30 px on its colour.
 - The name at about 14.5 px, the summary at 13 px and Next at 12.5 px.
-- One line each for the name, the summary and Next, cut short with "…".
+- Up to two lines for the name, and one each for the summary and Next, cut short with "…". The name took one line until 23 December 2026.
 - Two to a row on a phone, about 8 px apart.
 
 The font and colours still come from the theme. These sizes are aims for the one card, not room for a second design.
@@ -84,7 +84,7 @@ Fields are lines under the face, never in a column beside the main text. On a wi
 
 ### Where it goes
 
-Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: To do, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
+Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: Not planned, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
 
 That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text, the text to copy and the exact copy of what went out. The menu's last item, "Text and what went out…", opens it. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
 

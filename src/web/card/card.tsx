@@ -66,8 +66,9 @@ export function CardPicture({ type, picture, size }: Pick<Shown, 'type' | 'pictu
 
 function Title({ id, type, title, titleIn, language, className }: Shown & { className: string }) {
   const { t } = useTranslation()
-  // The whole card leads there. Only the samples in /parts have no entry to preview.
-  const look = `block truncate outline-none after:absolute after:inset-0 focus-visible:underline ${className}`
+  // The whole card leads there. Only the samples in /parts have no entry to preview. A long name takes two lines
+  // before it is cut short.
+  const look = `line-clamp-2 break-words outline-none after:absolute after:inset-0 focus-visible:underline ${className}`
   if (type.id)
     return (
       <PeekLink titleLink entry={{ id, type: type.id, title, language }} lang={titleIn} className={look}>

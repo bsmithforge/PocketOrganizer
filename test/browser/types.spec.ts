@@ -72,7 +72,7 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await expect.poll(() => names(page)).toEqual(['Name', 'Pages', 'Plot', 'Stage'])
 
   // Trying the form out changes nothing.
-  await button(page, 'Try the form').click()
+  await button(page, 'Preview').click()
   const form = page.getByRole('dialog')
   await expect(form.getByLabel('Pages')).toBeVisible()
   await form.getByRole('button', { name: /^Stage/ }).click()
@@ -333,17 +333,30 @@ test('the builder keeps each switch to one line that says how it stands', async 
   await expect(page.getByText('Add a field with a date first')).toBeVisible()
 
   const names = page.getByRole('button', { name: /^In other languages Names in French: 0 of/ })
+  // Every line of the builder reaches the same end, switches and all.
+  const ends = await Promise.all(
+    [
+      page.getByRole('switch', { name: 'Written in several languages' }),
+      page.getByRole('switch', { name: 'Sent somewhere' }),
+      calendar,
+      names,
+    ].map(async each => {
+      const box = (await each.boundingBox())!
+      return Math.round(box.x + box.width)
+    }),
+  )
+  expect(new Set(ends).size, `ends at ${ends.join(', ')}`).toBe(1)
   await names.click()
   await expect(page.getByLabel('Name in French')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Sent somewhere Quick Blog' })).toBeVisible()
 
-  // A field says only what is not as usual for it: here, which are shared with what is sent.
+  // A field says only what is not as usual for it: here, which are sent along with what is sent.
   const notes = page.locator('[data-field]')
   await expect(notes.nth(1)).toContainText('Long text · Varies by language')
-  await expect(notes.nth(1)).not.toContainText('Shared')
-  await expect(notes.nth(2)).not.toContainText('Not shared')
-  await expect(notes.nth(3)).toContainText('Short text · Not shared')
+  await expect(notes.nth(1)).not.toContainText('Sent along')
+  await expect(notes.nth(2)).not.toContainText('Not sent along')
+  await expect(notes.nth(3)).toContainText('Short text · Not sent along')
 })
 
 test('a type with one language says nothing about languages on its fields', async ({ page }) => {
@@ -361,7 +374,7 @@ test('a type with one language says nothing about languages on its fields', asyn
   await expect(page.getByText('Varies by language')).toHaveCount(0)
 })
 
-test('a type with entries says in its menu why it cannot be deleted yet, and Try the form opens a new one', async ({
+test('a type with entries says in its menu why it cannot be deleted yet, and New plant opens a new one', async ({
   page,
 }) => {
   const type = await addType(page, {
@@ -380,7 +393,7 @@ test('a type with entries says in its menu why it cannot be deleted yet, and Try
   await expect(item).toHaveAttribute('aria-disabled', 'true')
   await page.keyboard.press('Escape')
 
-  await page.getByRole('link', { name: 'Try the form' }).click()
+  await page.getByRole('link', { name: 'New plant', exact: true }).click()
   await expect(page).toHaveURL(/\/entries\/new\?type=plant/)
   // The page of a new entry, with what it starts with, and the cursor in its name.
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused()

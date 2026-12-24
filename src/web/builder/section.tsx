@@ -14,7 +14,7 @@ export function BuilderSection({
   toggle,
   needs = false,
   children,
-  className,
+  narrow = false,
 }: {
   label: string
   /** How it stands, while it is closed. */
@@ -23,7 +23,8 @@ export function BuilderSection({
   /** Something in it was refused, or is still missing, so it opens to show what. */
   needs?: boolean
   children: ReactNode
-  className?: string
+  /** What opens below the line is narrower than it, while the line reaches the end, as every other line does. */
+  narrow?: boolean
 }) {
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -31,13 +32,13 @@ export function BuilderSection({
     if (needs) setOpen(true)
   }, [needs])
   return (
-    <section aria-labelledby={`${id}-label`} className={cn('flex flex-col gap-3', className)}>
+    <section aria-labelledby={`${id}-label`} className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <h2 className="min-w-0 flex-1">
           <Button
             type="button"
             variant="ghost"
-            className="-mx-2 h-auto min-h-9 w-[calc(100%+1rem)] justify-start gap-3 px-2 py-1.5 text-start whitespace-normal"
+            className="-ms-2 me-0 h-auto min-h-9 w-[calc(100%+0.5rem)] justify-start gap-3 px-2 py-1.5 text-start whitespace-normal"
             aria-expanded={open}
             aria-controls={`${id}-body`}
             onClick={() => setOpen(!open)}
@@ -63,7 +64,7 @@ export function BuilderSection({
           />
         )}
       </div>
-      <div id={`${id}-body`} hidden={!open} className="flex flex-col gap-4">
+      <div id={`${id}-body`} hidden={!open} className={cn('flex flex-col gap-4', narrow && 'max-w-xl')}>
         {toggle?.hint && (
           <p id={`${id}-hint`} className="text-sm text-muted-foreground">
             {toggle.hint}

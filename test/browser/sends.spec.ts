@@ -72,13 +72,13 @@ async function setUp(page: Page, extraFields: object[] = [], channel = { name: '
   return { blog, authors, posts }
 }
 /** Its text and what went out. */
-async function openCell(page: Page, entry: string, label: string | RegExp = 'Blog: To do') {
+async function openCell(page: Page, entry: string, label: string | RegExp = 'Blog: Not planned') {
   await page.goto(`/entries/${entry}`)
   await pick(page, label, 'Text and what went out…')
   await expect(dialogOf(page)).toBeVisible()
 }
 /** Marks it sent at once, from its menu. */
-async function markSent(page: Page, entry: string, label: string | RegExp = 'Blog: To do', again = false) {
+async function markSent(page: Page, entry: string, label: string | RegExp = 'Blog: Not planned', again = false) {
   await page.goto(`/entries/${entry}`)
   await pick(page, label, again ? 'Mark sent again' : 'Mark sent')
   await expect(notice(page)).toContainText('Recorded as sent')
@@ -147,7 +147,7 @@ test('undo right after marking sent brings back the label and the planned day', 
   const { posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
   await page.goto(`/entries/${entry.id}`)
-  await pick(page, 'Blog: To do', 'Another day or time…')
+  await pick(page, 'Blog: Not planned', 'Another day or time…')
   await dialogOf(page).getByLabel('Day').fill(day(6))
   await button(dialogOf(page), 'Save').click()
   await expect(dialogOf(page)).toHaveCount(0)
@@ -217,7 +217,7 @@ test('a send is corrected with another time, a link and a note, then removed', a
   await button(item, 'Remove').click()
   await expect(sendItems(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect(cell(page, 'Blog: To do')).toBeVisible()
+  await expect(cell(page, 'Blog: Not planned')).toBeVisible()
 })
 
 test.describe('copy for posting', () => {
@@ -246,7 +246,7 @@ test.describe('copy for posting', () => {
   test('a plain channel copies without formatting, and says so', async ({ page }) => {
     const { posts } = await setUp(page, [], { name: 'Plain page', formatted: false } as never)
     const entry = await addEntry(page, posts, { name: 'Tide', body: 'Water **rises** here.' })
-    await openCell(page, entry.id, 'Plain page: To do' as never)
+    await openCell(page, entry.id, 'Plain page: Not planned' as never)
     await dialogOf(page).getByText('Text to copy').click()
     await expect(dialogOf(page)).toContainText('Plain page takes plain text, so this is copied without formatting.')
     await button(dialogOf(page), 'Copy').click()
@@ -269,7 +269,7 @@ test('someone who can only look sees what went out, and no way to change it', as
 
   const viewer = await invite(page, browser, 'Vera', { role: 'viewer', usual: 'view', permissions: [] })
   await viewer.goto(`/entries/${fresh.id}`)
-  await expect(viewer.getByText('To do', { exact: true })).toBeVisible()
+  await expect(viewer.getByText('Not planned', { exact: true })).toBeVisible()
   await expect(viewer.getByRole('button', { name: /^Blog/ })).toHaveCount(0)
 
   await viewer.goto(`/entries/${sent.id}`)
@@ -286,7 +286,7 @@ test('someone who can only look sees what went out, and no way to change it', as
   await viewer.context().close()
 })
 
-test('the Shared switch shows once a type sends, and new fields start as they should', async ({ page }) => {
+test('the Sent along switch shows once a type sends, and new fields start as they should', async ({ page }) => {
   // Nothing sends yet: a type without Sending shows no such switch.
   await page.goto('/')
   await page.getByRole('main').getByRole('link', { name: 'Add a type' }).click()
@@ -298,7 +298,7 @@ test('the Shared switch shows once a type sends, and new fields start as they sh
     await expect(page.getByLabel('Field name').last()).toBeFocused()
     await page.keyboard.type(name)
   }
-  const shared = (page: Page) => page.getByRole('switch', { name: 'Shared', exact: true })
+  const shared = (page: Page) => page.getByRole('switch', { name: 'Sent along', exact: true })
   // The field just added has its settings open.
   await add('Short text', 'Subject')
   await expect(page.getByRole('switch', { name: 'Required' })).toBeVisible()
@@ -332,7 +332,7 @@ test('on a phone, in dark mode and by keyboard alone: open a cell, mark sent, un
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto(`/entries/${entry.id}`)
   await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
-  await cell(page, 'Blog: To do').focus()
+  await cell(page, 'Blog: Not planned').focus()
   await page.keyboard.press('Enter')
   const menu = page.getByRole('menu')
   await expect(menu).toBeVisible()
@@ -351,8 +351,8 @@ test('on a phone, in dark mode and by keyboard alone: open a cell, mark sent, un
   await expect(menu).toHaveCount(0)
   await expect(cell(page, /^Blog: Sent/)).toBeVisible()
   await page.keyboard.press('Enter')
-  await expect(cell(page, 'Blog: To do')).toBeVisible()
-  await expect(cell(page, 'Blog: To do')).toBeFocused()
+  await expect(cell(page, 'Blog: Not planned')).toBeVisible()
+  await expect(cell(page, 'Blog: Not planned')).toBeFocused()
 })
 
 test.describe('someone in another time zone than the place', () => {
