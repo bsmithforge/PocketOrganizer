@@ -74,7 +74,7 @@ Each item in Next does what it says. An empty required field opens that field. A
 
 Fields are lines under the face, never in a column beside the main text. On a wide screen they take up to three columns, and one on a phone. Each short field is a line with its name at the start, its value at the end and a thin rule under it.
 
-- Clicking a value turns that line into its editor. A one-line value opens with all of it selected, so that typing replaces it. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
+- Clicking a value turns that line into its editor. A one-line value opens with all of it selected, so that typing replaces it. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked. A date's day, time and zone are wider than a column, so where there are columns, its line lies over the lines beside it while it is changed, with all of them on one row, and nothing moves.
 - A required field that is empty stays a line, marked **Needed**.
 - Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…". "+ Photo", or any field of pictures or files, opens the file picker at once, and its line arrives with the file.
 - **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
