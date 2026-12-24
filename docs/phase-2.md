@@ -827,6 +827,8 @@ The tests check a board with filters, a shared view, an empty lane, a conflict a
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
+**Also in this step,** decided by the maintainer on 24 December 2026: a link to an entry someone can't see shows nothing, like an empty value, wherever links show, instead of "Private entry". Saving an entry keeps such a link even though the person saving it can't see it, so nothing anyone wrote is lost.
+
 **Done when** the final check below passes.
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
