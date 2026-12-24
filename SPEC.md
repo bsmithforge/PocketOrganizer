@@ -940,7 +940,7 @@ Database changes run automatically when a new version starts, after a copy of th
 A demo lets people try PocketOrganizer without installing it, with sample data already in it. It comes in phase 3, after import. It is an explicit deployment mode of the real application, not a folder-only mock.
 
 - **It is its own deployment.** The demo can use a separate image and data store so no real install can be turned into a demo by mistake, but it runs the same application code and normal actions. Demo mode is selected at startup and refuses disabled capabilities on the server.
-- **There is no sign-in ceremony.** Each browser gets a private synthetic Demo Owner and workspace, then opens directly to the home screen. This skips login UX, not authorization: every request still resolves to a person and goes through the normal actions, permission checks, history and activity rules.
+- **Nobody signs in.** Each browser gets a private temporary Demo Owner and workspace, then opens directly to the home screen. This skips login UX, not authorization: every request still resolves to a person and goes through the normal actions, permission checks, history and activity rules.
 - **Each browser gets its own short-lived workspace.** It is made when the visitor arrives, isolated from other visitors and deleted after inactivity, when the demo restarts, or when the visitor resets it. What one visitor writes or uploads is never shown to another, and nothing is treated as durable data.
 - **The sample data is a folder of Markdown fixtures,** imported into each workspace through the same importer used by a real install. It has several unrelated types, some with languages and sending and some without. The same data fills the screenshots, the guide and the browser journeys.
 - **Some parts are off:** invitations, email, webhooks, calendar links, API tokens, external connections, persistent folder mounts and uploads beyond a small size. A clear notice says that changes are wiped. The server refuses these capabilities even if a request skips the interface.
@@ -951,9 +951,9 @@ A demo lets people try PocketOrganizer without installing it, with sample data a
 
 Hosted mode uses the normal sign-in and session flow.
 
-Local mode creates one local Owner on first launch and opens straight into the app. Demo mode creates a synthetic Owner for each short-lived visitor workspace and also opens straight into the app. Neither mode exposes a password, email link, invitation or sign-in screen.
+Local mode creates one local Owner on first launch and opens straight into the app. Demo mode creates a temporary Owner for each short-lived visitor workspace and also opens straight into the app. Neither mode exposes a password, email link, invitation or sign-in screen.
 
-These modes skip the login ceremony, not authorization. Every request still resolves to a person and goes through the same server actions, permission checks, history and activity rules. Local and demo are explicit startup modes; an ordinary hosted install never falls back to them. Demo-only restrictions are enforced by the server, not only by hiding controls.
+These modes skip signing in, not the checks of who may do what. Every request still resolves to a person and goes through the same server actions, permission checks, history and activity rules. Local and demo are explicit startup modes; an ordinary hosted install never falls back to them. Demo-only restrictions are enforced by the server, not only by hiding controls.
 
 ## 15. Sign-in and security
 
@@ -1167,7 +1167,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
-| On your own computer | In phase 3, an Electron app with no hosting, a local Owner without a login ceremony, a separate chosen collection folder and the same app and permission rules |
+| On your own computer | In phase 3, an Electron app with no hosting, a local Owner who doesn't sign in, a separate chosen collection folder and the same app and permission rules |
 | Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
 | Google Drive folders (24 December 2026) | In phase 4, a collection can be connected to one chosen Google Drive folder. The first connection follows the one automatic folder model, the database remains the source of truth, the same file and clash rules apply, and provider tokens stay encrypted in the app's database rather than in the folder |
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |

@@ -137,11 +137,11 @@ A public demo runs the real PocketOrganizer application in an explicit demo mode
 
 The sample data starts as ordinary Markdown fixtures in the repository. When a visitor arrives, those files are imported through the same importer used by a real install into a short-lived private workspace. The visitor can use the normal screens, edit entries and try the phase journeys.
 
-Each browser gets its own synthetic Owner and workspace. The workspace is deleted after a period of inactivity, when the demo restarts, or when the visitor resets it. Nothing written in the demo is treated as durable data.
+Each browser gets its own temporary Owner and workspace. The workspace is deleted after a period of inactivity, when the demo restarts, or when the visitor resets it. Nothing written in the demo is treated as durable data.
 
 Demo mode has no credentials, secrets, email, external connections, tokens, webhooks or persistent folder mounts. Disabled actions are refused by the server as well as hidden from the interface. A clear notice says that the workspace is temporary.
 
-**Done when** someone can open the hosted demo without an account, understand that changes are temporary, try the complete journeys on a wide screen and phone, and see the same entry, list, collection and import behavior as a normal install.
+**Done when** someone can open the hosted demo without an account, understand that changes are temporary, try the complete journeys on a wide screen and phone, and see the same entry, list, collection and import as a normal install.
 
 ## Tests
 
@@ -151,7 +151,7 @@ Demo mode has no credentials, secrets, email, external connections, tokens, webh
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
 - **The local edition:** starting, stopping, a fresh app-data folder, a separate chosen collection folder, updating, and being reachable only from that computer.
 - **Remote folder sync:** an Electron client connects to one configured server, keeps a chosen local folder in step, catches up after a stop, handles clashes, and cannot expose another local path or server origin.
-- **The hosted demo:** no sign-in ceremony, one private short-lived workspace per browser, normal import and collection behavior, and server-side refusal of disabled capabilities.
+- **The hosted demo:** nobody signs in, each browser has a private short-lived workspace, import and collections work as usual, and server-side refusal of disabled capabilities.
 - **The API:** every new address has strict shapes, steady errors, permissions and its place in the reference.
 - **Journeys:** make a collection, have an agent change it, bring it back, resolve a clash, and open the same entry from each place.
 
@@ -186,15 +186,20 @@ On 22 December 2026:
 | What comes first? | Managing a collection in the app, with changes brought back through a preview. Keeping a folder in step comes after, then the local edition |
 | How are clashes handled? | When both sides changed since they last matched, neither wins. Both are kept, and someone chooses |
 | What does removing a file do? | It offers to move the entry to the trash. Deleting for good is always done in the app |
-| How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type. Decided on 23 December 2026 |
+
+On 23 December 2026:
+
+| Question | Decision |
+|---|---|
+| How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type |
 | How is the local edition packaged? | Electron, opening the same app in its own window rather than a separate browser |
-| How does the local edition sign in? | It creates one local Owner on first launch and skips the login ceremony, while keeping the normal person and permission checks |
-| How does the hosted demo work? | An explicit demo mode gives each browser a synthetic Owner and a private short-lived workspace seeded through the normal Markdown importer |
+| How does the local edition sign in? | It creates one local Owner on first launch and skips signing in, while keeping the normal person and permission checks |
+| How does the hosted demo work? | An explicit demo mode gives each browser a temporary Owner and a private short-lived workspace seeded through the normal Markdown importer |
 
 On 24 December 2026:
 
 | Question | Decision |
 |---|---|
 | Can a desktop app sync a local folder with a remote server? | Yes. The Electron app can run in remote mode, where it signs in to one configured server and keeps a chosen local collection folder in step through the same import, permission, history, activity and clash rules. The server remains the source of truth, and the folder holds no credentials |
-| What is supported for cloud folders? | The folder-sync rules are provider-neutral. Google Drive starts in phase 4 after local folder sync has proved itself, and other providers remain later adapters |
+| What is supported for cloud folders? | The rules for keeping a folder in step are the same for any cloud service. Google Drive starts in phase 4 after local folder sync has proved itself, and other services come later |
 | When does Google Drive arrive? | Phase 4 starts with a direct Google Drive folder connection, once keeping a local folder in step has proved itself |
