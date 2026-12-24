@@ -9,9 +9,9 @@ import * as stored from '../data/home.ts'
 import type { Tools } from '../tools.ts'
 import { seenTypes } from './entries.ts'
 
-const canSee = (person: Person, widget: Widget) => widget.kind !== 'list' || levelFor(person, widget.type) !== 'none'
+const canSee = (person: Person, widget: Widget) => !('type' in widget) || levelFor(person, widget.type) !== 'none'
 
-/** Leaves out lists of types that this person can't see any more, because even a gap would say that there is one. */
+/** Leaves out lists and boards of types that this person can't see any more, because even a gap would say that there is one. */
 export async function homeOf({ db }: Tools, person: Person): Promise<Home> {
   const widgets = await stored.readHome(db, person.brand.id, person.id)
   return { widgets: widgets?.filter(each => canSee(person, each)) ?? null }

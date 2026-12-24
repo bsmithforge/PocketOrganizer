@@ -11,6 +11,8 @@ export type Of<K extends WidgetKind> = Extract<Widget, { kind: K }>
 
 export const shows: { [K in WidgetKind]: ComponentType<{ widget: Of<K> }> } = {
   list: ListWidget,
+  // Until the board has a widget of its own, it shows as the list of its view.
+  board: ({ widget }) => ListWidget({ widget: { ...widget, kind: 'list' } }),
   recent: RecentWidget,
   // Only for those who have them, so they load by themselves.
   calendar: lazy(() => import('../calendar/widget.tsx')),

@@ -214,3 +214,29 @@ export interface EntryList {
   /** What the conditions link to. */
   linked: Linked[]
 }
+
+/** One lane of a board: the entries that have one option of its field, or none. */
+export interface Lane {
+  /** The ID of the option, or null for the entries without one, which are Unassigned. */
+  value: string | null
+  /** How many entries it holds altogether that fit the shape and the words. */
+  entries: number
+  items: ListedEntry[]
+  /** Ask again with this lane and this as "after" for more. */
+  next: string | null
+}
+
+export interface Board {
+  /** The ID of the single choice field whose options are the lanes. */
+  field: string
+  /** Unassigned first, then one for each option in its order. */
+  lanes: Lane[]
+  /** What the conditions link to. */
+  linked: Linked[]
+}
+
+/** A board made with a field of its own: the type with that field, and the board saved as a view. */
+export interface MadeBoard {
+  type: EntryType
+  view: View
+}

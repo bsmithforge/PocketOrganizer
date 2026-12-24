@@ -5,9 +5,10 @@ import { z } from 'zod'
 import { most } from '../../shared/types.ts'
 import { emptyShape, mostOf } from '../../shared/views.ts'
 import { duplicate, editEntry, linkedFrom, makeEntry, oneEntry } from '../actions/entries.ts'
-import { entriesOf, extraParts, searchEntries, valuesOf } from '../actions/find.ts'
+import { entriesOf, extraParts, valuesOf } from '../actions/find.ts'
 import { historyOf, oneVersion, restoreVersion } from '../actions/history.ts'
 import { leave, stayIn } from '../actions/openings.ts'
+import { searchEntries } from '../actions/search.ts'
 import { deleteForGood, restore, trash } from '../actions/trash.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
@@ -66,31 +67,33 @@ const changeShape = z.strictObject({
 
 /** Says where a page of a shaped list goes on, so it has to hold a value for everything it is sorted by. */
 const after = z.string().max(4000).default('').describe('The "next" of the page before')
-const text = z.string().trim().max(mostOf.words).default('').describe('Words to look for')
+export const text = z.string().trim().max(mostOf.words).default('').describe('Words to look for')
 export const language = z
   .string()
   .max(40)
   .optional()
   .describe('The code of a language, such as "fr". The one the type is first written in if left out')
+/** A shape in the address, as JSON. */
+export const shapeQuery = z
+  .string()
+  .max(mostOf.shape * 2)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text)
+    } catch {
+      context.addIssue({ code: 'custom', message: 'must be JSON' })
+      return z.NEVER
+    }
+  })
+  .pipe(shape)
+  .default(emptyShape)
+  .describe('A Shape, as JSON')
 const entriesQuery = z.strictObject({
   type: z.string().describe('The ID of a type'),
   language,
   trashed: z.stringbool().default(false).describe('"true" for what is in the trash'),
   text,
-  shape: z
-    .string()
-    .max(mostOf.shape * 2)
-    .transform((text, context) => {
-      try {
-        return JSON.parse(text)
-      } catch {
-        context.addIssue({ code: 'custom', message: 'must be JSON' })
-        return z.NEVER
-      }
-    })
-    .pipe(shape)
-    .default(emptyShape)
-    .describe('A Shape, as JSON'),
+  shape: shapeQuery,
   after,
   limit,
 })

@@ -46,8 +46,16 @@ export interface Shape {
   /** Empty means the ones that the type starts with. */
   columns: string[] | null
   /** Views saved before cards were added are tables. */
-  display?: 'table' | 'cards'
+  display?: Display
+  /**
+   * The single choice field whose options are the lanes of a board, by its ID. Kept also while the list is
+   * shown another way. A board without one takes the field that shows as steps, or else the first.
+   */
+  lanes?: string
 }
+
+export const displays = ['table', 'cards', 'board'] as const
+export type Display = (typeof displays)[number]
 
 export const emptyShape: Shape = { match: 'all', conditions: [], sort: [], group: null, columns: null }
 
@@ -58,7 +66,8 @@ export function isShape(value: unknown): value is Shape {
     is(each) && typeof each.field === 'string' && ['undefined', 'boolean'].includes(typeof each.down)
   return (
     is(value) &&
-    (value.display === undefined || value.display === 'table' || value.display === 'cards') &&
+    (value.display === undefined || (displays as readonly unknown[]).includes(value.display)) &&
+    (value.lanes === undefined || typeof value.lanes === 'string') &&
     (value.match === 'all' || value.match === 'any') &&
     Array.isArray(value.conditions) &&
     value.conditions.every(

@@ -86,10 +86,12 @@ function needsToShare(person: Person, type: string) {
     })
 }
 
+/** Its record can say more, such as the field that a board was made with, so that the board can be taken back. */
 export async function makeView(
   { db }: Tools,
   person: Person,
   { type: id, translations, ...input }: NewView,
+  details: Record<string, string> = {},
 ): Promise<View> {
   return save(db, async db => {
     const type = await findType(db, person, id, 'view')
@@ -104,7 +106,7 @@ export async function makeView(
       shape,
       translations: mergeTranslations({}, translations),
     })
-    await record(db, about(person, made, 'view_added', id))
+    await record(db, { ...about(person, made, 'view_added', id), details: { type: id, ...details } })
     return (await showViews(db, person, [await find(db, person, made)]))[0]!
   })
 }

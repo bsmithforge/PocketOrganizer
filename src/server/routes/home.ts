@@ -14,6 +14,9 @@ const id = z.string().min(1).max(100)
 const shared = { id, wide: z.boolean().optional() }
 const widget = z.discriminatedUnion('kind', [
   z.strictObject({ ...shared, kind: z.literal('list'), type: id, view: id.optional() }),
+  z
+    .strictObject({ ...shared, kind: z.literal('board'), type: id, view: id })
+    .describe('A board, small. Its view says which, and it opens to its full size'),
   z.strictObject({ ...shared, kind: z.literal('recent') }),
   z.strictObject({ ...shared, kind: z.literal('calendar') }),
   z.strictObject({ ...shared, kind: z.literal('to_send') }),

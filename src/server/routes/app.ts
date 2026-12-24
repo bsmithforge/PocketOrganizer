@@ -12,6 +12,7 @@ import { say } from '../problem.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
 import { activityRoutes } from './activity.ts'
+import { boardRoutes } from './boards.ts'
 import { brandRoutes } from './brand.ts'
 import { calendarRoutes } from './calendar.ts'
 import { entryRoutes } from './entries.ts'
@@ -68,6 +69,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
     .route('/', entryRoutes(tools))
     .route('/', logRoutes(tools))
     .route('/', viewRoutes(tools))
+    .route('/', boardRoutes(tools))
     .route('/', sendingRoutes(tools))
     .route('/', calendarRoutes(tools))
     .route('/', severalRoutes(tools))

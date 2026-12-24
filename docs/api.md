@@ -373,6 +373,25 @@ The tags or people to choose from in a condition.
     - `entries`: a whole number.
   - `next`: text or null. Ask again with this as "after" for the rest. Null at the end.
 
+#### `POST /types/{id}/boards`
+
+Adds a single choice field to a type, whose options are the lanes of a board, and saves the board as a view for you alone.
+
+- **For:** Those with the permission "types".
+- **Takes:** an object
+  - `name`: text of up to 100 characters. Of the new field.
+  - `lanes`: a list of text of up to 100 characters. What the options of the new field are called, in order.
+  - `view`: text of up to 100 characters. Of the view the board is saved as.
+  - `shape`: [ShapeInput](#shapeinput), optional. What else the view shows, such as its filters.
+- **Gives:** [MadeBoard](#madeboard) (201)
+
+#### `DELETE /types/{id}/boards/{view}`
+
+Takes back a board you made with its own field within the last hour: the view goes, and the field too, unless an entry has a value in it by now. Then the field is only removed from entries, with its values kept.
+
+- **For:** Those with the permission "types".
+- **Gives:** nothing (204)
+
 ### At /search
 
 #### `GET /search`
@@ -719,6 +738,23 @@ Deletes a view.
 - **For:** Only whoever made it.
 - **Gives:** nothing (204)
 
+### At /board
+
+#### `GET /board`
+
+Entries of one type in the lanes of a board: the first of each lane, and how many it holds.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `type`: text. The ID of a type.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+  - `text`: text of up to 200 characters, optional. Words to look for.
+  - `shape`: text of up to 8,000 characters, optional. A Shape, as JSON. Its "lanes" says which field the lanes are.
+  - `lane`: text of up to 100 characters, optional. Only this lane, after "after": the ID of an option, or "none" for the entries without one.
+  - `after`: text of up to 4,000 characters, optional. The "next" of a lane.
+  - `limit`: a whole number from 1 to 100, optional, usually `20`. The most to give of each lane.
+- **Gives:** [Board](#board) (200)
+
 ### At /channels
 
 #### `GET /channels`
@@ -951,6 +987,12 @@ Arranges your home screen.
     - Or:
       - `id`: text of up to 100 characters.
       - `wide`: true or false, optional.
+      - `kind`: `"board"`.
+      - `type`: text of up to 100 characters.
+      - `view`: text of up to 100 characters.
+    - Or:
+      - `id`: text of up to 100 characters.
+      - `wide`: true or false, optional.
       - `kind`: `"recent"`.
     - Or:
       - `id`: text of up to 100 characters.
@@ -1074,6 +1116,16 @@ Who did what, the newest first. Only about what you can see.
 - `person`: [Person](#person), optional.
 - `email`: text, optional.
 - `changed`: a list of text, optional.
+
+### Board
+
+- `field`: text. The single choice field whose options are the lanes.
+- `lanes`: a list of objects. The entries without one first, then one for each option in its order.
+  - `value`: text or null. The ID of an option, or null for the entries without one.
+  - `entries`: a whole number. How many it holds altogether that fit the shape and the words.
+  - `items`: a list of [ListedEntry](#listedentry).
+  - `next`: text or null. Ask again with this lane and this as "after" for more. Null at the end.
+- `linked`: a list of [Linked](#linked). What the conditions link to.
 
 ### Calendar
 
@@ -1474,6 +1526,11 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `color`: text or null. Such as #1f7c95.
 - `logo`: text or null. Its address.
 
+### MadeBoard
+
+- `type`: [Type](#type).
+- `view`: [View](#view).
+
 ### Member
 
 - `id`: text.
@@ -1636,7 +1693,8 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `field`: text.
   - `down`: true or false, optional.
 - `columns`: a list of text or null.
-- `display`: one of `"table"`, `"cards"`, optional. A table when left out.
+- `display`: one of `"table"`, `"cards"`, `"board"`, optional. A table when left out.
+- `lanes`: text, optional. The single choice field whose options are the lanes of a board.
 
 ### ShapeInput
 
@@ -1652,7 +1710,8 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `field`: text of up to 200 characters. What it looks at: a field by its ID or key, "extra:<kind>:<name>" for a field that only some entries have, "log:<field>" for when a running field last got a value, a fact such as "entry:added", "entry:written" for languages, or "channel:<channel ID>:<language code>" for a cell of the grid.
   - `down`: true or false, optional.
 - `columns`: a list of text of up to 200 characters or null, optional. Null for those of the type.
-- `display`: one of `"table"`, `"cards"`, optional. A table when left out.
+- `display`: one of `"table"`, `"cards"`, `"board"`, optional. A table when left out.
+- `lanes`: text of up to 200 characters, optional. The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the field that shows as steps, or else the first single choice.
 
 ### Story
 
@@ -1806,6 +1865,12 @@ It is an object with an object with text under each name under each name.
   - `kind`: `"list"`.
   - `type`: text.
   - `view`: text, optional.
+- Or:
+  - `id`: text.
+  - `wide`: true or false, optional.
+  - `kind`: `"board"`.
+  - `type`: text.
+  - `view`: text.
 - Or:
   - `id`: text.
   - `wide`: true or false, optional.
