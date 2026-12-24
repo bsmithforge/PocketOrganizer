@@ -61,7 +61,7 @@ goats/
 
 - Each file has the entry's permanent `id` at its top. The file's name is only for reading, and can be changed without making a second entry.
 - A collection of several types names the type in each file. One of a single type may name it too, so that a file still makes sense on its own.
-- A collection of a type in several languages shows one language, chosen with the collection.
+- A type in several languages is written either as one file for each language or as one file with every language, as the type says. A collection can also show one language alone.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
 - The `.pocketorganizer` folder belongs to the app and can be made again. It never holds keys or passwords. Removing it means the folder is read afresh, and never removes an entry.
 - Files that aren't entries stay where they are, and are listed as such.
@@ -80,7 +80,7 @@ Whether a folder is brought back by hand or kept in step, the same happens:
 
 ### 1. One entry as a file
 
-The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were.
+The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were. A type with Languages gets its setting for one file for each language or one file with every language, and this step works out how one file holds several languages, as a rough version tried before it is built.
 
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
@@ -159,4 +159,5 @@ On 22 December 2026:
 | How are clashes handled? | When both sides changed since they last matched, neither wins. Both are kept, and someone chooses |
 | What does removing a file do? | It offers to move the entry to the trash. Deleting for good is always done in the app |
 | Google Drive? | Later, once keeping a local folder in step has proved itself |
+| How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type. Decided on 23 December 2026 |
 | How is the local edition packaged? | Not decided yet. A separate evaluation compares the options, and whichever it is must not change the app inside |

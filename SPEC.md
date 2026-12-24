@@ -612,6 +612,7 @@ content/person/sam-lee.md        an entry of a type without languages
 content/blog-post/why-we-moved/  an entry with one file per language
   en.md
   fr.md
+content/recipe/oat-bread.md      an entry with every language in one file
 files/cover.jpg
 ```
 
@@ -645,7 +646,8 @@ releases:
 We had outgrown the old setup...
 ```
 
-- Fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection shows one language, chosen with it, so its files hold the shared fields too.
+- A type with Languages says how its entries are written: one file for each language, or one file with every language in it. One file for each language is the default. How one file holds several languages is worked out in phase 3.
+- With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
 - `type`, `id`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false".
 - The exact copies kept with each send are in the backup archive, not in these files.
@@ -1125,6 +1127,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
+| Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
 | Licence | MIT |
 
 ### Open
