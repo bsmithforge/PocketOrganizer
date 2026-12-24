@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type Entry, type ExtraField, extraKinds, type LinkBack, mostExtra } from '../../shared/entries.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
-import { canRun, type EntryType, type Field, type Kind, most } from '../../shared/types.ts'
+import { canFill, canRun, type EntryType, type Field, type Kind, most } from '../../shared/types.ts'
 import { useMayUpload } from '../files/upload.ts'
 import { askFirst } from '../parts/ask.tsx'
 import { Button } from '../parts/button.tsx'
@@ -77,16 +77,17 @@ export function Lines({
   // A running field that was emptied still has its values before, so it stays a line too.
   for (const field of fields)
     if (!isEmpty(shownValue(field)) || (field.running && form.newest(field.id).last)) seen.current.add(field.id)
-  // Someone who may only look sees what is there, and nothing of what isn't.
+  // Someone who may only look sees what is there, and nothing of what isn't. So does someone who can't fill it.
   const isLine = (field: Field) =>
     seen.current.has(field.id) ||
     (canWrite &&
+      canFill(field) &&
       (open === field.id ||
         field.required ||
         form.draft.refused[field.id] ||
         (field.running && !isEmpty(form.draft.mine[field.id]))))
   const lines = fields.filter(isLine)
-  const unused = canWrite ? fields.filter(each => !isLine(each)) : []
+  const unused = canWrite ? fields.filter(each => !isLine(each) && canFill(each)) : []
   const extras = extrasOf(form.draft).filter(
     ([, value]) => value && (canWrite || !isEmpty(value.value) || value.running),
   )
@@ -118,7 +119,7 @@ export function Lines({
               key={field.id}
               field={field}
               form={form}
-              canWrite={canWrite}
+              canWrite={canWrite && canFill(field)}
               open={open}
               onOpen={onOpen}
               startsFrom={startsFrom(field)}

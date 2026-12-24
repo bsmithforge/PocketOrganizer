@@ -197,8 +197,8 @@ function Picker({
           .filter(type => !items.some(each => each.type === type.id && plain(each.title) === plain(title)))
           .map(add => ({ add, title }))
       : []
-  // "Nothing found" would be wrong when there may be something that this person just can't see.
-  if (!types.length) return <p className="text-sm text-muted-foreground">{t('entry.linkNotAllowed')}</p>
+  // Only types this person can't see: there is nothing to offer, and saying why would tell them those exist.
+  if (!types.length) return null
   return (
     <Combobox.Root
       items={[...items, ...toAdd]}

@@ -73,7 +73,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
         <ul
           aria-label={label}
           onKeyDown={peekOnSpace}
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2 max-sm:gap-2"
         >
           {sections.map(({ value, items }) => (
             <Fragment key={JSON.stringify(value ?? null)}>

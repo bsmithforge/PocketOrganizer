@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { List } from '../../shared/people.ts'
-import type { Kind } from '../../shared/types.ts'
+import { canFill, type Kind } from '../../shared/types.ts'
 import { type Condition, mostOf, needsValue, type Shape, type Test, testsOf } from '../../shared/views.ts'
 import { ask } from '../api.ts'
 import { newId, same } from '../entry/draft.ts'
@@ -174,7 +174,8 @@ function Line({
       className="flex flex-wrap items-start gap-2 max-sm:border-b max-sm:pb-3 max-sm:last:border-0 max-sm:last:pb-0"
     >
       <PartSelect
-        parts={parts.filter(each => testsOf[each.kind].length > 0)}
+        // A link to nothing they can see is empty everywhere for them, unless a saved view already asks about it.
+        parts={parts.filter(each => testsOf[each.kind].length > 0 && (canFill(each) || each.ref === row.field))}
         value={row.field}
         onChange={choose}
         label={t('list.field')}

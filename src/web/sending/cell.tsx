@@ -6,13 +6,13 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Release } from '../../shared/sending.ts'
 import { isAbout, send } from '../api.ts'
+import { usePlaceClock } from '../entry/day-time.tsx'
 import { addPill } from '../entry/lines.tsx'
 import { Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
 import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Textarea } from '../parts/textarea.tsx'
-import { formatTime } from '../text/format.ts'
 import { useUnsaved } from '../unsaved.ts'
 import { channelName } from './read.ts'
 import { CopyForPosting, SendList } from './sends.tsx'
@@ -28,6 +28,7 @@ interface DetailsProps extends Address {
 
 export function Details({ title, close, ...cell }: DetailsProps) {
   const { t } = useTranslation()
+  const clock = usePlaceClock()
   const id = useId()
   const { release, channel, entry, mayWrite } = cell
   const [text, setText] = useState<string>()
@@ -186,7 +187,7 @@ export function Details({ title, close, ...cell }: DetailsProps) {
         )}
         {release.changed && (
           <p className="text-sm text-muted-foreground">
-            {t('sending.changedBy', { name: release.changed.by.name, when: formatTime(release.changed.at) })}
+            {t('sending.changedBy', { name: release.changed.by.name, when: clock.format(release.changed.at) })}
           </p>
         )}
         <CopyForPosting {...cell} finish={finish} />

@@ -47,13 +47,13 @@ export function ChannelList() {
               <ChannelDialog
                 channel={channel}
                 trigger={
-                  <Button variant="ghost" size="sm" aria-label={t('channels.change', { name: channel.name })}>
+                  <Button variant="outline" size="sm" aria-label={t('channels.change', { name: channel.name })}>
                     {t('channels.changeButton')}
                   </Button>
                 }
               />
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 data-remove
                 disabled={toggle.isPending}
@@ -81,7 +81,7 @@ export function ChannelList() {
             {removed.map(channel => (
               <Row key={channel.id} channel={channel}>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   disabled={toggle.isPending}
                   aria-label={t('channels.bringBack', { name: channel.name })}

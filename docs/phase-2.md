@@ -909,8 +909,8 @@ Templates with the new switches, what [How an entry and its card look and work](
 
 - **Links to entries someone can't see** show nothing, as decided above. Done, as below.
 - **What the walkers of step 11 met outside boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and a sentence in Change for several reads clumsily. Done, as below.
-- **The tests this phase lists that aren't there yet,** such as the browser test of [Ease of use](#ease-of-use) and the two that go all the way through.
-- **Keyboard, screen reader, phone and dark mode** on every screen, against [How an entry and its card look and work](phase-2-ui.md).
+- **The tests this phase lists that aren't there yet,** such as the browser test of [Ease of use](#ease-of-use) and the two that go all the way through. Done, as below.
+- **Keyboard, screen reader, phone and dark mode** on every screen, against [How an entry and its card look and work](phase-2-ui.md). Done, as below.
 - **Every journey of the phase,** tried again on the finished app, then the final check from goals alone, wide and on a phone, and the table in [Ease of use](#ease-of-use) measured again.
 - **The guide and the README.**
 
@@ -941,10 +941,39 @@ Suggested while building it, for the maintainer to decide:
 
 Left as they were, for the maintainer to decide whether they go too:
 
-- **A link field that can only link to types someone can't see** still offers "+ Client" to someone who may change the entry, and choosing it says "This links to something you don't have access to." Hiding the field from them would say less.
 - **A required link field** whose link is hidden reads as **Needed** to someone who can't see it, as an empty one does, though Mark sent doesn't count it as missing.
 - **A view whose filter names something someone can't see** says so, as section 7 of [SPEC.md](../SPEC.md) asks, with the same words for something deleted.
 - **A file used in an entry someone can't see** says "It is also used somewhere you can't see" in its details, because describing it changes it there too.
+
+#### What the phase still asked for, on 24 December 2026
+
+What it does now:
+
+- **A link field that can only point at types someone can't see** isn't offered to them. They have no "+ Client", Add… doesn't find it, Change for several and the Filter don't list it, and it never says why. Where it shows, it reads as empty. The review of the first part asked for this.
+- **The dialog of a channel has one clock.** Its plan, each send, when it was corrected and when it was last changed all go by the place's clock, as step 9 decided for sends. For someone whose own clock is another, each of those times names the zone, such as "Dec 24, 2026, 4:48 PM (Paris time)", and so do the boxes where a time is typed, with "Paris time" beside them. "Last changed" went by the reader's clock before, without saying so.
+- **Actions that read as text are buttons now:** Correct and Remove on a send, Change, Remove and Bring back on a channel, Make default and Remove on a language, Cancel the link of a member who forgot their password, and Show more in a lane. A plain button beside a filled one, such as Cancel beside Save, stays plain, because it reads as the lesser choice there.
+- **What [How an entry and its card look and work](phase-2-ui.md) asks for and was a little off:** the corners of a card are 11 px and its icon 30 px, cards on a phone are 8 px apart, and a card on a board with nothing to say has no empty line. Two words nobody used any more are gone.
+
+New tests, all in a real browser:
+
+- **Ease of use,** in `whole-way.spec.ts`, makes a post as the Blog post template does, in English and French, going to three channels, and fails once one of its numbers passes its aim. Everything above the story fits one screen of 1280 × 900, in English and in French, French shows the shared fields as one sentence, the phone is under 1,650 px, and planning it on three channels in two languages takes at most 9 clicks. It measured 716 px and 783 px above the story, 1,486 px on a phone and 5 clicks.
+- **Two that go all the way through,** in the same file. Someone adds a post from its list, gives it a picture, sees French marked as not written, writes it, plans both channels, holds one, marks the other sent, changes the text, sees that channel changed since it was sent, and finds what went out with the old text and the picture. Someone adds Ada from her list, gives her a birthday, finds it on the calendar of the home screen, opens the month and goes back to her. Each is checked through the API.
+- **The access sweep** now covers the screens of this phase too, in `sent-access.spec.ts`: the calendar, the grid, its menu, planning another day, what went out while it is corrected, an entry in French, a list as cards and in French, the hover card, changing and marking several, and the settings and the type with languages and channels. None has a fault, in light or dark, and none scrolls sideways at 320 px. Boards join the check at 320 px.
+- **The one clock,** read from Halifax and from Paris, and **a link field that can't be filled,** which nothing offers.
+
+Answers that changed: none. No address was added.
+
+What was checked: in a real browser, the new tests and those of the parts that changed. What is offered for a link field that can't be filled, and the clock of the dialog, were broken on purpose 5 times, and a test noticed each break.
+
+Suggested while building it, for the maintainer to decide:
+
+- **The clock of plans and sends** stays the place's, and names its zone for someone elsewhere, rather than moving everything to the reader's clock, because step 9 decided that one moment shouldn't read two ways in the same dialog. SPEC.md now says so where it said "shown in your time zone".
+- **The aim for the phone,** half the 1,900 px it was, isn't met, as step 9 says. Until it is, or it changes, the test holds the phone to what was accepted then, 1,486 px, with a tenth more.
+
+Different from [How an entry and its card look and work](phase-2-ui.md), for the maintainer to decide which is right:
+
+- **Unassigned stays on a board** once it held a card, until someone leaves the board, so that the lanes don't jump while cards are sorted out of it. The page says it shows only while it holds something.
+- **A notice waits for the one shown,** as the page says. So right after planning, Mark sent's notice waits up to eight seconds, and Ctrl or Cmd and Z meanwhile undoes the plan, not the send. A board's move takes the place of the notice shown, so that Undo is about the last move, and Mark sent could do the same.
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 

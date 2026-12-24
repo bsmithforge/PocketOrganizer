@@ -450,7 +450,7 @@ A channel can be marked **A website reads this from PocketOrganizer**. Then:
 - A cell exists before its text does, so a missing French version shows as work to do.
 - Adding a channel later affects new entries only, with an offer to apply it to existing ones. A language that is added is there for every entry at once, with its text still to be written.
 - **Text to copy** copies the channel's text, as formatted or plain text depending on the channel.
-- Times are stored in UTC and shown in your time zone.
+- Times are stored in UTC. Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story, and they name its zone, such as "Paris time", for someone whose own clock is another.
 
 ## 9. Interface
 

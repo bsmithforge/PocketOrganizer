@@ -286,10 +286,9 @@ test('others only see what they may, and cannot change it', async ({ page, brows
 
   const jo = await invite(page, browser, 'Jo', { role: 'editor', usual: 'edit' })
   await jo.goto(`/entries/${id}`)
-  // Reaching for the link says why part of it can't be seen.
-  await reach(jo, 'About')
-  await expect(jo.getByText("This links to something you don't have access to.")).toBeVisible()
-  await jo.keyboard.press('Escape')
+  // A link that can only point at what Jo can't see reads as empty, and the next test shows it isn't offered.
+  await expect(jo.getByRole('heading', { name: 'Tide', level: 1 })).toBeVisible()
+  await expect(line(jo, 'About')).toHaveCount(0)
   await jo.getByLabel('Lyrics').fill('Two')
   await saved(jo)
   expect((await read(page, id)).values).toEqual({ name: 'Tide', about: [hush.id], lyrics: 'Two' })
@@ -303,6 +302,42 @@ test('others only see what they may, and cannot change it', async ({ page, brows
   await jo.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect(jo.getByRole('link', { name: 'Songs' })).toHaveCount(1)
   await expect(jo.getByLabel('Lyrics')).toHaveText('Three')
+})
+
+test('a link that can only point at what someone cannot see is not offered to them anywhere', async ({
+  page,
+  browser,
+}) => {
+  const secret = await addType(page, { name: 'Secret', plural: 'Secrets', private: true, fields: [name] })
+  const type = await addType(page, {
+    ...song,
+    fields: [name, { name: 'About', kind: 'link', to: [secret.id], many: true }, { name: 'Mood', kind: 'text' }],
+  })
+  const { id } = await addEntry(page, type, { name: 'Tide' })
+  const jo = await invite(page, browser, 'Jo', { role: 'editor', usual: 'edit' })
+  await jo.goto(`/entries/${id}`)
+  await expect(jo.getByRole('heading', { name: 'Tide', level: 1 })).toBeVisible()
+  await expect(jo.getByRole('button', { name: 'Add Mood' })).toBeVisible()
+  await expect(line(jo, 'About')).toHaveCount(0)
+  await expect(jo.getByRole('button', { name: 'Add About' })).toHaveCount(0)
+  await jo.getByRole('combobox', { name: 'Add…' }).click()
+  await jo.keyboard.type('About')
+  await expect(jo.getByRole('option', { name: 'About' })).toHaveCount(0)
+  await jo.keyboard.press('Escape')
+  await expect(jo.getByText("you don't have access")).toHaveCount(0)
+
+  // Nor to change for several, or to filter by.
+  await jo.goto('/t/song')
+  await jo.getByRole('checkbox', { name: 'Choose Tide', exact: true }).check()
+  await jo.getByRole('region', { name: 'Chosen entries' }).getByRole('button', { name: 'Change', exact: true }).click()
+  const several = jo.getByRole('dialog').getByLabel('Field', { exact: true })
+  await expect(several.locator('option', { hasText: 'Mood' })).toHaveCount(1)
+  await expect(several.locator('option', { hasText: 'About' })).toHaveCount(0)
+  await jo.keyboard.press('Escape')
+  await jo.getByRole('button', { name: 'Filter', exact: true }).click()
+  const filter = jo.getByLabel('Field', { exact: true })
+  await expect(filter.locator('option', { hasText: 'Mood' })).toHaveCount(1)
+  await expect(filter.locator('option', { hasText: 'About' })).toHaveCount(0)
 })
 
 test('the trash gives entries back, or lets go of them for good', async ({ page }) => {
