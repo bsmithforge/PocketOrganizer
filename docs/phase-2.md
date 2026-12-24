@@ -8,7 +8,7 @@ This turns the parts of [SPEC.md](../SPEC.md) about languages, sending and dates
 
 Someone who publishes in two languages can see at a glance what went out where, what is planned, and what is still missing. Someone who tracks birthdays or events sees them on a calendar. Someone who needs neither notices nothing new.
 
-**The calendar is one part among others, not the center of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 3.
+**The calendar is one part among others, not the center of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 4.
 
 **The board is a view, not a new kind of thing.** It uses the same entries and cards as every other list, with one lane for each value of a single choice field. Moving a card changes that field, so the board works for projects, animals, songs or anything else with stages.
 
@@ -35,10 +35,11 @@ What the approved rough version settled is written down in [How an entry and its
 
 | Left out | Arrives in |
 |---|---|
-| Websites that read from PocketOrganizer, and sends recorded by themselves | Phase 3 |
-| Webhooks, so that other tools can post something when it is due | Phase 3 |
-| Calendar links for Google, Apple and Outlook, and calendar files | Phase 3 |
-| Collections of Markdown files, keeping a folder in step, and running on your own computer | Phase 3 |
+| Websites that read from PocketOrganizer, and sends recorded by themselves | Phase 4 |
+| Webhooks, so that other tools can post something when it is due | Phase 4 |
+| Calendar links for Google, Apple and Outlook, and calendar files | Phase 4 |
+| Collections of Markdown files, and keeping a folder in step | Phase 3 |
+| Running on your own computer | Phase 4 |
 | A list shown as a calendar | Later, if people ask for it |
 | Reminders by email | Later |
 
@@ -427,7 +428,7 @@ Left for later steps:
 
 - **Step 6:** "Sent" and "Changed since sent" in lists, which may need the fingerprint stored with each cell, so that a list doesn't have to work it out for each entry.
 - **Step 7:** `/sends`, everything sent across the place by date, which the calendar needs for past sends.
-- **Phase 3:** pictures in copied text point to PocketOrganizer, which only those signed in can open. Public addresses for files that went out come with websites that read from it.
+- **Phase 4:** pictures in copied text point to PocketOrganizer, which only those signed in can open. Public addresses for files that went out come with websites that read from it.
 - **Later:** the Shared setting deciding what someone sees of a linked entry they can't open. They still see that it is private, as before.
 
 ### 6. Sending in lists (done)
@@ -473,7 +474,7 @@ Left for later steps:
 
 - **Step 7:** everything sent across the place by date, which also answers "what went out last week".
 - **Later:** filtering by when something was sent, and by what is on hold.
-- **Phase 3:** the shorter addresses of the spec, such as `/entries?type=blog-post&language=fr&channel=linkedin&state=to-do`, with those for fields. Until then the API takes the same as a shape.
+- **Phase 4:** the shorter addresses of the spec, such as `/entries?type=blog-post&language=fr&channel=linkedin&state=to-do`, with those for fields. Until then the API takes the same as a shape.
 
 ### 7. Calendar (done)
 
@@ -532,7 +533,7 @@ Decisions made along the way:
 Left for later:
 
 - **Step 11:** templates with the calendar on, for people and events.
-- **Phase 3:** links and files for Google, Apple and Outlook calendars.
+- **Phase 4:** links and files for Google, Apple and Outlook calendars.
 - **Later, if people ask:** a list shown as a calendar, remembering what the whole month hides, and hiding one channel rather than everything planned.
 
 ### 8. Several at once (done)
@@ -585,7 +586,7 @@ Decisions made along the way:
 
 Left for later:
 
-- **Phase 3:** a webhook event for each entry that changed, as the spec says.
+- **Phase 4:** a webhook event for each entry that changed, as the spec says.
 - **Later, if people ask:** Undo after changing a field or marking several sent (the history keeps each change, and each send can be removed), choosing in the trash to restore or delete several for good, and changing entries of several types at once from search.
 
 ### 9. A thing, not a form
@@ -853,7 +854,7 @@ Decisions made along the way:
 - **The Blog post template sends.** Step 4 left Sending off, because a new type has no channels yet. The builder now has "Add a channel" right below the switch, and an entry with nowhere to go says how to choose some.
 - **The Person template is on the calendar,** with the birthday every year, as step 7 planned. The spec had it off.
 - **An update is tested from what the old version stored,** recorded once by its own code, rather than rebuilt by today's code with its tables removed, which can't show whether today's code reads what phase 1 wrote.
-- **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 3 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
+- **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 4 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
 - **No setup wizard.** The spec planned languages and channels as steps of the first run. Setup ends on the home screen, which points to adding a type, and the builder asks for languages and channels where a type needs them. The spec now says so. The first run may still change with the ease of use of steps 9 and 10.
 
 ## Tests
@@ -929,7 +930,7 @@ On 22 December 2026:
 | Does a board have its own card or statuses? | No. It uses the one card, and changes the chosen field the usual way, with history, activity and Undo |
 | How does a list start? | It switches freely between Table and Cards. A list that isn't a saved view starts as Cards when one of its type's fields shown in lists holds pictures or files, and as a Table otherwise. Each device then remembers the last choice for each type. This replaces "lists start as tables", written earlier in the day |
 | What happens when someone leaves a new entry without a name? | If nothing was written, it is gone. If something was written, PocketOrganizer asks first |
-| In what order does phase 3 do Markdown? | Managing a collection in the app comes first, then keeping a folder in step, then the local edition. See [phase 3](phase-3.md) |
+| In what order does phase 3 do Markdown? | Managing a collection in the app comes first, then keeping a folder in step, then the local edition. See [phase 3](phase-3.md). The local edition moved to [phase 4](phase-4.md) on 24 December 2026 |
 
 On 23 December 2026, after the maintainer tried an event and asked for a day without a time:
 

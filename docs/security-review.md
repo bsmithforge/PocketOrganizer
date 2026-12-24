@@ -12,13 +12,13 @@ It has three parts:
 
 ## In proportion
 
-PocketOrganizer has three trust boundaries by phase 3: a hosted install with invited people, a local desktop app with one built-in Owner, and a public demo with temporary Owners. Here are the risks, most serious first:
+PocketOrganizer has three trust boundaries by phase 4: a hosted install with invited people, a local desktop app with one built-in Owner, and a public demo with temporary Owners. Here are the risks, most serious first:
 
 1. A member sees or does more than they may. [test/server/reach.test.ts](../test/server/reach.test.ts) already tries every address as someone missing each permission.
 2. A stranger gets in, through setup, signing in, a public demo workspace or a link.
 3. Something one member writes runs in another member's browser, desktop renderer or agent.
 4. A local process crosses the Electron/server boundary, or a folder crosses the approved filesystem boundary.
-5. From phase 3 on, tokens, webhooks and public file and calendar addresses.
+5. From phase 4 on, tokens, webhooks and public file and calendar addresses.
 
 A paid penetration test isn't worth it yet. It may be before a hosted version.
 
@@ -127,9 +127,9 @@ How bad: high (reaches hidden data or more access) | medium | low
 3. A summary goes into the phase document of the time.
 4. Each phase's "Done when" gets a line: `/security-review` was run on its change, and anything new that can be reached from outside went through part 2 and part 3 again.
 
-## What phase 3 has to plan for
+## What phases 3 and 4 have to plan for
 
-Phase 3 adds the most that can be reached from outside, so its plan covers these from the start, not after:
+Phases 3 and 4 add the most that can be reached from outside, so their plans cover these from the start, not after:
 
 - **AI agents with Write tokens.** Text in an entry is written by people, and an agent reads it. Someone can write words meant to steer another person's agent. The API can't stop an agent from following them, but it can keep the damage small: a token never does more than the person who made it, only reaches the types chosen for it, and everything it does shows in the activity log under its name.
 - **Leaked tokens and command lines.** A recognizable start, so that code hosts can spot one, a limit on requests per token, and an expiry date offered when one is made. Tokens must not appear in URLs, referrers, shell arguments, generated scripts, logs or error messages. Revoking or expiring one must stop it on every address, including bulk and import addresses.
@@ -144,11 +144,11 @@ Phase 3 adds the most that can be reached from outside, so its plan covers these
 - **Backups and path overlap.** The app-data folder, a collection root, temporary extraction folders and backups must be separate and must not contain or redirect into one another. Backup and restore must refuse links and unsafe paths, protect SQLite sidecar files and permissions, and not revive sessions, revoked tokens or public-link secrets that should no longer work.
 - **Abuse of new work.** Search, Markdown parsing, archive expansion, file watching, conflict creation, API bulk calls, webhook retries and demo resets can all be used for denial of service. Every new queue and limit needs a bound, a per-person or per-workspace limit where it makes sense, and a safe result when the limit is reached.
 
-Phase 4's passkeys, outside providers and two-factor codes get the same review when they come.
+Phase 5's passkeys, outside providers and two-factor codes get the same review when they come.
 
-### Phase 3 review questions
+### Review questions for phases 3 and 4
 
-These questions are part 2 of the review for phase 3, not optional hardening after it:
+These questions are part 2 of the review for phases 3 and 4, not optional hardening after it:
 
 | New part | The review must show |
 |---|---|
@@ -180,5 +180,5 @@ Part 3 adds these journeys to the three existing attackers:
 2. While working, run focused checks for the changed parts.
 3. The start script for throwaway copies.
 4. Part 2, the most important areas first: who is asking, permissions, hidden and missing, formatted text, files.
-5. At the pull-request merge gate, run the full `/security-review` on the complete diff, then Part 3: the ZAP scan, the existing attackers and the phase 3 journeys in parallel.
-6. Put the findings and evidence in the phase 3 document, then finish the plan for the next phase.
+5. At the pull-request merge gate, run the full `/security-review` on the complete diff, then Part 3: the ZAP scan, the existing attackers and the phase's journeys in parallel.
+6. Put the findings and evidence in the phase's document, then finish the plan for the next phase.

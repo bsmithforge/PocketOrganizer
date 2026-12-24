@@ -56,8 +56,8 @@ The roadmap is deliberately clear about what is not ready yet:
 - **Boards**: show a saved view as lanes, with cards that can move by pointer or keyboard.
 - **Markdown in and out**: export and import entries with a preview of what will change.
 - **Collections**: manage a type or view as a tidy folder of Markdown files, including a guide for AI agents.
+- **Local edition**: run the same app in its own window, without hosting a server, or keep a folder on your computer in step with a server.
 - **Connections**: calendar links, API tokens, website channels and signed webhooks.
-- **Local edition**: run the same app in its own window, without hosting a server.
 - **Hosted demo**: try the real app with short-lived sample data.
 
 Google Drive and other cloud folders, live collaborative editing and built-in AI services are later ideas, not current promises. The [phase plans](docs/phase-1.md) explain what is done, what comes next and why.
@@ -125,7 +125,7 @@ The development server runs the app with live updates. Visit `/parts` to see the
 | Set up, update or recover an install | [Running PocketOrganizer](docs/running.md) |
 | Make or install a theme | [Themes](docs/themes.md) |
 | Connect another program | [API reference](docs/api.md) |
-| See how the work is ordered | [Phase 1](docs/phase-1.md), [phase 2](docs/phase-2.md) and [phase 3](docs/phase-3.md) |
+| See how the work is ordered | [Phase 1](docs/phase-1.md), [phase 2](docs/phase-2.md), [phase 3](docs/phase-3.md) and [phase 4](docs/phase-4.md) |
 | Understand the security checks | [Security review](docs/security-review.md) |
 
 ## License
