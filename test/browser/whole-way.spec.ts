@@ -198,8 +198,7 @@ test('a birthday added on a person is found on the calendar of the home screen, 
 const aims = {
   // One screen of 1280 × 900: everything above the story. It was 770 px when step 9 met it.
   wide: 900,
-  // Half of the 1,900 px it was is the aim, and not met: step 9 says why. Until it is, what was accepted then, 1,486 px,
-  // with a tenth more.
+  // About 1,500 px, as the maintainer decided on 24 December 2026, with a tenth more. It was 1,486 px then.
   phone: 1650,
   // Planning three channels in two languages: under ten. It was 5 when step 9 met it.
   clicks: 9,

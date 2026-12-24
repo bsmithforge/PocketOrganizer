@@ -2,6 +2,7 @@
 // sort where a board has one. The type chooses the field of the lanes.
 
 import { type Browser, expect, type Page, test } from '@playwright/test'
+import { line } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, openSection, removeOthers, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -221,6 +222,19 @@ test('by keyboard, Space picks a card up, the arrows choose its lane and its spo
   await expect(heard(page)).toHaveText('Pepper is back in Needs care.')
   await page.reload()
   await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Thyme', 'Pepper', 'Juniper'])
+
+  // The notice stays on the page of the card, and Undo there shows on that page at once.
+  await title(page, 'Pepper').focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect(notice(page)).toContainText('Moved Pepper to Vet booked.')
+  await page.keyboard.press('Enter')
+  await expect(line(page, 'Health')).toContainText('Vet booked')
+  await expect(notice(page)).toContainText('Moved Pepper to Vet booked.')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(notice(page)).toHaveCount(0)
+  await expect(line(page, 'Health')).toContainText('Needs care')
 })
 
 test('someone who may only look sees the same order, picks nothing up, and Space shows a card', async ({

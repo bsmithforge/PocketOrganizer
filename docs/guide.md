@@ -46,7 +46,7 @@ Each one is changed as if on its own. If someone changed one after the list was 
 
 ## In several languages
 
-A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it.
+A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it. Turned off again, the other languages are hidden, and what was written in them is kept for when it is turned on.
 
 - **What varies by language** is set for each field: **Varies by language**. Long texts and the name do. A date or a number is usually the same in all of them. While you write another language, what they share is one sentence, with a link to change it in the first.
 - **Each language keeps its own earlier versions.** What all languages share is kept with the language the type is written in first. The story of another language shows its own changes and those of what they share.
@@ -98,7 +98,7 @@ Choose **Board** above a list, and its entries stand in lanes, one for each opti
 - **The order is everyone's.** Where you put a card is where everyone sees it, on every board of that type. New entries come first. A board's filters only leave cards out.
 - **A board with a sort of its own** follows it. A card goes where the sort puts it, and **Sort** says **As arranged** when there is none.
 - **By keyboard,** Space picks a card up. Left and Right choose its lane, Up and Down its spot, Space drops it and Escape puts it back. Shift and an arrow move it at once.
-- **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot.
+- **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot. The notice stays when you open the card, and Undo there shows on its page at once.
 - **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Trying to move a card there opens the whole board with it picked up.
 
 ## Notes, and values that change
@@ -119,7 +119,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 ## Nothing is lost by accident
 
-- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. Ctrl or Cmd and Z does the same, unless you are writing.
+- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. It always takes back the last of these you did, and Ctrl or Cmd and Z does the same, unless you are writing.
 - **Leaving with something not saved yet** asks first.
 - **Deleted entries** wait in the trash for 30 days, and open on the same page, with **Restore** at the top.
 - **See earlier versions** on an entry shows what changed and who changed it, and goes back to any of them.

@@ -34,6 +34,8 @@ interface Props {
 
 const rowsOf = (conditions: Condition[]): Row[] => conditions.map(each => ({ ...each, id: newId() }))
 const blank = (): Row => ({ id: newId(), field: '', is: 'contains' })
+/** Only the conditions, because the rest of the list's shape, such as how it shows, isn't this panel's to compare. */
+const filterOf = ({ match, conditions }: Filter): Filter => ({ match, conditions })
 
 export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: Props) {
   const { t } = useTranslation()
@@ -41,7 +43,7 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
   const [match, setMatch] = useState(value.match)
   const complete = (rows: Row[]) =>
     rows.filter(each => isComplete(parts, each)).map(({ id: _, ...condition }) => condition as Condition)
-  const sent = useRef<Filter>(value)
+  const sent = useRef<Filter>(filterOf(value))
   const { later, forget } = useLater<Filter>(next => {
     if (same(next, sent.current)) return
     sent.current = next
@@ -49,8 +51,8 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
   })
   // Going back, or to another view, brings other conditions than the ones that came from here.
   useEffect(() => {
-    if (same(value, sent.current)) return
-    sent.current = value
+    if (same(filterOf(value), sent.current)) return
+    sent.current = filterOf(value)
     forget()
     setRows(value.conditions.length ? rowsOf(value.conditions) : [blank()])
     setMatch(value.match)

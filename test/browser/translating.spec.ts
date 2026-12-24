@@ -64,6 +64,26 @@ test('French shows the English beside it, and starts from it', async ({ page }) 
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
 })
 
+test('back in English, the entry knows what was just written in French', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const type = await sheep(page, [
+    { name: 'Name', kind: 'text', title: true, perLanguage: true },
+    { name: 'Story', kind: 'long_text', perLanguage: true },
+  ])
+  const { id } = await addEntry(page, type, { name: 'Dolly', story: 'Born in a field' })
+  await page.goto(`/entries/${id}`)
+  const french = tabs(page).getByRole('link', { name: 'French' })
+  await expect(french).toHaveAccessibleName('French: not written yet')
+  await french.click()
+  await page.getByRole('textbox', { name: 'Name in French' }).fill('Dolly la brebis')
+  await saved(page)
+  await expect(french).toHaveAccessibleName('French: 1 of 2 written')
+  // English opens on what is there now, not on the copy that was beside the French.
+  await tabs(page).getByRole('link', { name: 'English' }).click()
+  await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
+  await expect(french).toHaveAccessibleName('French: 1 of 2 written')
+})
+
 // What was beside each field when writing another language: the English as text to read, and what is shared.
 test('French shows the English text of each field beside it, and says what every language shares', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })

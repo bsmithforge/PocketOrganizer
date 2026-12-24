@@ -113,6 +113,9 @@ const entry = createRoute({
   loader: ({ params: { id }, deps: { language }, preload, location }) =>
     location.state.added === id ? undefined : ready(id, language, preload),
   preloadStaleTime: 0,
+  // Nothing is kept of a page that was left, so that coming back, such as from another language, waits for the entry
+  // as it is now rather than showing the copy that was there.
+  gcTime: 0,
   // For a new one: the key of its type. For another language than the first: its code.
   validateSearch: ({ type, language }: Record<string, unknown>): { type?: string; language?: string } => ({
     ...(typeof type === 'string' ? { type } : {}),

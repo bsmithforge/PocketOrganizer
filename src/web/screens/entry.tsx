@@ -8,7 +8,7 @@ import type { Entry, Linked } from '../../shared/entries.ts'
 import { Refused } from '../../shared/errors.ts'
 import { startValue } from '../../shared/fields/start.ts'
 import type { EntryType } from '../../shared/types.ts'
-import { ask, findType, isAbout, onFileDeleted, onRefused, queries, send, useTypes } from '../api.ts'
+import { ask, findType, isAbout, onEntrySaved, onFileDeleted, onRefused, queries, send, useTypes } from '../api.ts'
 import { current, draftFrom, type ExtraPart, extrasOf, newId, type Parts, partsOf } from '../entry/draft.ts'
 import { withEnd } from '../entry/ends.ts'
 import type { FormState } from '../entry/fields.tsx'
@@ -207,11 +207,14 @@ function Writing({
     const hide = () => document.hidden && saver.save()
     window.addEventListener('focus', refresh)
     const stopListening = onFileDeleted(refresh)
+    // The notice of a move on a board stays on this page, and its Undo changes this entry.
+    const stopHearing = onEntrySaved(id => id === saver.state().entry?.id && refresh())
     window.addEventListener('online', save)
     document.addEventListener('visibilitychange', hide)
     return () => {
       window.removeEventListener('focus', refresh)
       stopListening()
+      stopHearing()
       window.removeEventListener('online', save)
       document.removeEventListener('visibilitychange', hide)
       saver.stop()

@@ -187,6 +187,25 @@ test('a list is sorted, grouped, and shows the columns that were chosen', async 
   await expect(page.getByRole('columnheader')).toHaveText(['', 'Name', 'Stage', 'Tempo', 'Last changed'])
 })
 
+test('a condition stays while someone takes their time over it', async ({ page }) => {
+  await addSongs(page)
+  await page.goto('/t/song')
+  await button(page, 'Filter').click()
+  const condition = page.getByRole('group', { name: 'Condition 1' })
+  await condition.getByLabel('Field').selectOption('Stage')
+  // Longer than the list waits for more before it asks again, as when someone looks for the option they want.
+  await page.waitForTimeout(600)
+  await condition.getByLabel('Idea').check()
+  await expect(names(page)).toHaveText(['Salt', 'Moon', 'Tide'])
+  await expect(condition.getByLabel('Field')).toHaveValue(/.+/)
+  await condition.getByLabel('How to compare').selectOption('is empty')
+  await page.waitForTimeout(600)
+  await expect(names(page)).toHaveCount(0)
+  await condition.getByLabel('How to compare').selectOption('is filled in')
+  await expect(names(page)).toHaveCount(4)
+  await expect(button(page, 'Filter 1')).toBeVisible()
+})
+
 test('a filter follows links, tags, and fields that only one entry has', async ({ page }) => {
   await addSongs(page)
   await page.goto('/t/song')

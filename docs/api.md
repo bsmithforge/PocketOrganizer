@@ -1390,8 +1390,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `fields`: a list of text.
   - `inNotes`: true or false.
   - `isPast`: true or false. Only an earlier version still has the file.
-- `entries`: a whole number.
-- `elsewhere`: true or false. Whether it is also used somewhere you can't see.
+- `entries`: a whole number. How many of the entries you can see use it. Others aren't counted.
 - `canChange`: true or false.
 - `canDelete`: true or false.
 

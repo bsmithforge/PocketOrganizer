@@ -147,8 +147,7 @@ export const fileDetails = named<FileDetails>()(
         }),
       )
       .describe('Up to 50 of the entries that use it'),
-    entries: count,
-    elsewhere: z.boolean().describe("Whether it is also used somewhere you can't see"),
+    entries: count.describe("How many of the entries you can see use it. Others aren't counted"),
     canChange: z.boolean(),
     canDelete: z.boolean(),
   }),
