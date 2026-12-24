@@ -74,9 +74,9 @@ Each item in Next does what it says. An empty required field opens that field. A
 
 Fields are lines under the face, never in a column beside the main text. On a wide screen they take up to three columns, and one on a phone. Each short field is a line with its name at the start, its value at the end and a thin rule under it.
 
-- Clicking a value turns that line into its editor. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
+- Clicking a value turns that line into its editor. A one-line value opens with all of it selected, so that typing replaces it. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
 - A required field that is empty stays a line, marked **Needed**.
-- Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…".
+- Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…". "+ Photo", or any field of pictures or files, opens the file picker at once, and its line arrives with the file.
 - **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
 - A running field shows its last value with its date. Adding today's value also adds it to the story.
 - A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and also "New person: Ada", because the Ada who is there may be someone else. It isn't offered when one of them has exactly that name. Choosing it adds Ada at once, as everything on the page is kept at once, and the notice "Added Ada to people." has Undo, which moves the new entry to the trash and takes it out of the link.
@@ -90,7 +90,7 @@ That button opens a short menu to plan it, mark it sent, hold it or let it go ag
 
 ### Another language
 
-On a wide screen, the language being written sits beside the first one. The first is muted and only to read. The other is written in, and its heading has **Start from English**, or whichever language comes first. A language not written yet has a small ring on the language switch.
+On a wide screen, the language being written sits beside the first one. The first is muted and only to read. The other is written in, and its heading has **Start from English**, or whichever language comes first. A language not written yet has a small ring on the language switch, filled as far as it is written, and it says so in words when pointed at, such as "French: 2 of 4 written". The switch stays in the same place in every language.
 
 The translated name says **Title in French**, with **In English: …** under it. Fields that every language shares become one sentence, such as "Stage, Category, Author and Tags are the same in every language. Change them in English". On a phone, each pair stacks, with the language being written first.
 

@@ -287,7 +287,7 @@ export function Say({
             )}
             {field && !before && canEmpty && isMissing && (
               <Button variant="outline" size="sm" disabled={isPending} onClick={() => mutate(now)}>
-                {t('log.asEmpty')}
+                {t('log.asEmpty', { name: field.name })}
               </Button>
             )}
             {(field || before) && add()}

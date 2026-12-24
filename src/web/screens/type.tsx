@@ -102,7 +102,8 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
   const { views, error: viewsError } = useViews(type.id)
   const parts = useParts(type)
   const view = views?.find(each => each.id === viewId)
-  const usual = view?.shape ?? emptyShape
+  // Without a view, Table or Cards is what this device keeps, so choosing one isn't a change to undo or save.
+  const usual = view?.shape ?? { ...emptyShape, display: displayOf(type) }
   const shape = changed ?? usual
   const [open, setOpen] = useState<Panel>()
   // What was just picked has a name here before the server answers with it.
@@ -257,10 +258,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
               view={view}
               shape={shape}
               changed={isChanged}
-              onReset={() => {
-                if (!viewId) displayOf(type, 'table')
-                go({ shape: usual })
-              }}
+              onReset={() => go({ shape: usual })}
               language={language}
             />
           </div>

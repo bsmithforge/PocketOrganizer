@@ -64,13 +64,15 @@ export interface LineProps {
   invalid?: boolean
   /** For where a date ends: where it starts, which an empty one begins at. */
   startsFrom?: unknown
+  /** For files: those chosen before the line showed. */
+  chosen?: File[] | undefined
 }
 
 /** Kinds whose value at rest leads somewhere, so changing them has a button of its own. */
 const leads: Kind[] = ['link', 'file', 'url', 'email', 'phone']
 
-/** Kinds whose editor needs the whole width while it is open. */
-const wide: Kind[] = ['link', 'file', 'date_time', 'tags', 'long_text']
+/** Kinds whose editor needs the whole width while it is open. A day has its box and Today side by side. */
+const wide: Kind[] = ['link', 'file', 'date', 'date_time', 'tags', 'long_text']
 
 /** Keys pressed just before a date changes mean that it is being typed rather than picked. */
 let lastKey = 0
@@ -422,6 +424,7 @@ function Direct({
   onPicked,
   onCreate,
   self,
+  chosen,
   onDone,
 }: LineProps & { id: string; onDone: () => void }) {
   const { t } = useTranslation()
@@ -443,6 +446,7 @@ function Direct({
         onPicked={onPicked ?? (() => {})}
         {...(onCreate ? { onCreate } : {})}
         self={self}
+        chosen={chosen}
         attributes={{ id: `${id}-input`, 'aria-label': field.name, autoFocus: true }}
       />
       <Button variant="outline" size="sm" className="self-end" onClick={onDone}>

@@ -173,9 +173,9 @@ export function Log({
   )
 }
 
-/** Today or yesterday, by the clock here. */
-function nearDay(day: string) {
-  const today = todayHere()
+/** Today or yesterday, by the same clock as the day: the place's for what went out, and otherwise the one here. */
+function nearDay(day: string, zone?: string) {
+  const today = zone ? dayAt(new Date().toISOString(), zone) : todayHere()
   return day === today ? 'today' : day === addDays(today, -1) ? 'yesterday' : undefined
 }
 
@@ -203,7 +203,7 @@ function Row({
 }) {
   const { t } = useTranslation()
   const day = dayAt(at, zone)
-  const near = nearDay(day)
+  const near = nearDay(day, zone)
   const shown = near ? t(`story.${near}`) : shortDay(day)
   return (
     <li
@@ -297,12 +297,16 @@ function Item({ kind, entry, item, field, linked, form, onChanged, language }: I
     onSettled: stay,
   })
   const names = { time: formatWhen(at), name: added.by.name }
-  // Written down on another day than it happened.
-  const later = ({ at, by: { name } }: typeof added) => {
-    const near = nearDay(dayAt(at))
-    return near ? t(`story.later.${near}`, { name }) : t('story.byLater', { name, later: shortDay(dayAt(at)) })
-  }
-  const by = <By>{at === added.at ? t('story.by', { name: added.by.name }) : later(added)}</By>
+  // Written down on another day than it happened. That day is named, because "today" under an older one reads as
+  // if it said the other was wrong.
+  const written = dayAt(added.at)
+  const by = (
+    <By>
+      {written === dayAt(at)
+        ? t('story.by', { name: added.by.name })
+        : t('story.byLater', { name: added.by.name, day: shortDay(written) })}
+    </By>
+  )
   // What was written elsewhere is here because it links to this one.
   const links = item.links.filter(id => id !== entry)
   const shown = <Content said={{ ...item, links }} field={field} linked={linked} language={language} by={by} />

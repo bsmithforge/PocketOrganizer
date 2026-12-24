@@ -62,6 +62,12 @@ test('the starting widgets fit what is there', async ({ page }) => {
   expect(a.y).toBe(b.y)
   expect(c.y).toBeGreaterThan(a.y)
   expect(c.width).toBeGreaterThan(a.width * 1.8)
+  // On a phone, who did what wraps rather than being cut off.
+  await page.setViewportSize({ width: 360, height: 800 })
+  const did = widget(page, 'Recent changes').getByText('Sam Lee added it').first()
+  await expect(did).toBeVisible()
+  expect(await did.evaluate(each => each.scrollWidth <= each.clientWidth)).toBe(true)
+  expect(await did.evaluate(each => getComputedStyle(each).textOverflow)).not.toBe('ellipsis')
 })
 
 test('a list of a view is added, moved, made wide and removed, and stays so after loading again', async ({ page }) => {

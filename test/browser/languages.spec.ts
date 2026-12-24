@@ -66,16 +66,22 @@ test('writes an entry in a second language, and each language keeps its own', as
   // Only one tab is current, though English has no language in its address.
   await page.goto(`/entries/${id}`)
   // Nothing is written in French yet, and its tab says so.
-  await expect(tabs(page).getByRole('link')).toHaveText(['English', 'French Not written yet'])
+  await expect(tabs(page).getByRole('link')).toHaveText(['English', 'French'])
+  await expect(tabs(page).getByRole('link').last()).toHaveAccessibleName('French: not written yet')
+  await expect(tabs(page).getByRole('link').last()).toHaveAttribute('title', 'French: not written yet')
   await expectCurrent(page, 'English')
   await expect(title(page)).toHaveValue('Juniper')
   await expect(button(page, 'Add Born')).toBeVisible()
   // In the first language, nothing needs saying about what is shared.
   await expect(page.getByText(/same in every language/)).toHaveCount(0)
 
+  // Each language stays where it is on every side, so that a second click finds it.
+  const place = async () => (await tabs(page).getByRole('link').last().boundingBox())!
+  const before = await place()
   await tabs(page).getByRole('link', { name: 'French' }).click()
   await expect(page).toHaveURL(/\?language=fr$/)
   await expectCurrent(page, 'French')
+  expect(await place()).toEqual(before)
   await expect(title(page)).toHaveValue('')
   await expect(title(page)).toHaveAccessibleName('Name in French')
   await title(page).fill('Genévrier')

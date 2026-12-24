@@ -556,6 +556,8 @@
     "noneHintOthers": "Someone who can add entries has to start.",
     "needed": "Still empty",
     "notWritten": "Not written yet",
+    "writtenNone": "{{language}}: not written yet",
+    "writtenSome": "{{language}}: {{done}} of {{total}} written",
     "inFirst": "In {{name}}: {{text}}",
     "startFrom": "Start from {{name}}",
     "empty": "Empty",
@@ -687,6 +689,7 @@
       "other": "What is in it?"
     },
     "describeHint": "For people who can't see or hear it. Everyone who uses this file sees the change.",
+    "describeIfYouLike": "What it shows, if you like",
     "later": "Not now",
     "name": "Name",
     "usedIn": "Where it is used",
@@ -713,11 +716,7 @@
     "today": "Today",
     "yesterday": "Yesterday",
     "by": "· {{name}}",
-    "byLater": "· {{name}}, written down {{later}}",
-    "later": {
-      "today": "· {{name}}, written down today",
-      "yesterday": "· {{name}}, written down yesterday"
-    },
+    "byLater": "· {{name}} wrote it down on {{day}}",
     "channelIn": "{{channel}} in {{language}}",
     "added": "Added",
     "sent": "Sent to {{channel}}",
@@ -744,7 +743,7 @@
     "newValue": "New value",
     "add": "Add",
     "addNote": "Add note",
-    "asEmpty": "Add as empty",
+    "asEmpty": "Clear {{name}}",
     "save": "Save",
     "leave": "What you wrote for the log isn't added yet. Leave anyway and lose it?",
     "nothingYet": "Nothing yet",

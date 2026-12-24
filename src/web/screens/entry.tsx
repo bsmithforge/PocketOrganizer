@@ -78,7 +78,14 @@ export function EntryScreen() {
       language={language}
       onAdded={({ id }) => {
         form.current = { ...form.current, address: id, made: id }
-        navigate({ to: '/entries/$id', params: { id }, search: {}, replace: true, ignoreBlocker: true })
+        navigate({
+          to: '/entries/$id',
+          params: { id },
+          search: {},
+          replace: true,
+          ignoreBlocker: true,
+          state: { added: id },
+        })
       }}
     />
   )

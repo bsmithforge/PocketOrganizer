@@ -1123,6 +1123,8 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
 | On your own computer | In phase 3, the same app with no hosting. How it is packaged isn't decided yet |
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
+| A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
+| An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Licence | MIT |
 
 ### Open

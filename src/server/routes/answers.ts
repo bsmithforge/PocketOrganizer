@@ -259,6 +259,12 @@ const entryParts = {
     .array(text)
     .optional()
     .describe('The other languages it has text of its own in, by code. Only for types with languages'),
+  written: z
+    .record(text, z.number().int())
+    .optional()
+    .describe(
+      'For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages',
+    ),
   titleIn: text.optional().describe('The language its title is in, when it has none yet in the one it is shown in'),
 }
 export const entry = named<Entry>()('Entry', z.strictObject(entryParts))

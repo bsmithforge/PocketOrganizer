@@ -42,9 +42,10 @@ export function RecentWidget() {
                 <PeekLink entry={{ id, type: typeId, title }} className={lead}>
                   {title || t('entry.untitled')}
                 </PeekLink>
-                <span className="flex max-w-3/5 min-w-0 gap-1">
-                  <span className="truncate">{t(`home.did.${action}`, { name: by.name })}</span>
-                  <time dateTime={at} title={formatTime(at)} className="shrink-0">
+                {/* Who did what wraps on a narrow screen, so that none of it is cut off. */}
+                <span className="max-w-3/5 text-end text-pretty">
+                  {t(`home.did.${action}`, { name: by.name })}{' '}
+                  <time dateTime={at} title={formatTime(at)} className="whitespace-nowrap">
                     {formatAgo(at)}
                   </time>
                 </span>

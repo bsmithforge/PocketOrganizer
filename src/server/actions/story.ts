@@ -70,11 +70,12 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
   if (show('edit') || show('stage')) {
     const stages = new Set(type.fields.filter(each => each.steps && each.kind === 'choice').map(each => each.id))
     const history = await openedHistory(db, person, opened)
-    for (const { id, by, at, changes, kind } of history.items) {
+    for (const { id, by, at, since, changes, kind } of history.items) {
       if (kind === 'aside') continue
-      // Who added it is in the story, rather than at the foot of the page.
+      // Who added it is in the story, rather than at the foot of the page. What they wrote in the next 30 minutes is
+      // part of the same version, which ends later, but the entry was added when it began.
       if (kind === 'added') {
-        if (show('edit')) add({ id, by, at, kind: 'edit', fields: [], added: true })
+        if (show('edit')) add({ id, by, at: since, kind: 'edit', fields: [], added: true })
         continue
       }
       const fields: string[] = []

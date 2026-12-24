@@ -642,7 +642,7 @@ The same change, #11, also brought the switch between Table and Cards, the story
 
 #### Result so far, on 23 December 2026
 
-The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. **Still to come, once the work on dates and times is in:** the five journeys, measuring [Ease of use](#ease-of-use) again, the weight of a list of 50 photo cards, the full runs on both engines and in the browser, and the security review.
+The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. The five journeys were tried and [Ease of use](#ease-of-use) was measured again on 23 December, as written below. **Still to come:** the full runs on both engines and in the browser, and the security review.
 
 What it does now:
 
@@ -679,16 +679,65 @@ Decisions made along the way:
 - **Planning every channel at once leaves alone** what was sent already or isn't going, and its notice says so, such as "Blog was sent already."
 - **The channel's window keeps Copy for posting,** beside its own text and what went out, because it is about what goes out. The plan's "More" became "Its own text and what went out…", which says where it leads.
 - **The first language is always the one beside.** The chooser for which one sits beside is gone, as [How an entry and its card look and work](phase-2-ui.md) says.
-- **Sends and plans in the story go by the place's clock,** as the grid does since step 5. The story showed a send a day apart from the grid before.
+- **Sends and plans in the story go by the place's clock,** as the grid does since step 5, and so do Today and Yesterday beside them. The story showed a send a day apart from the grid before.
 - **The story's address takes `went` and `changes`,** each of which covers two kinds, so the filters need no address of their own.
 - **Changes are joined into one item in the browser,** from what the page has loaded.
 - **What is planned stays at the top of the story,** at its planned day, so what is coming is seen first.
 - **The grip that moves parts of the main text** shows only while the text is pointed at or written in, so a text at rest reads as text.
 
-What still gets in the way: *to be written after the journeys.*
+**The journeys,** tried on 23 December by an AI assistant with only a browser and the journey, each on a copy of the app of its own, and checked afterwards through the API. All five passed, with friction:
+
+1. Juniper arrives: about 12 clicks and 55 keys.
+2. The French of a post: about 6 clicks.
+3. A post about the new café: about 7 clicks, 3 of them on parts that do nothing.
+4. Ada's phone number, on a phone: about 9 taps and 40 keys.
+5. The hen, by sight: 5 clicks.
+
+What they found, now fixed:
+
+- **A one-line value that opened selected nothing,** so what was typed went after the old value, and a phone has no quick way to select it all. A one-line value, the name too, now selects its whole text when it opens for changing.
+- **"Saved" showed before anything was changed.** It now shows only after something was saved on this visit, and then fades.
+- **"Added" moved above the note and the weight** once the day she arrived was set, because a change soon after adding is part of the same version, and the story took the time it ended. The story now says the entry was added when it was.
+- **Older readings said "written down today"** under their own days. The story now says when a reading was written down only when that was another day, such as "Robin Hale wrote it down on 23 Dec".
+- **"+ Photo" opened a line with "Choose a file",** one more click, and the lines below jumped as it opened. It now opens the file picker at once, and the line arrives with the file. The description that follows says it is optional: "What it shows, if you like".
+- **The language switch moved,** so French stood in another place on each side and a second click missed. On a wide screen it now stays in the middle. The ring beside a language that isn't written yet had no words. It fills as far as the language is written, and says so to screen readers and when pointed at, such as "French: 2 of 4 written".
+- **A copy of a newsletter that went out said "Out".** A copy now goes back to the first step, as decided on 23 December.
+- **"Add as empty" in a reading's form was unclear.** It is now "Clear Medication", or whatever the field is called.
+- **Home's Recent changes were cut short on a phone,** as "Robin Hale adde…". They wrap now.
+- **A list with nothing changed offered "Undo changes" and "Save as a new view",** because the choice between Table and Cards counted as a change. Outside a view, that choice is what the device keeps, so it doesn't count any more.
+
+Found by the tests and the walks of step 10 at the same time, now fixed:
+
+- **What was typed while a new entry was first saved could be lost,** about one run in three. Since step 10, going to an entry's address fetches it before its page shows, so that a row can grow into it. A new entry goes to its own address when it is first saved, so its page was fetched and drawn again, and what was typed meanwhile went with the old one. A new entry's page now stays as it is, and a test that slows the fetch fails without the fix.
+- **A day being changed was too narrow** for its box and Today side by side, on a wide screen. Its line now takes the whole row while it is changed, as a date with a time already did.
+- **The story said "Yesterday" for what went out two days before,** in the evening for someone west of the place. The day of a send goes by the place's clock, but today and yesterday went by the reader's. Both go by the place's now, and the test fixes the reader's clock in the evening, so that it holds at any hour.
+
+**Ease of use,** measured again on 23 December, with a post as the Blog post template makes it, in English and French, going to three channels:
+
+| | 18 December | 23 December | Aim |
+|---|---|---|---|
+| A post in English, on a screen of 1280 × 900 | About 1,870 px | 1,049 px. Everything above the story ends at about 770 px | One screen: met |
+| The same post in French | About 2,000 px | 1,031 px. The six shared fields are one sentence: "Slug, Category, Tags, Author, Date, and Cover image are the same in every language." | Met |
+| The post on a phone, 390 px wide | About 1,900 px | 1,496 px, or 79%. 1,575 px in French | Half: not met, see below |
+| A new post, before anything is written | Nine empty boxes | The title, the main text, and the names Slug, Category, Tags, Author, Date, Cover image, Summary and Add… | Met |
+| Planning it on three channels in two languages | Six dialogs | 5 clicks: English, Tomorrow, All languages, French, Tomorrow | Met |
+| Adding ten posts with only a name | Ten pages | One click on the line, then each name and Enter, without leaving the list | Met |
+| The type, with French names | About 3,150 px | 1,527 px, ending in one line, "Names in French: 0 of 14" | Met |
+
+**A list of 50 photo cards,** each a photo of 2000 × 1500 of about 878 KB, loads pictures only as they come near. On a phone the first visit loaded 20 of them, 16.2 MB, and the other 30 only when scrolled to. On a wide screen it loaded all 50, 44.9 MB, because the whole list is about 2,200 px tall, and Chrome loads a picture once it is within about 1,250 to 2,500 px of the screen. Cards show the photo itself, because smaller copies are not part of this phase, as [How an entry and its card look and work](phase-2-ui.md) says.
+
+What still gets in the way:
+
+- **The limp had no field,** so writing it as a note was a guess, though a good one. The type was made that way for the journey. A note is where something said once goes, and Add… makes a field of this entry only for anything that should be kept.
+- **A new animal says "Enclosure is needed" at once,** in Next and as a line marked Needed, which reads as a task nobody set. Enclosure is required in that type, so this is on purpose: a required field says it is missing from the start, rather than once it is too late.
+- **The Next band pushes Where it goes down** by about 68 px when it first appears, after the first plan, so the next click there can miss. Next is about the whole entry, so it stays at the top, and keeping room for it would be an empty box on every entry with nothing to do.
+- **In Cards, the preview of a card covers the next row** while the pointer rests on it. It is the same preview as for a link everywhere, and it goes as soon as the pointer moves on, or with Escape.
+- **On a phone, the post is 79% as tall, not half.** What is left is what it holds: nine short values, one under another, its text, about 330 px, and its story, about 220 px. Two values to a row would cut most of them short, and hiding some would go against a page that grows as the thing does.
 
 Left for later:
 
+- **A change made within 30 minutes of adding** shows as part of "Added", not as a change of its own, because one version is kept for each sitting, as [SPEC.md](../SPEC.md) and [phase 1](phase-1.md) say.
+- **Smaller copies of pictures** for cards and the face, so that a list of photos loads less: 50 cards loaded 44.9 MB on a wide screen. [How an entry and its card look and work](phase-2-ui.md) leaves them out of this phase. This is a suggestion for phase 3, for the maintainer to decide.
 - **The server could keep a field's values when it is removed from one entry,** so that Undo works there too. Until then it asks first, as above. It would change what is stored, so it waits.
 - **Someone who may only look sees only the name** of an empty pair in another language.
 - **When two people change a field of one entry in a pair at once,** the question which to keep shows the value as it is stored, not as the field shows it.
@@ -888,3 +937,11 @@ On 23 December 2026, after the maintainer tried an event and asked for a day wit
 | Can an End come before its Start? | No. The server refuses it, going by the type's pairs of dates, and only when one of the two is changed, so older entries can still be changed |
 | What does a card say while an event goes on? | That it is under way, and until when, from its End. What is coming reads as a fact, such as "Start is today", rather than an instruction |
 | In a list, where does the editor of a date and time go? | In its cell, which grows with it, rather than over the next row or cut off by the table |
+
+On 23 December 2026, while finishing step 9:
+
+| Question | Decision |
+|---|---|
+| Where does a picture or a file go when it is dropped on an entry and no empty field takes it? | Into a field of that entry only, called Picture or Files, as Add… would make one. The spec said a note, but a note can't be a picture on the face or a file in a list. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| How does an entry in the trash look? | The same page, with Restore at the top, and not faded, because faded words are harder to read and Restore already says where it is. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| Where does a copy start in a field shown as steps? | At the first step, because a copy hasn't been through them. A copy of a newsletter that went out said "Out" before. Every other value is copied as it was. Chosen by the assistant that leads the work, and a suggestion until the maintainer agrees |

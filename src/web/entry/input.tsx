@@ -1,7 +1,7 @@
 // The right way to fill in each kind of field.
 
 import { XIcon } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
@@ -49,6 +49,8 @@ export interface InputProps {
   onChosen?: (() => void) | undefined
   /** For where something ends: where it starts, which an empty one begins at. */
   startsFrom?: unknown
+  /** For files: those chosen before it showed, to add at once. */
+  chosen?: File[] | undefined
 }
 
 /** Only loaded when there is something to write, because it is large. Without it, the other fields still work. */
@@ -133,6 +135,7 @@ export function ValueInput(props: InputProps) {
           value={Array.isArray(value) ? value : []}
           onChange={onChange}
           onBusy={props.onBusy}
+          chosen={props.chosen}
           attributes={attributes}
         />
       )
@@ -141,10 +144,40 @@ export function ValueInput(props: InputProps) {
   }
 }
 
+/**
+ * Selects all of a one-line value when it gets the focus, so that typing replaces it, as a phone has no quick way to
+ * select it all. The click that brings the focus would put the cursor where it landed instead, so its end is held.
+ */
+export function useWhole(isOn = true) {
+  const pressed = useRef(false)
+  const selectAll = (box: HTMLInputElement | HTMLTextAreaElement) => box.setSelectionRange(0, box.value.length)
+  return {
+    onMouseDown: ({ currentTarget }: { currentTarget: HTMLElement }) => {
+      pressed.current = isOn && document.activeElement !== currentTarget
+    },
+    onFocus: ({ currentTarget: box }: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
+      if (!isOn) return
+      selectAll(box)
+      // A phone puts the cursor where it was tapped after this, so then it is selected again.
+      const was = box.value
+      setTimeout(() => {
+        if (document.activeElement === box && box.value === was && box.selectionStart === box.selectionEnd)
+          selectAll(box)
+      })
+    },
+    onMouseUp: (event: { preventDefault: () => void }) => {
+      if (pressed.current) event.preventDefault()
+      pressed.current = false
+    },
+  }
+}
+
 /** Anything that is typed. What was typed stays as it is until leaving the field, even once it is tidied up. */
 function Typed({ field, value, onChange, attributes }: InputProps) {
   const { timeZone } = useMe()
   const [typed, setTyped] = useState<string>()
+  // A value that opens to be changed starts selected, but not once something was typed in it.
+  const whole = useWhole(Boolean(attributes.autoFocus) && typed === undefined && field.kind !== 'long_text')
   const { kind } = field
   const meaning = (text: string) => {
     if (!text.trim()) return null
@@ -159,6 +192,7 @@ function Typed({ field, value, onChange, attributes }: InputProps) {
   const shown = typed !== undefined && same(meaning(typed), value) ? typed : isEmpty(value) ? '' : String(value)
   const common = {
     ...attributes,
+    ...whole,
     value: shown,
     onChange: ({ target }: { target: { value: string } }) => {
       setTyped(target.value)

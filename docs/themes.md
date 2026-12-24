@@ -125,6 +125,7 @@ To change more than colours, find a part by its name:
 | `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the colour in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
 | `tab` | A view above a list. The one you see has `aria-current="page"` |
 | `languages` | The languages above an entry and its history, for types that use them. The one you see has `aria-current="page"` |
+| `language-written` | The small ring beside a language that isn't fully written yet, filled as far as it is |
 | `[data-entry]` | The page of an entry, which is a `panel` of the kind `box`. One in the trash has a box with `[data-trashed]` above it, with Restore |
 | `face`, `face-name`, `face-name-input`, `face-summary`, `advice` | The top of an entry: its picture, which is a `card-picture`; its name; the box its name is changed in; a line of what is in it; and the type's advice on an entry that is new or empty. Its `next` is the band of what comes next, whose items are buttons |
 | `steps`, `step` | The steps of a field marked "Show as steps", in the type's colour in `data-tone`. The step it is at has `data-at`. Steps that can be pressed have `aria-pressed`, and those that can't have `aria-current="step"` on the one it is at |

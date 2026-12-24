@@ -68,6 +68,28 @@ onBothEngines('duplicating an entry', db => {
     expect((await look(owner, copy.id)).files.map(each => each.id)).toEqual([photo.id])
   })
 
+  test('starts again at the first step of a field shown as steps, and keeps every other choice', async () => {
+    const { owner } = await setUp(db())
+    const post = await makeType(owner, {
+      name: 'Letter',
+      plural: 'Letters',
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Stage', kind: 'choice', steps: true, options: ['Idea', 'Writing', 'Out'].map(name => ({ name })) },
+        { name: 'Tone', kind: 'choice', options: ['Warm', 'Dry'].map(name => ({ name })) },
+      ],
+    })
+    const option = (key: string, name: string) =>
+      post.fields.find(each => each.key === key)!.options!.find(each => each.name === name)!.id
+    const values = { name: 'Late openings', stage: option('stage', 'Out'), tone: option('tone', 'Dry') }
+    const { json: sent } = await owner.ask('POST', '/entries', { type: post.id, values })
+    const { json: copy } = await owner.ask('POST', `/entries/${sent.id}/duplicate`, {})
+    expect(copy.values).toEqual({ ...values, stage: option('stage', 'Idea') })
+    expect((await look(owner, sent.id)).values.stage).toBe(option('stage', 'Out'))
+    // Going back to the first step is part of making the copy, not a change of its own.
+    expect(await kindsOf(owner, copy)).toEqual(['added'])
+  })
+
   test('starts its running fields from what they say now, and adds one copy for each "once"', async () => {
     const { owner, add } = await setUp(db())
     const plant = await makeType(owner, {

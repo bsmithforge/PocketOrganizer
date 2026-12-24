@@ -1195,6 +1195,7 @@ Who did what, the newest first. Only about what you can see.
 - `lastNote`: [Last](#last), optional.
 - `language`: text, optional. The code of the language it is shown in. Only for types with languages.
 - `translated`: a list of text, optional. The other languages it has text of its own in, by code. Only for types with languages.
+- `written`: an object with a whole number under each name, optional. For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages.
 - `titleIn`: text, optional. The language its title is in, when it has none yet in the one it is shown in.
 
 ### EntryList
@@ -1435,6 +1436,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `lastNote`: [Last](#last), optional.
 - `language`: text, optional. The code of the language it is shown in. Only for types with languages.
 - `translated`: a list of text, optional. The other languages it has text of its own in, by code. Only for types with languages.
+- `written`: an object with a whole number under each name, optional. For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages.
 - `titleIn`: text, optional. The language its title is in, when it has none yet in the one it is shown in.
 - `group`: text or a number or true or false or null, optional.
 - `grid`: [Grid](#grid), optional. Where it goes. Only for types with Sending.

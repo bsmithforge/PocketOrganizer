@@ -69,6 +69,32 @@ onBothEngines('the story', db => {
     expect(edit).toMatchObject({ fields: ['Vet'] })
   })
 
+  test('says it was added when it was, though what is written soon after is part of adding it', async () => {
+    const { owner } = await setUpInstall(db())
+    const type = await makeType(owner, {
+      ...{ name: 'Hen', plural: 'Hens' },
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Arrived', kind: 'date' },
+      ],
+    })
+    const { json: entry } = await owner.ask('POST', '/entries', { type: type.id, values: { name: 'Marigold' } })
+    const later = () => new Promise(done => setTimeout(done, 20))
+    await later()
+    await owner.ask('POST', `/entries/${entry.id}/log`, { text: 'Limps a little' })
+    await later()
+    const { json: now } = await owner.ask('GET', `/entries/${entry.id}`)
+    const changed = await owner.ask('PATCH', `/entries/${entry.id}`, {
+      marker: now.marker,
+      values: { arrived: '2026-12-23' },
+    })
+    expect(changed.status).toBe(200)
+    const { items } = await story(owner, entry.id)
+    expect(items.map(kindOf)).toEqual(['note', 'added'])
+    // Within the moment of adding, rather than when the last change of that version was made.
+    expect(Date.parse((items[1] as { at: string }).at) - Date.parse(entry.added.at)).toBeLessThan(15)
+  })
+
   test('narrows to where it went, to changes, to notes and to one running field', async () => {
     const { owner, entry } = await setUp()
     expect(new Set(await kinds(owner, entry.id, 'kind=went'))).toEqual(new Set(['send', 'plan']))

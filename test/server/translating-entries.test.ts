@@ -25,6 +25,11 @@ onBothEngines('an entry in another language', db => {
     expect(await read(entry.id)).toMatchObject({ title: 'Hello', values: { code: 'A1', blurb: 'One', body: 'Plain' } })
     // German still has nothing of its own.
     expect(await read(entry.id, 'de')).toMatchObject({ title: 'Hello' })
+    // How much of each is written: two of Name, Blurb and Body in French, from wherever it is read.
+    for (const language of [undefined, 'fr', 'de'])
+      expect((await read(entry.id, language)).written).toEqual({ fr: 2, de: 0 })
+    await save(entry.id, { body: 'Simple' }, 'fr')
+    expect((await read(entry.id)).written).toEqual({ fr: 3, de: 0 })
     expect((await owner.ask('GET', `/entries?type=${entry.type}`)).json.items[0].title).toBe('Hello')
   })
 

@@ -28,7 +28,7 @@ Each entry is one page that grows as you add to it. At the top is its face: its 
 - **Links** connect entries, such as a song to the people who wrote it. Type a name to find one, or choose **New person: Ada** to add someone who isn't there yet. The other entry shows the link too, under *Linked from*.
 - **A picture, a file or a web address** can be dropped or pasted on the page. It goes to the field it fits, and asks which when more than one does.
 - **In longer texts,** type `/` to add a heading, a list, a picture or a table.
-- **The "⋯" menu** has the earlier versions, the short name, **Duplicate** and **Delete**. A copy has the same fields in every language, but none of the notes, earlier versions or sends.
+- **The "⋯" menu** has the earlier versions, the short name, **Duplicate** and **Delete**. A copy has the same fields in every language, but none of the notes, earlier versions or sends, and it starts again at the first of its steps.
 - **In a list,** a choice, a date or a switch can be changed where it shows, without opening the entry.
 
 A new entry that you leave without a name is simply gone if nothing was written in it. If something was, you are asked first.

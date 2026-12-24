@@ -13,6 +13,7 @@ import { useCard } from '../card/words.ts'
 import { Details } from '../files/view.tsx'
 import { current } from './draft.ts'
 import { type FormState, Refusal } from './fields.tsx'
+import { useWhole } from './input.tsx'
 
 export interface FaceProps {
   /** In the language shown. */
@@ -153,6 +154,7 @@ function Name({
   onSave: () => void
 }) {
   const before = useRef(value)
+  const whole = useWhole()
   return (
     <textarea
       data-slot="face-name-input"
@@ -168,8 +170,11 @@ function Name({
       maxLength={500}
       className="-mx-2 block w-[calc(100%+1rem)] field-sizing-content resize-none rounded-lg bg-transparent px-2 font-bold tracking-tight outline-none placeholder:text-muted-foreground/60 hover:bg-muted/60 focus:bg-card focus:ring-3 focus:ring-ring/40"
       value={value}
-      onFocus={() => {
+      onMouseDown={whole.onMouseDown}
+      onMouseUp={whole.onMouseUp}
+      onFocus={event => {
         before.current = value
+        whole.onFocus(event)
       }}
       onChange={({ target }) => onChange(target.value.replace(/\s*\n\s*/g, ' '))}
       onKeyDown={event => {

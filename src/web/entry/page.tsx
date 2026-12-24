@@ -3,7 +3,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { lazy, type RefObject, Suspense, useEffect, useState } from 'react'
+import { lazy, type RefObject, Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { Entry } from '../../shared/entries.ts'
@@ -117,7 +117,8 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
       wide={!isFirst}
       title={name || (entry ? t('entry.untitled') : t('entry.new', { name: type.name }))}
       before={
-        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        // The languages are in the middle on a wide screen, where they stay on every side, however wide each is.
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:grid sm:grid-cols-[1fr_auto_1fr]">
           {trashed ? (
             <Back to="/t/$key/trash" params={{ key: type.key }} className="self-center">
               {t('trash.title', { name: type.plural })}
@@ -127,9 +128,13 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
               {type.plural}
             </Back>
           )}
-          <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm text-muted-foreground">
+          {entry && !trashed && (
+            <div className="sm:col-start-2">
+              <LanguageSwitch id={entry.id} type={type} written={entry.written} />
+            </div>
+          )}
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-sm text-muted-foreground sm:col-start-3">
             {entry && !trashed && <Others entry={entry} language={language} onChanged={onChanged} />}
-            {entry && !trashed && <LanguageSwitch id={entry.id} type={type} translated={entry.translated} />}
             {saving && <Progress state={saving.state} />}
             {entry && (
               <More
@@ -255,13 +260,38 @@ function InTrash({ type, entry }: { type: EntryType; entry: Entry }) {
   )
 }
 
-/** Quiet while everything goes well. */
+/**
+ * Quiet while everything goes well. "Saved" says that something written on this visit was saved, then fades. It stays
+ * for screen readers, and for tests, while everything is saved.
+ */
 function Progress({ state }: { state: State }) {
   const { t } = useTranslation()
-  const text = state.doing === 'saving' ? t('entry.saving') : state.entry && isSaved(state) && t('saved')
+  const isSaving = state.doing === 'saving'
+  const isDone = Boolean(state.entry) && isSaved(state)
+  const [said, setSaid] = useState<'saved' | 'faded'>()
+  const sawSaving = useRef(false)
+  const hasSaved = useRef(false)
+  useEffect(() => {
+    if (isSaving) sawSaving.current = true
+    if (isSaving || !isDone) setSaid(undefined)
+    else if (sawSaving.current) {
+      sawSaving.current = false
+      hasSaved.current = true
+      setSaid('saved')
+    } else if (hasSaved.current) setSaid(now => now ?? 'faded')
+  }, [isSaving, isDone])
+  useEffect(() => {
+    if (said !== 'saved') return
+    const fade = setTimeout(() => setSaid('faded'), 4000)
+    return () => clearTimeout(fade)
+  }, [said])
   return (
-    <span role="status" data-slot="saving" className="empty:hidden">
-      {text}
+    <span
+      role="status"
+      data-slot="saving"
+      className={`transition-opacity duration-1000 empty:hidden motion-reduce:transition-none ${said === 'faded' ? 'opacity-0' : ''}`}
+    >
+      {isSaving ? t('entry.saving') : isDone && said && t('saved')}
     </span>
   )
 }

@@ -3,11 +3,12 @@
 
 import { Link } from '@tanstack/react-router'
 import { PlusIcon, XIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type Entry, type ExtraField, extraKinds, type LinkBack, mostExtra } from '../../shared/entries.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { canRun, type EntryType, type Field, type Kind, most } from '../../shared/types.ts'
+import { useMayUpload } from '../files/upload.ts'
 import { askFirst } from '../parts/ask.tsx'
 import { Button } from '../parts/button.tsx'
 import { Input } from '../parts/input.tsx'
@@ -92,6 +93,20 @@ export function Lines({
   // Removed here while someone else changed it, so it has no line, only the question which to keep.
   const removed = canWrite ? extrasOf(form.draft).filter(([, value]) => !value) : []
   const reach = (part: string) => onOpen(part)
+  // A field for files asks for them at once, and its line shows once something was chosen, so nothing moves before.
+  const mayUpload = useMayUpload()
+  const picker = useRef<HTMLInputElement>(null)
+  const choosing = useRef<Field>(undefined)
+  const [chosen, setChosen] = useState<{ part: string; files: File[] }>()
+  useEffect(() => {
+    if (chosen && open !== chosen.part) setChosen(undefined)
+  }, [open, chosen])
+  const reachField = (field: Field) => {
+    if (field.kind !== 'file' || field.running || !mayUpload || !picker.current) return reach(field.id)
+    choosing.current = field
+    picker.current.multiple = field.many ?? false
+    picker.current.click()
+  }
   const startsFrom = (field: Field) => beginsFrom(type, field.id, part => current(form.draft, part))
 
   return (
@@ -107,6 +122,7 @@ export function Lines({
               open={open}
               onOpen={onOpen}
               startsFrom={startsFrom(field)}
+              chosen={chosen?.part === field.id ? chosen.files : undefined}
             />
           ))}
           {extras.map(([part, value]) => (
@@ -143,7 +159,7 @@ export function Lines({
       )}
       {canWrite && (
         <div data-slot="add-fields" className="flex flex-wrap gap-2">
-          {[...unused.map(field => ({ field, onAdd: () => reach(field.id) })), ...texts].map(({ field, onAdd }) => (
+          {[...unused.map(field => ({ field, onAdd: () => reachField(field) })), ...texts].map(({ field, onAdd }) => (
             <button
               key={field.id}
               type="button"
@@ -165,11 +181,25 @@ export function Lines({
               ...extras.map(([, v]) => v!.name),
             ]}
             canOwn={extras.length < mostExtra && !starting}
-            onField={field => (texts.find(each => each.field.id === field.id)?.onAdd ?? (() => reach(field.id)))()}
+            onField={field => (texts.find(each => each.field.id === field.id)?.onAdd ?? (() => reachField(field)))()}
             onOwn={name => {
               const part = `extra.${newId()}`
               setStarting({ part, name })
               onOpen(part)
+            }}
+          />
+          <input
+            ref={picker}
+            type="file"
+            hidden
+            onChange={({ target }) => {
+              const files = [...(target.files ?? [])]
+              // So that choosing the same one again counts as well.
+              target.value = ''
+              const field = choosing.current
+              if (!field || !files.length) return
+              setChosen({ part: field.id, files })
+              reach(field.id)
             }}
           />
         </div>
@@ -185,6 +215,7 @@ function TypeLine({
   open,
   onOpen,
   startsFrom,
+  chosen,
 }: {
   field: Field
   form: FormState
@@ -192,6 +223,7 @@ function TypeLine({
   open: string | undefined
   onOpen: (part: string | undefined) => void
   startsFrom: unknown
+  chosen: File[] | undefined
 }) {
   const refused = form.draft.refused[field.id]
   const newest = field.running ? form.newest(field.id) : undefined
@@ -203,6 +235,7 @@ function TypeLine({
       open={open === field.id}
       onOpen={is => onOpen(is ? field.id : undefined)}
       startsFrom={startsFrom}
+      chosen={chosen}
       linked={form.linked}
       onPicked={form.onPicked}
       onCreate={form.onCreate}

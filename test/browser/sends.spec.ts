@@ -366,6 +366,9 @@ test.describe('someone in another time zone than the place', () => {
       data: { marker: 0, at: `${day(-2)}T00:30:00+01:00`, anyway: true },
     })
     expect(answer.status(), await answer.text()).toBe(201)
+    // Late in the evening in New York, when it is already the next day in Paris. Two days ago in Paris is then
+    // yesterday by the clock in New York, but the story goes by the place's clock, as the grid does.
+    await page.clock.setFixedTime(new Date(`${day(0)}T03:00:00+01:00`))
     await page.goto(`/entries/${entry.id}`)
     const sent = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
       new Date(`${day(-2)}T00:00:00Z`),

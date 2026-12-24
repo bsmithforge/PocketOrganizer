@@ -33,7 +33,7 @@ test('French shows the English beside it, and starts from it', async ({ page }) 
   const { id } = await addEntry(page, type, { name: 'Dolly', story: 'Born in a field', born: '2026-03-04' })
 
   await page.goto(`/entries/${id}`)
-  await expect(tabs(page).getByRole('link', { name: 'French' })).toContainText('Not written yet')
+  await expect(tabs(page).getByRole('link', { name: 'French' })).toHaveAccessibleName('French: not written yet')
   // The first language has nothing beside it.
   await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveValue('Born in a field')
   await expect(button(page, 'Start from English')).toHaveCount(0)
@@ -50,12 +50,12 @@ test('French shows the English beside it, and starts from it', async ({ page }) 
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
   await expect(page.getByRole('textbox', { name: /^Story/ })).toHaveValue('Born in a field')
   await expect(button(page, 'Start from English')).toHaveCount(0)
-  await expect(tabs(page).getByRole('link', { name: 'French' })).not.toContainText('Not written yet')
+  await expect(tabs(page).getByRole('link', { name: 'French' })).toHaveAccessibleName('French')
 
   // It is saved, not only shown.
   await page.reload()
   await expect(page.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dolly')
-  await expect(tabs(page).getByRole('link', { name: 'French' })).not.toContainText('Not written yet')
+  await expect(tabs(page).getByRole('link', { name: 'French' })).toHaveAccessibleName('French')
 
   // Written over, English stays as it was.
   await page.getByRole('textbox', { name: /^Name/ }).fill('Dolly la brebis')

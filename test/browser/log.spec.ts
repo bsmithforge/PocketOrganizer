@@ -107,7 +107,7 @@ test('the story is one timeline, and Enter adds a note', async ({ page }) => {
   const all = log(page).locator('[data-slot=story-items] > li')
   await expect(all).toHaveText([
     /^Today\s*Added · Sam Lee$/,
-    /^(12 Jan|Jan 12)\s*Weight:\s*12.4 kg\s*· Sam Lee, written down/,
+    /^(12 Jan|Jan 12)\s*Weight:\s*12.4 kg\s*· Sam Lee wrote it down on /,
   ])
   await expect(only(page, 'All')).toHaveAttribute('aria-pressed', 'true')
 
@@ -211,7 +211,7 @@ test('a field of one entry starts to run, and later belongs to all of them', asy
   // It can become empty too, but not by accident.
   await reach(page, 'Medication')
   await expect(button(field, 'Add')).toBeDisabled()
-  await button(field, 'Add as empty').click()
+  await button(field, 'Clear Medication').click()
   await expect(field).toContainText('Empty')
   await expect(items(page)).toHaveCount(3)
   // Its values would go from the story with it, so that asks first, and staying keeps everything.

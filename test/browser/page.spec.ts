@@ -112,6 +112,11 @@ test('empty fields wait as buttons, and Add… adds a field for this one only, i
   await expect(page.getByRole('button', { name: 'Add Arrived' })).toBeVisible()
   await expect(line(page, 'Arrived')).toHaveCount(0)
 
+  // A day being changed has the whole row, so that its box and what is beside it fit.
+  await reach(page, 'Arrived')
+  const lines = (await page.locator('[data-slot=field-lines]').boundingBox())!
+  expect((await line(page, 'Arrived').boundingBox())!.width).toBeGreaterThan(lines.width - 2)
+  await page.keyboard.press('Escape')
   await pickDate(page, 'Arrived', '2026-09-28')
   await expect(line(page, 'Arrived')).toBeVisible()
   await page.getByRole('button', { name: 'Add Diet' }).click()
@@ -321,4 +326,29 @@ test('what is typed straight after Add… is kept while the page is slow and the
     { name: 'Colour 1', value: 'Red 1' },
     { name: 'Colour 2', value: 'Red 2' },
   ])
+})
+
+test('a new entry keeps its page, and what is typed in it, when it is first saved', async ({ page }) => {
+  const type = await addType(page, animal)
+  // Reading the entry back is slow, so typing goes on while its new address would fetch it.
+  await page.route('**/api/v1/entries/*', async route => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    await new Promise(done => setTimeout(done, 1500))
+    await route.fallback()
+  })
+  await page.goto(`/entries/new?type=${type.key}`)
+  const title = page.getByRole('textbox', { name: 'Name', exact: true })
+  await expect(title).toBeFocused()
+  await page.keyboard.type('Harbour lights')
+  await title.evaluate(box => {
+    box.dataset.first = 'yes'
+  })
+  await page.waitForURL(/\/entries\/[0-9a-f-]{36}$/)
+  await page.keyboard.type(' at night')
+  await expect(title).toHaveValue('Harbour lights at night')
+  // The same box, not one drawn again in its place.
+  await expect(title).toHaveAttribute('data-first', 'yes')
+  await saved(page)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  expect((await read(page, page.url().split('/').pop()!)).title).toBe('Harbour lights at night')
 })

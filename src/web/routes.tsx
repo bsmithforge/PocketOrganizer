@@ -100,7 +100,9 @@ const entry = createRoute({
   // The entry is there before its page shows, so that a row can grow into it. Pointing at a link fetches only the
   // screen, so the entry is fetched again when someone goes there.
   loaderDeps: ({ search: { language } }) => ({ language }),
-  loader: ({ params: { id }, deps: { language }, preload }) => ready(id, language, preload),
+  // A new entry that was just saved stays the page it was, with what is typed in it meanwhile, so it isn't fetched.
+  loader: ({ params: { id }, deps: { language }, preload, location }) =>
+    location.state.added === id ? undefined : ready(id, language, preload),
   preloadStaleTime: 0,
   // For a new one: the key of its type. For another language than the first: its code.
   validateSearch: ({ type, language }: Record<string, unknown>): { type?: string; language?: string } => ({
@@ -169,5 +171,11 @@ router.subscribe('onResolved', shrink)
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
+  }
+}
+declare module '@tanstack/history' {
+  interface HistoryState {
+    /** The entry that a new one's page became when it was first saved. */
+    added?: string
   }
 }

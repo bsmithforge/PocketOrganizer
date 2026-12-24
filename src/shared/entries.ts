@@ -123,6 +123,8 @@ export interface Entry {
   language?: string
   /** The other languages it has text of its own in. Only for types with languages. */
   translated?: string[]
+  /** How many of the fields that vary by language are written in each language after the first, by code. */
+  written?: Record<string, number>
   /** The language its title is in, when it has none yet in the one it is shown in. */
   titleIn?: string
 }

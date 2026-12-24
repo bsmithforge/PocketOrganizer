@@ -149,6 +149,9 @@ test('a list with a picture in it starts as cards, until someone chooses the tab
   await page.goto('/t/goat')
   await expect(tiles(page)).toHaveCount(1)
   await expect(button(page, 'Cards')).toHaveAttribute('aria-pressed', 'true')
+  // How it starts, or what this device keeps, is nothing to undo or save as a view.
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
+  await expect(button(page, 'Save as a new view')).toHaveCount(0)
   await page.goto('/t/hen')
   await expect(page.getByRole('table')).toBeVisible()
   // A saved view keeps its own.
@@ -157,6 +160,8 @@ test('a list with a picture in it starts as cards, until someone chooses the tab
   await page.goto('/t/goat')
   await button(page, 'Table').click()
   await expect(page.getByRole('table')).toBeVisible()
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
   await page.goto('/t/goat')
   await expect(page.getByRole('table')).toBeVisible()
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
 })
