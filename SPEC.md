@@ -607,7 +607,7 @@ goats/
 - Removing a file offers to move its entry to the trash, with Undo. Deleting for good is always done in the app.
 - Files that can't be read, or aren't entries, stay in the folder and are reported. They are never quietly dropped.
 
-At first, changes come back through a preview, by dropping the folder or its zip on the collection. Later a collection can be kept in step with a folder by itself while the app runs: one on the server, or one on someone's own computer through the desktop app, even when it is connected to a remote server (section 14). Phase 4 starts with Google Drive as another folder provider, using the same rules.
+At first, changes come back through a preview, by dropping the folder or its zip on the collection. Later a collection can be kept in step with a folder by itself while the app runs: one on the server, or one on someone's own computer through the desktop app, even when it is connected to a remote server (section 14). Phase 5 starts with Google Drive as another folder provider, using the same rules.
 
 ### Google Drive folders
 
@@ -701,7 +701,7 @@ species: Goat
 arrived: 2026-09-28
 weight: 13.1
 extra:
-  - { name: Favourite treat, kind: text, value: Apples }
+  - { name: Favorite treat, kind: text, value: Apples }
 log:
   - { at: 2026-12-01, by: Alex, field: weight, value: 13.1 }
   - { at: 2026-11-12, by: Jo, text: Limping on the left front leg. Vet booked. }
