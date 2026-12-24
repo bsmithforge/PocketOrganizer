@@ -60,7 +60,7 @@ export default function Parts() {
           <button
             key={brand}
             type="button"
-            aria-label={`Use ${brand} as the brand colour`}
+            aria-label={`Use ${brand} as the brand color`}
             className="size-6 rounded-full"
             style={{ background: brand }}
             onClick={() => document.documentElement.style.setProperty('--brand', brand)}

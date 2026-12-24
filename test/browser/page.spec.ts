@@ -271,8 +271,8 @@ test('what is typed straight after pressing Add… or reaching a link lands in i
   const goat = await addEntry(page, type, { name: 'Juniper' })
   await page.goto(`/entries/${goat.id}`)
   await page.getByRole('combobox', { name: 'Add…' }).click()
-  await page.keyboard.type('Colour')
-  await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue('Colour')
+  await page.keyboard.type('Color')
+  await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue('Color')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Add Vet' }).click()
   await page.keyboard.type('Jun')
@@ -313,19 +313,19 @@ test('what is typed straight after Add… is kept while the page is slow and the
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Juniper')
   for (const n of [1, 2]) {
     await page.getByRole('combobox', { name: 'Add…' }).click()
-    await page.keyboard.type(`Colour ${n}`)
+    await page.keyboard.type(`Color ${n}`)
     await page.keyboard.press('Enter')
     // A moment later, once the late frame has come.
     await page.evaluate(() => new Promise(done => requestAnimationFrame(done)))
     await page.keyboard.type(`Red ${n}`)
     await page.keyboard.press('Enter')
-    await expect(line(page, `Colour ${n}`)).toContainText(`Red ${n}`)
+    await expect(line(page, `Color ${n}`)).toContainText(`Red ${n}`)
   }
   await page.waitForURL(/\/entries\/[0-9a-f-]{36}$/)
   await saved(page)
   expect((await read(page, page.url().split('/').pop()!)).extra).toMatchObject([
-    { name: 'Colour 1', value: 'Red 1' },
-    { name: 'Colour 2', value: 'Red 2' },
+    { name: 'Color 1', value: 'Red 1' },
+    { name: 'Color 2', value: 'Red 2' },
   ])
 })
 

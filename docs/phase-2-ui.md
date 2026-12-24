@@ -21,7 +21,7 @@ So these always hold:
 
 The card is one part in three sizes: a row, a tile and the face at the top of the page. Search, links, home widgets, the calendar, tables, cards, boards and the entry page all use it, with the same content in the same order:
 
-1. The first picture of a file field, or the type's icon on the type's soft colour.
+1. The first picture of a file field, or the type's icon on the type's soft color.
 2. The title.
 3. A summary of the fields marked **Show in list**, with " · " between them.
 4. What comes **Next**, in the tile and the face.
@@ -41,12 +41,12 @@ A table keeps the layout for comparing values. Its name column can start with a 
 Cards are a tight grid:
 
 - At least 156 px wide, about 10 px apart, with corners of 11 px.
-- A picture 3 by 2, or the type's icon of 30 px on its colour.
+- A picture 3 by 2, or the type's icon of 30 px on its color.
 - The name at about 14.5 px, the summary at 13 px and Next at 12.5 px.
 - Up to two lines for the name, and one each for the summary and Next, cut short with "…". The name took one line until 23 December 2026.
 - Two to a row on a phone, about 8 px apart.
 
-The font and colours still come from the theme. These sizes are aims for the one card, not room for a second design.
+The font and colors still come from the theme. These sizes are aims for the one card, not room for a second design.
 
 ## The entry page
 
@@ -68,7 +68,7 @@ The face is the card, larger:
 
 Each item in Next does what it says. An empty required field opens that field. A language that isn't written yet switches to it. A planned channel opens its menu. A date coming soon, such as a birthday, opens the date. When nothing needs doing, there is no band. A card in a list may show the first item as one short line.
 
-**Steps:** a type can mark one single choice field **Show as steps**, which is off at first. Its options, in their order, are the steps. The step it is at is filled in the type's colour, earlier ones are darker and later ones quiet. Choosing a step saves the choice, and the change shows in the story. A board can use any single choice field for its lanes, whether or not it shows as steps.
+**Steps:** a type can mark one single choice field **Show as steps**, which is off at first. Its options, in their order, are the steps. The step it is at is filled in the type's color, earlier ones are darker and later ones quiet. Choosing a step saves the choice, and the change shows in the story. A board can use any single choice field for its lanes, whether or not it shows as steps.
 
 ### What is on it
 
@@ -98,7 +98,7 @@ The translated name says **Title in French**, with **In English: …** under it.
 
 The story is one timeline, newest first: notes, running values, sends, plans, holds, changes of stage and other changes, each with who did it. It can be narrowed to **All**, **Notes**, each running field, **Where it went** or **Changes**.
 
-Writing a note starts as one line that grows. Enter adds the note, and Shift and Enter start a new line. Each item has its date, a coloured mark for its kind, its text and who did it. Changes made on the same day can be one item, such as "Changed Enclosure and Vet". The "Added by" and "Changed by" lines at the foot of the page go, because the story has them.
+Writing a note starts as one line that grows. Enter adds the note, and Shift and Enter start a new line. Each item has its date, a colored mark for its kind, its text and who did it. Changes made on the same day can be one item, such as "Changed Enclosure and Vet". The "Added by" and "Changed by" lines at the foot of the page go, because the story has them.
 
 ### The menu, Delete, and looking only
 

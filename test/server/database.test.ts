@@ -78,6 +78,7 @@ const ofHome = [
   '0015-sends',
   '0016-sent-cells',
   '0017-calendar',
+  '0018-spelling',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -255,6 +256,60 @@ onBothEngines('updating', db => {
       .values({ name: '9999-future', timestamp: 'now' })
       .execute()
     await expect(checkVersion(db())).rejects.toThrow('newer version')
+  })
+})
+
+onBothEngines('an install from before names were spelled the American way', db => {
+  test('calls what was cancelled canceled, and nothing else changes', async () => {
+    await setUpInstall(db())
+    const { brand_id, user_id } = await db()
+      .selectFrom('members')
+      .select(['brand_id', 'user_id'])
+      .executeTakeFirstOrThrow()
+    const old = db().withTables<{ invitations: Record<string, unknown>; activity: Record<string, unknown> }>()
+    const invitation = (id: string, ended: string | null) => ({
+      ...{ id, brand_id, email: `${id}@example.org`, access: '{}', hash: id, made_by: user_id },
+      ...{ created_at: '2026-12-01', expires_at: '2026-12-08', ended, ended_at: ended && '2026-12-02' },
+    })
+    await old
+      .insertInto('invitations')
+      .values([invitation('a', 'cancelled'), invitation('b', 'used'), invitation('c', null)])
+      .execute()
+    const done = ['invitation_cancelled', 'password_link_cancelled', 'invitation_sent']
+    await old
+      .insertInto('activity')
+      .values(done.map(action => ({ id: action, brand_id, user_id, action, details: '{}', at: '2026-12-02' })))
+      .execute()
+    await db()
+      .withTables<{ kysely_migration: { name: string } }>()
+      .deleteFrom('kysely_migration')
+      .where('name', '=', '0018-spelling')
+      .execute()
+    expect(await checkVersion(db())).toBe('old')
+    await update(db())
+
+    const ended = await db()
+      .selectFrom('invitations')
+      .select(['id', 'ended'])
+      .where('id', 'in', ['a', 'b', 'c'])
+      .orderBy('id')
+      .execute()
+    expect(ended).toEqual([
+      { id: 'a', ended: 'canceled' },
+      { id: 'b', ended: 'used' },
+      { id: 'c', ended: null },
+    ])
+    const actions = await db()
+      .selectFrom('activity')
+      .select(['id', 'action'])
+      .where('id', 'in', done)
+      .orderBy('id')
+      .execute()
+    expect(actions).toEqual([
+      { id: 'invitation_cancelled', action: 'invitation_canceled' },
+      { id: 'invitation_sent', action: 'invitation_sent' },
+      { id: 'password_link_cancelled', action: 'password_link_canceled' },
+    ])
   })
 })
 

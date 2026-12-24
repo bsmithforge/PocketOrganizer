@@ -144,9 +144,9 @@ onBothEngines('what a version says has changed', db => {
       ],
       ['Status', option(goats, 'Status', 'Wild'), option(goats, 'Status', 'Calm')],
       [
-        'Colours',
-        [option(goats, 'Colours', 'Black')],
-        [option(goats, 'Colours', 'White'), option(goats, 'Colours', 'Brown')],
+        'Colors',
+        [option(goats, 'Colors', 'Black')],
+        [option(goats, 'Colors', 'White'), option(goats, 'Colors', 'Brown')],
       ],
       ['Words', ['a', 'b'], ['b', 'a']],
       ['Friends', [a.id], [b.id, a.id]],

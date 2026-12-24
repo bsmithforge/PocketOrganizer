@@ -1,4 +1,4 @@
-// The icon of a type, in its colour.
+// The icon of a type, in its color.
 
 import { cn } from 'cn'
 import {

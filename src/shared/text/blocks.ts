@@ -75,7 +75,7 @@ export function openText(markdown: string): OpenText {
 
 function openBlock(node: RootContent, source: string, start: number, defs: Definitions, block: number) {
   try {
-    const opened = normalise({ ...blockToEditor(node, defs) }, block)
+    const opened = normalize({ ...blockToEditor(node, defs) }, block)
     const written = writeBlock(opened)
     const again = parseWith(written, notesIn(node))
     const same =
@@ -86,7 +86,7 @@ function openBlock(node: RootContent, source: string, start: number, defs: Defin
   } catch (error) {
     if (!(error instanceof CannotEdit || error instanceof RangeError)) throw error
     const reason = error instanceof CannotEdit ? error.reason : 'other'
-    return { node: normalise({ type: 'locked', attrs: { source, reason } }, block), locked: reason }
+    return { node: normalize({ type: 'locked', attrs: { source, reason } }, block), locked: reason }
   }
 }
 
@@ -106,7 +106,7 @@ function parseWith(markdown: string, notes: string[]) {
 }
 
 /** Checks the block against the editor's rules, and fills in what the editor would. */
-function normalise(json: JSONContent, block: number | null): JSONContent {
+function normalize(json: JSONContent, block: number | null): JSONContent {
   const node = textSchema.nodeFromJSON({ ...json, attrs: { ...json.attrs, block } })
   node.check()
   return node.toJSON()
@@ -201,7 +201,7 @@ export function saveText(original: string, doc: JSONContent): string {
   const parts = nodes.flatMap((json): Part[] => {
     const was: number = json.attrs?.block ?? -1
     const before = blocks[was]
-    const node = normalise(json, json.attrs?.block ?? null)
+    const node = normalize(json, json.attrs?.block ?? null)
     const kept =
       before !== undefined &&
       JSON.stringify(node) === JSON.stringify(before.node) &&

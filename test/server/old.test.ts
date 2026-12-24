@@ -56,7 +56,7 @@ onBothEngines('the clean-up', db => {
 
   test('keeps invitations listed until 90 days after they ran out or ended', async () => {
     const { sam, brand } = await setUp()
-    const make = (email: string, expires: number, ended: 'used' | 'cancelled' | null = null, endedDays?: number) => ({
+    const make = (email: string, expires: number, ended: 'used' | 'canceled' | null = null, endedDays?: number) => ({
       ...{ id: newId(), brand_id: brand, email, access: JSON.stringify(startingAccess.viewer), hash: email },
       ...{ made_by: sam, created_at: ago(200), expires_at: ago(expires) },
       ended,
@@ -70,8 +70,8 @@ onBothEngines('the clean-up', db => {
         make('ran-out-long-ago', 91),
         make('used-lately', 100, 'used', 89),
         make('used-long-ago', 100, 'used', 91),
-        make('cancelled-long-ago', 100, 'cancelled', 120),
-        make('cancelled-lately', 100, 'cancelled', 1),
+        make('canceled-long-ago', 100, 'canceled', 120),
+        make('canceled-lately', 100, 'canceled', 1),
       ])
       .execute()
 
@@ -79,7 +79,7 @@ onBothEngines('the clean-up', db => {
 
     const left = (await db().selectFrom('invitations').select('email').execute()).map(each => each.email)
     expect(left.filter(each => !each.startsWith('ed@')).sort()).toEqual([
-      'cancelled-lately',
+      'canceled-lately',
       'ran-out-lately',
       'used-lately',
       'waiting',

@@ -43,7 +43,7 @@ It is designed around a few simple ideas:
 | Define types and fields without code | Filter, sort and group any list | Run it in one Docker container |
 | Add links, files, rich text and per-entry fields | Save views and choose table or card layouts | Keep data in your own data folder |
 | Add running notes and fields that remember past values | Search entries and notes | Use SQLite with no separate database to install |
-| See an entry’s story and restore earlier versions | Add entries one line at a time | Change the name, logo, colour and theme |
+| See an entry’s story and restore earlier versions | Add entries one line at a time | Change the name, logo, color and theme |
 | Invite people and set access per type | Change choices, dates and switches in lists | Use it by keyboard, on a phone and in dark mode |
 | Turn on translations, channels and dates only where needed | Plan and record sends, with an exact copy of what went out | Back up and restore the database and uploaded files |
 
@@ -128,6 +128,6 @@ The development server runs the app with live updates. Visit `/parts` to see the
 | See how the work is ordered | [Phase 1](docs/phase-1.md), [phase 2](docs/phase-2.md) and [phase 3](docs/phase-3.md) |
 | Understand the security checks | [Security review](docs/security-review.md) |
 
-## Licence
+## License
 
 [MIT](LICENSE)

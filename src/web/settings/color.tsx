@@ -1,4 +1,4 @@
-// Choosing the one colour that all others follow from.
+// Choosing the one color that all others follow from.
 
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'

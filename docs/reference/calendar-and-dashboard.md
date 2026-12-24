@@ -8,7 +8,7 @@ It shows two things: when something was published, and when something is schedul
 
 **Two layouts.** A month of squares, and a list of days. The month's squares hold as many names as fit, then "+3 more", which opens the rest of that day. On a phone, the month becomes a small date picker with marks under the days, and the chosen day's entries are listed below it. Narrow screens start with the list. What counts is the width of the calendar itself, not of the window, because the sidebar takes some.
 
-**What each entry shows.** Its state decides the look: published is flat, scheduled has its type's colour, overdue has a warning colour and says how late it is. Something only counts as overdue after two minutes, because publishing happens once a minute.
+**What each entry shows.** Its state decides the look: published is flat, scheduled has its type's color, overdue has a warning color and says how late it is. Something only counts as overdue after two minutes, because publishing happens once a minute.
 
 **Choosing an entry** opens a panel beside the calendar, with its details and buttons to publish or reschedule. On a phone, it slides up from below. This panel is the largest piece of the calendar's code.
 

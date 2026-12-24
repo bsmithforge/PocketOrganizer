@@ -15,7 +15,7 @@ import { tryPassword } from './tries.ts'
 type Db = Tools['db']
 
 const ended = () =>
-  new Refused({ code: 'link_ended', message: 'This link was used, replaced or cancelled, or is over 7 days old.' })
+  new Refused({ code: 'link_ended', message: 'This link was used, replaced or canceled, or is over 7 days old.' })
 
 async function findInvited(db: Db, token: string) {
   const invitation = await openInvitation(db, token)

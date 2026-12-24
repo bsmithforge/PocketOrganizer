@@ -97,7 +97,7 @@ export interface Tables {
     made_by: string
     created_at: string
     expires_at: string
-    ended: 'used' | 'cancelled' | null
+    ended: 'used' | 'canceled' | null
     ended_at: string | null
   }
   types: {

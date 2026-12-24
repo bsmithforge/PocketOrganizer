@@ -10,7 +10,7 @@ Where engines differ, they learned these lessons:
 
 - **Text sorting.** SQLite compares raw characters, while PostgreSQL usually sorts by language rules. Anything that relies on an exact order must ask for plain character order on PostgreSQL.
 - **Number of values per query.** Some engines limit it, so long lists are sent in chunks.
-- **Binary data** comes back as a different type from each driver and has to be normalised.
+- **Binary data** comes back as a different type from each driver and has to be normalized.
 - **Search** was built on an SQLite-only feature. On PostgreSQL, search is simply unavailable. This is the clearest example of what our "nothing depends on one engine" rule prevents.
 
 ## SQLite care
@@ -50,7 +50,7 @@ Several of their migrations rebuild tables to fix early choices, mostly to add l
 |---|---|
 | Content model | Types, fields, relationships, block definitions |
 | Content | One table per type, history, references |
-| Organisation | Categories, tags and their assignments |
+| Organization | Categories, tags and their assignments |
 | Files | Files, folders, unfinished uploads, where each file is used |
 | People | Accounts, passkeys, one-time links, sign-in challenges, allowed email domains |
 | Access | API tokens, connected apps, device sign-ins, rate limits |

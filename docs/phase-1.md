@@ -13,7 +13,7 @@ One person starts PocketOrganizer in a container, defines a few unrelated kinds 
 - Links between entries, shown on both sides
 - Formatted text, files, history and trash
 - Lists with filtering, sorting, grouping and search, saved as views
-- Name, logo and colour
+- Name, logo and color
 
 **Not yet**
 
@@ -21,7 +21,7 @@ One person starts PocketOrganizer in a container, defines a few unrelated kinds 
 |---|---|
 | The Languages, Sending and Calendar switches, and the calendar | Phase 2 |
 | Markdown import and export, collections of Markdown files, running on your own computer, API tokens, webhooks, calendar links | Phase 3 |
-| A second brand, full white labelling, restoring backups in one command | Phase 4 |
+| A second brand, full white labeling, restoring backups in one command | Phase 4 |
 
 The database is ready for languages and several brands from the first day, because adding either later is expensive. The interface shows no sign of them.
 
@@ -146,10 +146,10 @@ Every table except the shared ones carries its brand. Links between tables inclu
 
 | Table | Holds |
 |---|---|
-| `brands` | Name, logo, colour, time zone, default language, how many versions to keep, marker. The key comes with the step that uses it |
+| `brands` | Name, logo, color, time zone, default language, how many versions to keep, marker. The key comes with the step that uses it |
 | `members` | Person, starting role, usual access to types, levels for single types, permissions, marker |
-| `invitations` | Permissions to give, hash of the link, who made it, expires, used, cancelled |
-| `types` | Key, names, icon, colour, private, fields (JSON), switches, guidance, marker |
+| `invitations` | Permissions to give, hash of the link, who made it, expires, used, canceled |
+| `types` | Key, names, icon, color, private, fields (JSON), switches, guidance, marker |
 | `entries` | Type, key, values (JSON), sort copy (JSON), extra fields (JSON) and a copy of their values by name, marker, who and when, trashed |
 | `versions` | Entry, language, values (JSON), sort copy (JSON), marker |
 | `texts` | Entry, language, field, the formatted text |
@@ -264,7 +264,7 @@ Setup code, owner account, sign-in, sign-out, password reset links, invitations,
 Decisions made along the way:
 
 - **Nobody can change their own access,** and only an Owner can change an Owner. So there is always at least one Owner, without a separate rule.
-- **Links follow access.** When someone is removed or loses a permission, invitations that go beyond their new access are cancelled, and so are the password links they made. A password link made for someone also stops working when their access changes.
+- **Links follow access.** When someone is removed or loses a permission, invitations that go beyond their new access are canceled, and so are the password links they made. A password link made for someone also stops working when their access changes.
 - **Guessing is limited for each visitor, never for an account.** Otherwise a stranger could lock someone out by typing wrong passwords.
 - **The secret part of a link comes after a `#`.** Browsers never send that part to a server, so it stays out of logs.
 - **Someone who was removed keeps their account, without access.** Inviting them again reconnects them to their earlier work.
@@ -501,7 +501,7 @@ Left for later steps:
 
 ### 11. Finish (done)
 
-A home screen made of widgets, name, logo and colour, themes, the activity log, showing who else has an entry open, clean-up jobs, phone layout, keyboard and screen reader checks, and a short guide. Also the API reference, described below.
+A home screen made of widgets, name, logo and color, themes, the activity log, showing who else has an entry open, clean-up jobs, phone layout, keyboard and screen reader checks, and a short guide. Also the API reference, described below.
 
 **Done when** the final check below passes, and a theme from a repository of its own changes the look of every screen without a change to the app.
 
@@ -515,13 +515,13 @@ A home screen made of widgets, name, logo and colour, themes, the activity log, 
 - **Whoever runs the server adds it,** by putting the folder in `themes` inside the data folder. There is no screen for uploading one, because even a stylesheet can hide a button or make it look like another.
 - **Each person chooses,** in the menu that has light and dark, and their device remembers it. Without any themes on the server, that menu stays as it is now.
 - **Only the chosen one is loaded.** The app itself grows by a few KB at most, and what a theme brings doesn't count towards the 275 KB.
-- **It builds on two things only:** the colours and fonts in `look.css`, and the names of the shared parts (`data-slot`). The font for headings is fixed there now, so it first has to become a value that a theme can change. All of these are marked as "may still change" until a few themes have used them. Class names are never part of it.
-- **It says whether it is light, dark or both.** It can follow the brand colour or bring its own colours.
+- **It builds on two things only:** the colors and fonts in `look.css`, and the names of the shared parts (`data-slot`). The font for headings is fixed there now, so it first has to become a value that a theme can change. All of these are marked as "may still change" until a few themes have used them. Class names are never part of it.
+- **It says whether it is light, dark or both.** It can follow the brand color or bring its own colors.
 - **Sounds are played by the app,** from files that the theme names for a few moments: moving through a menu, choosing, opening, closing, switching on or off, and a problem. Automatic saving stays silent. Each person can turn them off.
 - **There is always a way back.** A theme that is missing or broken gives the ordinary look, and adding `?plain` to any address leaves the theme out once.
 - **Nothing comes from other sites.** The rules that the app sends to browsers block that already. Fonts have to be files in the folder, because those rules also block fonts written into a stylesheet.
 
-Not included: themes that replace the parts themselves. Those would be code that can do whatever the signed-in person can, and would add far more to download. One theme for a whole brand can come with white labelling in phase 4.
+Not included: themes that replace the parts themselves. Those would be code that can do whatever the signed-in person can, and would add far more to download. One theme for a whole brand can come with white labeling in phase 4.
 
 **A reference that can't fall behind.** The list of addresses at the end of this page is kept by hand, so it will become wrong sooner or later. It is replaced by one made from the code:
 
@@ -554,7 +554,7 @@ Decisions made along the way:
 *Settings*
 
 - **The logo is drawn again in the browser,** as a PNG of at most 512 pixels. An SVG therefore works without the server ever keeping one, and whatever is hidden in a photo, such as where it was taken, is gone.
-- **The colour shows on the whole screen while someone chooses.** Colours that would be too light or too dark to read are adjusted where words need it, so nobody can pick an unreadable one.
+- **The color shows on the whole screen while someone chooses.** Colors that would be too light or too dark to read are adjusted where words need it, so nobody can pick an unreadable one.
 - **The time zone can be changed too.** It was taken from the browser at setup, with no way to correct it.
 - **Between 10 and 200 versions** of each entry can be kept.
 
@@ -581,7 +581,7 @@ Decisions made along the way:
 
 - **The first load is 220 KB, down from 257 KB.** Checking the filters in an address no longer brings the Markdown converter along. The home screen brings it to 269 KB, which is what the test measures.
 - **Files of the interface are compressed when the app is built.** Until now they were sent as they are, unless a proxy compressed them.
-- **Invitations are forgotten 90 days after they were used, cancelled or ran out,** like sign-ins. Everything else that runs out goes the next day.
+- **Invitations are forgotten 90 days after they were used, canceled or ran out,** like sign-ins. Everything else that runs out goes the next day.
 - **Every screen is checked against WCAG 2.2 AA by a test,** in light and dark, with axe. It is only used by the tests, so the app doesn't grow. It found a switch without a name and a button whose name differed from its words.
 - **The keyboard never starts again at the top.** Opening a screen puts it at the start of the content, and when what was pressed goes away, it goes on from the nearest place. Only after a page loads does the first Tab offer to skip the menu.
 - **What is typed straight after adding a field lands in it,** even within the same moment. The menu it was chosen from took the first letters before.
@@ -610,7 +610,7 @@ A test must be able to fail for a real reason. A bug fix comes with the test tha
 
 Phase 1 is finished when someone who hasn't seen PocketOrganizer can do all of this in a container, using only the interface:
 
-1. Set it up and choose a name and colour.
+1. Set it up and choose a name and color.
 2. From Blank, define three unrelated types, such as songs, craft projects and animals, in a few minutes each.
 3. Add entries with links between them, a running note, a running field, a file and one extra field.
 4. Save a view that filters by a link and a date.

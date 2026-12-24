@@ -84,7 +84,7 @@ onBothEngines('what a cell keeps about its sends', db => {
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0016-sent-cells', '0017-calendar'])
+      .where('name', 'in', ['0016-sent-cells', '0017-calendar', '0018-spelling'])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())

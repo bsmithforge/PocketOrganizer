@@ -15,7 +15,7 @@ A place called Harbour Museum, with only **People**:
 | Field | Kind |
 |---|---|
 | Name | Text, needed, shown in lists |
-| Organisation | Text, shown in lists |
+| Organization | Text, shown in lists |
 | Role | Text, shown in lists |
 | Email | An email |
 | Phone | A phone number |
@@ -25,7 +25,7 @@ A place called Harbour Museum, with only **People**:
 
 And five people:
 
-| Name | Organisation | Role | Email | Phone | Other |
+| Name | Organization | Role | Email | Phone | Other |
 |---|---|---|---|---|---|
 | Ada Mensah | Harbour Museum | Curator | ada@example.org | 020 7946 0017 | Birthday 29 December 1988 |
 | Jo Park | Valley Vets | Vet | jo@example.org | 020 7946 0102 | |

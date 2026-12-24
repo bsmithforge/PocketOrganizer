@@ -37,7 +37,7 @@ const sizes = {
   ],
 }
 
-/** Its first picture, or the icon of its type in the type's colour. Only decoration: its name is beside it. */
+/** Its first picture, or the icon of its type in the type's color. Only decoration: its name is beside it. */
 export function CardPicture({ type, picture, size }: Pick<Shown, 'type' | 'picture'> & { size: keyof typeof sizes }) {
   return (
     <span

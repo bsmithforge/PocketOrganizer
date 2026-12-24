@@ -12,7 +12,7 @@ import { Formatted } from '../write/formatted.tsx'
 import { compareLists, compareWords, type How } from './compare.ts'
 import { Mark } from './mark.tsx'
 
-/** Something on its own line, with a sign that doesn't depend on seeing colours. */
+/** Something on its own line, with a sign that doesn't depend on seeing colors. */
 function Line({ how, children }: { how: How; children: ReactNode }) {
   const { t } = useTranslation()
   const Sign = how === 'added' ? PlusIcon : MinusIcon

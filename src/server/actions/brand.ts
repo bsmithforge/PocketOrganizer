@@ -1,4 +1,4 @@
-// The settings of the whole place: its name, logo and colour, and how much is kept.
+// The settings of the whole place: its name, logo and color, and how much is kept.
 
 import { type Look, logoAt, type Settings } from '../../shared/brand.ts'
 import { Refused } from '../../shared/errors.ts'

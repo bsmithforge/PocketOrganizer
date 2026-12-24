@@ -25,7 +25,7 @@ The text is in the middle, with a settings panel at the side for state, schedule
 
 ## Habits worth copying
 
-- **Standard parts.** Buttons, inputs and dialogs always come from one component set, never built per screen. Colours are named by purpose, so dark mode works by itself.
+- **Standard parts.** Buttons, inputs and dialogs always come from one component set, never built per screen. Colors are named by purpose, so dark mode works by itself.
 - **Every confirmation works the same way**, and shows the server's actual reason when something fails.
 - **No empty result when access is missing.** A "not allowed" answer must never look like an empty list.
 - **Languages.** All text goes through translation, with plurals handled properly and no sentences glued together from pieces. Over 40 languages are included. A test language with altered letters makes missed text stand out.
@@ -39,7 +39,7 @@ A welcome message appears once, then stays away. Empty lists explain what the th
 
 ## Branding
 
-The admin can have its own name, logo and favicon. Colours can't be changed there, and this is set in the site's code.
+The admin can have its own name, logo and favicon. Colors can't be changed there, and this is set in the site's code.
 
 ## Making forms lighter
 
@@ -74,7 +74,7 @@ How they make sure:
 
 **Same idea**
 
-- A component set with named colours, which is also what makes our white labelling possible.
+- A component set with named colors, which is also what makes our white labeling possible.
 - All text goes through a translation layer from the start.
 - Works on a phone, by keyboard and with a screen reader.
 - What someone writes first, settings after as quiet rows, no box until reached for, and the layout chosen by the kind of field. Phase 2, step 8.
@@ -87,7 +87,7 @@ How they make sure:
 - An entry is one thing rather than a document with settings beside it: the same card wherever it shows, and a page with its face, what is on it and its story. The grid of languages and channels appears only for types that are sent.
 - Empty fields are names to add, not closed rows, because an entry is built up over time.
 - Views can be saved, with their own filters, grouping and columns.
-- Branding is in settings and includes colours and the sign-in page.
+- Branding is in settings and includes colors and the sign-in page.
 - French is the only second language planned.
 
 **Worth adding**

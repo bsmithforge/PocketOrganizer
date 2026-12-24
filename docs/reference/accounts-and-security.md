@@ -38,7 +38,7 @@ Two lessons from their design notes:
 
 ## API tokens
 
-- A recognisable prefix lets code hosts spot a leaked token automatically.
+- A recognizable prefix lets code hosts spot a leaked token automatically.
 - Only a hash is stored, and the token is shown once.
 - A token can do what its scopes allow **and** what its owner's role allows, whichever is less.
 - Command-line tools and AI agents can connect through a browser approval screen instead of a pasted token.
@@ -49,7 +49,7 @@ Two lessons from their design notes:
 - **Forged requests.** A change made with a cookie must also carry a custom header or come from the same site. Token requests don't need this, because browsers don't attach tokens on their own.
 - **Framing.** Other sites can't show the admin inside a frame.
 - **Cookies** are locked to the exact host over HTTPS.
-- **Sanitising.** HTML is cleaned before display, and unsafe link schemes are refused.
+- **Sanitizing.** HTML is cleaned before display, and unsafe link schemes are refused.
 
 ## Outgoing requests
 
@@ -90,7 +90,7 @@ The core records only a few sensitive actions, such as site exports and plugin t
 
 - **Show waiting invitations**, with resend and revoke, and one active link per address.
 - **Never use up a link just by opening it.** Our invitations get pasted into chat apps, which open links to build previews. Require a button press for invitations and password resets.
-- **Give tokens a recognisable prefix.**
+- **Give tokens a recognizable prefix.**
 - **Use one function for all outgoing requests**, with the checks above. Webhooks are our main use.
 - **Add a "trusted proxy" setting**, so rate limits see real visitor addresses behind Caddy or a container host.
 - **Decide whether backups include the app secret.** Our spec includes it, so a restore works in one step but the archive must be guarded like a password. Leaving it out is safer but breaks webhook signing until new keys are made. Suggested: keep it in, and offer to encrypt the archive with a passphrase.

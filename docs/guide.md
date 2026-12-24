@@ -81,7 +81,7 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 Turn on **On the calendar** where you change a type, and choose which of its dates show. Each can last **Until** another date, say **Where** it is, and come back **Every year**, such as a birthday.
 
 - **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
-- **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **The whole month** has the names in each day, in the color of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
 - **An event of one day** needs only its start. Adding its end starts at the same day and time, and moving the start moves the end along, so that it lasts as long. An end can't come before its start.
 - **While something goes on,** its card says so, and until when.
 - **A birthday on 29 February** shows on 28 February in other years.
@@ -125,7 +125,7 @@ A type can be **private**. Then only Owners and the people you pick know about i
 
 ## Make it yours
 
-- **Settings** has the name, logo and colour of the whole place, its time zone, and how many earlier versions to keep.
+- **Settings** has the name, logo and color of the whole place, its time zone, and how many earlier versions to keep.
 - **The button at the bottom of the menu** switches between light and dark, for this device only. If the server has [themes](themes.md), they are there too.
 
 ## By keyboard

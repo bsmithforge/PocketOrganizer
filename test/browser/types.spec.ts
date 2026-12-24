@@ -38,7 +38,7 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await page.getByRole('link', { name: 'Blank' }).click()
   await page.keyboard.type('Story')
   await expect(page.getByLabel('What are several called?')).toHaveValue('Stories')
-  await button(page, 'Choose an icon and colour').click()
+  await button(page, 'Choose an icon and color').click()
   await page.getByRole('radio', { name: 'Purple' }).click()
   await page.getByRole('radio', { name: 'Book', exact: true }).click()
   await button(page, 'Done').click()

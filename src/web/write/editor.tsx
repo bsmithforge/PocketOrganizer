@@ -98,7 +98,7 @@ export default function Editor({
     placeFile(editor, key, file)
     if (shownAs(file.type) === 'picture') setAdded(all => [...all, file.id])
   })
-  // A failed upload still has a place in the note until it is retried or cancelled.
+  // A failed upload still has a place in the note until it is retried or canceled.
   const waiting = isBusy || uploads.length > 0
   useEffect(() => onBusy?.(waiting), [waiting, onBusy])
   const addFiles = (files: File[], at?: number) => {
