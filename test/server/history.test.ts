@@ -310,14 +310,16 @@ onBothEngines('what a version says has changed', db => {
       { name: 'Home', was: [gold.id], now: [silver.id] },
     ])
     expect((await history(keeper, entry)).linked.map(each => each.title).sort()).toEqual(['Friend', 'Gold', 'Silver'])
-    // One secret for another looks the same from outside, so nothing is said about it.
-    expect(await changed(ed, entry)).toMatchObject([
-      { name: 'Friends', how: 'changed', was: [friend.id, 'other'], now: ['other'] },
-    ])
+    // One secret for another looks the same from outside, so nothing is said about it. Nor about a secret alone.
+    const [only, ...more] = await changed(ed, entry)
+    expect(more).toEqual([])
+    expect(only).toMatchObject({ name: 'Friends', how: 'removed', was: [friend.id] })
+    expect(only!.now).toBeUndefined()
     for (const at of [0, 1, 2]) {
       const opened = await version(ed, entry, at)
       expect(opened.linked.every(each => each.title === 'Friend')).toBe(true)
-      expect(opened.extra[0]!.value).toEqual(['other'])
+      expect(opened.extra[0]).not.toHaveProperty('value')
+      expect(opened.values).not.toHaveProperty('home')
       const { body: _, ...values } = opened.values
       const { body: __, ...before } = opened.was?.values ?? {}
       const answer = JSON.stringify([await history(ed, entry), { ...opened, values, was: before }])
@@ -344,7 +346,9 @@ onBothEngines('a version with nothing to say', db => {
     const [secret] = (await history(keeper, entry)).items
     for (const who of [ed, vi]) {
       expect(await by(who)).toEqual(['Jo', 'Sam'])
-      expect(await version(who, entry, secret!.id)).toMatchObject({ changes: [], values: { home: ['other'] } })
+      const opened = await version(who, entry, secret!.id)
+      expect(opened.changes).toEqual([])
+      expect(opened.values).not.toHaveProperty('home')
     }
     await setField(world, goats, 'Nick', { hidden: true })
     expect(await by(vi)).toEqual(['Sam'])

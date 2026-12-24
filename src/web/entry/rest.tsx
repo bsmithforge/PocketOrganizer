@@ -2,7 +2,6 @@
 // pictures that open what is known about them.
 
 import { useSearch } from '@tanstack/react-router'
-import { LockIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Last, Linked } from '../../shared/entries.ts'
 import { contentOf, shownAs } from '../../shared/files.ts'
@@ -95,7 +94,7 @@ export function Rest({
   }
 }
 
-/** What a link points at, as a chip with its type's icon. What someone can't see is only mentioned. */
+/** What a link points at, as a chip with its type's icon. What someone can't see shows nothing. */
 export function LinkChip({ id, linked }: { id: string; linked: Linked[] }) {
   const { t } = useTranslation()
   const { language } = useSearch({ strict: false })
@@ -103,13 +102,7 @@ export function LinkChip({ id, linked }: { id: string; linked: Linked[] }) {
   const found = linked.find(each => each.id === id)
   const type = types.find(each => each.id === found?.type)
   const look = 'inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-secondary py-0.5 ps-0.5 pe-2.5'
-  if (!found)
-    return (
-      <span data-slot="chip" className={`${look} ps-2 text-muted-foreground`}>
-        <LockIcon aria-hidden className="size-3.5" />
-        {t('entry.hidden')}
-      </span>
-    )
+  if (!found) return null
   return (
     <span data-slot="chip" className={look}>
       {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded-full" />}

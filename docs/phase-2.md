@@ -903,12 +903,12 @@ Left for later:
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
-**Also in this step,** decided by the maintainer on 24 December 2026: a link to an entry someone can't see shows nothing, like an empty value, wherever links show, instead of "Private entry". Saving an entry keeps such a link even though the person saving it can't see it, so nothing anyone wrote is lost.
+**Also in this step,** decided by the maintainer on 24 December 2026: a link to an entry someone can't see shows nothing, like an empty value, wherever links show, instead of "Private entry", even when some of its fields are Shared. Saving an entry keeps such a link even though the person saving it can't see it, so nothing anyone wrote is lost.
 
 **Still to do,** as of 24 December 2026, once steps 9 to 11 were merged:
 
-- **Links to entries someone can't see** show nothing, as decided above.
-- **What the walkers of step 11 met outside boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and a sentence in Change for several reads clumsily.
+- **Links to entries someone can't see** show nothing, as decided above. Done, as below.
+- **What the walkers of step 11 met outside boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and a sentence in Change for several reads clumsily. Done, as below.
 - **The tests this phase lists that aren't there yet,** such as the browser test of [Ease of use](#ease-of-use) and the two that go all the way through.
 - **Keyboard, screen reader, phone and dark mode** on every screen, against [How an entry and its card look and work](phase-2-ui.md).
 - **Every journey of the phase,** tried again on the finished app, then the final check from goals alone, wide and on a phone, and the table in [Ease of use](#ease-of-use) measured again.
@@ -916,13 +916,43 @@ Templates with the new switches, what [How an entry and its card look and work](
 
 **Done when** the final check below passes.
 
+#### Links to what someone can't see, and three small fixes, on 24 December 2026
+
+What it does now:
+
+- **A link to an entry someone can't see shows nothing,** as if the field were empty, also when the entry has Shared fields. That holds on the entry's page, its lines and its card, in lists and their cells, in search, the hover card, the calendar, boards and the story, in a note's links, in earlier versions and what they changed, and in every answer of the API. Nothing says that it is there: no "Something you can't see", no lock, and no count.
+- **Lists treat it as empty too.** "is empty" finds an entry whose only link is hidden, sorting puts it with the empty ones, and grouping puts it under "No Client", or whatever the field is called. Otherwise an order or a filter could tell that something is there.
+- **Saving keeps it.** Whatever someone sends for a field, the links in it they can't see stay where they were, each after the link it came after. That holds for changing one entry, changing several at once, adding and taking out, emptying the field, and correcting a note. `other`, which stood for them before, is refused now as a link to something that isn't there.
+- **Going back to an earlier version** brings back exactly what it had, also links that the person can't see, and drops those it didn't have.
+- **A send's record still shows what went out,** as Shared decides. A linked entry whose type shares nothing reads "A private entry" there, as section 5 of [SPEC.md](../SPEC.md) calls it, rather than "Something you can't see".
+- **"Undo changes"** above a list is a button like those beside it.
+- **The Filter panel** opens with only a field to choose. Remove and Add a condition show once a field is chosen, and taking the last condition away leaves the field to choose again.
+- **Change and Plan for several** say "Entries that someone else changed after you opened this list are left as they are."
+
+Answers that changed: every answer that holds an entry, a note or a version leaves out links to what someone can't see, where it said `other` before. That is `GET /entries`, `GET /entries/{id}`, `GET /board`, `GET /search`, the log, story and history of an entry with each version, and the answers of the addresses that add, change, copy or bring back an entry or a note. Lists that filter, sort or group by a link go by what someone can see. What `PATCH` and `PUT /entries/{id}`, `POST /several/change` and the addresses that add or correct a note keep is above. No address was added.
+
+What was checked: tests of the rules on both engines for what each answer shows, what saving keeps, its order, a field of one link, several at once, notes, going back, and filters, sorting and grouping. In the browser, someone who may only look finds nothing of the link on the page or in the list, someone who may change the entry keeps it when saving, and the Filter panel opens with only a field. The rules were broken on purpose 8 times, and every break was noticed. The screens were looked at wide and on a phone, and in dark mode.
+
+Suggested while building it, for the maintainer to decide:
+
+- **A field that holds one link takes the one someone chooses,** when it held one they can't see. Refusing would say that something is there, and keeping both doesn't fit the field. The earlier version keeps the one before.
+- **Going back to a version is exact,** also for links someone can't see, rather than keeping those added since. It changes everything else back too, and the version before keeps them.
+- **Removing a field of one entry** takes its links with it, also those someone can't see, as removing it always did. Undo brings it back.
+
+Left as they were, for the maintainer to decide whether they go too:
+
+- **A link field that can only link to types someone can't see** still offers "+ Client" to someone who may change the entry, and choosing it says "This links to something you don't have access to." Hiding the field from them would say less.
+- **A required link field** whose link is hidden reads as **Needed** to someone who can't see it, as an empty one does, though Mark sent doesn't count it as missing.
+- **A view whose filter names something someone can't see** says so, as section 7 of [SPEC.md](../SPEC.md) asks, with the same words for something deleted.
+- **A file used in an entry someone can't see** says "It is also used somewhere you can't see" in its details, because describing it changes it there too.
+
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
 - **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields Shared. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
 - **An entry of a type that sends to nowhere** says so, and someone who may change types gets a button, "Choose channels for Blog posts", that leads to the builder.
 - **Updating from phase 1** is tested from what phase 1 really stored. Its own code made an install with made-up data and recorded what its API answered, in `test/server/phase-1/`, which says how to make it again. On both engines, the test runs every update of phase 2 on it and compares 42 answers.
 
-**Result so far:** an install made by phase 1 opens after the update with every value, note, link, file and earlier version as it was, on both engines. The only difference is on purpose: owners may also plan, hold and record sends. Nothing of phase 2 is switched on, and languages, sending and the calendar work on it straight away. The same was done with real containers, from the image of phase 1 to this one: the update saved a copy of the database first, and nothing was lost. A planned day is due from the first moment of that day where the place is, also on a day whose midnight doesn't exist (Santiago, 6 September 2026) and on a day of 25 hours (Paris, 25 October 2026). 4 new browser tests, 7 tests of the templates, the test of updating and one of the clocks pass. Rules were broken on purpose 15 times, and 14 were noticed. The other, skipping the new search copies, changes nothing that a phase 1 install can hold, and is tested where it was added, in step 3.
+**Result so far:** an install made by phase 1 opens after the update with every value, note, link, file and earlier version as it was, on both engines. The only difference is on purpose: owners may also plan, hold and record sends. Since 24 December 2026 there is a second: a link to something someone can't see shows nothing, where phase 1 said `other`. Nothing of phase 2 is switched on, and languages, sending and the calendar work on it straight away. The same was done with real containers, from the image of phase 1 to this one: the update saved a copy of the database first, and nothing was lost. A planned day is due from the first moment of that day where the place is, also on a day whose midnight doesn't exist (Santiago, 6 September 2026) and on a day of 25 hours (Paris, 25 October 2026). 4 new browser tests, 7 tests of the templates, the test of updating and one of the clocks pass. Rules were broken on purpose 15 times, and 14 were noticed. The other, skipping the new search copies, changes nothing that a phase 1 install can hold, and is tested where it was added, in step 3.
 
 Measured on 19 December 2026, on the same laptop, as in step 3. The 10,000 songs, in English and French, now go to four channels:
 
@@ -1058,6 +1088,7 @@ On 24 December 2026:
 | What does Space do on a board? | It picks a card up, then an arrow chooses the lane and Space drops it, as on other boards. In tables and card lists it shows the whole card, and so it does on a board for someone who may only look. Decided by the maintainer |
 | How does a type with no choice field get a board? | Board offers "Make a board", which adds the field and saves the board as a view at once, so it is on the Boards page. One Undo takes both back. For a type that has such a field, Board is a layout like Table and Cards until it is saved as a view. Agreed by the maintainer with the rough version |
 | What does a link to an entry someone can't see show? | Nothing, like an empty value, rather than "Private entry", which two testers read as a trace of something hidden. It is a fix of its own, for every place a link shows, not part of boards. Decided by the maintainer |
+| Does such a link still show the entry's Shared fields? | No, nothing at all. This replaces the earlier rule of [SPEC.md](../SPEC.md), which showed them, so that nothing hidden is revealed and hidden and missing get the same answer. Shared still decides what goes out when an entry is sent. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | Is the order of the cards on a board kept? | Yes, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | Which field gives a board its lanes? | A setting of the type, in the type builder. Every board of the type uses it, unless a saved board chose another field. Nothing about boards is kept on a device. Decided by the maintainer |
 | What happens to that order on a board with a sort of its own? | The sort wins. A moved card goes where the sort puts it, and cards don't move within a lane. Without a sort, a board shows the order people arranged. Decided by the maintainer |

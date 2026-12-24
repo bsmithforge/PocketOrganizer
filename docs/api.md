@@ -437,7 +437,7 @@ Adds an entry. Sending the same "once" again doesn't add another.
 - **Takes:** an object
   - `type`: text. The ID of a type.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
-  - `values`: an object with anything under each name, optional. Values by the key of their field.
+  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
   - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
 - **Gives:** [Entry](#entry) (201)
@@ -461,13 +461,13 @@ Changes an entry in one language. Only send the values that change, and null to 
 - **Takes:** an object
   - `marker`: text. From your copy of it, in the language you read it in. Refused if someone changed it since.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
-  - `values`: an object with anything under each name, optional. Values by the key of their field.
+  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
   - `place`: an object, optional. Where it goes on the boards of its type, such as when it moves to another lane. It makes no version.
     - `after`: text of up to 100 characters or null. The ID of another entry of its type, which it comes right after, or null to come first of all.
   - `asides`: a list of objects, optional. What someone gave up for what somebody else wrote. It only goes into the history.
     - `id`: a UUID.
-    - `values`: an object with anything under each name, optional. Values by the key of their field.
+    - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
     - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
 - **Gives:** [Entry](#entry) (200)
 
@@ -603,7 +603,7 @@ Adds a note, or a value to a running field. Sending the same "once" again doesn'
   - `value`: anything, optional. For a running field.
   - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
-  - `links`: a list of text, optional. The IDs of entries that a note links to.
+  - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
   - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
 - **Gives:** [LogItem](#logitem) (201)
 
@@ -618,7 +618,7 @@ Corrects something in the log. What it said before is kept.
   - `value`: anything, optional. For a running field.
   - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
-  - `links`: a list of text, optional. The IDs of entries that a note links to.
+  - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
 - **Gives:** [LogItem](#logitem) (200)
 
 #### `DELETE /entries/{id}/log/{item}`
@@ -1248,7 +1248,7 @@ Who did what, the newest first. Only about what you can see.
 - `type`: text. The ID of its type.
 - `key`: text. Its short name.
 - `title`: text.
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
 - `linked`: a list of [Linked](#linked). Everything its links point at.
 - `files`: a list of [File](#file). Every file in it.
 - `marker`: text. Send it back when changing this entry.
@@ -1406,7 +1406,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `text`: text.
   - `language`: text, optional. The code of the language, when the words are only in another one.
 - `card`: an object, optional. List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone.
-  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
   - `linked`: a list of [Linked](#linked). Everything its links point at.
   - `files`: a list of [File](#file). The files in its fields.
   - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
@@ -1489,7 +1489,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `type`: text. The ID of its type.
 - `key`: text. Its short name.
 - `title`: text.
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
 - `linked`: a list of [Linked](#linked). Everything its links point at.
 - `files`: a list of [File](#file). Every file in it.
 - `marker`: text. Send it back when changing this entry.
@@ -1521,14 +1521,14 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `value`: anything, optional. Depends on the kind of field.
 - `text`: text. A note as Markdown, or a remark beside a value.
 - `translations`: [Translations](#translations), optional.
-- `links`: a list of text.
+- `links`: a list of text. What a note links to, without what you can't see.
 - `added`: [Trace](#trace).
 - `earlier`: a list of objects.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `value`: anything, optional. Depends on the kind of field.
   - `text`: text. A note as Markdown, or a remark beside a value.
   - `translations`: [Translations](#translations), optional.
-  - `links`: a list of text.
+  - `links`: a list of text. What a note links to, without what you can't see.
   - `corrected`: [Trace](#trace).
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `removed`: [Trace](#trace), optional.
@@ -1836,13 +1836,13 @@ It is an object with an object with text under each name under each name.
 - `since`: text. When this person started, and "at" is when they stopped.
 - `from`: text, optional. When the version ended that this one brought back.
 - `changes`: a list of [Change](#change).
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
 - `extra`: a list of [ExtraField](#extrafield).
 - `title`: text.
 - `linked`: a list of [Linked](#linked).
 - `files`: a list of [File](#file).
 - `was`: an object, optional. What it said before.
-  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
   - `extra`: a list of [ExtraField](#extrafield).
 - `type`: text.
 - `isNow`: true or false.

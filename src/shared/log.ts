@@ -11,7 +11,7 @@ export interface Said {
   value?: unknown
   /** The note itself, as Markdown, or a remark beside a value in plain text. */
   text: string
-  /** What a note links to. Entries you can't see are only counted, under "other". */
+  /** What a note links to. Entries you can't see are left out. */
   links: string[]
   /** The text in other languages, when someone translated it. */
   translations?: Translations

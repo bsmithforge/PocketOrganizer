@@ -224,9 +224,9 @@ export function storedValue(field: StoredType['fields'][number], entry: Held): u
         : (place === 'versions' ? entry.own : entry.shared)[field.id]
 }
 
-/** The entries a field links to. Those this person can't see are mentioned together, as "other". */
+/** The entries a field links to that this person can see. The rest are left out, as if the field didn't hold them. */
 export function linkValue(ids: string[] = [], seen: Linked[]) {
-  const shown = ids.map(id => (seen.some(each => each.id === id) ? id : 'other'))
+  const shown = ids.filter(id => seen.some(each => each.id === id))
   return shown.length ? [...new Set(shown)] : undefined
 }
 

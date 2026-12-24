@@ -55,8 +55,7 @@ export function Links({
       {value.length > 0 && (
         <ul {...panel('list', 'rounded-lg')}>
           {value.map(id => {
-            const name =
-              id === 'other' ? t('entry.hidden') : linked.find(each => each.id === id)?.title || t('entry.untitled')
+            const name = linked.find(each => each.id === id)?.title || t('entry.untitled')
             return (
               <li key={id} className="flex items-center justify-between gap-2 py-1 ps-2.5 pe-1 text-sm">
                 <LinkedName id={id} linked={linked} />

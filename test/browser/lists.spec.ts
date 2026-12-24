@@ -49,8 +49,12 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await expect(names(page)).toHaveText(['Salt', 'Moon', 'Élan', 'Tide'])
   await expect(fits(page)).toHaveText('4 entries')
 
+  // It starts with the one thing to choose: a field.
   await button(page, 'Filter').click()
   const first = page.getByRole('group', { name: 'Condition 1' })
+  await expect(first.getByRole('combobox')).toHaveCount(1)
+  await expect(button(page, 'Remove condition 1')).toHaveCount(0)
+  await expect(button(page, 'Add a condition')).toHaveCount(0)
   await first.getByLabel('Field').selectOption('Stage')
   await first.getByLabel('Idea').check()
   await expect(names(page)).toHaveText(['Salt', 'Moon', 'Tide'])
@@ -133,6 +137,8 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await expect(al.getByLabel('Field')).toHaveText(/Something that was removed/)
   await button(al, 'Remove condition 1').click()
   await expect(names(al)).toHaveCount(4)
+  await expect(al.getByLabel('Field')).toHaveValue('')
+  await expect(button(al, 'Add a condition')).toHaveCount(0)
 })
 
 test('a list is sorted, grouped, and shows the columns that were chosen', async ({ page }) => {

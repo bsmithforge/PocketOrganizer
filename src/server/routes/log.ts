@@ -39,7 +39,10 @@ const said = {
     .optional()
     .describe('A note as Markdown, or a remark beside a value'),
   translations: translationsOf({ text: mostInLog.text }),
-  links: z.array(z.string()).optional().describe('The IDs of entries that a note links to'),
+  links: z
+    .array(z.string())
+    .optional()
+    .describe("The IDs of entries that a note links to. It keeps those that you can't see"),
 }
 const addShape = z.strictObject({
   field: z.string().optional().describe('The key or the ID of a running field. Left out for a note'),

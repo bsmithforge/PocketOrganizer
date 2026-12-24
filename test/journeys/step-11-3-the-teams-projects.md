@@ -46,5 +46,6 @@ Read the board, the projects and search, signed in as Kim.
 - The board has the lanes Brief, In progress, Review, Delivered and Unassigned, holding 1, 2, 1, 1 and 1 projects.
 - None of the three projects in the trash is in any answer Kim gets: the board, the list of projects or a search for their names.
 - No client's name is in any answer Kim gets, and a search for "Northwind" finds nothing.
+- No answer Kim gets has a client's ID or `other` in a project's Client, and Client is empty on every project, on its card and its page.
 
-Worth knowing, but not needed to pass: what the walker said about each card's Client. Until step 12, a link to an entry someone can't see shows "Something you can't see". The maintainer decided on 24 December 2026 that it shows nothing instead, so a walker who notices it is right, and step 12 takes it away.
+Since step 12, a link to an entry someone can't see shows nothing, as the maintainer decided on 24 December 2026. A walker who meets any trace of a client, such as "Something you can't see" or a lock, has found something to fix.

@@ -163,7 +163,10 @@ export async function linksInText(
   return ids.filter(id => counts.some(each => each.id === id))
 }
 
-/** "other" stands for the entries it linked to before that this person can't see, and keeps them. */
+/**
+ * What it linked to before that this person can't see stays, where it was, since they were never shown it.
+ * Only one link can take the place of another, in a field that holds one.
+ */
 export async function checkLinks(
   db: Database,
   person: Person,
@@ -172,17 +175,14 @@ export async function checkLinks(
   { had, self }: { had: string[]; self: string | undefined },
   wrong: (message: string) => void,
 ): Promise<string[]> {
-  if (isEmpty(given)) return []
-  const sent = [given].flat()
+  const sent = isEmpty(given) ? [] : [given].flat()
   if (!sent.every(each => typeof each === 'string')) {
     wrong(`"${field.name}" must be a list of the IDs of entries.`)
     return had
   }
   const known = await nameEntries(db, person.brand.id, [...new Set([...had, ...sent])])
   const seen = known.filter(each => levelFor(person, each.type) !== 'none')
-  const ids = [
-    ...new Set(sent.flatMap(each => (each === 'other' ? had.filter(id => !seen.some(one => one.id === id)) : [each]))),
-  ]
+  const ids = [...new Set(sent)]
   for (const id of ids) {
     if (had.includes(id)) continue
     const target = seen.find(each => each.id === id)
@@ -191,7 +191,15 @@ export async function checkLinks(
     else if (id === self) wrong(`"${field.name}" can't link to the entry it is in.`)
   }
   if (!field.many && ids.length > 1) wrong(`"${field.name}" can only link to one entry.`)
-  return ids
+  const unseen = had.filter(id => !ids.includes(id) && !seen.some(each => each.id === id))
+  if (!unseen.length || (!field.many && ids.length)) return ids
+  // Each stays after the link it came after, of those still there.
+  const after = new Map<string | undefined, string[]>()
+  let last: string | undefined
+  for (const id of had)
+    if (unseen.includes(id)) after.set(last, [...(after.get(last) ?? []), id])
+    else if (ids.includes(id)) last = id
+  return [...(after.get(undefined) ?? []), ...ids.flatMap(id => [id, ...(after.get(id) ?? [])])]
 }
 
 async function checkExtra(

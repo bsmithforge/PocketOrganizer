@@ -342,7 +342,6 @@ function useGroupName(parts: Named[], { group }: Shape, cell: ReturnType<typeof 
       case 'tags':
         return String(value)
       case 'link':
-        if (value === 'other') return t('entry.hidden')
         return first.linked.find(each => each.id === value)?.title || t('entry.untitled')
       default:
         // Entries of one group can differ in capitals and accents. The first one gives it its name.

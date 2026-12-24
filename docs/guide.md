@@ -130,7 +130,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 Under **Members**, press **Invite someone** and send them the link. You choose what they can do:
 
-- **What they see:** for all types, or type by type. Anything they can't see is never mentioned to them.
+- **What they see:** for all types, or type by type. Anything they can't see is never mentioned to them. A link to it shows nothing, as if the field were empty, and stays when they change the entry.
 - **What else they may do:** change types, delete for good, manage members, or change the settings.
 
 A type can be **private**. Then only Owners and the people you pick know about it.

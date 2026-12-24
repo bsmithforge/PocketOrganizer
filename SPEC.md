@@ -1049,7 +1049,7 @@ Each is on or off for each person. These are the starting points:
 - **Nobody can give what they don't have.** An Admin without access to Contacts can't give it to themselves or anyone else. Only an Owner, or someone who already has it, can.
 - **Nobody can change someone who has more than they do.**
 - **The same permissions apply everywhere:** lists, search, counts, views, calendar links, collections, history, the activity log, exports, webhooks and the API.
-- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see its shared fields, or "Private entry" if it has none.
+- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history and notes treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. What goes out when an entry is sent still follows its Shared fields.
 
 In version 1, access is per type, not per field. To let Editors choose a post's author without seeing phone numbers, keep public profiles and private contacts as two types and link them.
 
@@ -1185,6 +1185,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
+| Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | License | MIT |
 

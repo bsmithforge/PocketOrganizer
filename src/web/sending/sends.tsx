@@ -282,7 +282,7 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
 function WentOut({ cell, send }: { cell: Cell; send: Send }) {
   const { t } = useTranslation()
   const { copy } = send
-  // What linked entries were called then. One that shared nothing is only mentioned.
+  // What linked entries were called then. One that shared nothing went out as a private entry.
   const linked: Linked[] = copy.linked.flatMap(each =>
     each.title === undefined ? [] : [{ id: each.id, type: each.type ?? '', title: each.title, trashed: false }],
   )
@@ -292,7 +292,7 @@ function WentOut({ cell, send }: { cell: Cell; send: Send }) {
         <div key={field.id} className="flex flex-col gap-1">
           <dt className="break-words text-muted-foreground">{field.name}</dt>
           <dd>
-            <Value field={field} value={field.value} linked={linked} />
+            <Value field={field} value={field.value} linked={linked} unnamed={t('sending.wentPrivate')} />
           </dd>
         </div>
       ))}

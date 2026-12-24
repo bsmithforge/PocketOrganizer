@@ -393,13 +393,14 @@ onBothEngines('links', db => {
     const codes = async (values: object) => (await change(owner, await look(owner, entry), { values })).codes
     const wrong = ['invalid_value values.home']
     expect(await codes({ home: [nothing] })).toEqual(wrong)
-    expect(await codes({ home: 'other' })).toEqual([])
+    expect(await codes({ home: 'other' })).toEqual(wrong)
     expect(await codes({ home: 5 })).toEqual(wrong)
     expect(await codes({ home: [c.id] })).toEqual(wrong)
     expect(await codes({ home: [a.id, b.id] })).toEqual(wrong)
     expect(await codes({ see_also: [entry.id] })).toEqual(['invalid_value values.see_also'])
     await trash(owner, b)
-    expect(await codes({ home: [b.id] })).toEqual(wrong)
+    expect(await codes({ see_also: [b.id] })).toEqual(['invalid_value values.see_also'])
+    await edit(owner, await look(owner, entry), { values: { home: a.id } })
 
     // Hidden fields no longer show anything, in either direction.
     const fields = type.fields.map(each => (each.key === 'old' ? { ...each, hidden: true } : each))
@@ -471,8 +472,9 @@ onBothEngines('someone with less access', db => {
 
     const jo = await invite('Jo', editor)
     const seen = await look(jo, entry)
-    expect(seen.values.see).toEqual(['other', place.id])
-    expect(seen.extra[0]!.value).toEqual(['other'])
+    // A link to what they can't see shows nothing, as an empty value does.
+    expect(seen.values.see).toEqual([place.id])
+    expect(seen.extra[0]).not.toHaveProperty('value')
     expect(seen.linked.map(each => each.title)).toEqual(['Harbour'])
     // Every answer is the same as for something that doesn't exist.
     const answer = async (method: string, path: string, body?: object) => {
@@ -509,12 +511,62 @@ onBothEngines('someone with less access', db => {
     for (const id of [one.id, two.id, secret.id]) expect(everything).not.toContain(id)
 
     // What they can't see is never lost, wherever they put it.
-    const saved = await edit(jo, seen, { values: { see: [place.id, 'other'], size: 1 } })
-    expect(saved.values.see).toEqual([place.id, 'other'])
-    expect((await look(owner, entry)).values.see).toEqual([place.id, one.id, two.id])
-    await edit(jo, saved, { values: { see: [place.id] } })
-    expect((await look(owner, entry)).values.see).toEqual([place.id])
+    const saved = await edit(jo, seen, { values: { see: [place.id], size: 1 } })
+    expect(saved.values.see).toEqual([place.id])
+    expect((await look(owner, entry)).values.see).toEqual([one.id, place.id, two.id])
     expect(await look(owner, one)).toEqual(one)
+  })
+
+  test('keep the links that they can not see, whatever they change around them', async () => {
+    const { owner, add: invite } = await setUpInstall(db())
+    const open = await makePlaces(owner)
+    const secret = await makeType(owner, { name: 'Secret', plural: 'Secrets', private: true })
+    const type = await makeType(owner, {
+      fields: [
+        name,
+        { name: 'See', kind: 'link', many: true },
+        { name: 'One', kind: 'link' },
+        { name: 'Size', kind: 'number' },
+      ],
+    })
+    const [a, b] = [await add(owner, open, { name: 'A' }), await add(owner, open, { name: 'B' })]
+    const [x, y] = [await add(owner, secret, { name: 'X' }), await add(owner, secret, { name: 'Y' })]
+    const extra = [{ name: 'Own', kind: 'link', value: [x.id, a.id] }]
+    const entry = await add(owner, type, { name: 'E', see: [x.id, a.id, y.id], one: x.id }, { extra })
+    const jo = await invite('Jo', editor)
+    const stored = async () => {
+      const { values, extra } = await look(owner, entry)
+      return [values.see, values.one, extra[0]!.value]
+    }
+
+    // Something else, the same links, or nothing at all, leaves them as they were.
+    let now = await edit(jo, await look(jo, entry), { values: { size: 1 } })
+    expect([now.values.see, now.values.one, now.extra[0]!.value]).toEqual([[a.id], undefined, [a.id]])
+    const own = now.extra[0]!.id
+    now = await edit(jo, now, { values: { see: [a.id], one: null }, extra: [{ id: own, value: [] }] })
+    expect(await stored()).toEqual([[x.id, a.id, y.id], [x.id], [x.id]])
+    // Each stays after the link it came after, as links that they can see come and go.
+    now = await edit(jo, now, { values: { see: [b.id, a.id] } })
+    expect(await stored()).toEqual([[x.id, b.id, a.id, y.id], [x.id], [x.id]])
+    now = await edit(jo, now, { values: { see: [b.id] } })
+    expect(await stored()).toEqual([[x.id, b.id, y.id], [x.id], [x.id]])
+    now = await edit(jo, now, { values: { see: null }, extra: [{ id: own, value: [b.id] }] })
+    expect(await stored()).toEqual([[x.id, y.id], [x.id], [x.id, b.id]])
+    expect(now.values).not.toHaveProperty('see')
+    // A field that holds one link can only hold the one they chose.
+    now = await edit(jo, now, { values: { one: a.id } })
+    expect(now.values.one).toEqual([a.id])
+    expect((await stored())[1]).toEqual([a.id])
+    // So does changing several at once.
+    const several = async (change: object) => {
+      const { marker } = await look(jo, entry)
+      const { status } = await jo.ask('POST', '/several/change', { entries: [{ id: entry.id, marker }], ...change })
+      expect(status).toBe(200)
+      return (await stored())[0]
+    }
+    expect(await several({ add: { see: [a.id, b.id] } })).toEqual([x.id, y.id, a.id, b.id])
+    expect(await several({ remove: { see: [a.id] } })).toEqual([x.id, y.id, b.id])
+    expect(await several({ values: { see: [a.id] } })).toEqual([x.id, y.id, a.id])
   })
 
   test('can look without changing anything, and not into the trash', async () => {

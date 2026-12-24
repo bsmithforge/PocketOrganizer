@@ -377,6 +377,7 @@ onBothEngines('with 10,000 entries', db => {
         150,
       ],
       ['filtered by a link', shape({ conditions: [{ field: 'about', is: 'any_of', value: [targets[3]] }] }), 150],
+      ['filtered by having no link', shape({ conditions: [{ field: 'about', is: 'empty' }] }), 150],
       ['grouped by a choice', shape({ group: { field: 'status' }, sort: [{ field: 'name' }] }), 150],
       ['grouped by month', shape({ group: { field: 'day' } }), 150],
       ['grouped by tags', shape({ group: { field: 'tags' } }), 150],

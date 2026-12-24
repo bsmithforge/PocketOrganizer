@@ -134,7 +134,7 @@ onBothEngines('the cards of search results', db => {
     expect(whole.linked.map(each => each.id)).toEqual([other.id])
   })
 
-  test('show a link to a type the reader cannot see as "other", and send no title of it', async () => {
+  test('show nothing of a link to a type the reader cannot see', async () => {
     const { owner, add: invite } = await setUpInstall(db())
     const secret = await makeType(owner, {
       name: 'Secret',
@@ -156,9 +156,9 @@ onBothEngines('the cards of search results', db => {
     const jo = await invite('Jo', editor)
 
     const [result] = await search(jo, 'walrus')
-    expect(result!.card!.values.hush).toEqual(['other'])
-    expect(result!.card!.values.see).toEqual(['other', place.id])
-    expect(result!.card!.extra[0]!.value).toEqual(['other'])
+    expect(result!.card!.values).not.toHaveProperty('hush')
+    expect(result!.card!.values.see).toEqual([place.id])
+    expect(result!.card!.extra[0]).not.toHaveProperty('value')
     expect(result!.card!.linked.map(each => each.title)).toEqual(['Harbour'])
     expect(JSON.stringify(result)).not.toContain('Zebrafish')
     expect(JSON.stringify(result)).not.toContain(hidden.id)

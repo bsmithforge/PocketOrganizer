@@ -27,6 +27,16 @@ const answers: Record<string, unknown> = read('answers.json')
 // The one thing that reads differently, on purpose: since step 4 of phase 2, Owners may also plan, hold and record
 // sends.
 ;(answers['sam /session'] as { access: { permissions: string[] } }).access.permissions.push('send')
+// And since step 12, a link to something someone can't see shows nothing, where it said "other".
+for (const answer of Object.values(answers)) {
+  const values = (answer as { values?: Record<string, unknown> }).values ?? {}
+  for (const [key, value] of Object.entries(values)) {
+    if (!Array.isArray(value) || !value.includes('other')) continue
+    const left = value.filter(each => each !== 'other')
+    if (left.length) values[key] = left
+    else delete values[key]
+  }
+}
 
 /** Puts the install back as phase 1 stored it, rows and files. */
 async function load(db: Database) {

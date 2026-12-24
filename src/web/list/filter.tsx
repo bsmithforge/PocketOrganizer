@@ -62,6 +62,12 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
     const broken = now.filter(each => each.field && !findPart(parts, each.field))
     later({ match: how, conditions: [...complete(now), ...broken.map(({ id: _, ...each }) => each)] })
   }
+  // A row without a field yet is where the next condition goes, so adding another waits for it. Alone, it stays.
+  const isWaiting = rows.some(each => !each.field)
+  const remove = (row: Row) => {
+    const left = rows.filter(each => each.id !== row.id)
+    change(left.length ? left : [blank()])
+  }
   return (
     <div className="flex flex-col gap-3">
       {rows.length > 1 && (
@@ -85,10 +91,10 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
           linked={linked}
           onPicked={onPicked}
           onChange={next => change(rows.map(each => (each.id === row.id ? next : each)))}
-          onRemove={() => change(rows.filter(each => each.id !== row.id))}
+          onRemove={rows.length > 1 || row.field ? () => remove(row) : undefined}
         />
       ))}
-      {rows.length < mostOf.conditions && (
+      {rows.length < mostOf.conditions && !isWaiting && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setRows([...rows, blank()])}>
           <PlusIcon data-icon="inline-start" />
           {t('list.addCondition')}
@@ -140,7 +146,7 @@ function Line({
   row: Row
   number: number
   onChange: (row: Row) => void
-  onRemove: () => void
+  onRemove: (() => void) | undefined
 }) {
   const { t } = useTranslation()
   const part = findPart(parts, row.field)
@@ -165,7 +171,7 @@ function Line({
     <div
       role="group"
       aria-label={t('list.condition', { number })}
-      className="flex flex-wrap items-start gap-2 max-sm:border-b max-sm:pb-3 max-sm:last:border-0"
+      className="flex flex-wrap items-start gap-2 max-sm:border-b max-sm:pb-3 max-sm:last:border-0 max-sm:last:pb-0"
     >
       <PartSelect
         parts={parts.filter(each => testsOf[each.kind].length > 0)}
@@ -203,15 +209,17 @@ function Line({
           />
         )}
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="text-muted-foreground"
-        aria-label={t('list.removeCondition', { number })}
-        onClick={onRemove}
-      >
-        <XIcon />
-      </Button>
+      {onRemove && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground"
+          aria-label={t('list.removeCondition', { number })}
+          onClick={onRemove}
+        >
+          <XIcon />
+        </Button>
+      )}
     </div>
   )
 }

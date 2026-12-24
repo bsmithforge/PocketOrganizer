@@ -129,7 +129,7 @@ function knownOptions({ kind, options = [] }: Field, value: unknown) {
   return kind === 'choices' ? known : known[0]
 }
 
-/** Links to entries that this person can't see are only mentioned together. */
+/** Links to entries that this person can't see are left out. */
 const shownValue = (kind: Kind, value: unknown, seen: Named['seen']) =>
   kind === 'link' ? linkValue(value as string[] | undefined, seen) : value
 
@@ -317,10 +317,11 @@ export async function restoreVersion(
     }
 
     const values: Record<string, unknown> = {}
-    // What it had counts as chosen before, so links to what this person can't see and removed options come back too.
+    // What it had then counts as chosen before, so links to what this person can't see and removed options come back
+    // too. Links it didn't have then go, also those that this person can't see, so that going back is exact.
     const before = { ...entry, shared: { ...entry.shared }, own: { ...entry.own }, links: { ...entry.links } }
     const hadLinks = (id: string, ids: unknown) => {
-      before.links[id] = [...new Set([...(entry.links[id] ?? []), ...(ids as string[])])]
+      before.links[id] = [...new Set(ids as string[])]
     }
     for (const { id, kind, title, hidden, running, perLanguage, many = false } of type.fields) {
       if (hidden || running || now.unfit.includes(id) || (only && !(id in only.values))) continue
