@@ -4,7 +4,7 @@ Base source: [mmistakes/minimal-mistakes](https://github.com/mmistakes/minimal-m
 
 Date taken: 2026-12-24.
 
-License: MIT; attribution is maintained by the upstream repository.
+License: MIT, kept beside this note as `LICENSE`. Copyright (c) 2013-2024 Michael Rose.
 
 Tool: Git checkout at the pinned commit, followed by a byte-preserving copy into `files/source/`.
 

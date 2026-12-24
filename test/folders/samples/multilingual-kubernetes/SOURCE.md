@@ -4,7 +4,7 @@ Source: [kubernetes/website](https://github.com/kubernetes/website) at commit `7
 
 Date taken: 2026-12-24.
 
-License: Apache-2.0; attribution is in `files/LICENSE`.
+License: CC BY 4.0, in `files/LICENSE`. Attribution: The Kubernetes Authors, from https://github.com/kubernetes/website, licensed CC BY 4.0. Only the folders listed below were copied, unchanged.
 
 Source paths: `content/en/docs/home/`, `content/fa/docs/home/`, `content/fr/docs/home/`, and `content/zh-cn/docs/home/`.
 

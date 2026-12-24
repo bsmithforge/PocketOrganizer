@@ -4,7 +4,7 @@ Source: [Vaultorial/obsidian-templates](https://github.com/Vaultorial/obsidian-t
 
 Date taken: 2026-12-24.
 
-License: MIT; attribution is in the upstream `LICENSE` file.
+License: MIT, kept beside this note as `LICENSE`. Copyright (c) 2026 Vaultorial.
 
 Source path: `para-starter-vault/`.
 

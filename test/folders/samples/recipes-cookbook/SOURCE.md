@@ -4,7 +4,7 @@ Source: [mattbat/cookbook](https://github.com/mattbat/cookbook) at commit `f4062
 
 Date taken: 2026-12-24.
 
-License: MIT; attribution is in the upstream `LICENSE` file.
+License: MIT, kept beside this note as `LICENSE`. Copyright (c) 2015-2018 Dean Attali.
 
 Source paths: three files in `_recipes/` and their three linked JPEGs in `img/`.
 

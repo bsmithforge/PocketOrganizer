@@ -4,7 +4,7 @@ Source: [meta/docusaurus](https://github.com/facebook/docusaurus) at commit `a6c
 
 Date taken: 2026-12-24.
 
-License: MIT; attribution is maintained by the upstream repository.
+License: MIT for the code of the example site, and CC BY 4.0 for documentation, as the repository's README says. Both are kept beside this note, as `LICENSE` and `LICENSE-docs`. Attribution: Copyright (c) Facebook, Inc. and its affiliates, from https://github.com/facebook/docusaurus. Only the files listed below were copied, unchanged.
 
 Source paths: `examples/classic/README.md`, the selected files in `examples/classic/blog/`, `examples/classic/blog/authors.yml`, and `examples/classic/blog/tags.yml`.
 

@@ -4,7 +4,7 @@ The brief is a Phase 3 test-fixture task, not an application feature.
 
 It matches the Phase 3 plan: collections are Markdown folders, source bytes must stay unchanged, and the large collection is recorded without being copied.
 
-The fixtures use fixed commits and allowed licenses only: MIT, Apache-2.0, or the dual MIT/Apache-2.0 license.
+The fixtures use fixed commits and allowed licenses only: MIT, Apache-2.0, the dual MIT/Apache-2.0 license, or CC BY 4.0 with its attribution recorded. The Kubernetes website is CC BY 4.0, not Apache-2.0, and the Docusaurus documentation is CC BY 4.0 too.
 
 | Brief case | Fixture | Result |
 | --- | --- | --- |
