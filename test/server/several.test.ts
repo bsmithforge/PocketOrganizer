@@ -184,29 +184,29 @@ onBothEngines('changing several entries', db => {
       fields: [
         { name: 'Name', kind: 'text', title: true },
         { name: 'Tags', kind: 'tags' },
-        { name: 'Colours', kind: 'choices', options: [{ name: 'Red' }, { name: 'Blue' }, { name: 'Green' }] },
+        { name: 'Colors', kind: 'choices', options: [{ name: 'Red' }, { name: 'Blue' }, { name: 'Green' }] },
         { name: 'Refs', kind: 'link', many: true },
         { name: 'Main', kind: 'link', many: false },
       ],
     })
-    const colour = (name: string) => note.fields[2]!.options!.find(each => each.name === name)!.id
+    const color = (name: string) => note.fields[2]!.options!.find(each => each.name === name)!.id
     const [e1, e2] = [await make({ name: 'One' }), await make({ name: 'Two' })]
     const hidden = await make({ name: 'Mole' }, mole)
     const makeNote = async (values: object) =>
       (await owner.ask('POST', '/entries', { type: note.id, values })).json as Entry
-    const x = await makeNote({ name: 'X', tags: ['red', 'Blue'], colours: ['Red'], refs: [hidden.id, e1.id] })
+    const x = await makeNote({ name: 'X', tags: ['red', 'Blue'], colors: ['Red'], refs: [hidden.id, e1.id] })
     const y = await makeNote({ name: 'Y', tags: ['blue'] })
     const editor = await add('Ed', editorWith([]))
     const answer = await editor.ask('POST', '/several/change', {
       entries: chosen(x, y),
-      add: { tags: ['Green', 'BLUE'], colours: ['Blue'], refs: [e2.id] },
-      remove: { tags: ['RED'], colours: [colour('Red')], refs: [e1.id] },
+      add: { tags: ['Green', 'BLUE'], colors: ['Blue'], refs: [e2.id] },
+      remove: { tags: ['RED'], colors: [color('Red')], refs: [e1.id] },
     })
     expect(answer.json).toEqual({ done: [x.id, y.id], failed: [] })
     const [x2, y2] = [await look(owner, x.id), await look(owner, y.id)]
     expect(x2.values.tags).toEqual(['Blue', 'Green'])
     expect(y2.values.tags).toEqual(['blue', 'Green'])
-    expect(x2.values.colours).toEqual([colour('Blue')])
+    expect(x2.values.colors).toEqual([color('Blue')])
     expect(x2.values.refs).toEqual([hidden.id, e2.id])
 
     const single = await owner.ask('POST', '/several/change', { entries: chosen(x2), add: { main: [e1.id] } })

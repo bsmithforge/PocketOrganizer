@@ -18,7 +18,7 @@ function newToken() {
 
 export type StoredInvitation = Omit<Invitation, 'canChange'>
 
-/** Invitations that were neither used nor cancelled. They may have run out. */
+/** Invitations that were neither used nor canceled. They may have run out. */
 const waiting = (db: Database) =>
   db
     .selectFrom('invitations')
@@ -93,7 +93,7 @@ export async function openInvitation(db: Database, token: string) {
 }
 
 /** Returns false when it had already ended, so a link can't be used twice. */
-export async function endInvitation(db: Database, id: string, ended: 'used' | 'cancelled') {
+export async function endInvitation(db: Database, id: string, ended: 'used' | 'canceled') {
   const { numUpdatedRows } = await db
     .updateTable('invitations')
     .set({ ended, ended_at: new Date().toISOString() })

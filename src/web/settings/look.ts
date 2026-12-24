@@ -1,4 +1,4 @@
-// Puts the chosen colour and logo in place, on every screen and in the browser tab.
+// Puts the chosen color and logo in place, on every screen and in the browser tab.
 
 import { useLayoutEffect } from 'react'
 import { useSession } from '../api.ts'

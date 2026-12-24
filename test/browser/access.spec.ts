@@ -233,8 +233,8 @@ test('what is typed straight after pressing Add… lands in the box that names t
   await page.goto(`/entries/new?type=${song.key}`)
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Fast')
   await page.getByRole('combobox', { name: 'Add…' }).click()
-  await page.keyboard.type('Colour')
-  await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue('Colour')
+  await page.keyboard.type('Color')
+  await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue('Color')
 })
 
 test('what is typed straight after adding something lands in it, and closing a window goes back to its button', async ({
@@ -245,13 +245,13 @@ test('what is typed straight after adding something lands in it, and closing a w
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Fast')
   for (const [n, delay] of [0, 0, 80].entries()) {
     await page.getByRole('combobox', { name: 'Add…' }).click()
-    await page.keyboard.type(`Colour ${n}`, { delay })
-    await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue(`Colour ${n}`)
+    await page.keyboard.type(`Color ${n}`, { delay })
+    await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue(`Color ${n}`)
     await page.keyboard.press('Enter')
     // What is typed next lands in the value of the field that was just added.
     await page.keyboard.type(`Red ${n}`, { delay })
     await page.keyboard.press('Enter')
-    await expect(line(page, `Colour ${n}`)).toContainText(`Red ${n}`)
+    await expect(line(page, `Color ${n}`)).toContainText(`Red ${n}`)
   }
 
   await page.goto(`/types/${song.id}`)

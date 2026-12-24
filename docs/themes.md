@@ -56,13 +56,13 @@ Changes show when you reload the page. While working on one, its folder can be a
 
 Files can be stylesheets, fonts (`woff2`, `woff`), pictures (`png`, `jpg`, `gif`, `webp`, `avif`, `svg`) and sounds (`mp3`, `ogg`, `wav`, `m4a`). Anything else isn't handed out, nor is anything whose name starts with a dot. Nothing can come from other sites, and fonts have to be files, because browsers are told to refuse both.
 
-### Colours and fonts
+### Colors and fonts
 
 Most of a theme is giving these other values. They are in [look.css](../src/web/look.css), where you can see what they are otherwise.
 
 | Value | Used for |
 |---|---|
-| `--brand` | The colour that all others follow from. `--chosen-brand` is the one from the settings, if there is one |
+| `--brand` | The color that all others follow from. `--chosen-brand` is the one from the settings, if there is one |
 | `--background`, `--foreground` | The page, and the text on it |
 | `--card`, `--card-foreground` | Panels, fields and the side menu |
 | `--popover`, `--popover-foreground` | Windows and menus that open above the rest |
@@ -87,7 +87,7 @@ Most of a theme is giving these other values. They are in [look.css](../src/web/
 }
 ```
 
-Each type has a colour of its own. On its icon, `--tone` is that colour and `--tone-soft` the paler one behind it.
+Each type has a color of its own. On its icon, `--tone` is that color and `--tone-soft` the paler one behind it.
 
 Most text is 14 pixels, and 16 in fields on a phone. Fonts made of pixels need to know that.
 
@@ -95,7 +95,7 @@ The stylesheet is loaded after the app's own and wins from it, so it needs no `!
 
 ### Parts
 
-To change more than colours, find a part by its name:
+To change more than colors, find a part by its name:
 
 ```css
 [data-slot="panel"] {
@@ -122,13 +122,13 @@ To change more than colours, find a part by its name:
 | `table` | The table of a list. It is inside a panel |
 | `line` | A line that leads to an entry: in a table, on the home screen and in search results. In a table, `data-chosen` marks one that is chosen, to change several at once |
 | `[data-card]` | The card of an entry, which looks the same wherever it shows. Its value is its size: `row` in a line, on the home screen and in search results; `tile` in a grid of cards, which is also a `panel` of the kind `tile`; or `peek`, the whole card that shows above the page while someone points at a link to an entry |
-| `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the colour in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
+| `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the color in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
 | `tab` | A view above a list. The one you see has `aria-current="page"` |
 | `languages` | The languages above an entry and its history, for types that use them. The one you see has `aria-current="page"` |
 | `language-written` | The small ring beside a language that isn't fully written yet, filled as far as it is |
 | `[data-entry]` | The page of an entry, which is a `panel` of the kind `box`. One in the trash has a box with `[data-trashed]` above it, with Restore |
 | `face`, `face-name`, `face-name-input`, `face-summary`, `advice` | The top of an entry: its picture, which is a `card-picture`; its name; the box its name is changed in; a line of what is in it; and the type's advice on an entry that is new or empty. Its `next` is the band of what comes next, whose items are buttons |
-| `steps`, `step` | The steps of a field marked "Show as steps", in the type's colour in `data-tone`. The step it is at has `data-at`. Steps that can be pressed have `aria-pressed`, and those that can't have `aria-current="step"` on the one it is at |
+| `steps`, `step` | The steps of a field marked "Show as steps", in the type's color in `data-tone`. The step it is at has `data-at`. Steps that can be pressed have `aria-pressed`, and those that can't have `aria-current="step"` on the one it is at |
 | `field-lines`, `field-line`, `field-line-name`, `field-line-value` | The lines of values under the face, and each line, its name and its value. `data-kind` is the kind of field, or `channel` for a channel. `data-open` marks one being changed, and `data-invalid` one with a problem |
 | `add-fields`, `add-field`, `add-any`, `only-here` | The buttons for empty fields, such as "+ Vet", the one that offers all of them and a field for this entry only, and the mark on a field that only this entry has |
 | `texts`, `long-text`, `main-text` | The long texts below the lines, each long text with its name, and the main text, which has no name |
@@ -139,7 +139,7 @@ To change more than colours, find a part by its name:
 | `send-grid` | Every language at once: a row for each language and a column for each channel, with a `channel-state` in each cell. Before, each cell was a button of its own with the `data-label` |
 | `send` | One time a cell went out, in the list in its window |
 | `pairs`, `pair`, `shared`, `face-source` | Another language beside the first: the fields that differ in each, each field as a pair with the first language beside it on a wide screen, the sentence about the fields all languages share, and the name in the first language under the face |
-| `story`, `story-filters`, `story-filter`, `note-box`, `story-items`, `story-item`, `story-mark`, `story-by` | The story of an entry, the buttons that narrow it, each of them, where a note is written, the timeline, each thing in it, the coloured mark beside it, and who did it. `data-kind` on an item is `note`, `reading`, `edit`, `stage`, `send` or `plan`. The pressed filter has `aria-pressed="true"`. The timeline was a `panel` of the kind `list` before |
+| `story`, `story-filters`, `story-filter`, `note-box`, `story-items`, `story-item`, `story-mark`, `story-by` | The story of an entry, the buttons that narrow it, each of them, where a note is written, the timeline, each thing in it, the colored mark beside it, and who did it. `data-kind` on an item is `note`, `reading`, `edit`, `stage`, `send` or `plan`. The pressed filter has `aria-pressed="true"`. The timeline was a `panel` of the kind `list` before |
 | `dialog-trigger`, `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest: the button that opens it, its parts, the button that closes it, and what dims the page behind it |
 | `dropdown-menu-trigger`, `dropdown-menu-content`, `dropdown-menu-group`, `dropdown-menu-item`, `dropdown-menu-radio-group`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-radio-item-indicator`, `dropdown-menu-checkbox-item-indicator`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu: the button that opens it, the menu, a group of its lines, a line, lines of which one is chosen, lines that are each on or off, the mark beside a chosen one, a heading, and a rule between groups. The line that is pointed at has the focus |
 | `popover`, `option` | Suggestions while typing, and small boxes in a text. The option that is pointed at has `data-highlighted` or `aria-selected="true"` |
@@ -150,8 +150,8 @@ To change more than colours, find a part by its name:
 | `field`, `field-label`, `field-description`, `field-error`, `field-content`, `field-group`, `label` | A field with what stands around it, the part beside a switch or a box that holds its name and description, a group of fields, and a name on its own |
 | `switch`, `switch-thumb`, `radio-group`, `radio-group-item` | On and off, and one of several. `data-checked` marks what is on |
 | `chip` | A tag, or a choice |
-| `type-icon` | The icon of a type. `data-tone` is its colour |
-| `swatch` | A colour to choose |
+| `type-icon` | The icon of a type. `data-tone` is its color |
+| `swatch` | A color to choose |
 
 Kinds of widgets on the home screen can be told apart by `data-widget`.
 

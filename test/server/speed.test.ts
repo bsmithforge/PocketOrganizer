@@ -479,7 +479,7 @@ onBothEngines('with 10,000 entries', db => {
     measured.push(`${best} ms changing 100 entries`)
     if (best > mostForHundred) slow.push(`changing 100 entries took ${best} ms, and the limit is ${mostForHundred}`)
     if (process.env.SHOW_SPEED) console.info(measured.join('\n'))
-    // GitHub shows these beside the run. Each has to start its own line, so the first one can't follow a colour code.
+    // GitHub shows these beside the run. Each has to start its own line, so the first one can't follow a color code.
     if (warnings.length) console.info(['', ...warnings.map(each => `::warning title=Slow::${each}`)].join('\n'))
     expect(slow).toEqual([])
   })

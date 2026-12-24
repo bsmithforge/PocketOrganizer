@@ -38,7 +38,7 @@ The admin is a single-page React app served as static files. When it loads, it a
 
 ## House rules it follows
 
-- Existing behaviour is only added to. Anything that breaks an integration waits for a major version.
+- Existing behavior is only added to. Anything that breaks an integration waits for a major version.
 - Every change to stored data goes through a migration that only moves forward.
 - A request that only reads never changes anything.
 - Raw error messages never reach the person using it. The server logs the detail and returns a stable error code.

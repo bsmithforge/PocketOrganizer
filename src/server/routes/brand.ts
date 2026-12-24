@@ -19,11 +19,11 @@ const changeShape = z.strictObject({
   timeZone: timeZone.optional(),
   color: z
     .string()
-    .regex(/^#[0-9a-f]{6}$/i, 'must be a colour, such as #1f7c95')
+    .regex(/^#[0-9a-f]{6}$/i, 'must be a color, such as #1f7c95')
     .toLowerCase()
     .nullable()
     .optional()
-    .describe('Null for the default colour'),
+    .describe('Null for the default color'),
   versions: z
     .number()
     .int()

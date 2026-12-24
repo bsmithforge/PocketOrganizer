@@ -8,7 +8,7 @@ This turns the parts of [SPEC.md](../SPEC.md) about languages, sending and dates
 
 Someone who publishes in two languages can see at a glance what went out where, what is planned, and what is still missing. Someone who tracks birthdays or events sees them on a calendar. Someone who needs neither notices nothing new.
 
-**The calendar is one part among others, not the centre of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 3.
+**The calendar is one part among others, not the center of the app.** It starts as a small widget on the home screen and opens to a full month. Anyone who lives by their calendar can send the dates to Google, Apple or Outlook in phase 3.
 
 **The board is a view, not a new kind of thing.** It uses the same entries and cards as every other list, with one lane for each value of a single choice field. Moving a card changes that field, so the board works for projects, animals, songs or anything else with stages.
 
@@ -165,7 +165,7 @@ Planning, holding and recording need the permission for it, and the View level f
 Light on purpose, in two sizes of the same thing:
 
 - **On the home screen,** a widget with a small month. Days with something on them are marked, and choosing one shows what is on it. Below the month is what comes next.
-- **Opened to its full size,** a month with the names of things in it, coloured by type, and a list of days beside it. On a phone it is only the list, because a month of small squares can't be read there.
+- **Opened to its full size,** a month with the names of things in it, colored by type, and a list of days beside it. On a phone it is only the list, because a month of small squares can't be read there.
 
 What it shows:
 
@@ -356,7 +356,7 @@ How it works:
 - **The API:** `/channels` to read, add and change them, `GET /entries/{id}/releases` for the grid, and `PATCH /entries/{id}/releases/{language}/{channel}` to change one cell. Types say whether they send, and their channels.
 - **The grid loads by itself,** only for types with Sending.
 
-**Result:** it holds. In a real browser, someone added channels from the type builder and in the settings, planned, held and cancelled cells in two languages, and saw each label appear when it should, on a wide screen, on a phone, in dark mode and by keyboard. A type without Sending showed nothing of it, and neither did a person's page until a type sent. Eight new tests in the browser do the same. On both engines, 1,484 tests of the rules pass, on Node 26 and on Node 24, and 1,487 on a real PostgreSQL 18. 152 tests pass in a real browser, and 9 of the container. Each new rule was broken on purpose, 39 times, and a test noticed each break but two, which changed nothing that can be seen, because the View level is already checked when the entry is opened. The tests found one fault, fixed: saving a type again forgot that a channel was for every entry, and made it count only from that day. A walk through the grid found two things to improve, both done: a cell didn't look like it could be opened, and a name taken by a removed channel was refused without saying why. What the first visit downloads grew from 220.6 KB to 221.6 KB, and with the home screen from 269.8 KB to 270.8 KB, all of it words. The grid itself loads only on entries of a type that sends.
+**Result:** it holds. In a real browser, someone added channels from the type builder and in the settings, planned, held and canceled cells in two languages, and saw each label appear when it should, on a wide screen, on a phone, in dark mode and by keyboard. A type without Sending showed nothing of it, and neither did a person's page until a type sent. Eight new tests in the browser do the same. On both engines, 1,484 tests of the rules pass, on Node 26 and on Node 24, and 1,487 on a real PostgreSQL 18. 152 tests pass in a real browser, and 9 of the container. Each new rule was broken on purpose, 39 times, and a test noticed each break but two, which changed nothing that can be seen, because the View level is already checked when the entry is opened. The tests found one fault, fixed: saving a type again forgot that a channel was for every entry, and made it count only from that day. A walk through the grid found two things to improve, both done: a cell didn't look like it could be opened, and a name taken by a removed channel was refused without saying why. What the first visit downloads grew from 220.6 KB to 221.6 KB, and with the home screen from 269.8 KB to 270.8 KB, all of it words. The grid itself loads only on entries of a type that sends.
 
 Measured on 18 December 2026, on the same laptop, as in step 3. Lists and search don't read channels yet, so their times are unchanged:
 
@@ -487,7 +487,7 @@ How it works:
 - **One address gives what falls on up to 62 days:** the dates, what is planned to go out, and what went out. Past 1,000 things it stops at a whole day, and says which. Times come with two days to spare at each end, because the clock of whoever reads them decides their day.
 - **Dates are found where they are kept,** in the values of entries, with one query for every type, rather than in a table of their own. Every-year dates are found by their month and day, then worked out exactly.
 - **On the home screen,** the calendar is a small month with a dot on each day that has something. The chosen day shows what is on it, and below that comes what is next, two a day at most. It works by keyboard, and opens to the whole month.
-- **The whole month** has the names in each day, in the colour of their type, with "+3 more" when a day is full, and a list of the days beside it. On a phone it is only the list. Buttons above it hide a type, what is planned, or what was sent.
+- **The whole month** has the names in each day, in the color of their type, with "+3 more" when a day is full, and a list of the days beside it. On a phone it is only the list. Buttons above it hide a type, what is planned, or what was sent.
 - **To send** lists the cells that are planned, with what is due at the top.
 - **A new home screen** starts with the calendar when a type is on it, and with To send when a type sends. The menu has a Calendar link once either is so.
 
@@ -592,7 +592,7 @@ Left for later:
 
 Every entry gets its card, and its page becomes the card opened: its face, what is on it and its story, as [SPEC.md](../SPEC.md) says under "Each thing is one thing". This is the biggest change of the phase to what people see. Little that is stored changes: a view keeps its layout, and a single choice field can show as steps. Neither needs an update of the database.
 
-The sizes, states and behaviour are in [How an entry and its card look and work](phase-2-ui.md). The items below give the order, and what must hold for the step to be done.
+The sizes, states and behavior are in [How an entry and its card look and work](phase-2-ui.md). The items below give the order, and what must hold for the step to be done.
 
 This step and the next were added on 18 December 2026, while step 7 was being built, and come after step 8, which was planned before them. What steps 7 and 8 added is made to fit here: the calendar's dates in the entry and the type builder, and the boxes, the bar and Duplicate of several at once.
 
@@ -600,7 +600,7 @@ In this order:
 
 1. **A rough version** (done). It was made on 18 December 2026, with a post in two languages going to three channels, a goat with a photo and a running weight, and a contact with only short fields, wide and on a phone, light and dark. It was approved on 19 December, and settled these:
    - **The fields are lines under the face,** for every type. A column of them beside the text was tried too. It only helps on a wide screen with a long main text, and it would be a second layout to keep, so it was left out.
-   - **Cards are tight:** about 160 px wide, two to a row on a phone, with a picture 3 by 2, the name, one line of summary and one Next line, each cut short with "…" rather than wrapped. A card without a picture shows its type's icon on its colour, at the same height as one with a picture.
+   - **Cards are tight:** about 160 px wide, two to a row on a phone, with a picture 3 by 2, the name, one line of summary and one Next line, each cut short with "…" rather than wrapped. A card without a picture shows its type's icon on its color, at the same height as one with a picture.
 2. **The card,** one part for the whole app, in three sizes: a row, a tile and the face. Search, links, the lists on the home screen and the calendar's items from step 7 show it. Hovering a link shows the whole card. Every list switches between **Table** and **Cards** above it. Cards are tiles in a grid, with the picture, the summary and the Next line, and they open into the page as rows do. The view's columns make their summary line, and grouping gives each group a heading. The choice is part of a list's shape, so a view and the address keep it. Views saved before are tables. A list that isn't a view remembers the last choice for its type in the browser. On a phone, a table keeps its rows as now, and cards are two to a row. In cards, the box from step 8 that chooses an entry sits on its picture.
 3. **One page** to add, read and change an entry. The form for writing and the page for reading become one, and so does the page of something in the trash. A new entry is the same page, empty, with the cursor in its name.
 4. **The face,** with the stage and the **Next** line, worked out from what the page already loads.
@@ -651,7 +651,7 @@ What it does now:
 - **The lines** are up to three columns wide, and one on a phone. A value is text until someone clicks it or presses Enter on it. Enter or leaving saves it, Escape puts it back, and a choice, a date or a toggle saves when it is picked. An empty required field is a line marked **Needed**. An empty optional one is a button, such as **+ Arrived**. **Add…** offers the type's other empty fields by name, and a field for this entry only, marked "only here", whose kind is guessed from the first value typed and can be changed. A field that keeps every value shows its newest one with its day. Links are chips, and their search offers "New person: Ada" even when something else matches, unless one is called exactly that. Choosing it adds Ada at once, with Undo. Long texts follow the lines with their names, and the main text, which has none, is always there for those who can write.
 - **Where it goes** has a line for each channel, with a button that says how it stands. It opens a short menu: Today, Tomorrow, the next Friday and Monday, Another day or time…, Mark sent, On hold, Not going, and "Text and what went out…". The name of a language plans all its channels at once, and **All languages** shows the whole grid, where each row and column plans its cells too. Mark sent happens at once, and its notice names the empty fields beside Undo.
 - **Another language** sits beside the first on a wide screen, which stays muted to read. "Start from English" is in the heading, until the language has been started. Fields that every language shares are one sentence, such as "Born is the same in every language.", with a link to change them in English. On a phone each pair stacks, the language being written first, with "In English: …" under it.
-- **The story** is one timeline, newest first, with the day, a coloured mark for each kind, and who did it. It narrows to All, Notes, each field that keeps every value, Where it went and Changes. Changes by the same person on the same day, one after another, are one item, such as "Changed Enclosure and Vet". It says when the entry was added. The note box starts as one line: Enter adds the note, and Shift and Enter start a new line. The "Added by" and "Changed by" lines at the foot are gone.
+- **The story** is one timeline, newest first, with the day, a colored mark for each kind, and who did it. It narrows to All, Notes, each field that keeps every value, Where it went and Changes. Changes by the same person on the same day, one after another, are one item, such as "Changed Enclosure and Vet". It says when the entry was added. The note box starts as one line: Enter adds the note, and Shift and Enter start a new line. The "Added by" and "Changed by" lines at the foot are gone.
 - **The "⋯" menu** has the earlier versions, the short name, Duplicate and Delete. Delete moves it to the trash at once and goes back to the list, and the notice says if anything links to it, with Undo. Download as a file waits for phase 3, as [How an entry and its card look and work](phase-2-ui.md) says.
 - **Undo** is in the one notice: after Delete, Mark sent, planning several channels, Not going, removing a field of one entry, and adding "New person: Ada". The notice takes the focus, unless someone is writing. Ctrl or Cmd and Z also undoes, except in something being written, where it belongs to the text.
 - **Looking only** gives the same page and card, with no editors, no "+ Name", no Add… and no note box. Steps can't be pressed, Next is plain text, and how each channel stands is words, apart from a channel that was sent, which still opens what went out.
@@ -957,3 +957,9 @@ On 23 December 2026, from the last pictures of steps 9 and 10:
 | What does the story show in another language? | Its own changes, and also changes to what every language shares, such as "Stage changed from Idea to Writing", and when the entry was added. Notes and sends were there already. What the first language changed of its own stays in its own story. Agreed by the maintainer |
 | What does a channel with no plan say? | "Not planned". "To do" read like a task. The API and themes still call it `to_do`. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | What is the setting called that sends a field along with its entry? | **Sent along**, and a field's note in the builder says "Sent along" or "Not sent along". "Not shared" beside "Varies by language" read as something about languages. Chosen by the assistant that made these fixes, and a suggestion until the maintainer agrees |
+
+On 24 December 2026:
+
+| Question | Decision |
+|---|---|
+| Which spelling? | American, in the interface, the code and these pages, such as "color" and "canceled". British spelling had been used from the start without being decided. What older versions stored as "cancelled" is renamed when an install is updated. Decided by the maintainer |

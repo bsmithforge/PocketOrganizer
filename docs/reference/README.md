@@ -7,7 +7,7 @@ Notes on a large, open source CMS that we studied in December 2026, before build
 ## Rules
 
 - **No code from it goes into PocketOrganizer**, and none is quoted here. Everything is in our own words.
-- Build from the spec and these pages. If something is missing, work it out from the behaviour you want.
+- Build from the spec and these pages. If something is missing, work it out from the behavior you want.
 - These notes come from its documentation and source. We didn't run it, so treat fine details as a guide.
 
 ## Pages

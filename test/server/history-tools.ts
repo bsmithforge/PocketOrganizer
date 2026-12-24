@@ -60,7 +60,7 @@ export async function setUp(db: Database) {
       { name: 'Born', kind: 'date' },
       { name: 'Seen', kind: 'date_time' },
       { name: 'Status', kind: 'choice', options: [{ name: 'Wild' }, { name: 'Calm' }] },
-      { name: 'Colours', kind: 'choices', options: [{ name: 'Black' }, { name: 'White' }, { name: 'Brown' }] },
+      { name: 'Colors', kind: 'choices', options: [{ name: 'Black' }, { name: 'White' }, { name: 'Brown' }] },
       { name: 'Words', kind: 'tags' },
       { name: 'Friends', kind: 'link', many: true },
       { name: 'Home', kind: 'link' },

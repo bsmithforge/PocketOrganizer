@@ -1,4 +1,4 @@
-// The settings of the whole place: its name, colour, time zone, and how many versions are kept.
+// The settings of the whole place: its name, color, time zone, and how many versions are kept.
 
 import { expect, test } from 'vitest'
 import { trimHistory } from '../../src/server/actions/history.ts'
@@ -54,13 +54,13 @@ onBothEngines('the settings of the place', db => {
       ['a name that is not text', { name: 5 }],
       ['a time zone that does not exist', { timeZone: 'Mars/Base' }],
       ['an empty time zone', { timeZone: '' }],
-      ['a colour without a hash', { color: '1f7c95' }],
-      ['a short colour', { color: '#fff' }],
-      ['a colour with a word', { color: 'red' }],
-      ['a colour that is too long', { color: '#1f7c95ff' }],
-      ['a colour with letters beyond f', { color: '#1f7c9g' }],
-      ['a colour with a space', { color: '#1f7c95 ' }],
-      ['an empty colour', { color: '' }],
+      ['a color without a hash', { color: '1f7c95' }],
+      ['a short color', { color: '#fff' }],
+      ['a color with a word', { color: 'red' }],
+      ['a color that is too long', { color: '#1f7c95ff' }],
+      ['a color with letters beyond f', { color: '#1f7c9g' }],
+      ['a color with a space', { color: '#1f7c95 ' }],
+      ['an empty color', { color: '' }],
       ['few versions', { versions: versionsKept.least - 1 }],
       ['many versions', { versions: versionsKept.most + 1 }],
       ['versions with a fraction', { versions: 50.5 }],

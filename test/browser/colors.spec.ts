@@ -1,4 +1,4 @@
-// One colour decides all the others, so the hardest ones must still leave text readable.
+// One color decides all the others, so the hardest ones must still leave text readable.
 
 import { expect, test } from '@playwright/test'
 
@@ -21,7 +21,7 @@ const ring = [
 ]
 
 for (const scheme of ['light', 'dark'] as const)
-  test(`the hardest colours stay readable, in ${scheme}`, async ({ browser }) => {
+  test(`the hardest colors stay readable, in ${scheme}`, async ({ browser }) => {
     const page = await (await browser.newContext({ colorScheme: scheme })).newPage()
     await page.goto('/')
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()

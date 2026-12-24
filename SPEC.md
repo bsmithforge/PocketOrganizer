@@ -205,7 +205,7 @@ A type is either **open**, following each person's usual access, or **private**,
 
 Short text, long text, rich text, number, toggle, date, date and time, single choice, multiple choice, tags, web address, email, phone, image or file, and link to another entry (an event's speakers are people).
 
-Every type has a name, an icon and a colour, and one title field, such as a person's name. The title is the only thing an entry must have.
+Every type has a name, an icon and a color, and one title field, such as a person's name. The title is the only thing an entry must have.
 
 A single choice can have an order, so it works as a stage: idea, started, finished.
 
@@ -236,7 +236,7 @@ Most types start from Blank: name it, add fields, done. A few templates save tim
 | Template | Fields |
 |---|---|
 | Blank | Title |
-| Person (private) | Name, organisation, role, email, phone, photo, bio, website, birthday |
+| Person (private) | Name, organization, role, email, phone, photo, bio, website, birthday |
 | Event | Name, description, start, end, location, website, speakers (people), cover image |
 | Blog post | Title, slug, summary, body, category, tags, author (person), date, cover image |
 
@@ -365,7 +365,7 @@ A board is a saved view shown as **Board**. Its lanes are the options of one sin
 
 A type with Calendar switched on names which of its dates to show. Each can have an end and a place, and can repeat every year, for birthdays.
 
-The calendar is light on purpose. On the home screen it is a small month, with what comes next below it. Opened to its full size, it shows the names of things on each day, coloured by type, along with planned releases and past sends. Weeks divided into hours, moving things by dragging, invitations and reminders are left to calendar apps.
+The calendar is light on purpose. On the home screen it is a small month, with what comes next below it. Opened to its full size, it shows the names of things on each day, colored by type, along with planned releases and past sends. Weeks divided into hours, moving things by dragging, invitations and reminders are left to calendar apps.
 
 ### Getting dates into your own calendar
 
@@ -492,7 +492,7 @@ The home screen is made of widgets. Each person arranges their own.
 
 A song, a goat or a post should feel like something you hold and add to, not an application you fill in. So every entry looks like itself wherever it shows, and has one page that grows with it.
 
-**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and colour, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen. It comes in three sizes, a row, a tile and the face of its page, and no screen has a design of its own. Tiles are tight: a picture 3 by 2, one line each for the title, the summary and Next, and two to a row on a phone. [docs/phase-2-ui.md](docs/phase-2-ui.md) has the sizes.
+**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and color, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen. It comes in three sizes, a row, a tile and the face of its page, and no screen has a design of its own. Tiles are tight: a picture 3 by 2, one line each for the title, the summary and Next, and two to a row on a phone. [docs/phase-2-ui.md](docs/phase-2-ui.md) has the sizes.
 
 **Its page** is the card, opened. Choosing a row grows it into the page, and going back shrinks it into its row again, so that it stays the same thing. The page has three parts:
 
@@ -542,7 +542,7 @@ These hold for every screen, and every step of the plan is checked against them.
 - Everything works with the keyboard, including moving blocks
 - Saves as you go
 
-The editor offers only formatting that survives export. Text colours, font sizes and multi-column layouts are left out for that reason.
+The editor offers only formatting that survives export. Text colors, font sizes and multi-column layouts are left out for that reason.
 
 ### Protecting imported content
 
@@ -561,7 +561,7 @@ Languages save separately, so an author and a translator don't collide. If someo
 
 Deleted entries go to a trash for 30 days, including those deleted through the API. While there, nothing about them is sent, announced as due or given to a website. Restoring one brings back its text, log and history but clears its planned times, so it can't go out by surprise.
 
-**Delete for good**, in the trash, skips the wait. It removes the entry with its log, history, sends and any files nothing else uses. The activity log keeps only that something was deleted. This is how you honour someone's request to be forgotten, and PocketOrganizer points out what it can't reach: earlier backups, and details that already went out with something else, such as an author's name on a post.
+**Delete for good**, in the trash, skips the wait. It removes the entry with its log, history, sends and any files nothing else uses. The activity log keeps only that something was deleted. This is how you honor someone's request to be forgotten, and PocketOrganizer points out what it can't reach: earlier backups, and details that already went out with something else, such as an author's name on a post.
 
 ### Building types
 
@@ -886,7 +886,7 @@ Goal: two clicks to a running app, then a setup that takes a few minutes.
 1. **Create the owner account.** On a public address, whoever arrives first could claim the app, so this asks for the setup code, with the name of the place.
 2. **Add a first type.** The home screen points to it: from nothing, or from a template. Importing Markdown joins it in phase 3.
 3. **Languages and channels are added where they are needed.** A type that is written in several languages, or sent somewhere, adds them in the type builder. The settings list them from then on. Someone who needs neither is never asked.
-4. **Make it yours** in the settings, at any time: name, logo, colour and time zone.
+4. **Make it yours** in the settings, at any time: name, logo, color and time zone.
 
 Adding another brand later starts the same way, or copies the setup of an existing one without its content.
 
@@ -966,7 +966,7 @@ These modes skip the login ceremony, not authorization. Every request still reso
 - An activity log of sign-ins, permission changes, imports, deletions and corrected sends
 - Webhook signing keys encrypted in the database
 
-**Invitation and reset links.** They work once, last 7 days and can be cancelled. Opening one only shows a form, and the link is used up when the form is submitted, so a chat app's link preview can't spend it.
+**Invitation and reset links.** They work once, last 7 days and can be canceled. Opening one only shows a form, and the link is used up when the form is submitted, so a chat app's link preview can't spend it.
 
 **Password resets.** Anyone who manages people can create a reset link, but not for someone with a permission they lack or someone who also belongs to another brand. Those go to the install administrator, so running one brand never gives a way into another. A command in the container helps an Owner who is locked out.
 
@@ -994,7 +994,7 @@ PocketOrganizer will hold other people's phone numbers and private notes, so:
 
 **Handling untrusted content**
 
-- Formatted text is sanitised before display
+- Formatted text is sanitized before display
 - Uploads are checked by content, served so they can't run as scripts, and limited to 25 MB by default, which can be raised. Audio and video play in the page, but long videos belong on a video host
 - Opening a file needs a sign-in and access to an entry that uses it. Only files in shared fields of something that was sent also get a public address, which is long and unguessable
 - Zip imports are limited in size and can't write outside their folder
@@ -1053,7 +1053,7 @@ The first account is also the install administrator, who can add brands, set up 
 
 ## 17. White label
 
-- Name, logo, favicon, colours
+- Name, logo, favicon, colors
 - Sign-in page, browser tab, emails
 - Names of types, fields and channels
 - "Powered by" line, which can be turned off
@@ -1118,7 +1118,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 3: collections and connections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents. Then keeping a collection in step with a folder on the server or through a desktop client connected to a remote server, calendar links, API tokens and reference, webhooks, channels read by a website, running on your own computer with no hosting, and a demo with sample data (section 14). Google Drive arrives in phase 4 as another folder provider. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
 
-**Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, Google Drive folder sync, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
+**Phase 4: public release.** Adding more brands, full white labeling, the portable backup archive and restore, HTTPS setup, Google Drive folder sync, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
 
 **Next.** PostgreSQL with swapping in both directions, S3 and Vercel Blob storage, Vercel, then managed AWS.
 
@@ -1161,7 +1161,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Sign-in | Passwords first. Passkeys and outside providers in phase 4, then two-factor codes. Whether passwords and codes are required is a setting |
 | Demo | A separate deployment in explicit demo mode, in phase 3. Each browser gets a private short-lived workspace seeded through the normal importer, and real installs never start in demo mode |
 | Editor | Visual only. The app never shows Markdown, and a collection's files are Markdown for those who open them |
-| Formatting | Only what Markdown can hold, so no colours, font sizes or columns |
+| Formatting | Only what Markdown can hold, so no colors, font sizes or columns |
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
@@ -1175,7 +1175,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
-| Licence | MIT |
+| License | MIT |
 
 ### Open
 

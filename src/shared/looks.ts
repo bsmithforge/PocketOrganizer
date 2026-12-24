@@ -1,4 +1,4 @@
-// The icons and colours a type can have. Stored by name, so the drawing can change later.
+// The icons and colors a type can have. Stored by name, so the drawing can change later.
 
 export const icons = [
   'shapes',

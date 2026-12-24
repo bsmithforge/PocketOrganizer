@@ -40,7 +40,7 @@ More than one AI assistant works on PocketOrganizer. These keep the work from dr
 - **Never quietly undo a decision.** Reversing one that is written down, or moving work into or out of a phase, needs the maintainer first. The pull request says which decision changed, and why.
 - **Build in the plan's order.** Work on the next step, after reading the steps before it. A new idea goes into the plan, as a step or under "Left for later", before it is built.
 - **One place for each fact.** A page links to another rather than repeating it, so the two can't disagree. The spec says what the app does, a phase says in what order and when each step is done, and [docs/phase-2-ui.md](docs/phase-2-ui.md) says how the entry and its card look.
-- **Write the way these pages are written.** Plain, short words, British spelling, and one line for each paragraph. Words such as "contract", "surface", "adapter" or "authoritative" have a plainer one.
+- **Write the way these pages are written.** Plain, short words, American spelling, and one line for each paragraph. Words such as "contract", "surface", "adapter" or "authoritative" have a plainer one.
 - **A pull request says what it really does.** It names every new or changed address, records the focused or full security review (or says why one was not needed), and shows screenshots kept somewhere that lasts, never a link to a branch that will be deleted.
 - **Keep `main` green.** When a check fails on `main`, fixing it comes before anything else.
 
@@ -68,8 +68,8 @@ More than one AI assistant works on PocketOrganizer. These keep the work from dr
 - **Refuse unknown names** in requests with strict Zod shapes. Never ignore them.
 - **Words for people** go in `en.json`, never in the code.
 - **No left or right in class names.** Use start and end, so that right-to-left languages work. A test checks this.
-- **Colours** come from `look.css`, where they all follow from one brand colour.
-- **Themes** build on colours, fonts and the names of parts. Use `panel()` for anything with an edge around it and `asButton()` for a link that looks like a button, and keep every `data-slot`. A new or changed name goes into `docs/themes.md`.
+- **Colors** come from `look.css`, where they all follow from one brand color.
+- **Themes** build on colors, fonts and the names of parts. Use `panel()` for anything with an edge around it and `asButton()` for a link that looks like a button, and keep every `data-slot`. A new or changed name goes into `docs/themes.md`.
 - **Everything works by keyboard,** in dark mode and on a phone.
 - **No empty boxes, no "Are you sure?"** A value has no box until someone reaches for it, and an empty field is a name to add. What can be taken back is done at once, with Undo. Only what can't be taken back asks first.
 - **A hint that explains a button** means the button needs a better name. What is rarely used goes in the "⋯" menu.
@@ -104,7 +104,7 @@ While working, use the smallest relevant test for the part being changed. Run th
 
 1. Its "Done when" holds, and someone has looked at it in a browser. A screen that is new or changed was tried as a rough version first.
 2. Its journeys passed, tried by someone who hasn't seen the code: a person, or an AI assistant with only a browser and the journey. What still gets in the way is written in the step, with why. What its common tasks take is measured again, as the phase's "Ease of use" says, and the pull request shows the screens that changed, wide and on a phone.
-3. New behaviour and security rules have regression tests. Break a high-risk rule on purpose to see that its test notices; cosmetic and refactor-only changes do not need failure-injection tests.
+3. New behavior and security rules have regression tests. Break a high-risk rule on purpose to see that its test notices; cosmetic and refactor-only changes do not need failure-injection tests.
 4. The complete `/security-review` has read the pull request before it is merged, and what it found is fixed or explained in the pull request. Run a focused review sooner when a change adds or alters an address, sign-in or session handling, permissions, file or archive handling, an outbound connection, public output, a token, a storage path, an update path or a deployment mode. Follow [docs/security-review.md](docs/security-review.md).
 5. These are up to date, in the same change:
    - `docs/phase-…`: the result, what was decided and why, what was left for later

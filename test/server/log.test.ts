@@ -659,7 +659,7 @@ onBothEngines('the log', db => {
 
   test('a field that several entries have can go to the whole type, with everything in it', async () => {
     const { owner, add: invite } = await setUpInstall(db())
-    const type = await makeType(owner, [{ name: 'Colour', kind: 'text' }])
+    const type = await makeType(owner, [{ name: 'Color', kind: 'text' }])
     const height = (value: number, more: object = {}) => ({
       extra: [{ name: 'Height', kind: 'number', unit: 'cm', value, ...more }],
     })
@@ -669,7 +669,7 @@ onBothEngines('the log', db => {
     const inches = await add(owner, type, { name: 'Inches' }, height(20, { unit: 'in' }))
     const trashed = await add(owner, type, { name: 'Old' }, height(60))
     await owner.ask('DELETE', `/entries/${trashed.id}`)
-    const none = await add(owner, type, { name: 'None' }, { extra: [{ name: 'Colour2', kind: 'text', value: 'red' }] })
+    const none = await add(owner, type, { name: 'None' }, { extra: [{ name: 'Color2', kind: 'text', value: 'red' }] })
     const ref = 'extra:number:height'
     const shape = {
       conditions: [{ field: ref, is: 'above', value: 45 }],
@@ -680,7 +680,7 @@ onBothEngines('the log', db => {
     const parts = async () => (await owner.ask('GET', `/types/${type.id}/extra-fields`)).json.items
     expect(await parts()).toEqual([
       { ref, name: 'Height', kind: 'number', unit: 'cm', running: true, entries: 3 },
-      { ref: 'extra:text:colour2', name: 'Colour2', kind: 'text', entries: 1 },
+      { ref: 'extra:text:color2', name: 'Color2', kind: 'text', entries: 1 },
     ])
 
     const adopt = (who: Browser, ref: string, marker = type.marker) =>

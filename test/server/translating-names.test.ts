@@ -62,7 +62,7 @@ onBothEngines('the names of a type in other languages', db => {
     // A part that does not exist is refused too.
     const odd = await owner.ask('PATCH', `/types/${made.id}`, {
       marker: made.marker,
-      translations: { fr: { colour: 'x' } },
+      translations: { fr: { color: 'x' } },
     })
     expect(odd.status).toBe(400)
   })
@@ -270,7 +270,7 @@ onBothEngines('the name of a file in other languages', db => {
 
     expect((await ask({ it: { name: 'Spiaggia' } })).codes).toEqual(['invalid_value translations.it'])
     expect((await ask({ de: { name: 'x'.repeat(300) } })).status).toBe(400)
-    expect((await ask({ de: { colour: 'x' } })).status).toBe(400)
+    expect((await ask({ de: { color: 'x' } })).status).toBe(400)
     expect((await read(owner, file.id)).translations).toEqual({ fr: { name: 'c.svg.jpg' } })
   })
 })

@@ -42,7 +42,7 @@ export async function invite({ db, address }: Tools, person: Person, email: stri
         field: 'email',
         message: 'An invitation for this address is already waiting. Replace or cancel that one.',
       })
-    if (earlier) await endInvitation(db, earlier.id, 'cancelled')
+    if (earlier) await endInvitation(db, earlier.id, 'canceled')
     return makeInvitation(db, person, email, access, address)
   })
 }
@@ -76,6 +76,6 @@ async function find(db: Db, person: Person, id: string): Promise<StoredInvitatio
 }
 
 export async function cancel(db: Db, person: Person, { id }: StoredInvitation) {
-  await endInvitation(db, id, 'cancelled')
-  await record(db, { action: 'invitation_cancelled', brand: person.brand.id, user: person.id, subject: id })
+  await endInvitation(db, id, 'canceled')
+  await record(db, { action: 'invitation_canceled', brand: person.brand.id, user: person.id, subject: id })
 }

@@ -1000,7 +1000,7 @@ Changes them. Anything left out stays as it is.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
   - `name`: text of up to 100 characters, optional.
   - `timeZone`: text, optional.
-  - `color`: text or null, optional. Null for the default colour.
+  - `color`: text or null, optional. Null for the default color.
   - `versions`: a whole number from 10 to 200, optional. How many to keep of each entry.
 - **Gives:** [Settings](#settings) (200)
 
@@ -1067,7 +1067,7 @@ Who did what, the newest first. Only about what you can see.
 
 - `id`: text.
 - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
-- `action`: one of `"entry_added"`, `"entry_changed"`, `"entry_restored"`, `"version_restored"`, `"log_added"`, `"log_corrected"`, `"entry_trashed"`, `"log_removed"`, `"log_restored"`, `"log_deleted"`, `"entry_deleted"`, `"release_changed"`, `"sent"`, `"send_changed"`, `"send_removed"`, `"type_added"`, `"type_changed"`, `"field_converted"`, `"field_deleted"`, `"type_removed"`, `"setup"`, `"signed_in"`, `"invited"`, `"invitation_cancelled"`, `"joined"`, `"access_changed"`, `"person_removed"`, `"password_link_made"`, `"password_link_cancelled"`, `"password_changed"`, `"account_changed"`, `"settings_changed"`.
+- `action`: one of `"entry_added"`, `"entry_changed"`, `"entry_restored"`, `"version_restored"`, `"log_added"`, `"log_corrected"`, `"entry_trashed"`, `"log_removed"`, `"log_restored"`, `"log_deleted"`, `"entry_deleted"`, `"release_changed"`, `"sent"`, `"send_changed"`, `"send_removed"`, `"type_added"`, `"type_changed"`, `"field_converted"`, `"field_deleted"`, `"type_removed"`, `"setup"`, `"signed_in"`, `"invited"`, `"invitation_canceled"`, `"joined"`, `"access_changed"`, `"person_removed"`, `"password_link_made"`, `"password_link_canceled"`, `"password_changed"`, `"account_changed"`, `"settings_changed"`.
 - `by`: [Person](#person) or null.
 - `entry`: [Linked](#linked), optional.
 - `type`: text, optional.
