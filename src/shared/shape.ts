@@ -48,8 +48,8 @@ export interface Shape {
   /** Views saved before cards were added are tables. */
   display?: Display
   /**
-   * The single choice field whose options are the lanes of a board, by its ID. Kept also while the list is
-   * shown another way. A board without one takes the field that shows as steps, or else the first.
+   * The single choice field whose options are the lanes of a board, by its ID, when it isn't the type's. Kept also
+   * while the list is shown another way.
    */
   lanes?: string
 }

@@ -240,9 +240,9 @@ onBothEngines('boards', db => {
       'Vet booked 0',
       'Healthy 1',
     ])
-    // A board that doesn't say keeps the field it took.
+    // A board that doesn't choose its field follows the type.
     const plain = await owner.ask('POST', '/views', { type: type.id, name: 'Board', shape: { display: 'board' } })
-    expect(plain.json.shape.lanes).toBe(type.fields.find(each => each.key === 'pen')!.id)
+    expect(plain.json.shape.lanes).toBe(undefined)
     const table = await owner.ask('POST', '/views', { type: type.id, name: 'Table', shape: {} })
     expect(table.json.shape.lanes).toBe(undefined)
     for (const wrong of [{ lanes: 'age' }, { display: 'wall' }, { lanes: 3 }])
@@ -279,7 +279,10 @@ onBothEngines('boards', db => {
     const stage = type.fields.at(-1)!
     expect(stage).toMatchObject({ name: 'Stage', key: 'stage', kind: 'choice', inList: true, shared: false })
     expect(stage.options!.map(each => each.name)).toEqual(body.lanes)
-    expect(view).toMatchObject({ name: 'Stage board', shared: false, shape: { display: 'board', lanes: stage.id } })
+    // Its lanes are the type's from now on, so the board follows the type.
+    expect(type.lanes).toBe(stage.id)
+    expect(view).toMatchObject({ name: 'Stage board', shared: false, shape: { display: 'board' } })
+    expect(view.shape.lanes).toBe(undefined)
     expect(read(type, await board(owner, type, view.shape))).toEqual([
       'none 1: Birdhouse',
       'Idea 0: ',
@@ -293,15 +296,15 @@ onBothEngines('boards', db => {
       .orderBy('id')
       .execute()
     expect(recorded.map(each => [each.action, readJson(each.details)])).toEqual([
-      ['type_changed', { changed: ['fields'] }],
+      ['type_changed', { changed: ['fields', 'lanes'] }],
       ['view_added', { type: craft.id, field: stage.id }],
     ])
 
     // Taken back, the field and the view are gone, as if it never happened.
     expect((await owner.ask('DELETE', `/types/${craft.id}/boards/${view.id}`)).status).toBe(204)
-    expect(
-      (await owner.ask('GET', `/types/${craft.id}`)).json.fields.map((each: { name: string }) => each.name),
-    ).toEqual(['Name'])
+    const gone = (await owner.ask('GET', `/types/${craft.id}`)).json as EntryType
+    expect(gone.fields.map(each => each.name)).toEqual(['Name'])
+    expect(gone.lanes).toBe(undefined)
     expect((await owner.ask('GET', `/views?type=${craft.id}`)).json.items).toEqual([])
     const again = await owner.ask('DELETE', `/types/${craft.id}/boards/${view.id}`)
     expect([again.status, again.codes]).toEqual([404, ['not_found']])
@@ -316,7 +319,19 @@ onBothEngines('boards', db => {
     expect((await owner.ask('DELETE', `/types/${craft.id}/boards/${second.view.id}`)).status).toBe(204)
     const after = (await owner.ask('GET', `/types/${craft.id}`)).json as EntryType
     expect(after.fields.find(each => each.id === field.id)).toMatchObject({ hidden: true })
+    expect(after.lanes).toBe(undefined)
     expect((await owner.ask('GET', `/entries/${birdhouse.id}`)).json.values.stage).toBe(undefined)
+  })
+
+  test('take the lanes the type had back with the board that was made', async () => {
+    const { owner, type } = await sanctuary()
+    const health = type.fields.find(each => each.key === 'health')!.id
+    const chose = await owner.ask('PATCH', `/types/${type.id}`, { marker: type.marker, lanes: 'health' })
+    expect([chose.status, chose.json.lanes]).toEqual([200, health])
+    const made = await owner.ask('POST', `/types/${type.id}/boards`, { name: 'Stage', lanes: ['A', 'B'], view: 'B' })
+    expect(made.json.type.lanes).toBe(made.json.type.fields.at(-1).id)
+    expect((await owner.ask('DELETE', `/types/${type.id}/boards/${made.json.view.id}`)).status).toBe(204)
+    expect((await owner.ask('GET', `/types/${type.id}`)).json.lanes).toBe(health)
   })
 
   test('refuses to make a board without two lanes of different names, or by someone who may not', async () => {
@@ -337,5 +352,138 @@ onBothEngines('boards', db => {
     const refused = await owner.ask('DELETE', `/types/${type.id}/boards/${view.id}`)
     expect([refused.status, refused.codes]).toEqual([400, ['invalid_value']])
     expect((await owner.ask('GET', `/types/${type.id}`)).json.fields.length).toBe(type.fields.length)
+  })
+  test('keep the order people put cards in, for every board of the type and everyone, with new ones first', async () => {
+    const { owner, add: addPerson, type, is, juniper, pepper } = await sanctuary()
+    const kim = await addPerson('Kim')
+    await add(owner, type, { name: 'Rosemary', health: is('Needs care') })
+    const thyme = await add(owner, type, { name: 'Thyme', health: is('Needs care') })
+    const care = async (who = owner, shape: Partial<Shape> = {}) =>
+      read(type, await board(who, type, { lanes: 'health', ...shape }))[1]
+    const put = (entry: Entry, after: Entry | null) =>
+      owner.ask('PUT', `/entries/${entry.id}/place`, { after: after?.id ?? null })
+    // Until then, the newest first, as before.
+    expect(await care()).toBe('Needs care 4: Thyme, Rosemary, Pepper, Juniper')
+    expect((await put(juniper, null)).status).toBe(204)
+    expect(await care()).toBe('Needs care 4: Juniper, Thyme, Rosemary, Pepper')
+    expect((await put(thyme, pepper)).status).toBe(204)
+    expect((await put(pepper, juniper)).status).toBe(204)
+    expect(await care()).toBe('Needs care 4: Juniper, Pepper, Rosemary, Thyme')
+    // Everyone sees it, on every board of the type. A filter only hides cards.
+    expect(await care(kim)).toBe('Needs care 4: Juniper, Pepper, Rosemary, Thyme')
+    const named = { conditions: [{ field: 'name', is: 'contains' as const, value: 'e' }], match: 'all' as const }
+    expect(await care(kim, { ...named, conditions: [{ ...named.conditions[0]!, value: 'm' }] })).toBe(
+      'Needs care 2: Rosemary, Thyme',
+    )
+    // A new one comes first, as new ones always did.
+    await add(owner, type, { name: 'Sage', health: is('Needs care') })
+    expect(await care()).toBe('Needs care 5: Sage, Juniper, Pepper, Rosemary, Thyme')
+    // A board with a sort of its own follows the sort.
+    expect(await care(owner, { sort: [{ field: 'name' }] })).toBe(
+      'Needs care 5: Juniper, Pepper, Rosemary, Sage, Thyme',
+    )
+    // More of a lane goes on in the same order.
+    const titles: string[] = []
+    let after = ''
+    do {
+      const page = (await board(owner, type, { lanes: 'health' }, `&lane=${is('Needs care')}&limit=2${after}`))
+        .lanes[0]!
+      titles.push(...page.items.map(each => each.title))
+      after = page.next ? `&after=${encodeURIComponent(page.next)}` : ''
+    } while (after)
+    expect(titles).toEqual(['Sage', 'Juniper', 'Pepper', 'Rosemary', 'Thyme'])
+    // It arranges rather than changes: no version, no story and no activity.
+    const now = (await owner.ask('GET', `/entries/${pepper.id}`)).json as Entry
+    expect(now.marker).toBe(pepper.marker)
+    expect((await owner.ask('GET', `/entries/${pepper.id}/history`)).json.items.length).toBe(1)
+    const story = (await owner.ask('GET', `/entries/${pepper.id}/story`)).json.items
+    expect(story.length).toBe(1)
+    const recorded = await db().selectFrom('activity').select('action').where('subject', '=', pepper.id).execute()
+    expect(recorded.map(each => each.action)).toEqual(['entry_added'])
+  })
+
+  test('move a card to a spot in another lane in one change, which a late marker leaves where it was', async () => {
+    const { owner, type, is, juniper, clover, pepper } = await sanctuary()
+    const lanes = async () => read(type, await board(owner, type, { lanes: 'health' })).slice(1)
+    const moved = await owner.ask('PATCH', `/entries/${juniper.id}`, {
+      marker: juniper.marker,
+      values: { health: is('Healthy') },
+      place: { after: clover.id },
+    })
+    expect(moved.status, String(moved.codes)).toBe(200)
+    expect(await lanes()).toEqual(['Needs care 1: Pepper', 'Vet booked 0: ', 'Healthy 2: Clover, Juniper'])
+    const late = await owner.ask('PATCH', `/entries/${pepper.id}`, {
+      marker: '1-0',
+      values: { health: is('Healthy') },
+      place: { after: null },
+    })
+    expect([late.status, late.codes]).toEqual([409, ['changed']])
+    expect(await lanes()).toEqual(['Needs care 1: Pepper', 'Vet booked 0: ', 'Healthy 2: Clover, Juniper'])
+    // Undo puts back the lane and the spot.
+    const back = await owner.ask('PATCH', `/entries/${juniper.id}`, {
+      marker: moved.json.marker,
+      values: { health: is('Needs care') },
+      place: { after: pepper.id },
+    })
+    expect(back.status).toBe(200)
+    expect(await lanes()).toEqual(['Needs care 2: Pepper, Juniper', 'Vet booked 0: ', 'Healthy 1: Clover'])
+  })
+
+  test('let only whoever may change an entry put it somewhere, after one of its own type', async () => {
+    const { owner, add: addPerson, juniper, pepper, clover } = await sanctuary()
+    const kim = await addPerson('Kim')
+    const jo = await addPerson('Jo', startingAccess.editor)
+    const looking = await kim.ask('PUT', `/entries/${juniper.id}/place`, { after: null })
+    expect([looking.status, looking.codes]).toEqual([403, ['not_allowed']])
+    expect((await jo.ask('PUT', `/entries/${juniper.id}/place`, { after: pepper.id })).status).toBe(204)
+    const secret = await make(owner, animal({ name: 'Client', plural: 'Clients', private: true }))
+    const acme = await add(owner, secret, { name: 'Acme' })
+    const missing = '0193f5d2-0000-7000-8000-000000000000'
+    // Another type, one that isn't there, and the entry itself all get the same answer.
+    for (const after of [acme.id, missing, juniper.id]) {
+      const refused = await jo.ask('PUT', `/entries/${juniper.id}/place`, { after })
+      expect([refused.status, refused.codes]).toEqual([400, ['invalid_value place.after']])
+    }
+    const hidden = await jo.ask('PUT', `/entries/${acme.id}/place`, { after: null })
+    const nowhere = await jo.ask('PUT', `/entries/${missing}/place`, { after: null })
+    expect([hidden.status, hidden.codes]).toEqual([404, ['not_found']])
+    expect([nowhere.status, nowhere.codes]).toEqual([hidden.status, hidden.codes])
+    expect((await owner.ask('DELETE', `/entries/${clover.id}`)).status).toBe(204)
+    const trashed = await jo.ask('PUT', `/entries/${clover.id}/place`, { after: null })
+    expect([trashed.status, trashed.codes]).toEqual([409, ['in_trash']])
+    const behind = await jo.ask('PUT', `/entries/${juniper.id}/place`, { after: clover.id })
+    expect([behind.status, behind.codes]).toEqual([400, ['invalid_value place.after']])
+    for (const wrong of [{}, { after: 3 }, { after: null, more: true }])
+      expect((await jo.ask('PUT', `/entries/${juniper.id}/place`, wrong)).status).toBe(400)
+  })
+
+  test('take their lanes from the type, unless a board chose another', async () => {
+    const { owner, add: addPerson, type } = await sanctuary()
+    const kim = await addPerson('Kim')
+    const idOf = (key: string) => type.fields.find(each => each.key === key)!.id
+    const view = (await owner.ask('POST', '/views', { type: type.id, name: 'B', shape: { display: 'board' } })).json
+    expect((await board(owner, type, view.shape)).field).toBe(idOf('pen'))
+    const chose = await owner.ask('PATCH', `/types/${type.id}`, { marker: type.marker, lanes: 'health' })
+    expect([chose.status, chose.json.lanes]).toEqual([200, idOf('health')])
+    expect((await board(owner, type, view.shape)).field).toBe(idOf('health'))
+    expect((await board(owner, type, { lanes: 'pen' })).field).toBe(idOf('pen'))
+    for (const lanes of ['age', 'name', 'nothing', 3]) {
+      const wrong = await owner.ask('PATCH', `/types/${type.id}`, { marker: chose.json.marker, lanes })
+      expect(wrong.status).toBe(400)
+    }
+    // A field that is removed takes its lanes with it, for now, and brings them back when it is shown again.
+    const fields = chose.json.fields.map((each: { key: string }) =>
+      each.key === 'health' ? { ...each, hidden: true } : each,
+    )
+    const hid = await owner.ask('PATCH', `/types/${type.id}`, { marker: chose.json.marker, fields })
+    expect([hid.status, hid.json.lanes]).toEqual([200, idOf('health')])
+    expect((await board(owner, type, view.shape)).field).toBe(idOf('pen'))
+    // Someone who can't see removed fields doesn't learn of it.
+    expect((await kim.ask('GET', `/types/${type.id}`)).json.lanes).toBe(undefined)
+    const cleared = await owner.ask('PATCH', `/types/${type.id}`, { marker: hid.json.marker, lanes: null })
+    expect([cleared.status, cleared.json.lanes]).toEqual([200, undefined])
+    // A new type can say it at once, of a new field by its name.
+    const made = await make(owner, animal({ name: 'Goat', plural: 'Goats', lanes: 'Health' }))
+    expect(made.lanes).toBe(made.fields.find(each => each.key === 'health')!.id)
   })
 })

@@ -77,8 +77,8 @@ interface NewBoard {
 }
 
 /**
- * Adds a single choice field to a type, whose options are the lanes, and saves the board as a view at once, so that
- * it is on the Boards page. Only for this person, until they share it.
+ * Adds a single choice field to a type, whose options are the lanes of its boards from now on, and saves the board as
+ * a view at once, so that it is on the Boards page. Only for this person, until they share it.
  */
 export async function makeBoard(tools: Tools, person: Person, id: string, input: NewBoard): Promise<MadeBoard> {
   needs(person, 'types')
@@ -97,9 +97,11 @@ export async function makeBoard(tools: Tools, person: Person, id: string, input:
       options: input.lanes.map(name => ({ name, hidden: false })),
     }
     const n = before.fields.length
+    // A new field is known by its name until it is saved.
     const type = await editType(inside, person, id, {
       marker: before.marker,
       fields: [...before.fields, field],
+      lanes: input.name,
     }).catch(error => {
       // Said of what was sent here.
       if (!(error instanceof Refused)) throw error
@@ -111,20 +113,22 @@ export async function makeBoard(tools: Tools, person: Person, id: string, input:
       throw new Refused(...(error.problems.map(fits) as [Problem]))
     })
     const made = type.fields.find(each => !before.fields.some(one => one.id === each.id))!
-    const shape: Shape = { ...input.shape, display: 'board', lanes: made.id }
+    // Its lanes are the type's.
+    const { lanes: _, ...shape } = input.shape
     const view = await makeView(
       inside,
       person,
-      { type: id, name: input.view, shared: false, shape },
-      { field: made.id },
+      { type: id, name: input.view, shared: false, shape: { ...shape, display: 'board' } },
+      { field: made.id, ...(before.lanes ? { lanes: before.lanes } : {}) },
     )
     return { type, view }
   })
 }
 
 /**
- * Takes back a board that was just made with a field of its own: the view goes, and the field too. A field that
- * an entry has a value in by now stays, hidden with its values, as when it is removed from the type.
+ * Takes back a board that was just made with a field of its own: the view goes, and the field too, and the type's
+ * boards take the lanes they had. A field that an entry has a value in by now stays, hidden with its values, as when
+ * it is removed from the type.
  */
 export async function takeBackBoard(tools: Tools, person: Person, id: string, viewId: string) {
   needs(person, 'types')
@@ -142,15 +146,27 @@ export async function takeBackBoard(tools: Tools, person: Person, id: string, vi
         message: 'Only a board that you just made with a field of its own can be taken back. Delete it as a view.',
       })
     await removeView(inside, person, view.id)
-    if (field.hidden) return
+    // Unless someone chose other lanes since.
+    const had = typeof details?.lanes === 'string' ? details.lanes : undefined
+    const back = type.lanes === field.id ? { lanes: had ?? null } : {}
+    if (field.hidden) {
+      if (type.lanes === field.id) await editType(inside, person, id, { marker: type.marker, ...back })
+      return
+    }
     if ((await usedOptions(db, id, field)).size) {
       const shown = await oneType({ db }, person, id)
       const fields = shown.fields.map(each => (each.id === field.id ? { ...each, hidden: true } : each))
-      await editType(inside, person, id, { marker: shown.marker, fields })
+      await editType(inside, person, id, { marker: shown.marker, fields, ...back })
       return
     }
     // Nothing was ever written in it, so nothing is lost. A version from a move that was taken back forgets it.
-    await saveType(db, person, { ...type, fields: type.fields.filter(each => each.id !== field.id) })
+    const { lanes: now, ...rest } = type
+    const lanes = now === field.id ? had : now
+    await saveType(db, person, {
+      ...rest,
+      ...(lanes ? { lanes } : {}),
+      fields: type.fields.filter(each => each.id !== field.id),
+    })
     await forgetField(db, id, field.id)
     const changed = { changed: ['fields'] }
     await record(db, { action: 'type_changed', brand: person.brand.id, user: person.id, subject: id, details: changed })

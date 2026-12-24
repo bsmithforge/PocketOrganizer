@@ -28,13 +28,14 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   const rows = await db
     .selectFrom('types')
     .select(['id', 'key', 'name', 'plural', 'icon', 'color', 'private', 'fields', 'guidance', 'languages', 'language'])
-    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'marker'])
+    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'lanes', 'marker'])
     .where('brand_id', '=', brand)
     .$if(id !== undefined, query => query.where('id', '=', id!))
     .orderBy('id')
     .execute()
-  return rows.map(each => ({
+  return rows.map(({ lanes, ...each }) => ({
     ...each,
+    ...(lanes ? { lanes } : {}),
     private: each.private === 1,
     languages: each.languages === 1,
     sending: each.sending === 1,
@@ -91,6 +92,7 @@ export async function addType(db: Database, brand: string, type: Omit<StoredType
       channels: JSON.stringify(type.channels),
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
+      lanes: type.lanes ?? null,
       translations: JSON.stringify(type.translations),
       // A type can link to itself before it has an ID.
       fields: JSON.stringify(type.fields).replaceAll('"self"', JSON.stringify(id)),
@@ -115,6 +117,7 @@ export async function changeType(db: Database, brand: string, { id, marker, fiel
       channels: JSON.stringify(type.channels),
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
+      lanes: type.lanes ?? null,
       translations: JSON.stringify(type.translations),
       fields: JSON.stringify(fields),
       title_field: titleOf(fields),

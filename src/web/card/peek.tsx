@@ -77,7 +77,13 @@ export function PeekLink({
 export function Peek() {
   useReturnFocus()
   return (
-    <PreviewCard.Root handle={peek}>
+    <PreviewCard.Root
+      handle={peek}
+      onOpenChange={(open, details) => {
+        // A card that is picked up or dragged on a board is being moved, not read.
+        if (open && document.querySelector('[data-holding], [data-dragging]')) details.cancel()
+      }}
+    >
       {({ payload }) => (
         <PreviewCard.Portal>
           <PreviewCard.Positioner sideOffset={8} className="isolate z-50 outline-none">

@@ -66,14 +66,16 @@ test('only the choice fields that show can give the lanes', () => {
   expect(choicesOf(notes)).toEqual([])
 })
 
-test('a board has the field it asks for, or else the steps, or else the first choice', () => {
-  const choices = choicesOf(animals)
-  expect(laneFieldOf(choices, { ...emptyShape, lanes: 'f-stage' })).toBe(stage)
-  expect(laneFieldOf(choices, { ...emptyShape, lanes: 'stage' })).toBe(stage)
-  expect(laneFieldOf(choices, emptyShape)).toBe(health)
-  expect(laneFieldOf(choices, { ...emptyShape, lanes: 'f-weight' })).toBe(health)
-  expect(laneFieldOf([stage], emptyShape)).toBe(stage)
-  expect(laneFieldOf([], emptyShape)).toBeUndefined()
+test("a board has the field it asks for, or else the type's, or else the steps, or else the first choice", () => {
+  expect(laneFieldOf(animals, { ...emptyShape, lanes: 'f-stage' })).toBe(stage)
+  expect(laneFieldOf(animals, { ...emptyShape, lanes: 'stage' })).toBe(stage)
+  expect(laneFieldOf(animals, emptyShape)).toBe(health)
+  expect(laneFieldOf(animals, { ...emptyShape, lanes: 'f-weight' })).toBe(health)
+  expect(laneFieldOf({ ...animals, lanes: 'f-stage' }, emptyShape)).toBe(stage)
+  expect(laneFieldOf({ ...animals, lanes: 'f-stage' }, { ...emptyShape, lanes: 'health' })).toBe(health)
+  expect(laneFieldOf({ ...animals, lanes: 'f-gone' }, emptyShape)).toBe(health)
+  expect(laneFieldOf({ ...animals, fields: [stage] }, emptyShape)).toBe(stage)
+  expect(laneFieldOf(notes, emptyShape)).toBeUndefined()
 })
 
 test('the Boards page has the views shown as boards, of types that still have lanes, in the order of the types', () => {

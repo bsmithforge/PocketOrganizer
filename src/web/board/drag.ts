@@ -1,6 +1,6 @@
 // Moving a card with a mouse, a pen or a finger. A mouse moves it once it has gone a few pixels. A finger first holds
 // it a moment, because moving at once is how a phone scrolls. A copy of the card follows the pointer, and the lane
-// under it is marked. Escape puts it back.
+// under it is marked, with a line where it would go among the cards. Escape puts it back.
 
 import { type RefObject, useEffect, useRef } from 'react'
 
@@ -8,9 +8,14 @@ interface Options {
   /** What holds the board and the names of its lanes. */
   area: RefObject<HTMLElement | null>
   enabled: boolean
+  /** Whether it goes to a spot among the cards of a lane. A board with a sort of its own puts it there itself. */
+  spots?: boolean
   onStart?: (id: string) => void
-  /** Where it was dropped: the key of a lane, or nothing when it was put back. */
-  onDrop?: (id: string, lane: string | undefined) => void
+  /**
+   * Where it was dropped: the key of a lane, or nothing when it was put back, and how many of the lane's other
+   * cards come before it.
+   */
+  onDrop?: (id: string, lane: string | undefined, spot: number) => void
   /** Instead of carrying the card, where it can't move, such as on the home screen. */
   onLift?: (id: string) => void
 }
@@ -28,6 +33,7 @@ interface Drag {
   dx: number
   dy: number
   lane?: string | undefined
+  spot: number
 }
 
 /** A finger holds a card this long before it moves, and moving further before then is scrolling. */
@@ -39,7 +45,17 @@ const speed = 14
 
 export const lessMovement = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
+/** How many of the cards of a lane, apart from one, come before a point. Their middle is above it. */
+export function spotIn(lane: HTMLElement, y: number, apart: string) {
+  const cards = [...lane.querySelectorAll<HTMLElement>('[data-id]')].filter(each => each.dataset.id !== apart)
+  const at = cards.findIndex(each => {
+    const box = each.getBoundingClientRect()
+    return y < box.top + box.height / 2
+  })
+  return { spot: at < 0 ? cards.length : at, before: cards[at] }
+}
+
+export function useDrag({ area, enabled, spots = false, onStart, onDrop, onLift }: Options) {
   const heard = useRef({ onStart, onDrop, onLift })
   heard.current = { onStart, onDrop, onLift }
 
@@ -48,7 +64,7 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
     let drag: Drag | undefined
     let justDropped = false
     const board = () => area.current?.querySelector<HTMLElement>('[data-slot="board"]')
-    const marked = () => area.current?.querySelectorAll<HTMLElement>('[data-over]') ?? []
+    const marked = () => area.current?.querySelectorAll<HTMLElement>('[data-over], [data-drop]') ?? []
 
     const start = () => {
       if (!drag) return
@@ -93,9 +109,17 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
       const width = copy.offsetWidth * 0.72
       copy.style.left = `${small ? Math.max(8, Math.min(x - 24, innerWidth - width - 8)) : x - drag.dx}px`
       copy.style.top = `${small ? y + 28 : y - drag.dy}px`
-      for (const each of marked()) if (each !== inArea) delete each.dataset.over
+      // Within a lane, a line shows which cards it would go between.
+      const among = inArea && !small && spots ? spotIn(inArea, y, drag.id) : undefined
+      const line = among && (among.before ?? inArea)
+      for (const each of marked()) {
+        if (each !== inArea) delete each.dataset.over
+        if (each !== line) delete each.dataset.drop
+      }
       if (inArea) inArea.dataset.over = ''
+      if (line) line.dataset.drop = among.before ? 'before' : 'end'
       drag.lane = inArea?.dataset.lane
+      drag.spot = among?.spot ?? 0
     }
 
     const scroll = () => {
@@ -114,7 +138,7 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
 
     const end = (drop: boolean) => {
       if (!drag) return
-      const { id, card, copy, lane, timer } = drag
+      const { id, card, copy, lane, spot, timer } = drag
       clearTimeout(timer)
       drag = undefined
       if (!copy) return
@@ -123,12 +147,15 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
       area.current?.removeAttribute('data-dragging')
       const scroller = board()
       if (scroller) scroller.style.scrollSnapType = ''
-      for (const each of marked()) delete each.dataset.over
+      for (const each of marked()) {
+        delete each.dataset.over
+        delete each.dataset.drop
+      }
       justDropped = true
       setTimeout(() => {
         justDropped = false
       }, 60)
-      heard.current.onDrop?.(id, drop ? lane : undefined)
+      heard.current.onDrop?.(id, drop ? lane : undefined, spot)
     }
 
     const onDown = (event: PointerEvent) => {
@@ -138,7 +165,7 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
       const id = card.closest<HTMLElement>('[data-id]')?.dataset.id
       if (!id) return
       const touch = event.pointerType === 'touch'
-      drag = { id, card, pointer: event.pointerId, touch, x: event.clientX, y: event.clientY, dx: 0, dy: 0 }
+      drag = { id, card, pointer: event.pointerId, touch, x: event.clientX, y: event.clientY, dx: 0, dy: 0, spot: 0 }
       if (touch) drag.timer = setTimeout(start, hold)
     }
     const onMove = (event: PointerEvent) => {
@@ -201,5 +228,5 @@ export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
       for (const [name, listener] of listeners) document.removeEventListener(name, listener as EventListener, true)
       document.removeEventListener('touchmove', onTouch)
     }
-  }, [enabled, area])
+  }, [enabled, spots, area])
 }

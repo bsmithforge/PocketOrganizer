@@ -1,10 +1,13 @@
-// Moving cards between lanes. A move changes the lane's field of its entry the usual way: with its version marker,
-// its history and the warning when someone else changed it meanwhile, then the one notice with Undo.
+// Moving cards. A move to another lane changes the lane's field of its entry the usual way: with its version marker,
+// its history and the warning when someone else changed it meanwhile. It also puts the card at its spot, in the same
+// change. A move within a lane only arranges the cards, for everyone, so it makes no version and the last one counts.
+// Then the one notice says what moved, with Undo, which puts back the lane and the spot.
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
+import { send } from '../api.ts'
 import { current } from '../entry/draft.ts'
 import { isSaved, type Saver } from '../entry/saver.ts'
 import { refreshLists } from '../entry/trash.tsx'
@@ -27,6 +30,12 @@ interface Board {
   focus: (id: string) => void
 }
 
+/** Where a card goes: its lane, and the card it comes right after, or null for the first. Nothing where the sort says. */
+export interface Spot {
+  lane: string | null
+  after?: string | null | undefined
+}
+
 const idle = (saver: Saver) => isSaved(saver.state()) && saver.state().doing === 'nothing'
 
 /** Whether the focus is on a card, or nowhere, as after a notice that had it went away. */
@@ -45,7 +54,9 @@ export function useMoves(board: Board) {
   updated.current = board.updated
   const savers = useRef(new Map<string, Saver>())
   /** Where the moves of a card that join in one notice started. */
-  const firsts = useRef(new Map<string, string | null>())
+  const firsts = useRef(new Map<string, Spot>())
+  /** Where a card that is moving to another lane goes in it, sent with the change. */
+  const spots = useRef(new Map<string, string | null>())
 
   const put = (id: string, change: (move: Moved | undefined) => Moved) => {
     latest.current = new Map(latest.current).set(id, change(latest.current.get(id)))
@@ -67,13 +78,18 @@ export function useMoves(board: Board) {
     return move && !isLater(entry.marker, move.entry.marker) ? move : undefined
   }
 
+  const placing = serverFor(language, id => {
+    const after = spots.current.get(id)
+    return after === undefined ? undefined : { place: { after } }
+  })
+
   /** The saver of an entry, which goes on from what it saved last, unless the board knows of something later. */
   const saverOf = (entry: ListedEntry) => {
     const kept = savers.current.get(entry.id)
     const saved = kept?.state().entry
     if (kept && (!idle(kept) || !saved || !isLater(entry.marker, saved.marker))) return kept
     kept?.stop()
-    const made = saverFor(type, field, entry, serverFor(language), afterSave)
+    const made = saverFor(type, field, entry, placing, afterSave)
     savers.current.set(entry.id, made)
     return made
   }
@@ -85,6 +101,7 @@ export function useMoves(board: Board) {
       setMoves(new Map(latest.current))
       return false
     }
+    spots.current.delete(id)
     const saved = saver.state().entry!
     put(id, move => ({ ...move!, entry: { ...move!.entry, ...saved }, saved: Date.now() }))
     void refreshLists()
@@ -97,44 +114,74 @@ export function useMoves(board: Board) {
     const first = firsts.current.get(id)
     if (!move || first === undefined) return
     const key = `move:${id}`
-    if (first === move.lane) {
+    if (first.lane === move.lane && (move.after === undefined || first.after === move.after)) {
       firsts.current.delete(id)
       dismiss(key)
       return
     }
+    const words = { title: title(move.entry), lane: laneName(move.lane) }
     notify({
       key,
       keepFocus: true,
-      text: t('board.moved', { title: title(move.entry), lane: laneName(move.lane) }),
-      undo: () => moveTo(latest.current.get(id)?.entry ?? move.entry, first, { undo: true }),
+      text: t(first.lane === move.lane ? 'board.movedIn' : 'board.moved', words),
+      undo: () => moveTo(latest.current.get(id)?.entry ?? move.entry, first, undefined, { undo: true }),
       afterUndo: () => {
         if (hasFocus(id)) focus(id)
       },
     })
   }
 
-  async function moveTo(entry: ListedEntry, to: string | null, { undo = false } = {}) {
+  /**
+   * Moves a card to a spot, from where it shows now, which is where Undo puts it back. Within a lane it only
+   * arranges the cards. To another lane it changes the entry, and the card goes to its spot there too.
+   */
+  async function moveTo(entry: ListedEntry, to: Spot, was: Spot | undefined, { undo = false } = {}) {
     const id = entry.id
-    const was = known(entry)
-    const start = was?.entry ?? entry
-    const from = was?.lane ?? laneOf(entry)
-    if (from === to) return
-    const saver = saverOf(start)
-    if (saver.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
+    const kept = known(entry)
+    const start = kept?.entry ?? entry
+    const from = kept?.lane ?? laneOf(entry)
+    if (from === to.lane && (to.after === undefined || to.after === was?.after)) return
     const key = `move:${id}`
-    const joins = firsts.current.has(id) && (isNoticed(key) || !idle(saver))
+    const saver = savers.current.get(id)
+    if (saver?.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
+    const joins = firsts.current.has(id) && (isNoticed(key) || (saver !== undefined && !idle(saver)))
     if (undo) firsts.current.delete(id)
-    else if (!joins) firsts.current.set(id, from)
+    else if (!joins) firsts.current.set(id, was ?? { lane: from })
     if (hasFocus(id)) focus(id)
-    saver.change(field.id, to)
-    put(id, () => ({
-      entry: withLane(start, to),
-      lane: to,
-      from: was ? (isCounted(was, updated.current) ? was.lane : was.from) : laneOf(entry),
-    }))
-    if (!(await settle(id, saver))) return
-    if (undo) say(t('board.back', { title: title(entry), lane: laneName(to) }))
+    const counted = kept ? (isCounted(kept, updated.current) ? kept.lane : kept.from) : laneOf(entry)
+    put(id, () => ({ entry: withLane(start, to.lane), lane: to.lane, after: to.after, from: counted }))
+    if (from === to.lane) {
+      if (!(await arrange(start, to.after ?? null))) return
+    } else {
+      const saving = saverOf(start)
+      if (to.after === undefined) spots.current.delete(id)
+      else spots.current.set(id, to.after)
+      saving.change(field.id, to.lane)
+      if (!(await settle(id, saving))) return
+    }
+    if (undo) say(t('board.back', { title: title(entry), lane: laneName(to.lane) }))
     else tell(id)
+  }
+
+  /** Puts a card at another spot of its lane, which changes nothing in it. Gives whether it arrived. */
+  async function arrange(entry: ListedEntry, after: string | null) {
+    const id = entry.id
+    try {
+      await send('PUT', `/entries/${id}/place`, { after })
+    } catch {
+      // The card above went meanwhile, or this one did. The board shows where it is, as the server has it.
+      const rest = new Map(latest.current)
+      rest.delete(id)
+      latest.current = rest
+      setMoves(rest)
+      firsts.current.delete(id)
+      notify({ key: `move:${id}`, keepFocus: true, text: t('board.notMoved', { title: title(entry) }) })
+      void refreshLists()
+      return false
+    }
+    put(id, move => ({ ...move!, saved: Date.now() }))
+    void refreshLists()
+    return true
   }
 
   /** After someone else changed the same card: keeps this move, or theirs, which then shows. */
@@ -147,14 +194,15 @@ export function useMoves(board: Board) {
     const theirs = laneOf(withLane(entry, typeof clash.theirs === 'string' ? clash.theirs : null))
     if (whose === 'theirs') {
       saver.decide(field.id, 'theirs')
+      spots.current.delete(id)
       firsts.current.delete(id)
-      put(id, move => ({ ...move!, entry: withLane(move!.entry, theirs), lane: theirs }))
+      put(id, move => ({ ...move!, entry: withLane(move!.entry, theirs), lane: theirs, after: undefined }))
       if (await settle(id, saver))
         say(t('board.asTheyLeft', { title: title(entry), lane: laneName(theirs), name: clash.by }))
       return
     }
     saver.decide(field.id, 'mine')
-    firsts.current.set(id, theirs)
+    firsts.current.set(id, { lane: theirs })
     if (await settle(id, saver)) tell(id)
   }
 

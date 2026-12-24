@@ -4,8 +4,8 @@ export interface Pick {
   /** The view of the board. */
   view: string
   entry: string
-  /** Picked up, or moved to the lane after or before it. */
-  how: 'hold' | 'ahead' | 'back'
+  /** Picked up, or moved to the lane after or before it, or a spot up or down in its lane. */
+  how: 'hold' | 'ahead' | 'back' | 'up' | 'down'
   /** A pointer can't go on with what it started, so it then chooses the lane. */
   by: 'keys' | 'pointer'
 }

@@ -58,12 +58,13 @@ const at = (id: string, language: string | undefined) =>
   `/entries/${id}${language ? `?language=${encodeURIComponent(language)}` : ''}`
 
 /** Changes entries of a list, in the language it is shown in. */
-export const serverFor = (language: string | undefined): Server => {
+/** "More" is what else goes with a change, such as where a card on a board goes. */
+export const serverFor = (language: string | undefined, more?: (id: string) => object | undefined): Server => {
   const signal = () => AbortSignal.timeout(longestWait)
   return {
     // A list only changes entries that are there already.
     add: () => Promise.reject(new Error('unexpected')),
-    change: (id, body) => send<Entry>('PATCH', at(id, language), body, signal()).catch(onRefused),
+    change: (id, body) => send<Entry>('PATCH', at(id, language), { ...body, ...more?.(id) }, signal()).catch(onRefused),
     read: id => ask<Entry>(at(id, language), { signal: signal() }).catch(onRefused),
   }
 }

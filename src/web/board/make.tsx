@@ -41,7 +41,7 @@ export function MakeBoard({ type, shape, language }: { type: EntryType; shape: S
   const { mutate, isPending, error } = useMutation({
     mutationFn: (input: { name: string; lanes: string[]; view: string; shape: Partial<Shape> }) =>
       send<MadeBoard>('POST', `/types/${type.id}/boards`, input),
-    onSuccess: async ({ view }, { name, lanes }) => {
+    onSuccess: async ({ view, type: made }, { name, lanes }) => {
       await refresh()
       await navigate({ to: '/t/$key', params: { key: type.key }, search: { view: view.id, language } })
       notify({
@@ -51,14 +51,14 @@ export function MakeBoard({ type, shape, language }: { type: EntryType; shape: S
           takenBack = { type: type.id, name, lanes }
           // The field is gone at once, so that the list doesn't ask for a board of it before the type arrives again.
           // Lists hear of it a moment later.
+          // Its board took the lanes from the type, which has them from before again.
+          const back = ({ lanes: _, ...each }: EntryType): EntryType => ({
+            ...each,
+            ...(type.lanes ? { lanes: type.lanes } : {}),
+            fields: each.fields.filter(field => field.id !== made.lanes),
+          })
           queries.setQueryData<List<EntryType>>(['types'], list => {
-            const fields = (each: EntryType) => each.fields.filter(field => field.id !== view.shape.lanes)
-            return (
-              list && {
-                ...list,
-                items: list.items.map(each => (each.id === type.id ? { ...each, fields: fields(each) } : each)),
-              }
-            )
+            return list && { ...list, items: list.items.map(each => (each.id === type.id ? back(each) : each)) }
           })
           await new Promise(resolve => setTimeout(resolve))
           // Back to where it was made, unless someone went on elsewhere.

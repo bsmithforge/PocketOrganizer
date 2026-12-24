@@ -72,6 +72,7 @@ function Small({ type, view }: { type: EntryType; view: View }) {
     if (event.altKey || event.ctrlKey || event.metaKey) return
     const backwards = getComputedStyle(event.currentTarget).direction === 'rtl'
     const ahead = event.key === 'ArrowRight' ? !backwards : event.key === 'ArrowLeft' ? backwards : undefined
+    const down = event.key === 'ArrowDown' ? true : event.key === 'ArrowUp' ? false : undefined
     const lanesHere = [...(area.current?.querySelectorAll<HTMLElement>('[data-slot="lane"]') ?? [])]
     const lane = item.closest<HTMLElement>('[data-slot="lane"]')!
     const from = lanesHere.indexOf(lane)
@@ -88,6 +89,18 @@ function Small({ type, view }: { type: EntryType; view: View }) {
       if (lanesHere[from + (ahead ? 1 : -1)]) return open(entry, ahead ? 'ahead' : 'back', 'keys')
       return say(t(ahead ? 'board.lastLane' : 'board.firstLane', { lane: laneName(lanes[from]?.value ?? null) }))
     }
+    if (down !== undefined && event.shiftKey) {
+      event.preventDefault()
+      if (!canMove) return
+      if (view.shape.sort.length) return say(t('board.followsSort'))
+      const here = lanes[from]
+      const at = here?.items.findIndex(each => each.id === entry) ?? -1
+      const spot = at + (down ? 1 : -1)
+      const words = { title: here?.items[at]?.title || t('entry.untitled'), lane: laneName(here?.value ?? null) }
+      if (spot < 0) return say(t('board.firstSpot', words))
+      if (spot >= (here?.entries ?? 0)) return say(t('board.lastSpot', words))
+      return open(entry, down ? 'down' : 'up', 'keys')
+    }
     if (event.shiftKey) return
     const cardsOf = (each: HTMLElement | undefined) => [
       ...(each?.querySelectorAll<HTMLElement>('[data-id] [data-slot="card-title"]') ?? []),
@@ -100,8 +113,8 @@ function Small({ type, view }: { type: EntryType; view: View }) {
         const theirs = cardsOf(lanesHere[i])
         next = theirs[Math.min(at, theirs.length - 1)]
       }
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      next = mine[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    } else if (down !== undefined) {
+      next = mine[at + (down ? 1 : -1)]
     } else return
     event.preventDefault()
     next?.focus()
@@ -117,7 +130,7 @@ function Small({ type, view }: { type: EntryType; view: View }) {
           {name}
         </Link>
       }
-      action={canMove && keys && <KeysHint held={false} />}
+      action={canMove && keys && <KeysHint held={false} spots={false} />}
     >
       <p ref={live} aria-live="polite" className="sr-only" />
       {canMove && (

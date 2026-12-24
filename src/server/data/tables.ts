@@ -125,6 +125,8 @@ export interface Tables {
     /** Whether its dates are on the calendar, and which. */
     calendar: Generated<number>
     dates: ColumnType<string | CalendarDate[], string | undefined, string>
+    /** The single choice field whose options are the lanes of its boards, unless a board chose another. */
+    lanes: ColumnType<string | null, string | null | undefined, string | null>
     marker: number
     created_by: string
     created_at: string
@@ -209,6 +211,8 @@ export interface Tables {
     changed_by: string
     changed_at: string
     trashed_at: string | null
+    /** Where it was put on the boards of its type, as text that sorts between its neighbors. See actions/order.ts. */
+    place: ColumnType<string | null, string | null | undefined, string | null>
   }
   versions: {
     brand_id: string

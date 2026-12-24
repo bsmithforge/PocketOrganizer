@@ -265,6 +265,7 @@ Adds a type.
     - `end`: text or null, optional. Another field of the same kind, where it ends.
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
+  - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
   - `fields`: a list of [FieldInput](#fieldinput).
 - **Gives:** [Type](#type) (201)
 
@@ -301,6 +302,7 @@ Changes a type. Send every field it should have, because one that is left out is
     - `end`: text or null, optional. Another field of the same kind, where it ends.
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
+  - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
   - `fields`: a list of [FieldInput](#fieldinput), optional.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
 - **Gives:** [Type](#type) (200)
@@ -461,6 +463,8 @@ Changes an entry in one language. Only send the values that change, and null to 
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
   - `values`: an object with anything under each name, optional. Values by the key of their field.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
+  - `place`: an object, optional. Where it goes on the boards of its type, such as when it moves to another lane. It makes no version.
+    - `after`: text of up to 100 characters or null. The ID of another entry of its type, which it comes right after, or null to come first of all.
   - `asides`: a list of objects, optional. What someone gave up for what somebody else wrote. It only goes into the history.
     - `id`: a UUID.
     - `values`: an object with anything under each name, optional. Values by the key of their field.
@@ -482,6 +486,15 @@ Adds a copy of an entry, in every language, with its links and files. Its log, h
 - **Takes:** an object
   - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
 - **Gives:** [Entry](#entry) (201)
+
+#### `PUT /entries/{id}/place`
+
+Puts an entry somewhere else on the boards of its type, among its other entries. It arranges them rather than changing it, so it makes no version, and the last place it was put in is where it stays.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `after`: text of up to 100 characters or null. The ID of another entry of its type, which it comes right after, or null to come first of all.
+- **Gives:** nothing (204)
 
 #### `POST /entries/{id}/restore`
 
@@ -1711,7 +1724,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `down`: true or false, optional.
 - `columns`: a list of text of up to 200 characters or null, optional. Null for those of the type.
 - `display`: one of `"table"`, `"cards"`, `"board"`, optional. A table when left out.
-- `lanes`: text of up to 200 characters, optional. The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the field that shows as steps, or else the first single choice.
+- `lanes`: text of up to 200 characters, optional. The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the type's, or else the field that shows as steps, or else the first single choice.
 
 ### Story
 
@@ -1808,6 +1821,7 @@ It is an object with an object with text under each name under each name.
   - `end`: text, optional. Another field of the same kind, where it ends.
   - `place`: text, optional. A field of short text that says where it is.
   - `yearly`: true or false. Whether it comes back on the same day every year.
+- `lanes`: text, optional. The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.

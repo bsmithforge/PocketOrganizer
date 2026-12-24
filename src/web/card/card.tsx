@@ -139,7 +139,8 @@ export function CardRow({
       <CardPicture {...shown} size="row" />
       <span className="flex min-w-0 flex-1 flex-col">
         <Title {...shown} describedBy={describedBy} className="font-medium" />
-        <Line line={shown.line} className="text-[13px]" />
+        {/* What comes next takes the place of a line with nothing to say. */}
+        {(shown.line || !shown.next) && <Line line={shown.line} className="text-[13px]" />}
         {shown.next && <Next next={shown.next} className="text-[12.5px]" />}
         {children}
       </span>

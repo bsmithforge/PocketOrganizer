@@ -260,7 +260,8 @@ export async function checkShape(db: Database, person: Person, type: StoredType,
       group: group ? order(group) : null,
       columns: columns ? [...new Set(columns)] : null,
       ...(shape.display ? { display: shape.display } : {}),
-      ...(lanes ? { lanes: lanes.field } : {}),
+      // Only a board that chose its own field keeps it. Others follow the type.
+      ...(lanes && shape.lanes !== undefined ? { lanes: lanes.field } : {}),
     },
     asked: { match: shape.match, conditions, sort, group },
     linked: seen.filter(each => mentioned.has(each.id)),
@@ -269,8 +270,8 @@ export async function checkShape(db: Database, person: Person, type: StoredType,
 }
 
 /**
- * The single choice field whose options are the lanes of a board. A board that doesn't say takes the one that
- * shows as steps, or else the first, and keeps it, so that its lanes don't change when another field is added.
+ * The single choice field whose options are the lanes of a board. A board that doesn't choose one takes the type's,
+ * or else the one that shows as steps, or else the first.
  */
 function lanesOf(
   type: StoredType,
@@ -281,7 +282,7 @@ function lanesOf(
   const field =
     ref === undefined
       ? display === 'board'
-        ? (choices.find(each => each.steps) ?? choices[0])
+        ? (choices.find(each => each.id === type.lanes) ?? choices.find(each => each.steps) ?? choices[0])
         : undefined
       : type.fields.find(each => !each.hidden && (each.id === ref || each.key === ref))
   if (ref !== undefined && !field) wrong('lanes', `There is no field called "${ref}".`, 'unknown_name')

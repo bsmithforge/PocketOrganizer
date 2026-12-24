@@ -71,12 +71,6 @@ function displayOf(type: EntryType, choice?: Display): Display {
   return displays.find(each => each === kept) ?? start
 }
 
-/** The field that gives a board its lanes, chosen outside a view, while it is still one. */
-function lanesOf(type: EntryType, choice?: string) {
-  const kept = keep(`lanes:${type.id}`, choice)
-  return choicesOf(type).some(each => each.id === kept) ? kept! : undefined
-}
-
 function keep(key: string, choice: string | undefined) {
   try {
     if (choice) localStorage.setItem(key, choice)
@@ -88,8 +82,7 @@ function keep(key: string, choice: string | undefined) {
 
 /** What a list shows when nothing else was chosen for it. */
 function usualShape(type: EntryType): Shape {
-  const lanes = lanesOf(type)
-  return { ...emptyShape, display: displayOf(type), ...(lanes ? { lanes } : {}) }
+  return { ...emptyShape, display: displayOf(type) }
 }
 
 const sameShape = (a: Shape, b: Shape) =>
@@ -137,7 +130,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
   const layouts = displays.filter(each => each !== 'board' || choices.length > 0 || canMake)
   const display = layouts.find(each => each === shape.display) ?? (shape.display === 'board' ? 'cards' : 'table')
   const onBoard = display === 'board' && choices.length > 0
-  const lanesField = onBoard ? laneFieldOf(choices, shape) : undefined
+  const lanesField = onBoard ? laneFieldOf(type, shape) : undefined
 
   // A view has to arrive before its list, or everything would show for a moment.
   const isReady = (!viewId || views !== undefined) && (!viewId || view !== undefined)
@@ -269,8 +262,9 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
                   fields={choices}
                   value={lanesField.id}
                   onChange={lanes => {
-                    if (!viewId) lanesOf(type, lanes)
-                    reshape({ lanes })
+                    // The type's own field is what a board shows unless it chose another.
+                    const { lanes: _, ...rest } = shape
+                    go({ shape: lanes === laneFieldOf(type, rest)?.id ? rest : { ...shape, lanes } })
                   }}
                 />
               )}

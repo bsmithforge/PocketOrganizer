@@ -1,5 +1,6 @@
 // A board: the entries of a list in lanes, one for each option of a single choice field. Each entry is the same card
-// as everywhere, and moving it changes that field. On a phone the board scrolls a lane at a time, and the names of
+// as everywhere. Moving it to another lane changes that field, and moving it within a lane arranges the cards, for
+// everyone, unless the board has a sort of its own. On a phone the board scrolls a lane at a time, and the names of
 // the lanes above it go to each.
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -13,10 +14,10 @@ import type { Choice } from '../list/several.tsx'
 import { Choose, ChooseAll } from '../list/table.tsx'
 import { Button } from '../parts/button.tsx'
 import { BoardCard, KeysHint } from './card.tsx'
-import { useDrag } from './drag.ts'
+import { spotIn, useDrag } from './drag.ts'
 import { Clash, LaneBox, LaneChips, smoothly } from './lane.tsx'
-import { laneKey, lay } from './lanes.ts'
-import { useMoves } from './moves.ts'
+import { afterAt, laneKey, lay } from './lanes.ts'
+import { type Spot, useMoves } from './moves.ts'
 import type { Pick } from './pick.ts'
 
 interface Props {
@@ -45,13 +46,15 @@ export function Board(props: Props) {
 }
 
 /**
- * Where a card is while it is picked up: the lane it came from, and the one it would drop into. The keyboard chooses
- * the lane with the arrows. A pointer chooses it by clicking or tapping, when the home screen's board picked it up.
+ * Where a card is while it is picked up: the lane it came from, and the one and the spot it would drop into, as how
+ * many of the other cards there come before it. The keyboard chooses them with the arrows. A pointer chooses them by
+ * clicking or tapping, when the home screen's board picked it up.
  */
 interface Held {
   id: string
   from: number
   at: number
+  spot: number
   by: 'keys' | 'pointer'
 }
 
@@ -128,19 +131,29 @@ function Lanes({
   const entryOf = (entry: string) => shown.flatMap(lane => lane.items).find(each => each.id === entry)
   const titleOf = (entry: ListedEntry) => entry.title || t('entry.untitled')
   const laneAt = (entry: string) => shown.findIndex(lane => lane.items.some(each => each.id === entry))
-  const move = (entry: ListedEntry, to: string | null) => {
+  /** The cards of a lane, apart from one. */
+  const othersIn = (at: number, apart: string) => shown[at]?.items.filter(each => each.id !== apart) ?? []
+  /** How many cards come before one in its lane. */
+  const spotOf = (entry: string) => shown[laneAt(entry)]?.items.findIndex(each => each.id === entry) ?? -1
+  /** How many cards a lane holds with this one in it. */
+  const cardsIn = (at: number, entry: string) => (shown[at]?.entries ?? 0) + (laneAt(entry) === at ? 0 : 1)
+  /** Moves a card to a lane, among its other cards. Undo puts it back where it shows now. */
+  const moveTo = (entry: ListedEntry, to: number, spot: number) => {
+    const from = laneAt(entry.id)
+    const others = othersIn(to, entry.id)
+    const was: Spot = { lane: shown[from]!.value, after: afterAt(shown[from]!.items, spotOf(entry.id)) }
+    const after = sorted ? undefined : afterAt(others, Math.min(spot, others.length))
+    if (to === from && (sorted || after === was.after)) return say(t('board.droppedThere'))
     setArrived(entry.id)
-    void moves.moveTo(entry, to)
+    void moves.moveTo(entry, { lane: shown[to]!.value, after }, was)
   }
-  /** Puts down the card that is picked up, in the lane at this place, or with this key. */
-  const drop = (now: Held, at: number | string) => {
+  /** Puts down the card that is picked up, in the lane at this place, or with this key, and at this spot. */
+  const drop = (now: Held, at: number | string = now.at, spot = now.spot) => {
     const to = typeof at === 'number' ? at : shown.findIndex(lane => laneKey(lane.value) === at)
     const found = entryOf(now.id)
     setHeld(undefined)
     focus(now.id)
-    if (!found || to < 0) return
-    if (to === now.from) return say(t('board.droppedThere'))
-    move(found, shown[to]!.value)
+    if (found && to >= 0) moveTo(found, to, spot)
   }
   const dropping = useRef(drop)
   dropping.current = drop
@@ -150,18 +163,37 @@ function Lanes({
     focus(now.id)
     if (found) say(t('board.back', { title: titleOf(found), lane: laneName(shown[now.from]!.value) }))
   }
-  /** Picks a card up, to choose its lane with the arrows, or with a click or a tap. */
+  /** Where a card picked up is, said in full. */
+  const where = (entry: string, at: number, spot: number) => ({
+    lane: laneName(shown[at]!.value),
+    at: at + 1,
+    count: shown.length,
+    spot: spot + 1,
+    cards: cardsIn(at, entry),
+  })
+  /** Picks a card up, to choose its lane and spot with the arrows, or with a click or a tap. */
   const pickUp = (entry: ListedEntry, by: Held['by'], before = '') => {
     if (moves.saverOf(entry.id)?.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
     peek.close()
     const at = laneAt(entry.id)
     if (at < 0) return
-    setHeld({ id: entry.id, from: at, at, by })
+    const spot = spotOf(entry.id)
+    setHeld({ id: entry.id, from: at, at, spot, by })
     // A pointer goes on with a click or a tap, and the card's link would show its whole card on focus.
     if (by === 'keys') focus(entry.id)
     const title = titleOf(entry)
-    const where = { title, lane: laneName(shown[at]!.value), at: at + 1, count: shown.length }
-    say(before + t(by === 'keys' ? 'board.pickedUp' : 'board.pickedUpToTap', where))
+    const words = by === 'pointer' ? 'board.pickedUpToTap' : sorted ? 'board.pickedUpSorted' : 'board.pickedUp'
+    say(before + t(words, { title, ...where(entry.id, at, spot) }))
+  }
+  /** Moves a card a spot up or down its lane at once, or says why it can't. */
+  const step = (entry: ListedEntry, down: boolean) => {
+    if (sorted) return say(t('board.followsSort'))
+    const at = laneAt(entry.id)
+    const spot = spotOf(entry.id) + (down ? 1 : -1)
+    const words = { title: titleOf(entry), lane: laneName(shown[at]!.value) }
+    if (spot < 0) return say(t('board.firstSpot', words))
+    if (spot >= shown[at]!.items.length) return say(t('board.lastSpot', words))
+    moveTo(entry, at, spot)
   }
 
   // Going on with what was started on the home screen, once the card shows.
@@ -173,31 +205,36 @@ function Lanes({
     going.current = undefined
     const opened = `${t('board.opened', { name: arrival!.name })} `
     if (pick.how === 'hold') return pickUp(found, pick.by, opened)
-    const from = laneAt(found.id)
-    const to = shown[from + (pick.how === 'ahead' ? 1 : -1)]
-    if (to) move(found, to.value)
-    // After the move, which shows the card in another lane.
+    if (pick.how === 'up' || pick.how === 'down') step(found, pick.how === 'down')
+    else {
+      const from = laneAt(found.id)
+      const to = from + (pick.how === 'ahead' ? 1 : -1)
+      if (shown[to]) moveTo(found, to, spotOf(found.id))
+    }
+    // After the move, which shows the card somewhere else.
     focus(found.id)
   })
 
   useDrag({
     area,
     enabled: canMove,
+    spots: !sorted,
     onStart: entry => {
       peek.close()
       setHeld(undefined)
       const found = entryOf(entry)
       if (found) say(t('board.dragged', { title: found.title || t('entry.untitled') }))
     },
-    onDrop: (entry, key) => {
+    onDrop: (entry, key, spot) => {
       const found = entryOf(entry)
-      const to = shown.find(lane => laneKey(lane.value) === key)
-      if (!found || !to || moves.laneOf(found) === to.value) return say(t('board.droppedThere'))
-      move(found, to.value)
+      const to = shown.findIndex(lane => laneKey(lane.value) === key)
+      if (!found || to < 0) return say(t('board.droppedThere'))
+      moveTo(found, to, spot)
     },
   })
 
-  // While a card is picked up, a click or a tap on a lane, or on its name, drops it there. One elsewhere puts it back.
+  // While a card is picked up, a click or a tap on a lane drops it there, at that spot, or first on the name of a
+  // lane. One elsewhere puts it back.
   const holding = useRef(held)
   holding.current = held
   const isHolding = held !== undefined
@@ -222,7 +259,8 @@ function Lanes({
       if (!lane?.dataset.lane || !area.current?.contains(lane)) return
       event.preventDefault()
       event.stopPropagation()
-      dropping.current(now, lane.dataset.lane)
+      const spot = lane.dataset.slot === 'lane' ? spotIn(lane, event.clientY, now.id).spot : 0
+      dropping.current(now, lane.dataset.lane, spot)
     }
     document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('click', onClick, true)
@@ -233,8 +271,6 @@ function Lanes({
   }, [isHolding])
 
   const [keys, setKeys] = useState(false)
-  const lanePlace = (at: number) =>
-    t('board.laneAt', { lane: laneName(shown[at]!.value), at: at + 1, count: shown.length })
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
@@ -246,6 +282,7 @@ function Lanes({
     const plain = !event.altKey && !event.ctrlKey && !event.metaKey
     const backwards = getComputedStyle(event.currentTarget).direction === 'rtl'
     const ahead = event.key === 'ArrowRight' ? !backwards : event.key === 'ArrowLeft' ? backwards : undefined
+    const down = event.key === 'ArrowDown' ? true : event.key === 'ArrowUp' ? false : undefined
     const found = entryOf(entry)
     if (!found) return
 
@@ -255,13 +292,25 @@ function Lanes({
         const at = held.at + (ahead ? 1 : -1)
         if (at < 0 || at >= shown.length)
           return say(t(ahead ? 'board.lastLane' : 'board.firstLane', { lane: laneName(shown[held.at]!.value) }))
-        setHeld({ ...held, at })
+        const spot = Math.min(held.spot, othersIn(at, entry).length)
+        setHeld({ ...held, at, spot })
         focus(entry)
-        return say(lanePlace(at))
+        return say(t(sorted ? 'board.laneAt' : 'board.laneSpot', where(entry, at, spot)))
+      }
+      if (down !== undefined && plain) {
+        event.preventDefault()
+        if (sorted) return say(t('board.followsSort'))
+        const spot = held.spot + (down ? 1 : -1)
+        const words = { title: titleOf(found), lane: laneName(shown[held.at]!.value) }
+        if (spot < 0) return say(t('board.firstSpot', words))
+        if (spot > othersIn(held.at, entry).length) return say(t('board.lastSpot', words))
+        setHeld({ ...held, spot })
+        focus(entry)
+        return say(t('board.spotIn', where(entry, held.at, spot)))
       }
       if ((event.key === ' ' || event.key === 'Enter') && plain) {
         event.preventDefault()
-        return drop(held, held.at)
+        return drop(held)
       }
       if (event.key === 'Escape' || event.key === 'Tab') {
         event.preventDefault()
@@ -281,13 +330,15 @@ function Lanes({
       }
       return pickUp(found, 'keys')
     }
-    if (ahead !== undefined && event.shiftKey && plain) {
+    if ((ahead !== undefined || down !== undefined) && event.shiftKey && plain) {
       event.preventDefault()
       if (!canMove) return
+      if (down !== undefined) return step(found, down)
       const from = laneAt(entry)
-      const to = shown[from + (ahead ? 1 : -1)]
-      if (!to) return say(t(ahead ? 'board.lastLane' : 'board.firstLane', { lane: laneName(shown[from]!.value) }))
-      return move(found, to.value)
+      const to = from + (ahead ? 1 : -1)
+      if (!shown[to])
+        return say(t(ahead ? 'board.lastLane' : 'board.firstLane', { lane: laneName(shown[from]!.value) }))
+      return moveTo(found, to, spotOf(entry))
     }
     if (!onLink || !plain || event.shiftKey) return
     const lanesHere = [...(scroller.current?.querySelectorAll<HTMLElement>('[data-slot="lane"]') ?? [])]
@@ -305,8 +356,8 @@ function Lanes({
         next = theirs[Math.min(at, theirs.length - 1)]
         if (next) break
       }
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      next = mine[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    } else if (down !== undefined) {
+      next = mine[at + (down ? 1 : -1)]
     } else return
     event.preventDefault()
     if (!next) return
@@ -343,7 +394,7 @@ function Lanes({
               </Button>
             </p>
           ) : (
-            canMove && (keys || held) && <KeysHint held={Boolean(held)} />
+            canMove && (keys || held) && <KeysHint held={Boolean(held)} spots={!sorted} />
           )}
         </div>
       )}
@@ -375,6 +426,8 @@ function Lanes({
                 <li
                   key={entry.id}
                   data-id={entry.id}
+                  // Where a card being dragged would go: before this one, or after the last.
+                  className="relative before:absolute before:inset-x-1 before:-top-[5px] before:hidden before:h-0.5 before:rounded-full before:bg-primary after:absolute after:inset-x-1 after:-bottom-[5px] after:hidden after:h-0.5 after:rounded-full after:bg-primary data-[drop=before]:before:block in-data-[drop=end]:last:after:block"
                   data-held={held?.id === entry.id ? '' : undefined}
                   data-arrived={arrived === entry.id ? '' : undefined}
                   data-chosen={choice?.chosen.has(entry.id) || undefined}
@@ -415,16 +468,13 @@ function Lanes({
   )
 }
 
-/** The card picked up, in the lane it would drop into, where the board's order would put it. */
-function holdIn(lanes: Lane[], { id, at }: Held, sorted: boolean): Lane[] {
+/** The card picked up, in the lane and at the spot it would drop into. With a sort, the sort says where it goes. */
+function holdIn(lanes: Lane[], { id, from, at, spot }: Held, sorted: boolean): Lane[] {
   const entry = lanes.flatMap(lane => lane.items).find(each => each.id === id)
-  if (!entry) return lanes
+  if (!entry || (sorted && at === from)) return lanes
   return lanes.map((lane, i) => {
     const items = lane.items.filter(each => each.id !== id)
-    if (i === at) {
-      const place = sorted ? 0 : items.findIndex(each => each.id < id)
-      items.splice(place < 0 ? items.length : place, 0, entry)
-    }
+    if (i === at) items.splice(sorted ? 0 : Math.min(spot, items.length), 0, entry)
     return { ...lane, items }
   })
 }

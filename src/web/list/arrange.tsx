@@ -65,7 +65,7 @@ function Direction({
   )
 }
 
-export function SortPanel({ parts, shape: { sort }, onChange }: Props) {
+export function SortPanel({ parts, shape: { sort, display }, onChange }: Props) {
   const { t } = useTranslation()
   const rows = sort.length ? sort : [{ field: '' }]
   const set = (i: number, order: Order) =>
@@ -83,7 +83,8 @@ export function SortPanel({ parts, shape: { sort }, onChange }: Props) {
             value={order.field}
             onChange={field => set(i, { field })}
             label={t(i ? 'list.thenSortBy' : 'list.sortBy')}
-            none={t('list.newestFirst')}
+            // Without a sort, a board shows its cards where people put them.
+            none={t(display === 'board' ? 'list.asArranged' : 'list.newestFirst')}
           />
           <Direction parts={parts} order={order} onChange={each => set(i, each)} />
           {sort.length > 0 && (

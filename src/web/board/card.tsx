@@ -65,6 +65,8 @@ export function BoardCard({
           // The name takes two lines, as in a table, and so does what comes next, because lanes are narrow.
           '*:data-[card=row]:static [&_[data-slot=next]]:items-start [&_[data-slot=next]>span]:line-clamp-2 [&_[data-slot=next]>span]:whitespace-normal [&_[data-slot=next]>svg]:mt-0.5',
           canMove && 'cursor-grab [&_[data-slot=card-title]]:cursor-[inherit]',
+          // While it moves, the ring says where it is. Its name isn't a link to follow then.
+          'in-data-dragging:[&_[data-slot=card-title]]:no-underline in-data-held:[&_[data-slot=card-title]]:no-underline',
           small && 'gap-2.5 p-2',
           state?.draft.clashes[field.id] && 'border-destructive/55',
         ),
@@ -96,7 +98,7 @@ export function BoardCard({
   )
 }
 
-export function KeysHint({ held }: { held: boolean }) {
+export function KeysHint({ held, spots }: { held: boolean; spots: boolean }) {
   const { t } = useTranslation()
   const key = 'rounded border bg-background px-1 font-sans text-[11.5px] leading-4 text-foreground'
   return (
@@ -111,8 +113,14 @@ export function KeysHint({ held }: { held: boolean }) {
       {held ? (
         <>
           <kbd className={key}>←</kbd>
-          <kbd className={key}>→</kbd> {t('board.choosesLane')} · <kbd className={key}>{t('board.space')}</kbd>{' '}
-          {t('board.dropsIt')}
+          <kbd className={key}>→</kbd> {t('board.choosesLane')} ·{' '}
+          {spots && (
+            <>
+              <kbd className={key}>↑</kbd>
+              <kbd className={key}>↓</kbd> {t('board.choosesSpot')} ·{' '}
+            </>
+          )}
+          <kbd className={key}>{t('board.space')}</kbd> {t('board.dropsIt')}
         </>
       ) : (
         <>

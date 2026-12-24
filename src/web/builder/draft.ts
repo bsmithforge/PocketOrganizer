@@ -31,6 +31,8 @@ export interface Draft {
   calendar: boolean
   /** Name the fields by their IDs here, temporary ones too. */
   dates: CalendarDate[]
+  /** The single choice field that gives its boards their lanes, when one was chosen. */
+  lanes?: string
   fields: Field[]
 }
 
@@ -102,11 +104,19 @@ export const draftOf = ({
   channels,
   calendar,
   dates,
+  lanes,
   fields,
 }: EntryType): Draft => ({
   ...{ key, name, plural, icon, color, private: closed, guidance },
   ...{ languages, language, translations, sending, channels, calendar, dates, fields },
+  ...(lanes ? { lanes } : {}),
 })
+
+/** The field that gives the boards their lanes: the one chosen, or else the one shown as steps, or else the first. */
+export function lanesOf({ lanes, fields }: Pick<Draft, 'lanes' | 'fields'>): Field | undefined {
+  const choices = fields.filter(each => !each.hidden && each.kind === 'choice')
+  return choices.find(each => each.id === lanes) ?? choices.find(each => each.steps) ?? choices[0]
+}
 
 const isDate = (field: Field | undefined): field is Field =>
   field !== undefined && (field.kind === 'date' || field.kind === 'date_time')
@@ -130,11 +140,14 @@ export function datesOf({ dates, fields }: Pick<Draft, 'dates' | 'fields'>): Cal
 }
 
 /** The form the API expects. Temporary IDs stay here, and options without a name were never meant. */
-export function toSend({ key, language, fields, channels, dates, ...draft }: Draft) {
+export function toSend({ key, language, fields, channels, dates, lanes, ...draft }: Draft) {
   // A field that isn't saved yet is known by its name.
   const named = (id: string) => (id.startsWith('new-') ? fields.find(each => each.id === id)!.name : id)
+  // One that was removed, or is no longer a choice, stays the type's, and gives the lanes again once it is back.
+  const laned = lanes === undefined ? undefined : lanesOf({ lanes, fields })
   return {
     ...draft,
+    ...(lanes !== undefined && laned?.id === lanes ? { lanes: named(lanes) } : {}),
     channels: channels.map(({ id, since }) => (since === null ? { id, since } : { id })),
     dates: datesOf({ dates, fields }).map(({ field, end, place, yearly }) => ({
       field: named(field),

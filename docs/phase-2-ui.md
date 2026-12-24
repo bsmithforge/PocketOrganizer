@@ -118,7 +118,7 @@ Step 10 keeps the one card and the one page:
 - A dropped or pasted picture, file or web address goes where it fits, and asks only when there is more than one place.
 - Pointing at a link, or reaching it with Tab, shows the same card without leaving the page.
 
-Step 11 adds the board, as a layout of a saved view. It uses the one card, the one page and the one Undo notice. Its lanes are the options of one single choice field in their order, with **Unassigned** for entries without one. Moving a card changes that field, with its history and activity, by pointer or by keyboard. A board has no statuses, summaries, limits per lane or cards of its own.
+Step 11 adds the board, as a layout of a saved view. It uses the one card, the one page and the one Undo notice. Its lanes are the options of one single choice field in their order, chosen on the type, with **Unassigned** for entries without one. Moving a card to another lane changes that field, with its history and activity, by pointer or by keyboard. Moving it within its lane only arranges the cards, for everyone, unless the board has a sort of its own. A board has no statuses, summaries, limits per lane or cards of its own.
 
 ## When it is done
 
@@ -129,7 +129,7 @@ Steps 9 to 12 aren't done until:
 - A new entry can be named, built up, translated, sent and undone without the old form.
 - Every list has Table and Cards, and starts as this page says.
 - The page and the cards work wide, on a phone, in dark mode, by keyboard, with less movement and with a screen reader.
-- Steps, values, channels and board moves all save with the version marker, the permissions, the history, the activity and the warning when someone else changed it.
+- Steps, values, channels and moves to another lane all save with the version marker, the permissions, the history, the activity and the warning when someone else changed it.
 - Every word is in `en.json`, unused parts stay out of sight, and the names of parts are in `docs/themes.md`.
 - Cards and their Next lines are read for a whole list at once, never one entry at a time.
 - The table in "Ease of use" in [phase 2](phase-2.md) is measured again, and a number that got worse says why.

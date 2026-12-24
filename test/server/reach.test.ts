@@ -78,6 +78,7 @@ const addresses: Record<string, object | null> = {
   'DELETE /views/:id': null,
   'POST /entries': { type: ':type', values: { name: 'Other' } },
   'PATCH /entries/:id': { marker: '1-1', values: { name: 'Other' } },
+  'PUT /entries/:id/place': { after: null },
   'POST /entries/:id/duplicate': {},
   'DELETE /entries/:id': null,
   'POST /entries/:id/restore': null,

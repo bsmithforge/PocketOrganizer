@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest'
-import { type Draft, moved, newField, newOption, pluralOf, toSend, withKind } from '../../src/web/builder/draft.ts'
+import {
+  type Draft,
+  lanesOf,
+  moved,
+  newField,
+  newOption,
+  pluralOf,
+  toSend,
+  withKind,
+} from '../../src/web/builder/draft.ts'
 
 const draft = (fields: Draft['fields']): Draft => ({
   key: ' ',
@@ -80,6 +89,22 @@ test('dates name new fields by their name, and leave out what no longer fits', (
 test('the language of a type is sent only when it has one', () => {
   expect(toSend(draft([]))).not.toHaveProperty('language')
   expect(toSend({ ...draft([]), languages: true, language: 'fr' })).toMatchObject({ languages: true, language: 'fr' })
+})
+
+test('the field that gives the boards their lanes is sent by its ID, or by its name when it is new', () => {
+  const stage = { ...newField('choice', { name: 'Stage' }), id: 'stage' }
+  const mood = newField('choice', { name: 'Mood', steps: true })
+  const gone = { ...newField('choice', { name: 'Gone', hidden: true }), id: 'gone' }
+  const size = { ...newField('number', { name: 'Size' }), id: 'size' }
+  const fields = [stage, mood, gone, size]
+  expect(toSend(draft(fields))).not.toHaveProperty('lanes')
+  expect(lanesOf(draft(fields))).toBe(mood)
+  expect(toSend({ ...draft(fields), lanes: 'stage' })).toMatchObject({ lanes: 'stage' })
+  expect(toSend({ ...draft(fields), lanes: mood.id })).toMatchObject({ lanes: 'Mood' })
+  // One that was removed, or is no longer a choice, stays the type's, for when it is back.
+  expect(lanesOf({ ...draft(fields), lanes: 'gone' })).toBe(mood)
+  expect(toSend({ ...draft(fields), lanes: 'gone' })).not.toHaveProperty('lanes')
+  expect(toSend({ ...draft(fields), lanes: 'size' })).not.toHaveProperty('lanes')
 })
 
 test('a field can become another kind before it is saved', () => {

@@ -110,6 +110,14 @@ const typeShape = z.strictObject({
     .max(mostDates)
     .optional()
     .describe('Which of its dates are on the calendar. They are kept while the calendar is off'),
+  lanes: z
+    .string()
+    .max(200)
+    .nullable()
+    .optional()
+    .describe(
+      'The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first',
+    ),
   fields: z.array(field).min(1).max(most.fields),
 })
 const changeShape = typeShape

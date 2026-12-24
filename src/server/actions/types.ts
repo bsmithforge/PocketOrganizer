@@ -48,6 +48,8 @@ export interface TypeInput {
   channels?: { id: string; since?: null | undefined }[] | undefined
   calendar?: boolean | undefined
   dates?: DateInput[] | undefined
+  /** The single choice field that gives its boards their lanes, or null for the default. */
+  lanes?: string | null | undefined
   fields: FieldInput[]
 }
 
@@ -91,9 +93,31 @@ function show(person: Person, { fields, ...type }: StoredType, counts?: Counts):
     fields: fields
       .filter(each => !each.hidden || can(person.access, 'types'))
       .map(each => (each.to ? { ...each, to: toTypes(each.to) } : each)),
-    // Nor do the dates of removed fields say that there are any.
+    // Nor do the dates of removed fields say that there are any, nor its lanes.
     dates: can(person.access, 'types') ? type.dates : type.dates.flatMap(each => fitted(each, fields) ?? []),
+    ...(type.lanes && !can(person.access, 'types') && fields.find(each => each.id === type.lanes)?.hidden
+      ? { lanes: undefined }
+      : {}),
   }
+}
+
+/**
+ * The single choice field that gives the boards of a type their lanes: by its ID or key, or by its name when it is
+ * new. Null goes back to the default. A field that was removed keeps it, and gives the lanes again when it is back.
+ */
+function checkLanes(
+  given: string | null | undefined,
+  inputs: FieldInput[] | undefined,
+  fields: StoredField[],
+  had: string | undefined,
+): { lanes: string | undefined; problems: Problem[] } {
+  if (given === undefined) return { lanes: fields.some(each => each.id === had) ? had : undefined, problems: [] }
+  if (given === null) return { lanes: undefined, problems: [] }
+  const at = fields.findIndex(each => each.id === given || each.key === given)
+  const field = fields[at >= 0 ? at : (inputs ?? []).findIndex(each => each.name.trim() === given.trim())]
+  if (field?.kind === 'choice' && !field.hidden) return { lanes: field.id, problems: [] }
+  const message = 'The lanes of a board are the options of a single choice field.'
+  return { lanes: undefined, problems: [{ code: 'invalid_value', field: 'lanes', message }] }
 }
 
 export const circumstances = (db: Db, person: Person, type?: StoredType, sending = type?.sending ?? false) => ({
@@ -197,6 +221,7 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
     const translations = checkTranslations(input.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, input.channels)
     const dated = checkDates(input.dates, input.fields, fields)
+    const laned = checkLanes(input.lanes, input.fields, fields, undefined)
     refuse([
       ...checkNames(person, input, others),
       ...language,
@@ -204,11 +229,14 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       ...channels.problems,
       ...problems,
       ...dated.problems,
+      ...laned.problems,
     ])
     const taken = others.map(each => each.key)
     const key = input.key ?? freeKey(makeKey(input.name, '-').replace(/^[\d-]+/, '') || 'type', taken, '-')
+    const { lanes: _, ...rest } = input
     const type = {
-      ...input,
+      ...rest,
+      ...(laned.lanes ? { lanes: laned.lanes } : {}),
       languages: input.languages ?? false,
       language: input.language ?? person.brand.language,
       translations: mergeTranslations({}, input.translations),
@@ -247,6 +275,7 @@ export async function editType(
     const translated = checkTranslations(change.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, change.channels, before)
     const dated = checkDates(change.dates, change.fields, fields, before.dates)
+    const laned = checkLanes(change.lanes, change.fields, fields, before.lanes)
     refuse([
       ...checkNames(person, change, others),
       ...language,
@@ -254,12 +283,15 @@ export async function editType(
       ...channels.problems,
       ...checked.problems,
       ...dated.problems,
+      ...laned.problems,
     ])
-    const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
+    const { lanes: _, ...given } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
     const translations = mergeTranslations(before.translations, change.translations)
+    const { lanes: _had, ...kept } = before
     const after: StoredType = {
-      ...before,
+      ...kept,
       ...given,
+      ...(laned.lanes ? { lanes: laned.lanes } : {}),
       fields,
       translations,
       channels: channels.channels,
@@ -273,7 +305,7 @@ export async function editType(
       if (old && field.running && !old.running) await startRunning(db, person.brand.id, id, field)
     }
     const now = await keepAccess(db, person, after)
-    const changed = Object.keys(given)
+    const changed = [...Object.keys(given), ...(change.lanes === undefined ? [] : ['lanes'])]
     await record(db, {
       action: 'type_changed',
       brand: person.brand.id,

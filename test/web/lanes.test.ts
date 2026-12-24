@@ -115,3 +115,27 @@ test('a card in two pages of a lane, when cards moved between them, shows once',
   after[2] = lane('making', [entry('e4', 'making'), entry('e1', 'making'), entry('e1', 'making')], 30)
   expect(names(lay(after, [], { sorted: false, updated: 0 }))[2]).toBe('e4 e1 (30)')
 })
+
+test('a card put at a spot shows there, in its lane or another, until the server has it', () => {
+  const put = (id: string, from: string | null, to: string | null, after: string | null): Moved => ({
+    ...moving(id, from, to),
+    after,
+  })
+  const loose = { sorted: false, updated: 0 }
+  expect(names(lay(board(), [put('e1', 'making', 'making', null)], loose))[2]).toBe('e1 e4 (30)')
+  expect(names(lay(board(), [put('e5', 'idea', 'idea', 'e2')], loose))[1]).toBe('e2 e5 (2)')
+  expect(names(lay(board(), [put('e2', 'idea', 'making', 'e4')], loose)).slice(1, 3)).toEqual([
+    'e5 (1)',
+    'e4 e2 e1 (31)',
+  ])
+  // Moves of two cards build on each other.
+  const both = [put('e1', 'making', 'making', null), put('e4', 'making', 'making', 'e1')]
+  expect(names(lay(board(), both, loose))[2]).toBe('e1 e4 (30)')
+  // Once the server has it, its order is the server's. A board with a sort of its own follows the sort.
+  const server = board()
+  server[2] = lane('making', [entry('e4', 'making'), entry('e1', 'making')], 30)
+  expect(
+    names(lay(server, [{ ...put('e1', 'making', 'making', null), saved: 100 }], { sorted: false, updated: 200 }))[2],
+  ).toBe('e4 e1 (30)')
+  expect(names(lay(board(), [put('e1', 'making', 'making', null)], { sorted: true, updated: 0 }))[2]).toBe('e4 e1 (30)')
+})

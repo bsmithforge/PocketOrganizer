@@ -38,12 +38,14 @@ import { describeFiles } from '../data/files.ts'
 import { addRevision, contentOf, filesWritten, goOnWith, lastRevision } from '../data/history.ts'
 import { fieldsWritten, type InLanguage, inMain, mainLanguage } from '../data/languages.ts'
 import { addItems, clearRecords, lastOf, newestOf, nothing } from '../data/log.ts'
+import { putAt } from '../data/order.ts'
 import { listTypes, type StoredType } from '../data/types.ts'
 import { placeOf } from '../data/values.ts'
 import type { Tools } from '../tools.ts'
 import { type Aside, putAside } from './aside.ts'
 import { reprint } from './copy.ts'
 import { checkValues, type ValuesInput } from './entry-check.ts'
+import { placeAfter } from './order.ts'
 import { findType } from './types.ts'
 
 type Db = Tools['db']
@@ -328,12 +330,32 @@ export interface ChangeInput extends EntryInput {
   /** What to add to fields that hold a list, and take out of them, by the key of the field. */
   add?: Record<string, string[]>
   remove?: Record<string, string[]>
+  /** Where it goes on the boards of its type, as it moves to another lane: right after another entry, or first. */
+  place?: { after: string | null } | undefined
 }
 
-export async function editEntry({ db }: Tools, person: Person, id: string, input: ChangeInput): Promise<Entry> {
+export async function editEntry(
+  { db }: Tools,
+  person: Person,
+  id: string,
+  { place, ...input }: ChangeInput,
+): Promise<Entry> {
   return save(db, async db => {
-    await changeOne(db, person, id, input)
+    const type = await changeOne(db, person, id, input)
+    if (place) await putAt(db, person.brand.id, id, await placeAfter(db, person, type, id, place.after))
     return oneEntry({ db }, person, id, input.language)
+  })
+}
+
+/**
+ * Puts an entry right after another of its type on its boards, or first. It arranges the entry rather than
+ * changing it, so it makes no version and tells no one, and the last one put somewhere is where it stays.
+ */
+export async function putEntry({ db }: Tools, person: Person, id: string, { after }: { after: string | null }) {
+  await save(db, async db => {
+    const { main } = await openEntry(db, person, id, 'edit')
+    if (main.trashed) throw inTrash()
+    await putAt(db, person.brand.id, id, await placeAfter(db, person, main.type, id, after))
   })
 }
 
@@ -366,6 +388,7 @@ export async function changeOne(
   // Writing is saved every few seconds, so it is only recorded once for each session.
   const about = { brand: person.brand.id, user: person.id, subject: id, details: { type: type.id } }
   if (isChanged && newSession) await record(db, { action: 'entry_changed', ...about })
+  return type.id
 }
 
 const listKinds = new Set(['tags', 'choices', 'link'])
@@ -401,7 +424,7 @@ function listsIn(
 }
 
 export const changed = () => new Refused({ code: 'changed', message: 'This has changed since you opened it.' })
-const inTrash = () => new Refused({ code: 'in_trash', message: 'This is in the trash. Restore it first.' })
+export const inTrash = () => new Refused({ code: 'in_trash', message: 'This is in the trash. Restore it first.' })
 
 /** Opens an entry, if it is still what this person has in front of them. */
 export async function openToChange(db: Db, person: Person, id: string, marker: string, asked?: Asked) {

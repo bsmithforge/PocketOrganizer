@@ -355,11 +355,14 @@ Views are yours alone until you share them. A shared view only ever shows each p
 
 A board is a saved view shown as **Board**. Its lanes are the options of one single choice field, in their order, with **Unassigned** for entries without one. A card is in one lane only.
 
-- Moving a card changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
-- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo.
+- Which field gives the lanes is a setting of the type, in the type builder, where it has more than one. Every board of the type uses it, unless a saved board chose another field.
+- Moving a card to another lane changes that field, with the same version marker, permissions, history and activity as changing it on the entry's page.
+- The cards keep the order people put them in, one order for each type, shared by everyone and every board of the type. A card dropped at a spot in a lane stays there, and a board's filters only hide cards. Moving a card within its lane changes nothing in its entry, so it makes no version and no story, and the last move counts. New entries come first, until someone moves them.
+- A board with a sort of its own follows it. A moved card goes where the sort puts it, and cards don't move within a lane.
+- A card can be moved by keyboard as well as by dragging. After a move, the focus stays on the card, and a short notice offers Undo, which puts back both its lane and its spot.
 - The board uses the same card as every other screen. Choosing a card opens the same page, and filters and search still limit what shows.
 - A board works on a phone, in dark mode and with a screen reader. A wide board scrolls a lane at a time, and the keyboard moves between lanes.
-- A board stores nothing for its lanes, has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one.
+- A board has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one. Its lanes and its order are kept on the server, never on a device.
 - Every board someone can see is gathered on the Boards page, as the calendar gathers dates, and any board can be a widget on the home screen. Both show only what that person can see.
 
 ### Calendar
@@ -1170,7 +1173,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
-| Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
+| Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field, chosen on the type |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
 | On your own computer | In phase 4, an Electron app with no hosting, a local Owner who doesn't sign in, a separate chosen collection folder and the same app and permission rules |
 | Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
@@ -1181,6 +1184,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
 | Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
+| Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | License | MIT |
 

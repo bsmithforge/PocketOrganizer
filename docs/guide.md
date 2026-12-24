@@ -89,6 +89,18 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 - **For things that are sent somewhere,** the calendar shows what is planned and what went out. **To send** on the home screen lists what is planned, with what is due at the top.
 - **Choose anything** to open its entry, where its date can be changed. Weeks divided into hours, dragging things to another day, invitations and reminders are left to calendar apps.
 
+## On a board
+
+Choose **Board** above a list, and its entries stand in lanes, one for each option of a single choice field, such as Idea, Making and Done. Those without one are in **Unassigned**. A type without such a field offers **Make a board**, which adds one.
+
+- **Which field gives the lanes** is chosen where you change the type, under **Boards**, when it has more than one. **Lanes** above the list shows another for a while, and **Save as a new view** keeps it.
+- **Move a card** by dragging it, or on a phone by holding it a moment first. Dropped in another lane, its field changes, as it would on its page. Dropped between two cards, it stays there.
+- **The order is everyone's.** Where you put a card is where everyone sees it, on every board of that type. New entries come first. A board's filters only leave cards out.
+- **A board with a sort of its own** follows it. A card goes where the sort puts it, and **Sort** says **As arranged** when there is none.
+- **By keyboard,** Space picks a card up. Left and Right choose its lane, Up and Down its spot, Space drops it and Escape puts it back. Shift and an arrow move it at once.
+- **Undo** in the notice puts a card back in its lane and its spot.
+- **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Trying to move a card there opens the whole board with it picked up.
+
 ## Notes, and values that change
 
 Every entry has a **story** at its foot. Write a note in it whenever something happens, and it keeps the date and your name. Enter adds the note, and Shift and Enter start a new line.
@@ -100,7 +112,7 @@ The story also says when the entry was added and changed, and where it was sent 
 ## Find things again
 
 - **Search** in the menu looks through everything you can see, also in notes.
-- **A list** can be filtered, sorted and grouped by any field, and you choose its columns. It shows a **Table** or **Cards**. A type that shows a picture in its lists starts as cards, and then each device keeps what you chose last. Space on a row or a card shows its card, and coming back to a list puts you where you were.
+- **A list** can be filtered, sorted and grouped by any field, and you choose its columns. It shows a **Table**, **Cards** or a **Board**. A type that shows a picture in its lists starts as cards, and then each device keeps what you chose last. Space on a row or a card shows its card, and coming back to a list puts you where you were.
 - **Save as a new view** keeps that way of looking at it. Make it **For everyone**, and everyone who can see the type has it too.
 - **Home** shows the lists you want to see first. Press **Arrange** to add, move or remove them. Yours is only for you.
 - **Preview an entry** by pointing at its name in **Recent changes** or moving to it with Tab. The name shows while the card loads. Press Escape to close the card or Enter to open the entry.
@@ -130,4 +142,4 @@ A type can be **private**. Then only Owners and the people you pick know about i
 
 ## By keyboard
 
-Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. On an entry, Enter on a value changes it, and Escape puts it back. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well. In the small calendar, the arrow keys move from day to day, Home and End to the start and end of the week, and Page Up and Page Down to the month before and after.
+Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. On an entry, Enter on a value changes it, and Escape puts it back. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well, as on a board. In the small calendar, the arrow keys move from day to day, Home and End to the start and end of the week, and Page Up and Page Down to the month before and after.

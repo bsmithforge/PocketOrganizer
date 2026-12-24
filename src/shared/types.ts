@@ -132,6 +132,11 @@ export interface EntryType {
   calendar: boolean
   /** Which of them, kept also while the calendar is off. */
   dates: CalendarDate[]
+  /**
+   * The ID of the single choice field whose options are the lanes of its boards, unless a board chose another.
+   * Without one, they are the field that shows as steps, or else the first.
+   */
+  lanes?: string
   marker: number
   /** What you may do with its entries. */
   level: Level

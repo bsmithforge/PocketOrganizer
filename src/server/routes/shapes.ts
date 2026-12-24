@@ -95,7 +95,7 @@ export const shape = z
       .max(200)
       .optional()
       .describe(
-        'The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the field that shows as steps, or else the first single choice',
+        "The single choice field whose options are the lanes of a board, by its ID or key. A board without one takes the type's, or else the field that shows as steps, or else the first single choice",
       ),
   })
   .meta({ id: 'ShapeInput' })

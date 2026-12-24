@@ -213,6 +213,11 @@ export const entryType = named<EntryType>()(
         }),
       )
       .describe('Which of its dates are on the calendar. They are kept while the calendar is off'),
+    lanes: id
+      .optional()
+      .describe(
+        'The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first',
+      ),
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),

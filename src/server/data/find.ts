@@ -143,7 +143,7 @@ export interface FoundLane {
 
 /**
  * The first entries of every lane of a board, and how many each lane holds, all in one go. Or, with a lane, the
- * page of it after some place. A value that isn't one of the options, such as one that was removed, is in none.
+ * page of it after some place. They are in the order of the sort, or else in the order people put them in. A value that isn't one of the options, such as one that was removed, is in none.
  * Nothing if the place isn't one of this lane.
  */
 export async function findLanes(
@@ -156,7 +156,9 @@ export async function findLanes(
 ): Promise<FoundLane[] | undefined> {
   const make = pieces(db, around)
   const wanted = wantedBy(make, asked, type)
-  const steps = asked.sort.flatMap((each, i) => make.sortBy(each, i))
+  // Without a sort of its own, a board is in the order people put its entries in. See order.ts.
+  const arranged: Step = { by: make.exact(sql`coalesce(entries.place, entries.id)`), down: true, text: true }
+  const steps = asked.sort.length ? asked.sort.flatMap((each, i) => make.sortBy(each, i)) : [arranged]
   if (after && !fitsIn(steps, after)) return undefined
   const { text } = make.inside(column)
   const value: Piece<string | null> = options.length
