@@ -595,13 +595,45 @@ goats/
 - The folder holds one Markdown file for each entry. A collection of several types names the type in each file.
 - Each file keeps the entry's permanent `id`. The file's name is only for reading, and changing it doesn't make a second entry.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
-- The `.pocketorganizer` folder belongs to the app. It is never a second source of truth, never holds keys or passwords, and can be made again if it is damaged or removed.
+- The `.pocketorganizer` folder belongs to the app. It may hold the collection's identity and last matching point, but never keys or passwords, and can be made again if it is damaged or removed.
 - A change from a file goes through the same checks as one made in the app or through the API, and gets the usual history and activity.
 - If both the file and the entry changed since they last matched, neither wins. Both are kept, and someone chooses.
 - Removing a file offers to move its entry to the trash, with Undo. Deleting for good is always done in the app.
 - Files that can't be read, or aren't entries, stay in the folder and are reported. They are never quietly dropped.
 
-At first, changes come back through a preview, by dropping the folder or its zip on the collection. Later a collection can be kept in step with a folder by itself while the app runs: one on the server, and then one on someone's own computer (section 14). Google Drive and other cloud folders come after that, with the same rules.
+At first, changes come back through a preview, by dropping the folder or its zip on the collection. Later a collection can be kept in step with a folder by itself while the app runs: one on the server, or one on someone's own computer through the desktop app, even when it is connected to a remote server (section 14). Phase 4 starts with Google Drive as another folder provider, using the same rules.
+
+### Google Drive folders
+
+In phase 4, someone can sign in to Google, choose a Drive folder and connect it to a collection. PocketOrganizer reads and writes only that chosen folder, using the same Markdown layout, entry IDs and small `.pocketorganizer` state as a local folder. The database stays the source of truth; Drive is a folder kept in step with it, not a second database or a live editing partner.
+
+The first connection follows the existing one-folder model: a collection has one automatic folder connection at a time. Someone can still export a collection to another place by hand, but two automatic folder writers cannot race over the same collection. Google-native Docs, Sheets and Slides are not converted in the first connection; the folder holds PocketOrganizer's Markdown files and the files that its collection includes.
+
+#### Connecting a folder
+
+Someone connects Drive from the collection's settings. They sign in through Google's consent screen, choose an existing folder or make a new one, and see the account and folder before accepting. PocketOrganizer never asks for a Google password. A Drive folder already connected to another collection, or one whose `.pocketorganizer` state names another collection, is refused rather than merged silently.
+
+Only someone who may change every entry in the collection can connect or remove it. The connection uses that person's access, so it cannot export an entry or file they cannot see. If a collection would expose or silently omit entries outside that person's access, the connection is refused. If that person's access is reduced later, the connection stops before exporting anything newly hidden and reports the problem. Sharing the folder in Google Drive can still show its files to people outside PocketOrganizer, so the app warns that Drive's sharing rules are separate from PocketOrganizer's permissions.
+
+The provider account, folder identity, connection state and last matching point are kept with the collection. Provider tokens are encrypted in the app's database, never in Markdown, `.pocketorganizer` or logs. The app asks for the narrowest access Google allows, does not search unrelated Drive folders, and can disconnect the account. Disconnecting stops future work; it does not delete the Drive folder or the PocketOrganizer collection.
+
+#### The first catch-up
+
+An empty folder offers to receive the collection. A folder with files is read first, and a preview shows the cards of what would be added, changed, moved to the trash or left alone. Nothing is changed until someone accepts the first catch-up. Files that are not entries, cannot be read or name a type the person cannot use stay in Drive and are reported without saying whether a hidden type exists.
+
+The permanent entry ID in each Markdown file is the identity of an entry. A Drive file ID, name, revision or path is only provider information. Renaming or moving a file therefore does not make a second entry, while a copied file with an existing entry ID is reported as a clash. Files linked from the collection are handled through the same visibility, size and safety rules as files in a local folder.
+
+#### Keeping it in step
+
+Changes made in PocketOrganizer are saved to the database first, with their history and activity. A bounded job then writes the matching Markdown or file to Drive. A failed Drive write never undoes the saved PocketOrganizer change; it leaves the connection behind, says why, and retries safely without making a second entry or losing the earlier version.
+
+Changes made in Drive are found while the connection runs and when it catches up after a stop. Each one goes through the same checks, permissions, history, activity and clash rules as a change from a local or server folder. The connection uses the app's job store, so a restart does not depend on state that was only in memory. A connection that cannot reach Google remains usable for work in PocketOrganizer and reports that Drive is behind.
+
+If both Drive and the entry changed since their last matching point, neither wins. Both versions are kept and the person chooses, as with every other folder. A missing file offers to move the entry to the trash with Undo. Deleting for good is still done in PocketOrganizer, and never happens just because a Drive request was repeated or a temporary connection failed.
+
+Live co-editing and offline-first ownership are not part of this first connection. Google Drive is not a backup: the normal PocketOrganizer backup still contains the database, files, themes and secrets. Other cloud folders can use the same provider and collection rules later.
+
+**Done when** someone can connect a collection to a Drive folder, see and accept its first preview, change an entry on either side, catch up after a stop or failed request, resolve a clash without losing either version, disconnect without deleting data, and prove that hidden entries, unrelated Drive folders and provider tokens remain out of reach.
 
 ### Layout
 
@@ -876,7 +908,9 @@ In phase 3, one person can run PocketOrganizer on their own computer with no hos
 
 On first launch it creates one local Owner automatically. There is no sign-in screen, password or invitation flow, but every request still resolves to that Owner and goes through the normal actions and permission checks. The app-data folder holds the database, uploads, logs and local secrets. A collection folder is separate and is chosen by the person when they connect a collection; only that folder is read, and only while the app is running.
 
-The local server listens only on the loopback interface and uses an install-scoped secret between Electron and the server. The renderer cannot load remote pages or use Node APIs directly. Updates back up and migrate the database before changing it, and must not lose data.
+In local mode, the local server listens only on the loopback interface and uses an install-scoped secret between Electron and the server. The renderer loads only the bundled app and cannot load remote pages or use Node APIs directly. Updates back up and migrate the database before changing it, and must not lose data.
+
+The same desktop build can also run in remote mode. It connects to one configured PocketOrganizer server and uses that server's normal screens, sign-in and permissions. It does not start a local PocketOrganizer server or database in that mode. A person can still connect a collection to a chosen folder on their own computer: the desktop app watches that folder and sends its changes to the configured server, which remains the source of truth. The folder contains only collection identity and sync state, never credentials. The app catches up after it was stopped, and refuses to mix a folder with another server or collection without an explicit connection.
 
 **HTTPS.** Signing in over the internet needs it. Container hosts provide it. For your own server, the Compose file includes an optional Caddy service that gets and renews a certificate. The app warns if it is used over plain HTTP anywhere but your own computer.
 
@@ -1065,7 +1099,7 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | `webhooks` | Address, events, limits, signing key |
 | `events`, `deliveries` | Messages to send, and the result of each attempt |
 | `collections` | Name, the type or view it covers, its language, owner, marker |
-| `collection_folders` | Collection, where the folder is, whether it is kept in step, and how and when it last caught up |
+| `collection_folders` | Collection, provider, local or remote folder identity, provider account, encrypted credentials, whether it is kept in step, sync marker and status, and how and when it last caught up |
 | `collection_files` | Collection, entry, language, path, fingerprint, and the marker it last matched |
 | `collection_clashes` | File, entry, both versions and the one they started from, and how it was settled |
 | `activity` | Which person or token did what, when |
@@ -1082,9 +1116,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 2: dates, sending, and each entry as one thing.** The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
-**Phase 3: collections and connections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents. Then keeping a collection in step with a folder, calendar links, API tokens and reference, webhooks, channels read by a website, running on your own computer with no hosting, and a demo with sample data (section 14). Google Drive comes later. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
+**Phase 3: collections and connections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents. Then keeping a collection in step with a folder on the server or through a desktop client connected to a remote server, calendar links, API tokens and reference, webhooks, channels read by a website, running on your own computer with no hosting, and a demo with sample data (section 14). Google Drive arrives in phase 4 as another folder provider. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
 
-**Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
+**Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, Google Drive folder sync, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
 
 **Next.** PostgreSQL with swapping in both directions, S3 and Vercel Blob storage, Vercel, then managed AWS.
 
@@ -1132,8 +1166,10 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
-| Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
+| Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
 | On your own computer | In phase 3, an Electron app with no hosting, a local Owner without a login ceremony, a separate chosen collection folder and the same app and permission rules |
+| Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
+| Google Drive folders (24 December 2026) | In phase 4, a collection can be connected to one chosen Google Drive folder. The first connection follows the one automatic folder model, the database remains the source of truth, the same file and clash rules apply, and provider tokens stay encrypted in the app's database rather than in the folder |
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
