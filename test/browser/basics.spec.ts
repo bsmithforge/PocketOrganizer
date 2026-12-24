@@ -233,6 +233,30 @@ test('every word is translated', async ({ page }) => {
   await page.getByRole('columnheader').getByRole('button').click()
   await expect(page.getByRole('main').locator('[data-slot=dialog-trigger]')).toHaveCount(1)
   await check('a view with changes')
+  // A board, in its list, on the Boards page and on the home screen.
+  const board = await page.request.post('/api/v1/views', { data: { ...view, shape: { display: 'board' } } })
+  expect(board.status(), await board.text()).toBe(201)
+  const boardId = (await board.json()).id
+  await page.goto(`/t/knot?view=${boardId}&lang=test`)
+  await expect(page.locator('[data-slot=lane]').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await check('a board')
+  await page.goto('/boards?lang=test')
+  await expect(page.locator('[data-slot=lane]').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await check('the Boards page')
+  await page.getByRole('main').locator('[aria-haspopup=menu]').first().click()
+  await expect(page.getByRole('menuitem').first()).toBeVisible()
+  await check('choosing a type for a new board')
+  await page.keyboard.press('Escape')
+  const widgets = [{ id: boardId, kind: 'board', type: type.id, view: boardId, wide: true }]
+  expect((await page.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
+  await page.goto('/?lang=test')
+  await expect(page.locator('[data-widget=board] [data-slot=lane]').first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await check('a board on the home screen')
+  expect((await page.request.delete('/api/v1/home')).status()).toBe(204)
+
   for (const path of ['/t/knot?view=nothing&', '/search?text=nowhere&', '/search?text=title&']) {
     await page.goto(`${path}lang=test`)
     await page.waitForLoadState('networkidle')

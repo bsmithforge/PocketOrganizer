@@ -80,6 +80,12 @@ export interface Opening {
   marker: string
 }
 
+/** Whether a version marker is later than another. Each of its numbers only grows. */
+export function isLater(marker: string, than: string) {
+  const [a, b] = [marker.split('-').map(Number), than.split('-').map(Number)]
+  return a.some((each, i) => each > (b[i] ?? 0)) && a.every((each, i) => each >= (b[i] ?? 0))
+}
+
 /** What a link points at. */
 export interface Linked {
   id: string

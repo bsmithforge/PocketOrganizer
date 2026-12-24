@@ -38,7 +38,7 @@ export function RecentWidget() {
             const type = types.find(each => each.id === typeId)
             return (
               <li key={id} data-slot="line" className={line}>
-                {type && <TypeIcon {...type} className="size-5 shrink-0 rounded" />}
+                {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 shrink-0 rounded" />}
                 <PeekLink entry={{ id, type: typeId, title }} className={lead}>
                   {title || t('entry.untitled')}
                 </PeekLink>

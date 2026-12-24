@@ -3,12 +3,12 @@
 
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ListedEntry } from '../../shared/entries.ts'
+import { isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { current } from '../entry/draft.ts'
 import { isSaved, type Saver } from '../entry/saver.ts'
 import { refreshLists } from '../entry/trash.tsx'
-import { afterSave, isLater, saverFor, serverFor } from '../list/in-place.ts'
+import { afterSave, saverFor, serverFor } from '../list/in-place.ts'
 import { dismiss, isNoticed, notify } from '../parts/notice.tsx'
 import { isCounted, type Moved } from './lanes.ts'
 

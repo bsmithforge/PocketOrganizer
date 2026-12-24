@@ -13,6 +13,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  SquareKanbanIcon,
   UserIcon,
   UsersIcon,
 } from 'lucide-react'
@@ -21,7 +22,8 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { Session } from '../../shared/people.ts'
 import type { EntryType } from '../../shared/types.ts'
-import { refreshSession, send, useSession, useTypes } from '../api.ts'
+import { refreshSession, send, useAllViews, useSession, useTypes } from '../api.ts'
+import { boardsOf } from '../board/boards.ts'
 import { Peek } from '../card/peek.tsx'
 import { Questions } from '../parts/ask.tsx'
 import { Button } from '../parts/button.tsx'
@@ -166,6 +168,7 @@ function Menu() {
   const { t } = useTranslation()
   const { place, person, access, languages } = useMe()
   const { data: types = [] } = useTypes()
+  const { data: views = [] } = useAllViews()
   // Languages and channels belong to those who may change types, so they may be all someone sees in the settings.
   const hasOwnSettings =
     can(access, 'types') && (languages.length > 1 || types.some(each => each.languages || each.sending))
@@ -196,9 +199,15 @@ function Menu() {
           {t('menu.calendar')}
         </Link>
       )}
+      {boardsOf(types, views).length > 0 && (
+        <Link to="/boards" {...item}>
+          <SquareKanbanIcon />
+          {t('menu.boards')}
+        </Link>
+      )}
       {types.map(type => (
         <Link key={type.id} to="/t/$key" params={{ key: type.key }} {...item}>
-          <TypeIcon {...type} className="-mx-0.5 size-5 rounded" />
+          <TypeIcon icon={type.icon} color={type.color} className="-mx-0.5 size-5 rounded" />
           <span className="truncate">{type.plural}</span>
         </Link>
       ))}

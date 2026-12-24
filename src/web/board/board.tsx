@@ -2,36 +2,22 @@
 // as everywhere, and moving it changes that field. On a phone the board scrolls a lane at a time, and the names of
 // the lanes above it go to each.
 
-import { cn } from 'cn'
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import type { Board as Answer, Lane, Shape } from '../../shared/views.ts'
-import { CardRow } from '../card/card.tsx'
-import { useLine } from '../card/line.ts'
 import { peek } from '../card/peek.tsx'
-import { useCard } from '../card/words.ts'
-import type { Saver } from '../entry/saver.ts'
-import { findPart, type Named, useColumnsLine } from '../list/parts.ts'
+import { findPart, type Named } from '../list/parts.ts'
 import type { Choice } from '../list/several.tsx'
 import { Choose, ChooseAll } from '../list/table.tsx'
 import { Button } from '../parts/button.tsx'
-import { ProblemText } from '../parts/form.tsx'
-import { panel } from '../parts/panel.tsx'
-import { lessMovement, useDrag } from './drag.ts'
+import { BoardCard, KeysHint } from './card.tsx'
+import { useDrag } from './drag.ts'
+import { Clash, LaneBox, LaneChips, smoothly } from './lane.tsx'
 import { laneKey, lay } from './lanes.ts'
 import { useMoves } from './moves.ts'
+import type { Pick } from './pick.ts'
 
 interface Props {
   type: EntryType
@@ -46,6 +32,10 @@ interface Props {
   /** Lets entries be chosen, to do the same to all of them. */
   choice: Choice | undefined
   language: string | undefined
+  /** A card that the home screen's board picked up, and the name of the board. */
+  arrival?: { pick: Pick; name: string } | undefined
+  /** What stands above the lanes, beside the keys that move a card. */
+  head?: ReactNode
 }
 
 export function Board(props: Props) {
@@ -54,14 +44,16 @@ export function Board(props: Props) {
   return field ? <Lanes key={field.id} {...props} field={field} /> : null
 }
 
-/** Where a card is while it is picked up by keyboard: the lane it came from, and the one it would drop into. */
+/**
+ * Where a card is while it is picked up: the lane it came from, and the one it would drop into. The keyboard chooses
+ * the lane with the arrows. A pointer chooses it by clicking or tapping, when the home screen's board picked it up.
+ */
 interface Held {
   id: string
   from: number
   at: number
+  by: 'keys' | 'pointer'
 }
-
-const smoothly = (): ScrollBehavior => (lessMovement() ? 'auto' : 'smooth')
 
 function Lanes({
   type,
@@ -73,6 +65,8 @@ function Lanes({
   onShowMore,
   choice,
   language,
+  arrival,
+  head,
   field,
 }: Props & { field: Field }) {
   const { t } = useTranslation()
@@ -132,17 +126,66 @@ function Lanes({
   }, [arrived])
 
   const entryOf = (entry: string) => shown.flatMap(lane => lane.items).find(each => each.id === entry)
+  const titleOf = (entry: ListedEntry) => entry.title || t('entry.untitled')
   const laneAt = (entry: string) => shown.findIndex(lane => lane.items.some(each => each.id === entry))
   const move = (entry: ListedEntry, to: string | null) => {
     setArrived(entry.id)
     void moves.moveTo(entry, to)
   }
+  /** Puts down the card that is picked up, in the lane at this place, or with this key. */
+  const drop = (now: Held, at: number | string) => {
+    const to = typeof at === 'number' ? at : shown.findIndex(lane => laneKey(lane.value) === at)
+    const found = entryOf(now.id)
+    setHeld(undefined)
+    focus(now.id)
+    if (!found || to < 0) return
+    if (to === now.from) return say(t('board.droppedThere'))
+    move(found, shown[to]!.value)
+  }
+  const dropping = useRef(drop)
+  dropping.current = drop
+  const putBack = (now: Held) => {
+    const found = entryOf(now.id)
+    setHeld(undefined)
+    focus(now.id)
+    if (found) say(t('board.back', { title: titleOf(found), lane: laneName(shown[now.from]!.value) }))
+  }
+  /** Picks a card up, to choose its lane with the arrows, or with a click or a tap. */
+  const pickUp = (entry: ListedEntry, by: Held['by'], before = '') => {
+    if (moves.saverOf(entry.id)?.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
+    peek.close()
+    const at = laneAt(entry.id)
+    if (at < 0) return
+    setHeld({ id: entry.id, from: at, at, by })
+    // A pointer goes on with a click or a tap, and the card's link would show its whole card on focus.
+    if (by === 'keys') focus(entry.id)
+    const title = titleOf(entry)
+    const where = { title, lane: laneName(shown[at]!.value), at: at + 1, count: shown.length }
+    say(before + t(by === 'keys' ? 'board.pickedUp' : 'board.pickedUpToTap', where))
+  }
+
+  // Going on with what was started on the home screen, once the card shows.
+  const going = useRef(arrival)
+  useEffect(() => {
+    const pick = going.current?.pick
+    const found = pick && entryOf(pick.entry)
+    if (!pick || !found || !canMove) return
+    going.current = undefined
+    const opened = `${t('board.opened', { name: arrival!.name })} `
+    if (pick.how === 'hold') return pickUp(found, pick.by, opened)
+    const from = laneAt(found.id)
+    const to = shown[from + (pick.how === 'ahead' ? 1 : -1)]
+    if (to) move(found, to.value)
+    // After the move, which shows the card in another lane.
+    focus(found.id)
+  })
 
   useDrag({
     area,
     enabled: canMove,
     onStart: entry => {
       peek.close()
+      setHeld(undefined)
       const found = entryOf(entry)
       if (found) say(t('board.dragged', { title: found.title || t('entry.untitled') }))
     },
@@ -154,15 +197,40 @@ function Lanes({
     },
   })
 
-  // Picked up by keyboard: a click elsewhere puts it back.
+  // While a card is picked up, a click or a tap on a lane, or on its name, drops it there. One elsewhere puts it back.
+  const holding = useRef(held)
+  holding.current = held
+  const isHolding = held !== undefined
   useEffect(() => {
-    if (!held) return
-    const putBack = (event: PointerEvent) => {
-      if (!area.current?.querySelector('[data-held]')?.contains(event.target as Node)) setHeld(undefined)
+    if (!isHolding) return
+    // The press that picked it up on the home screen ends here. It chose nothing yet.
+    let pressed = false
+    const onDown = () => {
+      pressed = true
     }
-    document.addEventListener('pointerdown', putBack)
-    return () => document.removeEventListener('pointerdown', putBack)
-  }, [held])
+    const onClick = (event: MouseEvent) => {
+      const now = holding.current
+      const target = event.target as Element
+      if (!now || area.current?.querySelector('[data-held]')?.contains(target)) return
+      if (!pressed && event.detail > 0) {
+        event.preventDefault()
+        event.stopPropagation()
+        return
+      }
+      const lane = target.closest<HTMLElement>('[data-lane]')
+      setHeld(undefined)
+      if (!lane?.dataset.lane || !area.current?.contains(lane)) return
+      event.preventDefault()
+      event.stopPropagation()
+      dropping.current(now, lane.dataset.lane)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    document.addEventListener('click', onClick, true)
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      document.removeEventListener('click', onClick, true)
+    }
+  }, [isHolding])
 
   const [keys, setKeys] = useState(false)
   const lanePlace = (at: number) =>
@@ -180,7 +248,6 @@ function Lanes({
     const ahead = event.key === 'ArrowRight' ? !backwards : event.key === 'ArrowLeft' ? backwards : undefined
     const found = entryOf(entry)
     if (!found) return
-    const title = found.title || t('entry.untitled')
 
     if (held) {
       if (ahead !== undefined && plain) {
@@ -194,16 +261,11 @@ function Lanes({
       }
       if ((event.key === ' ' || event.key === 'Enter') && plain) {
         event.preventDefault()
-        setHeld(undefined)
-        focus(entry)
-        if (held.at === held.from) return say(t('board.droppedThere'))
-        return move(found, shown[held.at]!.value)
+        return drop(held, held.at)
       }
       if (event.key === 'Escape' || event.key === 'Tab') {
         event.preventDefault()
-        setHeld(undefined)
-        focus(entry)
-        return say(t('board.back', { title, lane: laneName(shown[held.from]!.value) }))
+        return putBack(held)
       }
       if (event.key.startsWith('Arrow')) event.preventDefault()
       return
@@ -217,12 +279,7 @@ function Lanes({
         else peek.open(link.id)
         return
       }
-      const saver = moves.saverOf(entry)
-      if (saver?.state().draft.clashes[field.id]) return say(t('board.decideFirst'))
-      peek.close()
-      const at = laneAt(entry)
-      setHeld({ id: entry, from: at, at })
-      return say(t('board.pickedUp', { title, lane: laneName(shown[at]!.value), at: at + 1, count: shown.length }))
+      return pickUp(found, 'keys')
     }
     if (ahead !== undefined && event.shiftKey && plain) {
       event.preventDefault()
@@ -260,6 +317,7 @@ function Lanes({
   const columns = shape.columns?.flatMap(ref => findPart(parts, ref) ?? [])
   const keysId = `${id}-keys`
   const items = shown.flatMap(lane => lane.items)
+  const heldEntry = held && entryOf(held.id)
   return (
     <div ref={area} className="flex flex-col gap-3">
       <p ref={live} aria-live="polite" className="sr-only" />
@@ -268,15 +326,25 @@ function Lanes({
           {t('board.keys')}
         </p>
       )}
-      {(choice || canMove) && (
-        <div className="flex min-h-7 items-center gap-3">
+      {(choice || canMove || head) && (
+        <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-2">
+          {head}
           {choice && !held && (
             <label htmlFor="choose-shown" className="flex items-center gap-2 text-sm">
               <ChooseAll choice={choice} items={items} />
               {t('several.chooseAll')}
             </label>
           )}
-          {canMove && (keys || held) && <KeysHint held={Boolean(held)} />}
+          {held?.by === 'pointer' && heldEntry ? (
+            <p data-slot="board-hint" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+              <span className="font-medium">{t('board.chooseLane', { title: titleOf(heldEntry) })}</span>
+              <Button size="sm" variant="outline" onClick={() => putBack(held)}>
+                {t('board.putBack')}
+              </Button>
+            </p>
+          ) : (
+            canMove && (keys || held) && <KeysHint held={Boolean(held)} />
+          )}
         </div>
       )}
       <LaneChips lanes={lanes} scroller={scroller} laneName={laneName} />
@@ -318,7 +386,7 @@ function Lanes({
                     lanes={values}
                     columns={columns}
                     language={language}
-                    choice={choice}
+                    chooser={choice && <Choose choice={choice} entry={entry} />}
                     choosing={Boolean(choice?.chosen.size)}
                     canMove={canMove}
                     describedBy={canMove ? keysId : undefined}
@@ -359,256 +427,4 @@ function holdIn(lanes: Lane[], { id, at }: Held, sorted: boolean): Lane[] {
     }
     return { ...lane, items }
   })
-}
-
-function KeysHint({ held }: { held: boolean }) {
-  const { t } = useTranslation()
-  const key = 'rounded border bg-background px-1 font-sans text-[11.5px] leading-4 text-foreground'
-  return (
-    <span
-      aria-hidden
-      data-slot="board-keys"
-      className={cn(
-        'pointer-events-none flex shrink-0 items-center gap-1 rounded-full border bg-popover px-2 text-xs leading-[18px] whitespace-nowrap text-muted-foreground',
-        !held && 'ms-auto',
-      )}
-    >
-      {held ? (
-        <>
-          <kbd className={key}>←</kbd>
-          <kbd className={key}>→</kbd> {t('board.choosesLane')} · <kbd className={key}>{t('board.space')}</kbd>{' '}
-          {t('board.dropsIt')}
-        </>
-      ) : (
-        <>
-          <kbd className={key}>{t('board.space')}</kbd> {t('board.picksUp')}
-        </>
-      )}
-    </span>
-  )
-}
-
-function LaneBox({
-  lane,
-  name,
-  over,
-  loading,
-  onShowMore,
-  children,
-}: {
-  lane: Lane
-  name: string
-  over: boolean
-  loading: boolean
-  onShowMore: () => void
-  children: ReactNode
-}) {
-  const { t } = useTranslation()
-  const id = useId()
-  return (
-    <section
-      data-slot="lane"
-      data-lane={laneKey(lane.value)}
-      data-over={over ? '' : undefined}
-      aria-labelledby={id}
-      className="relative flex shrink-0 grow basis-56 snap-start flex-col gap-2 rounded-xl bg-lane p-2 transition-[background-color,box-shadow] in-data-dragging:shadow-[inset_0_0_0_1px_var(--input)] data-over:bg-[color-mix(in_oklab,var(--primary)_12%,var(--lane))] data-over:shadow-[inset_0_0_0_2px_var(--ring)] max-sm:basis-[86%] max-sm:grow-0 max-sm:snap-always"
-    >
-      <h2 id={id} data-slot="lane-name" className="flex items-baseline gap-2 px-1.5 pt-0.5 text-sm max-sm:sr-only">
-        <span className="font-medium break-words">
-          {name}
-          {lane.entries === 0 && <span className="sr-only">{t('board.none')}</span>}
-        </span>
-        {lane.entries > 0 && <span className="text-muted-foreground tabular-nums">{lane.entries}</span>}
-      </h2>
-      <ul aria-labelledby={id} className="flex min-h-10 flex-1 flex-col gap-2">
-        {children}
-      </ul>
-      {lane.next && (
-        <Button variant="ghost" size="sm" className="self-start" disabled={loading} onClick={onShowMore}>
-          {t('showMore')}
-        </Button>
-      )}
-    </section>
-  )
-}
-
-/** On a phone, where one lane shows at a time: the names of the lanes, which go to each, and take a card dropped. */
-function LaneChips({
-  lanes,
-  scroller,
-  laneName,
-}: {
-  lanes: Lane[]
-  scroller: RefObject<HTMLElement | null>
-  laneName: (value: string | null) => string
-}) {
-  const { t } = useTranslation()
-  const [inView, setInView] = useState(0)
-  useEffect(() => {
-    const board = scroller.current
-    if (!board) return
-    const onScroll = () => {
-      const start = board.getBoundingClientRect()
-      const backwards = getComputedStyle(board).direction === 'rtl'
-      const all = [...board.querySelectorAll<HTMLElement>('[data-slot="lane"]')]
-      const far = (lane: HTMLElement) => {
-        const box = lane.getBoundingClientRect()
-        return Math.abs(backwards ? start.right - box.right : box.left - start.left)
-      }
-      const nearest = all.reduce((best, lane, i) => (far(lane) < far(all[best]!) ? i : best), 0)
-      setInView(nearest)
-    }
-    board.addEventListener('scroll', onScroll, { passive: true })
-    return () => board.removeEventListener('scroll', onScroll)
-  }, [scroller])
-  return (
-    <fieldset
-      data-slot="lane-chips"
-      className="sticky top-13 z-10 -mx-4 -mt-1 flex flex-wrap gap-1.5 bg-background/90 px-4 py-2 backdrop-blur-sm sm:hidden"
-    >
-      <legend className="sr-only">{t('board.lanes')}</legend>
-      {lanes.map((lane, i) => (
-        <button
-          key={laneKey(lane.value)}
-          type="button"
-          data-slot="lane-chip"
-          data-lane={laneKey(lane.value)}
-          aria-current={i === inView || undefined}
-          className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-sm whitespace-nowrap outline-none select-none focus-visible:ring-2 focus-visible:ring-ring aria-current:border-input aria-current:bg-accent aria-current:font-medium in-data-dragging:border-dashed data-over:border-solid data-over:border-ring data-over:bg-[color-mix(in_oklab,var(--primary)_14%,var(--card))]"
-          onClick={() => {
-            const box = scroller.current?.querySelectorAll<HTMLElement>('[data-slot="lane"]')[i]
-            box?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: smoothly() })
-            // The keyboard goes on from the lane's first card, rather than from the lane shown before.
-            box?.querySelector<HTMLElement>('[data-slot="card-title"]')?.focus({ preventScroll: true })
-          }}
-        >
-          {laneName(lane.value)}
-          {lane.entries > 0 && <span className="font-normal text-muted-foreground tabular-nums">{lane.entries}</span>}
-        </button>
-      ))}
-    </fieldset>
-  )
-}
-
-const unheard = () => () => {}
-const nothing = () => undefined
-
-function BoardCard({
-  type,
-  entry,
-  field,
-  lanes,
-  columns,
-  language,
-  choice,
-  choosing,
-  canMove,
-  describedBy,
-  saver,
-}: {
-  type: EntryType
-  entry: ListedEntry
-  field: Field
-  lanes: string[]
-  columns: Named[] | undefined
-  language: string | undefined
-  choice: Choice | undefined
-  choosing: boolean
-  canMove: boolean
-  describedBy: string | undefined
-  saver: Saver | undefined
-}) {
-  // A list in another language shows each card in it, so its Next speaks for that language.
-  const shown = language ? { ...entry, language } : entry
-  const card = useCard(shown, type)
-  const line = useLine()
-  const columnsLine = useColumnsLine(type)
-  const state = useSyncExternalStore(saver?.subscribe ?? unheard, saver?.state ?? nothing)
-  // The lane says what the field is, unless its option was removed. Then the card still says what it was.
-  const value = entry.values[field.key]
-  const said = typeof value === 'string' && lanes.includes(value)
-  const text = columns
-    ? columnsLine(said ? columns.filter(each => each.ref !== field.id) : columns, entry)
-    : line(said ? card.summary.filter(each => each.id !== field.id) : card.summary, shown, type)
-  return (
-    <div
-      {...panel(
-        'tile',
-        cn(
-          'group/card relative flex items-center gap-3 p-2.5 select-none [-webkit-touch-callout:none] has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring in-data-arrived:animate-[arrive_1.6s_ease-out] in-data-held:-rotate-[1.5deg] in-data-held:shadow-md in-data-held:ring-2 in-data-held:ring-ring data-lifted:border-dashed data-lifted:opacity-35 motion-reduce:in-data-held:rotate-0',
-          // The name takes two lines, as in a table, and so does what comes next, because lanes are narrow.
-          '*:data-[card=row]:static [&_[data-slot=next]]:items-start [&_[data-slot=next]>span]:line-clamp-2 [&_[data-slot=next]>span]:whitespace-normal [&_[data-slot=next]>svg]:mt-0.5',
-          canMove && 'cursor-grab [&_[data-slot=card-title]]:cursor-[inherit]',
-          state?.draft.clashes[field.id] && 'border-destructive/55',
-        ),
-      )}
-      data-movable={canMove || undefined}
-    >
-      {choice && (
-        <span
-          className={cn(
-            'absolute start-1 top-1 z-10 rounded-[3px] bg-background opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100 pointer-coarse:opacity-100',
-            choosing && 'opacity-100',
-          )}
-        >
-          <Choose choice={choice} entry={entry} />
-        </span>
-      )}
-      <CardRow
-        type={type}
-        id={entry.id}
-        title={entry.title}
-        titleIn={entry.titleIn}
-        language={language}
-        line={text}
-        picture={card.picture}
-        next={card.said[0]}
-        describedBy={describedBy}
-      />
-    </div>
-  )
-}
-
-/** When someone else moved the same card meanwhile: which to keep. Or why it isn't saved yet. */
-function Clash({
-  saver,
-  field,
-  mine,
-  lanes,
-  laneName,
-  onDecide,
-}: {
-  saver: Saver
-  field: Field
-  mine: string | null
-  lanes: string[]
-  laneName: (value: string | null) => string
-  onDecide: (whose: 'mine' | 'theirs') => void
-}) {
-  const { t } = useTranslation()
-  const { draft, doing, error } = useSyncExternalStore(saver.subscribe, saver.state)
-  const clash = draft.clashes[field.id]
-  if (!clash) {
-    if (error) return <ProblemText error={error} />
-    return doing === 'retrying' ? <p className="mt-1.5 text-sm text-muted-foreground">{t('entry.retrying')}</p> : null
-  }
-  const theirs = typeof clash.theirs === 'string' && lanes.includes(clash.theirs) ? clash.theirs : null
-  return (
-    <div
-      role="alert"
-      data-invalid
-      {...panel('row', 'mt-1.5 flex flex-col items-start gap-2 border-destructive/40 p-2.5 text-sm')}
-    >
-      <p className="font-medium">{t('board.clash', { name: clash.by, field: field.name, lane: laneName(theirs) })}</p>
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant="outline" onClick={() => onDecide('mine')}>
-          {t('board.leave', { lane: laneName(mine) })}
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onDecide('theirs')}>
-          {t('board.moveIt', { lane: laneName(theirs) })}
-        </Button>
-      </div>
-      <p className="text-muted-foreground">{t('entry.clashKept')}</p>
-    </div>
-  )
 }

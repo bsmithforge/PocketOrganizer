@@ -19,10 +19,11 @@ import { can } from '../../shared/access.ts'
 import type { Entry, Linked } from '../../shared/entries.ts'
 import { canPlan } from '../../shared/sending.ts'
 import { translated } from '../../shared/translations.ts'
-import type { EntryType, Field } from '../../shared/types.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { type Display, displays, emptyShape, type Shape } from '../../shared/views.ts'
 import { isAbout, useTypes } from '../api.ts'
 import { Board } from '../board/board.tsx'
+import { choicesOf, laneFieldOf } from '../board/boards.ts'
 import { useBoard } from '../board/lanes.ts'
 import { MakeBoard } from '../board/make.tsx'
 import { typeIn, useLanguages } from '../entry/languages.tsx'
@@ -84,9 +85,6 @@ function keep(key: string, choice: string | undefined) {
     return undefined
   }
 }
-
-/** The fields whose options can be the lanes of a board. */
-const choicesOf = (type: EntryType) => type.fields.filter(each => !each.hidden && each.kind === 'choice')
 
 /** What a list shows when nothing else was chosen for it. */
 function usualShape(type: EntryType): Shape {
@@ -194,7 +192,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
     <Page
       wide
       title={type.plural}
-      icon={<TypeIcon {...type} className="size-9 rounded-lg text-xl" />}
+      icon={<TypeIcon icon={type.icon} color={type.color} className="size-9 rounded-lg text-xl" />}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {can(access, 'types') && canEdit && (
@@ -282,7 +280,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
             </section>
           )}
           <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-            <fieldset className="flex gap-0.5 rounded-lg bg-muted p-0.5">
+            <fieldset id="layouts" className="flex gap-0.5 rounded-lg bg-muted p-0.5">
               <legend className="sr-only">{t('cardViews.show')}</legend>
               {layouts.map(each => {
                 const active = display === each
@@ -381,12 +379,6 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
     </Page>
   )
 }
-
-/** The field a board's lanes are, as the server chooses it: the one asked for, or else steps, or else the first. */
-const laneFieldOf = (choices: Field[], { lanes }: Shape) =>
-  (lanes === undefined ? undefined : choices.find(each => each.id === lanes || each.key === lanes)) ??
-  choices.find(each => each.steps) ??
-  choices[0]
 
 /** A board as a list: its cards, each once, and how many there are altogether. */
 function boardList({ board, error }: ReturnType<typeof useBoard>) {

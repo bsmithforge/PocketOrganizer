@@ -85,6 +85,7 @@
     "addType": "Add a type",
     "search": "Search",
     "calendar": "Calendar",
+    "boards": "Boards",
     "settings": "Settings",
     "activity": "Activity"
   },
@@ -521,6 +522,10 @@
     "choosesLane": "chooses the lane",
     "dropsIt": "drops it",
     "pickedUp": "Picked up {{title}}. {{lane}}, lane {{at}} of {{count}}. An arrow key chooses the lane, Space drops it, Escape puts it back.",
+    "pickedUpToTap": "Picked up {{title}}. {{lane}}, lane {{at}} of {{count}}. Choose a lane to put it in.",
+    "opened": "Opened {{name}}.",
+    "chooseLane": "Choose a lane for {{title}}.",
+    "putBack": "Put it back",
     "dragged": "Picked up {{title}}.",
     "laneAt": "{{lane}}, lane {{at}} of {{count}}.",
     "firstLane": "{{lane}} is the first lane.",
@@ -534,7 +539,7 @@
     "asTheyLeft": "{{title}} is in {{lane}}, as {{name}} left it.",
     "decideFirst": "Choose first which to keep.",
     "make": "Make a board",
-    "makeHint": "Each lane is a stage. {{plural}} get a {{field}} field to keep it.",
+    "makeHint": "{{plural}} get a {{field}} field, and each lane is one of its options.",
     "field": "Field",
     "stage": "Stage",
     "lane": "Type a lane, then Enter",
@@ -543,7 +548,18 @@
     "makeIt": "Make the board",
     "twoLanes": "A board needs at least two lanes.",
     "viewName": "{{name}} board",
-    "made": "Made {{view}}, and added {{field}} to {{plural}}."
+    "more": "+{{count}} more",
+    "made": "Made the board, and added {{field}} to {{plural}}."
+  },
+  "boards": {
+    "title": "Boards",
+    "new": "New board",
+    "none": "There are no boards yet.",
+    "addHome": "Add to home",
+    "onHome": "On your home screen",
+    "added": "Added {{name}} to your home screen.",
+    "open": "Open in {{plural}}",
+    "ofType": ", {{plural}}"
   },
   "card": {
     "next": "Next:",

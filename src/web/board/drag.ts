@@ -8,9 +8,11 @@ interface Options {
   /** What holds the board and the names of its lanes. */
   area: RefObject<HTMLElement | null>
   enabled: boolean
-  onStart: (id: string) => void
+  onStart?: (id: string) => void
   /** Where it was dropped: the key of a lane, or nothing when it was put back. */
-  onDrop: (id: string, lane: string | undefined) => void
+  onDrop?: (id: string, lane: string | undefined) => void
+  /** Instead of carrying the card, where it can't move, such as on the home screen. */
+  onLift?: (id: string) => void
 }
 
 interface Drag {
@@ -37,9 +39,9 @@ const speed = 14
 
 export const lessMovement = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function useDrag({ area, enabled, onStart, onDrop }: Options) {
-  const heard = useRef({ onStart, onDrop })
-  heard.current = { onStart, onDrop }
+export function useDrag({ area, enabled, onStart, onDrop, onLift }: Options) {
+  const heard = useRef({ onStart, onDrop, onLift })
+  heard.current = { onStart, onDrop, onLift }
 
   useEffect(() => {
     if (!enabled) return
@@ -50,7 +52,13 @@ export function useDrag({ area, enabled, onStart, onDrop }: Options) {
 
     const start = () => {
       if (!drag) return
-      const { card } = drag
+      const { card, id } = drag
+      if (heard.current.onLift) {
+        drag = undefined
+        navigator.vibrate?.(10)
+        heard.current.onLift(id)
+        return
+      }
       const box = card.getBoundingClientRect()
       drag.dx = drag.x - box.left
       drag.dy = drag.y - box.top
@@ -67,7 +75,7 @@ export function useDrag({ area, enabled, onStart, onDrop }: Options) {
       const scroller = board()
       if (scroller) scroller.style.scrollSnapType = 'none'
       navigator.vibrate?.(10)
-      heard.current.onStart(drag.id)
+      heard.current.onStart?.(drag.id)
       requestAnimationFrame(scroll)
     }
 
@@ -120,7 +128,7 @@ export function useDrag({ area, enabled, onStart, onDrop }: Options) {
       setTimeout(() => {
         justDropped = false
       }, 60)
-      heard.current.onDrop(id, drop ? lane : undefined)
+      heard.current.onDrop?.(id, drop ? lane : undefined)
     }
 
     const onDown = (event: PointerEvent) => {

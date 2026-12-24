@@ -95,7 +95,7 @@ export function CalendarScreen() {
                 className="aria-[pressed=false]:text-muted-foreground aria-[pressed=false]:line-through"
                 onClick={() => toggle(key)}
               >
-                {type && <TypeIcon {...type} className="size-4 rounded" />}
+                {type && <TypeIcon icon={type.icon} color={type.color} className="size-4 rounded" />}
                 {name}
               </Button>
             ))}

@@ -35,6 +35,7 @@ const EditType = lazyRouteComponent(() => import('./screens/edit-type.tsx'), 'Ed
 const People = lazyRouteComponent(() => import('./screens/people.tsx'), 'People')
 const PersonScreen = lazyRouteComponent(() => import('./screens/person.tsx'), 'PersonScreen')
 const CalendarScreen = lazyRouteComponent(() => import('./calendar/screen.tsx'), 'CalendarScreen')
+const BoardsScreen = lazyRouteComponent(() => import('./board/page.tsx'), 'BoardsScreen')
 
 const root = createRootRoute()
 const inside = createRoute({ getParentRoute: () => root, id: 'inside', component: Shell })
@@ -61,6 +62,14 @@ const calendar = createRoute({
   component: CalendarScreen,
   validateSearch: ({ month }: { month?: unknown }): { month?: string } =>
     typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { month } : {},
+})
+const boards = createRoute({
+  getParentRoute: () => inside,
+  path: '/boards',
+  component: BoardsScreen,
+  // The board that shows. The first one without it.
+  validateSearch: ({ board }: { board?: unknown }): { board?: string } =>
+    typeof board === 'string' && board ? { board } : {},
 })
 const newType = createRoute({
   getParentRoute: () => inside,
@@ -134,6 +143,7 @@ const always = [
     account,
     settings,
     calendar,
+    boards,
     activity,
     newType,
     editType,

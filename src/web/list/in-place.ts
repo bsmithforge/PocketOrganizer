@@ -1,6 +1,6 @@
 // Which values a list can change where they show, and how one is saved there: the same way as on the entry's page.
 
-import type { Entry, ListedEntry } from '../../shared/entries.ts'
+import { type Entry, isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field, Kind } from '../../shared/types.ts'
 import { ask, onRefused, queries, send } from '../api.ts'
 import { partsOf } from '../entry/draft.ts'
@@ -43,12 +43,6 @@ export function saverFor(
 /** An entry just saved here. */
 export interface Kept {
   entry: Entry
-}
-
-/** Whether a version marker is later than another. Each of its numbers only grows. */
-export function isLater(marker: string, than: string) {
-  const [a, b] = [marker.split('-').map(Number), than.split('-').map(Number)]
-  return a.some((each, i) => each > (b[i] ?? 0)) && a.every((each, i) => each >= (b[i] ?? 0))
 }
 
 /**

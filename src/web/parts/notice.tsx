@@ -147,7 +147,7 @@ function Message({ notice, close }: { notice: Notice; close: () => void }) {
           onClick={() => mutate()}
         >
           {t('thing.undo')}
-          <kbd className="font-sans text-xs font-normal opacity-70">
+          <kbd className="font-sans text-xs font-normal opacity-70 pointer-coarse:hidden">
             {t(isMac() ? 'thing.undoMac' : 'thing.undoKeys')}
           </kbd>
         </button>

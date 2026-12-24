@@ -189,7 +189,7 @@ export function AccessEditor({
               <ul {...panel('list', 'rounded-lg')}>
                 {types.map(type => (
                   <li key={type.id} className="flex items-center gap-2.5 px-2.5 py-1.5">
-                    <TypeIcon {...type} />
+                    <TypeIcon icon={type.icon} color={type.color} />
                     <label htmlFor={`${id}-${type.id}`} className="flex min-w-0 flex-1 items-center gap-1.5 text-sm">
                       <span className="truncate">{type.plural}</span>
                       {type.private && <LockIcon aria-label={t('type.private')} className="size-3.5 shrink-0" />}

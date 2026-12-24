@@ -825,7 +825,7 @@ The tests check a board with filters, a shared view, an empty lane, a conflict a
 
 #### Result so far, on 24 December 2026
 
-The rough version was approved on 24 December. The server and the board in a list are built. The Boards page, the home widget, and the checks of the whole step come next.
+The rough version was approved on 24 December. The server, the board in a list, the Boards page and the home widget are built. The checks of the whole step come next.
 
 What it does now:
 
@@ -836,18 +836,24 @@ What it does now:
 - **When someone else moved it meanwhile,** the card asks which to keep, as a value in a list does.
 - **Someone who may only look** sees the board without boxes to choose cards, and Space shows a card.
 - **Make a board** shows on Board for a type without a single choice field, to someone who may change the type. It adds the field, saves the board as a view and opens it, with Undo.
+- **The Boards page** is in the menu after Calendar, once there is a board someone can see. It shows one board at a time, with a tab for each when there are more, and its address says which. **Add to home** puts it on the home screen, with Undo, and then it says "On your home screen". **New board** chooses a type and opens its list on Board.
+- **A board on the home screen** shows up to 3 cards a lane, and how many more there are. Unassigned shows only when it holds a card. Space on a card opens the full board with it picked up, and Shift and an arrow open it with the card already moved. Dragging a card, or holding it on a phone, opens the full board with it picked up, and choosing a lane or its name puts it there.
+- **The first page** may load up to 300 KB of scripts, up from 290 KB, when a board is on the home screen. [SPEC.md](../SPEC.md) says why under "Size budgets".
 
 How the decisions were carried out:
 
 - **One Undo takes both back** when it comes within an hour, on your own board: the view goes, and the field too, unless an entry has a value in it by then. Then the field is hidden, with its values kept, so nothing written is lost.
 - **An option taken away** puts its cards in Unassigned, and the card still shows the old value.
 - **The field that Make a board adds** shows in lists, like any other field.
-- **A lane shows 20 cards,** and Show more brings 20 more. The home widget will show 3.
+- **A lane shows 20 cards,** and Show more brings 20 more. The home screen shows 3.
 
 Suggested, until the maintainer agrees:
 
 - **A moved card goes where the board's order puts it** until the board is loaded again: by when it was added, or first when the view has an order of its own.
 - **Lanes is kept on the device** for a board that isn't a saved view, as Table or Cards is.
+- **New board** shows to someone who may change entries of a type that has a single choice field, or who may change types. Someone who may only look doesn't see it, as in the rough version.
+- **A card picked up by pointer on the home screen** waits on the full board for a lane to be chosen, with "Put it back" beside it, because the press that began on the home screen has ended by then.
+- **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it.
 
 ### 12. Finish
 

@@ -17,7 +17,7 @@ import { notify } from '../parts/notice.tsx'
 import { panel } from '../parts/panel.tsx'
 
 /** There is one on a page, and Undo comes back to it once it shows again. */
-const laneInput = 'make-board-lane'
+export const laneInput = 'make-board-lane'
 
 /** What was taken back, so that it can be changed and made again. */
 let takenBack: { type: string; name: string; lanes: string[] } | undefined
@@ -45,7 +45,7 @@ export function MakeBoard({ type, shape, language }: { type: EntryType; shape: S
       await refresh()
       await navigate({ to: '/t/$key', params: { key: type.key }, search: { view: view.id, language } })
       notify({
-        text: t('board.made', { view: view.name, field: name, plural: type.plural }),
+        text: t('board.made', { field: name, plural: type.plural }),
         undo: async () => {
           await send('DELETE', `/types/${type.id}/boards/${view.id}`)
           takenBack = { type: type.id, name, lanes }

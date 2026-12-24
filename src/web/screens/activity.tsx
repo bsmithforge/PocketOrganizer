@@ -90,7 +90,7 @@ function Happened({ item }: { item: ActivityItem }) {
   return (
     <li className={line}>
       {type ? (
-        <TypeIcon {...type} className="size-5 shrink-0 rounded" />
+        <TypeIcon icon={type.icon} color={type.color} className="size-5 shrink-0 rounded" />
       ) : action === 'settings_changed' ? (
         <SettingsIcon aria-hidden className="mx-0.5 size-4 shrink-0 text-muted-foreground" />
       ) : (

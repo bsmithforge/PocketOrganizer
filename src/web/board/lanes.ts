@@ -2,10 +2,9 @@
 
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import type { ListedEntry } from '../../shared/entries.ts'
+import { isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { Board, Lane, Shape } from '../../shared/views.ts'
 import { ask } from '../api.ts'
-import { isLater } from '../list/in-place.ts'
 
 /** How many more cards Show more brings. A lane shows as many at first, as the server gives them. */
 const step = 20
@@ -15,14 +14,22 @@ const mostAtOnce = 100
 /** How a lane is named in addresses and on the page. Unassigned has no option. */
 export const laneKey = (value: string | null) => value ?? 'none'
 
-/** The first cards of each lane, and more of a lane once someone asks for them. */
-export function useBoard(type: string, shape: Shape, text: string, enabled: boolean, language: string | undefined) {
+/** The first cards of each lane, or only so many, and more of a lane once someone asks for them. */
+export function useBoard(
+  type: string,
+  shape: Shape,
+  text: string,
+  enabled: boolean,
+  language: string | undefined,
+  limit?: number,
+) {
   const { match, conditions, sort, lanes } = shape
   const query = new URLSearchParams({
     type,
     ...(language ? { language } : {}),
     ...(text ? { text } : {}),
     shape: JSON.stringify({ match, conditions, sort, display: 'board', ...(lanes ? { lanes } : {}) }),
+    ...(limit ? { limit: String(limit) } : {}),
   }).toString()
   const first = useQuery({
     queryKey: ['entries', 'board', type, query],
