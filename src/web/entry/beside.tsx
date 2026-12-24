@@ -80,7 +80,7 @@ export default function Pairs({
   )
   const first = (field: LineField, value: unknown) => (
     <>
-      <span className="hidden pb-1 text-sm @3xl:block">{field.name}</span>
+      <span className="hidden pb-2 text-sm @3xl:block">{field.name}</span>
       {isEmpty(value) ? (
         <span>{t('page.emptyIn', { language: languageName(from) })}</span>
       ) : (

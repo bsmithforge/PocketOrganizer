@@ -147,12 +147,12 @@ test('every label of a cell appears when it should, with a row for each language
   const entry = await addEntry(page, type, { name: 'Tide' })
   await page.goto(`/entries/${entry.id}`)
   await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
-  await expect(cell(page, 'Blog, English: To do')).toBeVisible()
+  await expect(cell(page, 'Blog, English: Not planned')).toBeVisible()
   await button(page, 'All languages').click()
   await expect(cell(page, 'Blog, French: No text yet')).toBeVisible()
 
   // A day ahead, with a time of choice.
-  await planOn(page, 'Blog, English: To do', dialog => dialog.getByLabel('Day').fill(day(20)))
+  await planOn(page, 'Blog, English: Not planned', dialog => dialog.getByLabel('Day').fill(day(20)))
   await expect(cell(page, /^Blog, English: Planned \w+ \d+/)).toBeVisible()
   await planOn(page, /^Blog, English: Planned/, async dialog => {
     // A day is enough. The time comes only once someone asks for one.
@@ -187,7 +187,7 @@ test('every label of a cell appears when it should, with a row for each language
   await pick(page, /^Blog, English: Due/, 'Another day or time…')
   await page.getByRole('dialog').getByRole('button', { name: 'No plan' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(cell(page, 'Blog, English: To do')).toBeVisible()
+  await expect(cell(page, 'Blog, English: Not planned')).toBeVisible()
   // Not going, and back with Undo.
   await pick(page, 'Blog, French: No text yet', 'Not going')
   await expect(cell(page, 'Blog, French: Not going')).toBeVisible()
@@ -197,7 +197,7 @@ test('every label of a cell appears when it should, with a row for each language
   await expect(cell(page, 'Blog, French: No text yet')).toBeFocused()
   await pick(page, 'Blog, French: No text yet', 'Not going')
   await pick(page, 'Blog, French: Not going', 'Going after all')
-  // Text of its own makes "No text yet" into "To do".
+  // Text of its own makes "No text yet" into "Not planned".
   await pick(page, 'Blog, French: No text yet', 'Text and what went out…')
   const dialog = page.getByRole('dialog')
   // No empty box: its name is there to add, as on the page.
@@ -207,11 +207,11 @@ test('every label of a cell appears when it should, with a row for each language
   await dialog.getByLabel('Text for Blog').fill('Marée')
   await expect(dialog.getByText('Saved', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(cell(page, 'Blog, French: To do')).toBeFocused()
+  await expect(cell(page, 'Blog, French: Not planned')).toBeFocused()
   await page.reload()
   await button(page, 'All languages').click()
-  await expect(cell(page, 'Blog, French: To do')).toBeVisible()
-  await pick(page, 'Blog, French: To do', 'Text and what went out…')
+  await expect(cell(page, 'Blog, French: Not planned')).toBeVisible()
+  await pick(page, 'Blog, French: Not planned', 'Text and what went out…')
   await expect(dialog.getByLabel('Text for Blog')).toHaveValue('Marée')
 })
 
@@ -233,7 +233,7 @@ test('plans every channel of a language at once, and Undo puts back what each ha
   })
   expect(made.status(), await made.text()).toBe(201)
   await page.goto(`/entries/${entry.id}`)
-  await planOn(page, 'Blog, English: To do', dialog => dialog.getByLabel('Day').fill(day(20)))
+  await planOn(page, 'Blog, English: Not planned', dialog => dialog.getByLabel('Day').fill(day(20)))
   await button(page, 'Plan every channel in English').click()
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click()
   await expect(page.getByText(/^Planned Blog and Bulletin for \w+ \d+\. Feed was sent already\.$/)).toBeVisible()
@@ -245,7 +245,7 @@ test('plans every channel of a language at once, and Undo puts back what each ha
   await expect(cell(page, /^Bulletin, English/)).toHaveAccessibleName(tomorrow)
   // Ctrl or Cmd and Z undo, as the notice says.
   await page.locator('body').press('ControlOrMeta+z')
-  await expect(cell(page, 'Bulletin, English: To do')).toBeVisible()
+  await expect(cell(page, 'Bulletin, English: Not planned')).toBeVisible()
   await expect(cell(page, /^Blog, English: Planned/)).not.toHaveAccessibleName(tomorrow)
   // One channel in every language, from the whole grid.
   await button(page, 'All languages').click()
@@ -292,7 +292,7 @@ test('a plan saves the entry by itself, and Enter in its day only plans', async 
   const title = page.getByRole('textbox', { name: 'Name', exact: true })
   await expect(title).toBeVisible()
   await title.fill('Tide, half typed')
-  await pick(page, 'Blog: To do', 'Another day or time…')
+  await pick(page, 'Blog: Not planned', 'Another day or time…')
   await page.getByRole('dialog').getByLabel('Day').fill(day(5))
   await page.getByRole('dialog').getByLabel('Day').press('Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -339,7 +339,7 @@ test('a channel added later is for new entries, unless the older ones are ticked
   await page.goto(`/entries/${recent.id}`)
   await button(page, 'Also send to…').click()
   await page.getByRole('menuitem', { name: 'Podcast' }).click()
-  await expect(cell(page, 'Podcast: To do')).toBeVisible()
+  await expect(cell(page, 'Podcast: Not planned')).toBeVisible()
   await page.goto(`/entries/${old.id}`)
   await expect(cell(page, /^Podcast:/)).toHaveCount(0)
   expect(third.id).toBeTruthy()
@@ -357,7 +357,7 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
   const viewer = await invite(page, browser, 'Vera', { role: 'viewer', usual: 'view', permissions: [] })
   await viewer.goto(`/entries/${entry.id}`)
   await expect(viewer.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
-  await expect(viewer.getByText('To do', { exact: true })).toBeVisible()
+  await expect(viewer.getByText('Not planned', { exact: true })).toBeVisible()
   await expect(viewer.getByRole('button', { name: /^Blog/ })).toHaveCount(0)
   await expect(viewer.getByRole('button', { name: 'Also send to…' })).toHaveCount(0)
   await expect(viewer.getByRole('button', { name: /^Plan / })).toHaveCount(0)
@@ -371,7 +371,7 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
 
   const editor = await invite(page, browser, 'Eli', { role: 'editor', usual: 'edit', permissions: ['send'] })
   await editor.goto(`/entries/${entry.id}`)
-  await planOn(editor, 'Blog: To do', async dialog => {
+  await planOn(editor, 'Blog: Not planned', async dialog => {
     await dialog.getByLabel('Day').fill(day(4))
     await expect(dialog.getByLabel('Text for Blog')).toHaveCount(0)
   })
@@ -405,7 +405,7 @@ test('the whole line of a channel opens its menu, also its name', async ({ page 
   await page.mouse.click(named.x + named.width / 2, named.y + named.height / 2)
   await expect(page.getByRole('menu', { name: 'Blog' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(cell(page, 'Blog: To do')).toBeFocused()
+  await expect(cell(page, 'Blog: Not planned')).toBeFocused()
   // Between the name and the state too.
   const line = (await where.boundingBox())!
   await page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
@@ -417,13 +417,13 @@ test('a restored entry has lost its planned days', async ({ page }) => {
   const type = await addPosts(page, { sending: true, channels: [{ id: blog.id }] })
   const entry = await addEntry(page, type, { name: 'Tide' })
   await page.goto(`/entries/${entry.id}`)
-  await planOn(page, 'Blog: To do', dialog => dialog.getByLabel('Day').fill(day(6)))
+  await planOn(page, 'Blog: Not planned', dialog => dialog.getByLabel('Day').fill(day(6)))
   await expect(cell(page, /^Blog: Planned/)).toBeVisible()
   await page.request.delete(`/api/v1/entries/${entry.id}`)
   const restored = await page.request.post(`/api/v1/entries/${entry.id}/restore`)
   expect(restored.status(), await restored.text()).toBeLessThan(300)
   await page.goto(`/entries/${entry.id}`)
-  await expect(cell(page, 'Blog: To do')).toBeVisible()
+  await expect(cell(page, 'Blog: Not planned')).toBeVisible()
 })
 
 test('looks right on a phone and in dark mode, and works by keyboard', async ({ page }) => {
@@ -438,20 +438,20 @@ test('looks right on a phone and in dark mode, and works by keyboard', async ({ 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(0)
   // By keyboard: the menu opens on Enter, its items are reached with the arrows, and Escape goes back.
-  await cell(page, 'Blog: To do').focus()
+  await cell(page, 'Blog: Not planned').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu', { name: 'Blog' })).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Today' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByRole('menuitem', { name: 'Tomorrow' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(cell(page, 'Blog: To do')).toBeFocused()
+  await expect(cell(page, 'Blog: Not planned')).toBeFocused()
   await page.keyboard.press('Enter')
   await page.getByRole('menuitem', { name: 'Text and what went out…' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(cell(page, 'Blog: To do')).toBeFocused()
+  await expect(cell(page, 'Blog: Not planned')).toBeFocused()
   await page.goto('/settings')
   await page.goto(`/types/${type.id}`)
 })

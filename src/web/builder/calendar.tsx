@@ -51,7 +51,7 @@ export function TypeCalendar({
       summary={summary}
       toggle={{ checked: draft.calendar, onChange: turn, hint: t('type.calendarHint') }}
       needs={problems.length > 0 || (draft.calendar && !dates.length)}
-      className="max-w-xl"
+      narrow
     >
       {draft.calendar &&
         (dated.length ? (

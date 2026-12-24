@@ -148,7 +148,11 @@ export function Log({
       )}
       {isEmptyLog && only && <p className="text-sm text-muted-foreground">{t('story.nothing')}</p>}
       {list.items && !isEmptyLog && (
-        <ol data-slot="story-items" className={`flex flex-col ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
+        // The days are one column, as wide as the longest of them, so that a day never breaks over two lines.
+        <ol
+          data-slot="story-items"
+          className={`grid grid-cols-[minmax(4.5rem,auto)_0.625rem_minmax(0,1fr)] gap-x-2.5 sm:grid-cols-[minmax(6rem,auto)_0.625rem_minmax(0,1fr)] ${list.isPlaceholderData ? 'opacity-60' : ''}`}
+        >
           {together(list.items).map(each => {
             if (!('item' in each)) return <Happened key={each.id} event={each} type={type} language={language} />
             const { item } = each
@@ -210,9 +214,9 @@ function Row({
       data-slot="story-item"
       data-kind={kind}
       {...props}
-      className={`grid grid-cols-[4.5rem_0.625rem_minmax(0,1fr)] items-start gap-x-2.5 py-2 text-sm leading-6 outline-none focus-visible:bg-muted/50 sm:grid-cols-[6rem_0.625rem_minmax(0,1fr)] ${props.className ?? ''}`}
+      className={`col-span-full grid grid-cols-subgrid items-start py-2 text-sm leading-6 outline-none focus-visible:bg-muted/50 ${props.className ?? ''}`}
     >
-      <time dateTime={at} title={full} className="text-muted-foreground">
+      <time dateTime={at} title={full} className="whitespace-nowrap text-muted-foreground">
         {shown}
       </time>
       <span aria-hidden data-slot="story-mark" className={`mt-[0.4375rem] size-2.5 rounded-full ${marks[kind]}`} />

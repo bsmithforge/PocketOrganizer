@@ -137,6 +137,25 @@ test('only a plain list remembers the display, by type, with two cards across on
   await expect(page.getByRole('table')).toBeVisible()
 })
 
+test('a long name takes two lines on its card before it is cut short', async ({ page }) => {
+  const type = await addType(page, { name: 'Song', plural: 'Songs', fields: [title] })
+  await addEntry(page, type, { name: 'Tide' })
+  await addEntry(page, type, { name: 'A song about the harbour lights at night, and the boats that come home late' })
+  await page.goto('/t/song')
+  await button(page, 'Cards').click()
+  const names = tiles(page).locator('[data-slot=card-title]')
+  await expect(names).toHaveCount(2)
+  const [long, short] = await names.evaluateAll(all =>
+    all
+      .toSorted((one, other) => (other.textContent?.length ?? 0) - (one.textContent?.length ?? 0))
+      .map(each => ({ height: each.clientHeight, cut: each.scrollHeight > each.clientHeight })),
+  )
+  expect(long!.height).toBeGreaterThan(short!.height * 1.5)
+  expect(long!.height).toBeLessThan(short!.height * 2.5)
+  expect(long!.cut).toBe(true)
+  expect(short!.cut).toBe(false)
+})
+
 test('a list with a picture in it starts as cards, until someone chooses the table', async ({ page }) => {
   const photo = { name: 'Photo', kind: 'file', inList: true }
   const type = await addType(page, { name: 'Goat', plural: 'Goats', fields: [title, photo] })

@@ -13,6 +13,7 @@ import {
 import { translated } from '../../shared/translations.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
+import { inMain, mainLanguage } from '../data/languages.ts'
 import { type LogPlace, readLog, type StoredItem } from '../data/log.ts'
 import { listChannels } from '../data/sending.ts'
 import { storyPlans, storySends } from '../data/story.ts'
@@ -69,8 +70,7 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
   // History is bounded by the place's retention setting. Use the same visibility rules as its own page.
   if (show('edit') || show('stage')) {
     const stages = new Set(type.fields.filter(each => each.steps && each.kind === 'choice').map(each => each.id))
-    const history = await openedHistory(db, person, opened)
-    for (const { id, by, at, since, changes, kind } of history.items) {
+    for (const { id, by, at, since, changes, kind } of await versionsOf(db, person, opened)) {
       if (kind === 'aside') continue
       // Who added it is in the story, rather than at the foot of the page. What they wrote in the next 30 minutes is
       // part of the same version, which ends later, but the entry was added when it began.
@@ -110,6 +110,21 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
     ),
     next: parts.length > limit && end ? writePlace([end.at, end.id]) : null,
   }
+}
+
+/**
+ * In another language, its own versions, and those of the first language that changed what every language
+ * shares, such as a stage, with when the entry was added. What the first language wrote for itself isn't part of it.
+ */
+async function versionsOf(db: Database, person: Person, opened: Opened) {
+  const { items } = await openedHistory(db, person, opened)
+  const { at } = opened
+  if (at.key === mainLanguage) return items
+  const first = await openedHistory(db, person, { ...opened, entry: opened.main, at: inMain })
+  const shared = first.items
+    .map(item => ({ ...item, changes: item.changes.filter(each => !at.varies.includes(each.id)) }))
+    .filter(item => item.kind === 'added' || item.changes.length)
+  return [...items, ...shared]
 }
 
 async function sending(

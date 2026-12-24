@@ -54,7 +54,7 @@ export function logRoutes(tools: Tools) {
       '/entries/:id/story',
       about(
         'own',
-        'Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first.',
+        'Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first. In another language, its edits are those of that language and of what every language shares.',
         {
           query: storyQuery,
           gives: story,

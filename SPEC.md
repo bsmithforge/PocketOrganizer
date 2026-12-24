@@ -213,7 +213,7 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 - **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
 - **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
-- **Shared.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
+- **Sent along.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
 - **Show in list.** A starting column, which any view can change
@@ -390,7 +390,7 @@ Each type says which channels it normally goes to, and each entry has a grid. A 
 | | Blog | LinkedIn | Facebook |
 |---|---|---|---|
 | **English** | Sent 12 Dec | Sent twice, last 13 Dec | Planned 16 Dec |
-| **French** | Planned 18 Dec, on hold | To do | Not going |
+| **French** | Planned 18 Dec, on hold | Not planned | Not going |
 
 Each cell is a release. It can hold:
 
@@ -697,7 +697,7 @@ Drop in files, a folder or a zip.
 
 1. **Read.** Files with a known type are matched to it.
 2. **Suggest.** For anything else, PocketOrganizer looks at the frontmatter across the files and proposes a type: "42 files look like one type with title, date, tags and draft." You adjust it before accepting.
-3. **Ask about the past.** For types with Sending, if the files don't say where they were sent, you choose once per channel: already sent, to do, or not going. "Already sent" uses each entry's own date where it has one.
+3. **Ask about the past.** For types with Sending, if the files don't say where they were sent, you choose once per channel: already sent, not planned, or not going. "Already sent" uses each entry's own date where it has one.
 4. **Preview.** You see what will be created, updated, left alone or rejected, with the reason for each. Nothing is written yet.
 5. **Apply.** All of it succeeds or none of it does.
 
@@ -1138,6 +1138,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
+| A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Licence | MIT |
 
 ### Open

@@ -15,13 +15,14 @@ import { MayUpload } from '../files/upload.ts'
 import { asButton, Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { inSentence } from '../text/format.ts'
 
 export function Preview({ fields, saved }: { fields: Field[]; saved: EntryType | undefined }) {
   const { t } = useTranslation()
   if (saved)
     return (
       <Link to="/entries/$id" params={{ id: 'new' }} search={{ type: saved.key }} {...asButton({ variant: 'outline' })}>
-        {t('type.try')}
+        {t('type.tryNew', { name: inSentence(saved.name, saved.language) })}
       </Link>
     )
   return (

@@ -37,8 +37,9 @@ const valuesOf = async (page: Page, id: string) =>
 const paris = (at: string) => ({ at, zone: 'Europe/Paris' })
 /** Well before what is typed is saved by itself, two seconds after the last change. */
 const soon = { timeout: 1500 }
-/** Today by the clock of whoever is looking, here the computer the tests run on. */
-const here = (plus = 0) => new Intl.DateTimeFormat('en-CA').format(new Date(Date.now() + plus * 86_400_000))
+/** Today by the clock of the browser and place used by this file. */
+const here = (plus = 0) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() + plus * 86_400_000))
 
 test('a day alone is the whole day, and a time comes with its zone, which saves as soon as it is chosen', async ({
   page,
@@ -47,6 +48,11 @@ test('a day alone is the whole day, and a time comes with its zone, which saves 
   const party = await addEntry(page, type, { name: 'Party' })
   await page.goto(`/entries/${party.id}`)
   await reach(page, 'Start')
+  // Opening a date keeps its line in the same third of the field grid; it does not take the whole page.
+  const fieldLines = (await page.locator('[data-slot=field-lines]').boundingBox())!
+  const openLine = line(page, 'Start')
+  await expect(openLine).not.toHaveClass(/col-span-full/)
+  expect((await openLine.boundingBox())!.width).toBeLessThan(fieldLines.width / 2)
   const day = page.getByLabel('Start', { exact: true }).and(page.locator('input'))
   // Until there is a day, a time has nowhere to go.
   await expect(button(page, 'Add time')).toHaveCount(0)
@@ -173,7 +179,7 @@ test('while it goes on, its card says until when', async ({ page }) => {
   await expect(page.locator('[data-slot=next]')).toContainText('Under way until tomorrow')
   await page.goto('/t/event')
   await button(page, 'Cards').click()
-  await expect(page.locator('[data-card]').filter({ hasText: 'Talk' })).toContainText('Start is tomorrow')
+  await expect(page.locator('[data-card]').filter({ hasText: 'Talk' })).toContainText('Start: tomorrow')
 })
 
 test('in a list, the editor of a date and time grows the row, rather than being cut off or covering the next', async ({
@@ -204,6 +210,86 @@ test('in a list, the editor of a date and time grows the row, rather than being 
   // On a phone, where a row is lines, each date says which it is.
   await page.setViewportSize({ width: 390, height: 800 })
   await expect(page.getByRole('row').filter({ hasText: 'Talk' })).toContainText('Start: Dec 31, 2026')
+})
+
+test('in a list, a day being changed stays in its cell with Today, and keeps its name on a phone', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Watered', kind: 'date', inList: true },
+      { name: 'Spot', kind: 'text', inList: true },
+      ...['Soil', 'Light', 'Pot', 'Notes'].map(name => ({ name, kind: 'text', inList: true })),
+    ],
+  })
+  // A full table, whose day column is only as wide as its day.
+  const more = (spot: string) => ({
+    spot,
+    soil: 'Peat-free compost with grit',
+    light: 'Bright but out of the sun',
+    pot: 'Glazed blue pot with a saucer',
+    notes: 'Turn it a quarter each week',
+  })
+  await addEntry(page, type, { name: 'Ivy', watered: '2026-12-20', ...more('By the window, on the sill') })
+  await addEntry(page, type, { name: 'Fern', ...more('In the hall, by the door') })
+  await page.goto('/t/plant')
+  const cells = (name: string) => page.getByRole('row').filter({ hasText: name }).getByRole('cell')
+  /** The editor lies inside its own cell, and what comes under it inside its row. */
+  async function inItsCell(name: string) {
+    const row = page.getByRole('row').filter({ hasText: name })
+    const editor = (await row.locator('[data-editing]').boundingBox())!
+    const cell = (await row.locator('td:has([data-editing])').boundingBox())!
+    const next = (await cells(name)
+      .filter({ hasText: /window|hall/ })
+      .boundingBox())!
+    const box = (await row.boundingBox())!
+    expect(editor.x).toBeGreaterThanOrEqual(cell.x)
+    expect(editor.x + editor.width).toBeLessThanOrEqual(cell.x + cell.width)
+    expect(editor.x + editor.width).toBeLessThanOrEqual(next.x)
+    expect(editor.y + editor.height).toBeLessThanOrEqual(box.y + box.height)
+  }
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Ivy' })
+    .getByRole('button', { name: /^Change Watered/ })
+    .click()
+  const box = page.getByLabel('Watered', { exact: true }).and(page.locator('input'))
+  await expect(box).toBeFocused()
+  await inItsCell('Ivy')
+  await page.keyboard.press('Escape')
+  await page.getByRole('row').filter({ hasText: 'Fern' }).getByRole('button', { name: 'Add Watered' }).click()
+  const today = page.getByRole('row').filter({ hasText: 'Fern' }).getByRole('button', { name: 'Today', exact: true })
+  await expect(today).toBeVisible()
+  await inItsCell('Fern')
+  const [row, now] = await Promise.all([
+    page.getByRole('row').filter({ hasText: 'Fern' }).boundingBox(),
+    today.boundingBox(),
+  ])
+  expect(now!.y + now!.height).toBeLessThanOrEqual(row!.y + row!.height)
+  await page.keyboard.press('Escape')
+
+  // On a phone, where a row is lines, the name stays beside the box, as it was beside the day.
+  await page.setViewportSize({ width: 390, height: 800 })
+  const ivy = page.getByRole('row').filter({ hasText: 'Ivy' })
+  await expect(ivy).toContainText(/Watered: Dec 20/)
+  await ivy.getByRole('button', { name: /^Change Watered/ }).click()
+  await expect(box).toBeFocused()
+  await expect(ivy.locator('[data-editing]').getByText('Watered:', { exact: true })).toBeVisible()
+})
+
+test('on a phone, the name of a date being changed is above it, where it starts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  const type = await eventType(page)
+  const { id } = await addEntry(page, type, { name: 'Party', start: paris('2026-12-30T18:00:00.000Z') })
+  await page.goto(`/entries/${id}`)
+  await reach(page, 'Start')
+  const zone = page.getByLabel('Time zone of Start', { exact: true })
+  await expect(zone).toBeVisible()
+  const name = (await line(page, 'Start').locator('[data-slot=field-line-name]').boundingBox())!
+  const day = (await page.getByLabel('Start', { exact: true }).and(page.locator('input')).boundingBox())!
+  expect(name.y + name.height).toBeLessThanOrEqual(day.y)
+  expect(Math.abs(name.x - day.x)).toBeLessThanOrEqual(1)
 })
 
 test('the line under the name says a start and its end as one span, and names a date on its own', async ({ page }) => {

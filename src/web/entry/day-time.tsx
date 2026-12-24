@@ -22,6 +22,9 @@ function useStartsFrom({ value, startsFrom, onChange }: InputProps) {
   }, [])
 }
 
+/** Wide enough for a day and its placeholder at the size of its words, and no wider, for a column of a table. */
+const dayWidth = 'w-36 md:w-33'
+
 /** Clicking a button here leaves the focus where it was, so that the field isn't left, also in Safari. */
 const keepFocus = (event: MouseEvent) => event.preventDefault()
 
@@ -52,7 +55,7 @@ export function DayInput(props: InputProps) {
         {...attributes}
         ref={dayBox}
         type="date"
-        className="max-w-44"
+        className={dayWidth}
         max="9999-12-31"
         value={day}
         // A date that is only half typed looks empty, which would clear it.
@@ -117,7 +120,7 @@ export function DayTime({ value, onChange, onChosen, attributes, name, labels, z
         {...attributes}
         ref={dayBox}
         type="date"
-        className="w-40"
+        className={dayWidth}
         max="9999-12-31"
         value={day}
         onChange={({ target }) => {

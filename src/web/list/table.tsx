@@ -139,7 +139,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                 data-slot="line"
                 data-chosen={choice?.chosen.has(entry.id) || undefined}
                 role="row"
-                className={`relative border-b last:border-b-0 focus-within:bg-muted/60 hover:bg-muted/60 data-chosen:bg-primary/5 max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 in-[tbody:not(:last-child)]:last:border-b ${choice ? 'max-sm:pe-12' : ''}`}
+                className={`relative border-b last:border-b-0 focus-within:bg-muted/60 hover:bg-muted/60 data-chosen:bg-primary/5 max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-4 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 in-[tbody:not(:last-child)]:last:border-b ${choice ? 'max-sm:pe-12' : ''}`}
               >
                 {choice && (
                   <td

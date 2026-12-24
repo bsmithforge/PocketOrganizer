@@ -139,9 +139,9 @@ test('a list has a column for each channel, in the language it is shown in', asy
   await expect(table.getByRole('columnheader', { name: 'Blog, English' })).toBeVisible()
   await expect(table.getByRole('columnheader', { name: 'LinkedIn, French' })).toHaveCount(0)
   await expect(row(page, 'Tide').getByRole('cell').nth(2)).toHaveText(/^LinkedIn, English: Planned \w+ \d+$/)
-  await expect(row(page, 'Tide').getByRole('cell').nth(3)).toHaveText('Blog, English: To do')
+  await expect(row(page, 'Tide').getByRole('cell').nth(3)).toHaveText('Blog, English: Not planned')
   await expect(row(page, 'Sent').getByRole('cell').nth(2)).toHaveText(/^LinkedIn, English: Sent \w+ \d+$/)
-  await expect(row(page, 'Plain').getByRole('cell').nth(2)).toHaveText('LinkedIn, English: To do')
+  await expect(row(page, 'Plain').getByRole('cell').nth(2)).toHaveText('LinkedIn, English: Not planned')
 
   await tabs(page).getByRole('link', { name: 'French' }).click()
   await expect(table.getByRole('columnheader', { name: 'LinkedIn, French' })).toBeVisible()
@@ -149,7 +149,7 @@ test('a list has a column for each channel, in the language it is shown in', asy
   await expect(table.getByRole('columnheader', { name: 'LinkedIn, English' })).toHaveCount(0)
   await expect(row(page, 'Marée').getByRole('cell').nth(2)).toHaveText(/^LinkedIn, French: Planned \w+ \d+$/)
   await expect(row(page, 'Ancien').getByRole('cell').nth(2)).toHaveText(/^LinkedIn, French: Due since \w+ \d+$/)
-  await expect(row(page, 'Simple').getByRole('cell').nth(2)).toHaveText('LinkedIn, French: To do')
+  await expect(row(page, 'Simple').getByRole('cell').nth(2)).toHaveText('LinkedIn, French: Not planned')
   // Written in English only, so there is nothing to send in French yet.
   await expect(row(page, 'Sent').getByRole('cell').nth(2)).toHaveText('LinkedIn, French: No text yet')
 
@@ -201,7 +201,7 @@ test('a list is grouped by what a channel says, with how many are in each group'
   await page.goto('/t/post?language=fr')
   await button(page, 'Group').click()
   await page.getByLabel('Group by').selectOption('LinkedIn, French')
-  await expect(page.getByRole('rowheader')).toHaveText(['Due 1', 'Planned 3', 'To do 1', 'No text yet 1'])
+  await expect(page.getByRole('rowheader')).toHaveText(['Due 1', 'Planned 3', 'Not planned 1', 'No text yet 1'])
   await expect(page.getByLabel('Direction').locator('option:checked')).toHaveText('Due first')
   await expect(names(page)).toHaveCount(6)
   await expect(row(page, 'Ancien')).toBeVisible()
@@ -254,7 +254,7 @@ test('where an entry goes is text in a list until someone reaches for it, then t
   const row = page.getByRole('row').filter({ hasText: 'Winter hours' })
   // At rest it is text, and no row has a menu yet.
   await expect(page.locator('[data-slot="channel-state"]')).toHaveCount(0)
-  await row.getByRole('button', { name: 'Change Quick Blog, now To do' }).click()
+  await row.getByRole('button', { name: 'Change Quick Blog, now Not planned' }).click()
   const menu = page.getByRole('menu', { name: 'Quick Blog' })
   await expect(menu).toBeVisible()
   await expect(menu.getByRole('menuitem')).toContainText([
@@ -299,11 +299,11 @@ test('where an entry goes is text in a list until someone reaches for it, then t
 
   // Reached by keyboard from the start.
   const other = page.getByRole('row').filter({ hasText: 'Spring hours' })
-  await other.getByRole('button', { name: 'Change Quick Blog, now To do' }).focus()
+  await other.getByRole('button', { name: 'Change Quick Blog, now Not planned' }).focus()
   await page.keyboard.press('Enter')
   await expect(menu.getByRole('menuitem', { name: 'Today' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(other.getByRole('button', { name: 'Quick Blog: To do' })).toBeFocused()
+  await expect(other.getByRole('button', { name: 'Quick Blog: Not planned' })).toBeFocused()
 
   // On a phone, the state names its channel.
   await page.setViewportSize({ width: 390, height: 800 })

@@ -37,7 +37,7 @@ export function TypeLanguages({
         hint: t('type.languagesHint'),
       }}
       needs={problems.length > 0}
-      className="max-w-xl"
+      narrow
     >
       {draft.languages && languages.length > 1 && (
         <Row {...(problems.length ? { 'data-invalid': true } : {})} className="max-w-sm">

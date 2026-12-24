@@ -77,6 +77,12 @@ export function InlineValue(props: Props) {
   )
 }
 
+/**
+ * A day, or a day and time, whose editor lies in its cell, which grows with it: its column as wide as the day's box,
+ * and the row as tall as what comes under it, such as Today or the time. So it never covers what is beside it.
+ */
+const isDay = ({ kind }: { kind: string }) => kind === 'date' || kind === 'date_time'
+
 /** Dates, which on a phone can be side by side in a row, and when something was added or changed. */
 export const isDated = ({ kind }: { kind: string }) => ['date', 'date_time', 'moment', 'last'].includes(kind)
 
@@ -93,12 +99,23 @@ export function Named({ name, children }: { name: string; children: ReactNode })
 
 /**
  * On a wide screen an editor lies over the text it replaces, so that the columns of the table don't move. On a phone,
- * where each row is lines, or when it has more to say, it takes the text's place.
+ * where each row is lines, or when it has more to say, it takes the text's place. A day always takes it, with its box
+ * where the text was.
  */
-function Over({ text, still = false, children }: { text: string; still?: boolean; children: ReactNode }) {
+function Over({
+  text,
+  still = false,
+  day = false,
+  children,
+}: {
+  text: string
+  still?: boolean
+  day?: boolean
+  children: ReactNode
+}) {
   return (
     <>
-      {!still && (
+      {!still && !day && (
         <span aria-hidden className="invisible block truncate max-sm:hidden">
           {text || '\u00a0'}
         </span>
@@ -107,7 +124,10 @@ function Over({ text, still = false, children }: { text: string; still?: boolean
         data-editing
         className={cn(
           'relative z-10 whitespace-normal',
-          !still && 'sm:absolute sm:start-1.5 sm:top-1.5 sm:z-20 sm:w-max sm:max-w-80 sm:min-w-[calc(100%-0.75rem)]',
+          day && 'sm:-mx-2.5 sm:-my-1.5',
+          !still &&
+            !day &&
+            'sm:absolute sm:start-1.5 sm:top-1.5 sm:z-20 sm:w-max sm:max-w-80 sm:min-w-[calc(100%-0.75rem)]',
         )}
       >
         {children}
@@ -205,6 +225,7 @@ function Editor({
   text: string
   onClose: (saved: Entry | undefined, refocus: boolean) => void
 }) {
+  const { t } = useTranslation()
   const id = useId()
   const input = useRef<HTMLDivElement>(null)
   // The list may load again meanwhile. The editor goes on from the entry it opened with.
@@ -270,27 +291,38 @@ function Editor({
   }
 
   return (
-    // A date and time grows as a time and its zone are added, so it takes the text's place, and the row grows with it.
-    <Over text={text} still={field.kind === 'date_time' || Boolean(clash || refused || error || doing === 'retrying')}>
+    <Over text={text} still={Boolean(clash || refused || error || doing === 'retrying')} day={isDay(field)}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only listens to the keys of the editor inside it */}
-      <div className="flex min-w-40 flex-col items-start gap-1.5" onKeyDown={onKeyDown} onBlur={onBlur}>
-        <div ref={input} className="w-full">
-          <ValueInput
-            field={field}
-            value={value}
-            onChange={change}
-            linked={[]}
-            onPicked={() => {}}
-            onChosen={() => void saver.save()}
-            startsFrom={startsFrom}
-            self={entry.id}
-            attributes={{
-              id,
-              'aria-label': name,
-              autoFocus: true,
-              ...(refused ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } : {}),
-            }}
-          />
+      <div
+        className={cn('flex flex-col items-start gap-1.5', !isDay(field) && 'min-w-40')}
+        onKeyDown={onKeyDown}
+        onBlur={onBlur}
+      >
+        <div className="flex w-full items-start gap-1.5">
+          {/* On a phone, its name stays where it was, as it is at rest. */}
+          {isDated(field) && (
+            <span aria-hidden className="shrink-0 leading-8 sm:hidden">
+              {t('list.nameOf', { name })}
+            </span>
+          )}
+          <div ref={input} className="min-w-0 flex-1">
+            <ValueInput
+              field={field}
+              value={value}
+              onChange={change}
+              linked={[]}
+              onPicked={() => {}}
+              onChosen={() => void saver.save()}
+              startsFrom={startsFrom}
+              self={entry.id}
+              attributes={{
+                id,
+                'aria-label': name,
+                autoFocus: true,
+                ...(refused ? { 'aria-invalid': true, 'aria-describedby': `${id}-problem` } : {}),
+              }}
+            />
+          </div>
         </div>
         <Messages
           id={id}

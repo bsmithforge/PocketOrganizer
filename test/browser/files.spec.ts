@@ -426,9 +426,9 @@ test('a file stays off a form that is only tried out, and off the rest of the pa
   // and nothing is sent yet: where it goes is in thrown.spec.ts.
   expect(await give(page.getByRole('heading', { name: 'Story' }), 'drop', [words('hay.txt')])).toBe(true)
   await expect(page.getByRole('dialog', { name: 'Where does it go?' })).toBeVisible()
-  // Once a type is saved, Try the form opens a new entry of it. Before, it is only tried out.
+  // Once a type is saved, New person opens a new entry of it. Before, Preview only tries it out.
   await page.goto('/types/new?from=person')
-  await button(page, 'Try the form').click()
+  await button(page, 'Preview').click()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Photo Empty' }).click()
   await expect(adder(form, 'Photo')).toBeDisabled()

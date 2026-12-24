@@ -137,6 +137,26 @@ test('the story is one timeline, and Enter adds a note', async ({ page }) => {
   await expect(note).toBeHidden()
 })
 
+test('on a phone, a day of another year stays on one line, in a column of days', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  const { id } = await addEntry(page, await addType(page, goat), { name: 'Juniper' })
+  await say(page, id, { text: 'Arrived at the farm', at: '2020-09-30' })
+  await page.goto(`/entries/${id}`)
+  const days = log(page).locator('[data-slot=story-items] > li > time')
+  await expect(days).toHaveText(['Today', /2020/])
+  const boxes = await days.evaluateAll(all =>
+    all.map(each => ({
+      ...each.getBoundingClientRect().toJSON(),
+      line: Number.parseFloat(getComputedStyle(each).lineHeight),
+    })),
+  )
+  for (const { height, line } of boxes) expect(height).toBeLessThanOrEqual(line + 1)
+  const marks = await log(page)
+    .locator('[data-slot=story-mark]')
+    .evaluateAll(all => all.map(each => each.getBoundingClientRect().x))
+  expect(new Set(marks).size).toBe(1)
+})
+
 test('a note shows up on what it links to, and can be taken back', async ({ page, browser }) => {
   const person = await addType(page, { name: 'Person', plural: 'People', fields: [name] })
   const mara = await addEntry(page, person, { name: 'Mara Quill' })
