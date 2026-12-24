@@ -351,12 +351,12 @@ test('the builder keeps each switch to one line that says how it stands', async 
   await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(1)
   await expect(page.getByRole('button', { name: 'Sent somewhere Quick Blog' })).toBeVisible()
 
-  // A field says only what is not as usual for it: here, which are sent along with what is sent.
+  // A field says only what is not as usual for it: here, which are shared with what is sent.
   const notes = page.locator('[data-field]')
   await expect(notes.nth(1)).toContainText('Long text · Varies by language')
-  await expect(notes.nth(1)).not.toContainText('Sent along')
-  await expect(notes.nth(2)).not.toContainText('Not sent along')
-  await expect(notes.nth(3)).toContainText('Short text · Not sent along')
+  await expect(notes.nth(1)).not.toContainText('Shared')
+  await expect(notes.nth(2)).not.toContainText('Not shared')
+  await expect(notes.nth(3)).toContainText('Short text · Not shared')
 })
 
 test('a type with one language says nothing about languages on its fields', async ({ page }) => {

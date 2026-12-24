@@ -213,7 +213,7 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 - **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
 - **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
-- **Sent along.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
+- **Shared.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
 - **Show in list.** A starting column, which any view can change
