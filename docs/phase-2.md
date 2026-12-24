@@ -845,7 +845,10 @@ What it does now:
 
 How the decisions were carried out:
 
-- **One Undo takes both back** when it comes within an hour, on your own board: the view goes, and the field too, unless an entry has a value in it by then. Then the field is hidden, with its values kept, so nothing written is lost.
+- **One Undo takes both back** when it comes within an hour, on your own board: the view goes, and the field too, unless an entry holds a value in it, or ever did, in any language, in the trash or in an earlier version. Then the field is hidden, with its values and its history kept, so nothing written is lost.
+- **The type gets back the lanes it had** with that Undo, if that field still shows as a single choice. If it was hidden or deleted meanwhile, the type goes back to its default lanes, so the Undo still works.
+- **A saved board whose field was hidden or deleted** takes the lanes of the type until the field is back, so it still opens, for everyone who kept it. Lanes someone sends, to save a view or show a list, are still checked, and a field that doesn't show is refused.
+- **Deleting the field of a type's lanes** gives the type its default lanes again, in the same save.
 - **An option taken away** puts its cards in Unassigned, and the card still shows the old value.
 - **The field that Make a board adds** shows in lists, like any other field.
 - **A lane shows 20 cards,** and Show more brings 20 more. The home screen shows 3.

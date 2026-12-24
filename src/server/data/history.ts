@@ -244,6 +244,20 @@ export async function moveInHistory(db: Database, entry: string, from: string, t
     .execute()
 }
 
+/** Whether an earlier version of an entry of a type holds a value in a field, in any language. */
+export async function heldBefore(db: Database, type: string, field: string) {
+  const value = sql<string | null>`${sql.ref('before')} -> 'values' ->> cast(${field} as text)`
+  const found = await db
+    .selectFrom('revisions')
+    .select('id')
+    .where('entry_id', 'in', db.selectFrom('entries').select('id').where('type_id', '=', type))
+    .where(value, 'is not', null)
+    .where(value, 'not in', ['', '[]'])
+    .limit(1)
+    .executeTakeFirst()
+  return found !== undefined
+}
+
 /** Takes a field that is deleted for good out of every version, in every language. */
 export async function forgetField(db: Database, type: string, field: string) {
   const entries = db.selectFrom('entries').select('id').where('type_id', '=', type)

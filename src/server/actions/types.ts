@@ -101,6 +101,10 @@ function show(person: Person, { fields, ...type }: StoredType, counts?: Counts):
   }
 }
 
+/** Whether a field can give the lanes of a board: a single choice that shows. */
+export const isLanes = (fields: StoredField[], id: string) =>
+  fields.some(each => each.id === id && each.kind === 'choice' && !each.hidden)
+
 /**
  * The single choice field that gives the boards of a type their lanes: by its ID or key, or by its name when it is
  * new. Null goes back to the default. A field that was removed keeps it, and gives the lanes again when it is back.

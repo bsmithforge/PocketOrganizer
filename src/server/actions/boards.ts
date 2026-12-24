@@ -6,14 +6,14 @@ import { needs, notFound, type Person } from '../access.ts'
 import { detailsOf, record } from '../data/activity.ts'
 import { save } from '../data/database.ts'
 import { findLanes } from '../data/find.ts'
-import { forgetField } from '../data/history.ts'
+import { heldBefore } from '../data/history.ts'
 import { usedOptions } from '../data/values.ts'
 import type { Tools } from '../tools.ts'
 import { languageIn } from './entries.ts'
 import type { FieldInput } from './field-check.ts'
 import { around, checkShape, listed } from './find.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
-import { editType, findType, oneType, saveType } from './types.ts'
+import { editType, findType, isLanes, oneType, saveType } from './types.ts'
 import { makeView, removeView, viewsOf } from './views.ts'
 
 /** A board made with a field of its own can be taken back for this long, with the field. */
@@ -97,11 +97,12 @@ export async function makeBoard(tools: Tools, person: Person, id: string, input:
       options: input.lanes.map(name => ({ name, hidden: false })),
     }
     const n = before.fields.length
-    // A new field is known by its name until it is saved.
-    const type = await editType(inside, person, id, {
+    // The lanes change too, to the new field by its ID once it has one: by its name, an older field with that key
+    // could be taken for it.
+    const added = await editType(inside, person, id, {
       marker: before.marker,
       fields: [...before.fields, field],
-      lanes: input.name,
+      lanes: null,
     }).catch(error => {
       // Said of what was sent here.
       if (!(error instanceof Refused)) throw error
@@ -112,7 +113,9 @@ export async function makeBoard(tools: Tools, person: Person, id: string, input:
       })
       throw new Refused(...(error.problems.map(fits) as [Problem]))
     })
-    const made = type.fields.find(each => !before.fields.some(one => one.id === each.id))!
+    const made = added.fields.find(each => !before.fields.some(one => one.id === each.id))!
+    await saveType(db, person, { ...(await findType(db, person, id, 'edit')), lanes: made.id })
+    const type = await oneType({ db }, person, id)
     // Its lanes are the type's.
     const { lanes: _, ...shape } = input.shape
     const view = await makeView(
@@ -146,20 +149,22 @@ export async function takeBackBoard(tools: Tools, person: Person, id: string, vi
         message: 'Only a board that you just made with a field of its own can be taken back. Delete it as a view.',
       })
     await removeView(inside, person, view.id)
-    // Unless someone chose other lanes since.
-    const had = typeof details?.lanes === 'string' ? details.lanes : undefined
+    // The lanes the type had, unless someone chose others since, and unless their field was removed meanwhile. Then
+    // the type goes back to its default.
+    const had = typeof details?.lanes === 'string' && isLanes(type.fields, details.lanes) ? details.lanes : undefined
     const back = type.lanes === field.id ? { lanes: had ?? null } : {}
     if (field.hidden) {
       if (type.lanes === field.id) await editType(inside, person, id, { marker: type.marker, ...back })
       return
     }
-    if ((await usedOptions(db, id, field)).size) {
+    // A value that was written and taken out again is still in an earlier version, which only a purge deletes.
+    if ((await usedOptions(db, id, field)).size || (await heldBefore(db, id, field.id))) {
       const shown = await oneType({ db }, person, id)
       const fields = shown.fields.map(each => (each.id === field.id ? { ...each, hidden: true } : each))
       await editType(inside, person, id, { marker: shown.marker, fields, ...back })
       return
     }
-    // Nothing was ever written in it, so nothing is lost. A version from a move that was taken back forgets it.
+    // Nothing was ever written in it, so nothing is lost.
     const { lanes: now, ...rest } = type
     const lanes = now === field.id ? had : now
     await saveType(db, person, {
@@ -167,7 +172,6 @@ export async function takeBackBoard(tools: Tools, person: Person, id: string, vi
       ...(lanes ? { lanes } : {}),
       fields: type.fields.filter(each => each.id !== field.id),
     })
-    await forgetField(db, id, field.id)
     const changed = { changed: ['fields'] }
     await record(db, { action: 'type_changed', brand: person.brand.id, user: person.id, subject: id, details: changed })
   })
