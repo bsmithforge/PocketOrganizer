@@ -71,11 +71,11 @@ export interface LineProps {
 /** Kinds whose value at rest leads somewhere, so changing them has a button of its own. */
 const leads: Kind[] = ['link', 'file', 'url', 'email', 'phone']
 
-/**
- * Kinds whose editor needs the whole width while it is open. On a phone the editor of a date goes under the name, so
- * that its day, time and zone start where the name does; the grid still keeps it in its own column on a wide screen.
- */
+/** Kinds whose editor needs the whole grid width while it is open. */
 const wide: Kind[] = ['link', 'file', 'tags', 'long_text']
+
+/** Kinds whose editor moves below the name on a phone, while dates stay in their own grid column on a wide screen. */
+const editorWide: Kind[] = [...wide, 'date', 'date_time']
 
 /** Keys pressed just before a date changes mean that it is being typed rather than picked. */
 let lastKey = 0
@@ -387,8 +387,8 @@ function Editor({
   startsFrom,
 }: LineProps & { id: string; onPicked: () => void }) {
   return (
-    <div className={`flex min-w-0 flex-1 justify-end ${wide.includes(field.kind) ? 'max-sm:basis-full' : ''}`}>
-      <div className={wide.includes(field.kind) ? 'w-full' : 'w-full sm:max-w-72'}>
+    <div className={`flex min-w-0 flex-1 justify-end ${editorWide.includes(field.kind) ? 'max-sm:basis-full' : ''}`}>
+      <div className={editorWide.includes(field.kind) ? 'w-full' : 'w-full sm:max-w-72'}>
         <ValueInput
           field={field}
           value={value}

@@ -112,10 +112,11 @@ test('empty fields wait as buttons, and Add… adds a field for this one only, i
   await expect(page.getByRole('button', { name: 'Add Arrived' })).toBeVisible()
   await expect(line(page, 'Arrived')).toHaveCount(0)
 
-  // A day being changed has the whole row, so that its box and what is beside it fit.
+  // A day being changed stays in its grid column, so that the page does not jump to a full-width row.
   await reach(page, 'Arrived')
   const lines = (await page.locator('[data-slot=field-lines]').boundingBox())!
-  expect((await line(page, 'Arrived').boundingBox())!.width).toBeGreaterThan(lines.width - 2)
+  await expect(line(page, 'Arrived')).not.toHaveClass(/col-span-full/)
+  expect((await line(page, 'Arrived').boundingBox())!.width).toBeLessThan(lines.width / 2)
   await page.keyboard.press('Escape')
   await pickDate(page, 'Arrived', '2026-09-28')
   await expect(line(page, 'Arrived')).toBeVisible()

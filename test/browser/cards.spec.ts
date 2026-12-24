@@ -199,7 +199,7 @@ test('the calendar and recent changes show the card too, with what comes next', 
   await page.goto(`/calendar?month=${day.slice(0, 7)}`)
   const link = page.getByRole('main').getByRole('link', { name: 'Ada' }).first()
   await pointAt(page, link)
-  await expect(peek(page)).toContainText(/Birthday is in \d+ days?/)
+  await expect(peek(page)).toContainText(/Birthday: in \d+ days?/)
 })
 
 test('a member never sees what a link to a hidden type is called, in search or in its card', async ({
