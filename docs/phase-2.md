@@ -905,6 +905,15 @@ Templates with the new switches, what [How an entry and its card look and work](
 
 **Also in this step,** decided by the maintainer on 24 December 2026: a link to an entry someone can't see shows nothing, like an empty value, wherever links show, instead of "Private entry". Saving an entry keeps such a link even though the person saving it can't see it, so nothing anyone wrote is lost.
 
+**Still to do,** as of 24 December 2026, once steps 9 to 11 were merged:
+
+- **Links to entries someone can't see** show nothing, as decided above.
+- **What the walkers of step 11 met outside boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and a sentence in Change for several reads clumsily.
+- **The tests this phase lists that aren't there yet,** such as the browser test of [Ease of use](#ease-of-use) and the two that go all the way through.
+- **Keyboard, screen reader, phone and dark mode** on every screen, against [How an entry and its card look and work](phase-2-ui.md).
+- **Every journey of the phase,** tried again on the finished app, then the final check from goals alone, wide and on a phone, and the table in [Ease of use](#ease-of-use) measured again.
+- **The guide and the README.**
+
 **Done when** the final check below passes.
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
