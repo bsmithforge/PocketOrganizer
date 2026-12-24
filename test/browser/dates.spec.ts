@@ -5,6 +5,9 @@ import { expect, type Page, test } from '@playwright/test'
 import { line, reach } from './lines.ts'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
+// The browser reads the same clock as the place, so that today is the same day for both at any hour.
+test.use({ timezoneId: 'Europe/Paris' })
+
 test.beforeEach(async ({ page }) => {
   await openAsOwner(page)
   // The install may have been set up in another zone. Times are worked out in Paris.
