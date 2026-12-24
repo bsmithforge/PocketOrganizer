@@ -599,7 +599,9 @@ goats/
 ```
 
 - The folder holds one Markdown file for each entry. A collection of several types names the type in each file.
-- Each file keeps the entry's permanent `id`. The file's name is only for reading, and changing it doesn't make a second entry.
+- A folder the app makes keeps each entry's permanent `id` in its file. The file's name is only for reading, and changing it doesn't make a second entry.
+- A folder someone brings keeps its files as they are. The app adds nothing to them, and remembers which file is which entry in its own `.pocketorganizer` folder.
+- Each collection has a shape: how its files are named and laid out, which names are which fields, and how languages, links and dates are written. A folder someone brings gets its shape suggested from its files, and the app writes back in that shape. A file is written again only when its entry changed, and the rest of it stays as it was.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
 - The `.pocketorganizer` folder belongs to the app. It may hold the collection's identity and last matching point, but never keys or passwords, and can be made again if it is damaged or removed.
 - A change from a file goes through the same checks as one made in the app or through the API, and gets the usual history and activity.
@@ -684,7 +686,7 @@ releases:
 We had outgrown the old setup...
 ```
 
-- A type with Languages says how its entries are written: one file for each language, or one file with every language in it. One file for each language is the default. How one file holds several languages is worked out in phase 3.
+- A type with Languages says how its entries are written: one file for each language, or every language in one file, in one of the layouts the app offers. One file for each language is the default. The layouts are worked out in phase 3.
 - With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
 - `type`, `id`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false".
@@ -734,7 +736,7 @@ Write in first person. Keep titles under 60 characters.
 Drop in files, a folder or a zip.
 
 1. **Read.** Files with a known type are matched to it.
-2. **Suggest.** For anything else, PocketOrganizer looks at the frontmatter across the files and proposes a type: "42 files look like one type with title, date, tags and draft." You adjust it before accepting.
+2. **Suggest.** For anything else, PocketOrganizer looks at the frontmatter across the files and proposes a type: "42 files look like one type with title, date, tags and draft." You adjust it before accepting. Files with nothing at the top work too: a folder of plain Markdown, such as this project's `docs`, becomes a type named for the folder, with what its files hold as fields, such as each one's first heading as its name and the rest as its text. Links between the files become links between entries, and files that aren't Markdown stay where they are and are listed.
 3. **Ask about the past.** For types with Sending, if the files don't say where they were sent, you choose once per channel: already sent, not planned, or not going. "Already sent" uses each entry's own date where it has one.
 4. **Preview.** You see what will be created, updated, left alone or rejected, with the reason for each. Nothing is written yet.
 5. **Apply.** All of it succeeds or none of it does.
@@ -1186,6 +1188,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
+| Folders as they are (24 December 2026) | Someone can bring a folder of Markdown as it is and get a type and a collection of it. The app learns the folder's shape and writes back in it, adding nothing to its files. Before, every file followed the app's own layout, with an `id` at its top, which is now the shape of a folder the app makes |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | License | MIT |
 

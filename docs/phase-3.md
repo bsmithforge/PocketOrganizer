@@ -8,11 +8,14 @@ This is a first draft. The maintainer set its direction on 22 December 2026: at 
 
 Someone can see a collection of their entries as a tidy folder of Markdown files, one per entry, give it to a person or an AI agent, and bring the changes back safely. Then the same collection stays in step with a folder beside the server by itself.
 
+It works the other way too. Someone can bring a folder of Markdown they already have, as it is, such as the `docs` folder of this project, and get a new type and a collection of it, without changing how its files are written to suit the app.
+
 ## Included
 
 - One entry as one Markdown file, out and back in, from its own page
 - Export and import of a view or of everything, with a preview of what will change
 - Suggested types for files that match no type
+- A folder of Markdown someone already has, taken as it is: a new type and a collection, without changing how its files are written
 - Collections: a type or a view shown and managed as its folder of files, with the changes brought back through a preview
 - A guide for AI agents to a collection's types, fields, choices and file format
 - Keeping a collection in step with a chosen folder on the server, while the app runs
@@ -51,9 +54,12 @@ goats/
     collection.json
 ```
 
-- Each file has the entry's permanent `id` at its top. The file's name is only for reading, and can be changed without making a second entry.
+- A folder the app makes has the entry's permanent `id` at the top of each file. The file's name is only for reading, and can be changed without making a second entry.
+- A folder someone brings keeps its files as they are. The app adds nothing to them, and remembers which file is which entry in its own `.pocketorganizer` folder.
+- **Each collection has a shape:** how its files are named and laid out in folders, which names in them are which fields, and how languages, links and dates are written. A folder the app makes has the app's own shape. A folder someone brings gets a shape suggested from its files, which they can change in the preview, and whatever the app writes back keeps that shape.
+- **A file is written again only when its entry changed,** and the rest of it stays as it was, so a folder someone brings isn't tidied behind their back.
 - A collection of several types names the type in each file. One of a single type may name it too, so that a file still makes sense on its own.
-- A type in several languages is written either as one file for each language or as one file with every language, as the type says. A collection can also show one language alone.
+- A type in several languages is written either as one file for each language or with every language in one file, in one of the layouts the app offers, as the type says. A collection can also show one language alone.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
 - The `.pocketorganizer` folder belongs to the app and can be made again. It may hold the collection's identity and last matching point, but never keys or passwords. Removing it means the folder is read afresh, and never removes an entry.
 - Files that aren't entries stay where they are, and are listed as such.
@@ -74,17 +80,21 @@ Whether a folder is brought back by hand or kept in step, the same happens:
 
 The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were. A type with Languages gets its setting for one file for each language or one file with every language, and this step works out how one file holds several languages, as a rough version tried before it is built.
 
+The rough version also settles how a folder is read as it is, because one file and a whole folder follow the same rules: names, layouts, languages, links, dates and which file is which entry. Building that comes in steps 2 and 3.
+
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
 ### 2. Export and import
 
 A view or everything goes out as a zip of files. An import shows the cards of what it will add or change before anything happens, and names what it can't read. Suggested types are offered for files that match none.
 
+A folder taken as it is, such as this project's `docs`, becomes a new type and its entries. The type, its fields and the folder's shape are suggested from the files, even when they have no fields at the top, and links between the files become links between entries. Files that aren't Markdown, such as pictures, stay where they are and are listed.
+
 **Done when** a whole install's content goes into an empty one and comes out the same, after a preview, and unknown names, clashes and hidden content are each handled out loud.
 
 ### 3. Collections in the app
 
-A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
+A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
 
 **Done when** someone can make a collection from a view, give its folder to an AI agent with the guide, and bring the agent's changes back with their history, resolving a clash without losing either side. Its journeys pass.
 
@@ -97,6 +107,7 @@ The same collection, kept in step with a folder that whoever runs the server cho
 ## Tests
 
 - **The file format:** going out and back in, YAML 1.2 values, reserved names, links, files, languages and Markdown kept as it was.
+- **Folders as they are:** a folder with nothing at the top of its files, one with names of its own, and one that lays out languages its own way each become a type and a collection. Going back out leaves every file whose entry didn't change exactly as it was. This project's `docs` folder is one of them.
 - **Safety:** nothing outside the chosen folder, including through links in the file system, no keys in the files, and no hidden entry in a collection.
 - **Changes from files:** added, changed, renamed, moved, missing, a clash, and a stop halfway.
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
@@ -112,6 +123,7 @@ Phase 3 is finished when someone can:
 3. Resolve a clash without losing either side.
 4. Keep the collection in step with a folder on the server, and see a change on either side reach the other.
 5. Export and import, after seeing exactly what will change.
+6. Bring a folder of Markdown they already have, such as this project's `docs`, and manage it as a collection without changing how its files are written.
 
 Someone who hasn't seen the app does these from goals alone. What gets in the way is fixed, or written down with why it stays.
 
@@ -141,4 +153,6 @@ On 24 December 2026:
 
 | Question | Decision |
 |---|---|
+| How do files hold several languages? | As the type chooses, from the layouts the app offers. One file for each language is the default. Each layout is written and read by a small part of its own, so more can be offered, and a dropped file comes back in whichever offered layout it was written, where that is certain. Decided by the maintainer |
+| Must a folder follow the app's layout? | No. Someone can bring a folder of Markdown as it is, such as this project's `docs`, and get a new type and a collection of it. The app learns the folder's shape and writes back in it, adding nothing to its files. The app's own layout, with each entry's `id` at the top, is the shape of a folder it makes. Decided by the maintainer |
 | How is the first draft of phase 3 split? | In two. Phase 3 is Markdown collections, up to keeping a folder on the server in step. The local edition, folders for remote servers, the connections and the demo became [phase 4](phase-4.md), and what was phase 4 became phase 5. Decided by the maintainer |
