@@ -44,6 +44,8 @@ const most: Record<string, number> = {
   'GET /entries/:id/history/:version': 18,
   'GET /entries/:id/story': 20,
   'PATCH /entries/:id': 24,
+  'GET /entries/:id/file': 19,
+  'POST /entries/:id/file/preview': 19,
   'GET /home': 7,
   'GET /recent': 8,
   'GET /brand': 5,
@@ -113,6 +115,9 @@ test('are as few for many entries as for few', async () => {
     await count('GET /entries/:id/history', 'GET', `/entries/${first}/history`)
     await count('GET /entries/:id/history/:version', 'GET', `/entries/${first}/history/${items.at(-2)!.id}`)
     await count('GET /entries/:id/story', 'GET', `/entries/${first}/story`)
+    await count('GET /entries/:id/file', 'GET', `/entries/${first}/file`)
+    const { text: file } = await owner.ask('GET', `/entries/${first}/file`)
+    await count('POST /entries/:id/file/preview', 'POST', `/entries/${first}/file/preview`, { file })
     const { marker } = (await owner.ask('GET', `/entries/${first}`)).json as Entry
     await count('PATCH /entries/:id', 'PATCH', `/entries/${first}`, {
       marker,

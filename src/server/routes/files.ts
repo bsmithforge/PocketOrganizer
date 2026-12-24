@@ -98,10 +98,7 @@ export async function sendContent(c: Context, file: Opened, cache: string, isDow
   const isShown = file.canShow && !isDownload
   // Anything else is never called by its own type, so that no browser tries to open it.
   c.header('Content-Type', file.canShow ? file.type : 'application/octet-stream')
-  const plainName = file.name.replace(/[^\x20-\x7e]|["\\%]/g, '_')
-  const name = encodeURIComponent(file.name).replace(/['()*]/g, each => `%${each.charCodeAt(0).toString(16)}`)
-  const how = isShown ? 'inline' : 'attachment'
-  c.header('Content-Disposition', `${how}; filename="${plainName}"; filename*=UTF-8''${name}`)
+  c.header('Content-Disposition', disposition(isShown ? 'inline' : 'attachment', file.name))
 
   const changed = c.req.header('if-range') && c.req.header('if-range') !== mark
   const part = changed ? undefined : partOf(c.req.header('range'), file.size)
@@ -114,6 +111,13 @@ export async function sendContent(c: Context, file: Opened, cache: string, isDow
   if (part) c.header('Content-Range', `bytes ${from}-${to}/${file.size}`)
   const status = part ? 206 : 200
   return c.req.method === 'HEAD' ? c.body(null, status) : c.body(await file.read(part), status)
+}
+
+/** Names a file for the browser, in a way that old ones can read too. */
+export function disposition(how: 'inline' | 'attachment', name: string) {
+  const plainName = name.replace(/[^\x20-\x7e]|["\\%]/g, '_')
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, each => `%${each.charCodeAt(0).toString(16)}`)
+  return `${how}; filename="${plainName}"; filename*=UTF-8''${encoded}`
 }
 
 /** Players ask for a part, to start somewhere in the middle. Several at once aren't needed, so all of it is sent. */

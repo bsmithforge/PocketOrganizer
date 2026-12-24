@@ -192,6 +192,18 @@ export interface Tables {
     changed_at: string
   }
   send_files: { brand_id: string; send_id: string; file_id: string }
+  /** Files of entries given out by themselves, kept for whoever downloaded them. See data/as-file.ts. */
+  downloads: {
+    id: string
+    brand_id: string
+    entry_id: string
+    language: string
+    user_id: string
+    version: string
+    file: string
+    state: Json<unknown>
+    made_at: string
+  }
   entries: {
     id: string
     brand_id: string

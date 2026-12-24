@@ -40,7 +40,7 @@ import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 type Db = Tools['db']
 
 /** A field of the type, or one that only this entry has. The API calls the first kind by its key. */
-const fieldsOf = ({ fields }: StoredType, { extra }: StoredEntry): (Field & { called: string })[] => [
+export const fieldsOf = ({ fields }: StoredType, { extra }: StoredEntry): (Field & { called: string })[] => [
   ...fields.filter(each => !each.hidden).map(each => ({ ...each, called: each.key })),
   ...extra.map(each => ({
     ...{ key: '', title: false, help: '', required: false, inList: false, hidden: false, many: true },
@@ -280,7 +280,7 @@ async function find(db: Db, person: Person, type: StoredType, entry: StoredEntry
 }
 
 /** Turns what someone sends into what is stored. Whatever they leave out stays as it was. */
-async function check(
+export async function check(
   db: Db,
   person: Person,
   { entry, field, now }: { entry: StoredEntry; field: Field | undefined; now: string },

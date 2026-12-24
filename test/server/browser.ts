@@ -77,13 +77,15 @@ export function openBrowser(app: Hono, from = '10.0.0.1') {
       else cookies.set(name!, value!)
     }
     const text = await answer.text()
+    // A file in words, such as an entry as Markdown, is read as it is.
+    const isWords = answer.headers.get('content-type')?.startsWith('text/')
     // biome-ignore lint/suspicious/noExplicitAny: tests look at whatever arrives
-    const json: any = text ? JSON.parse(text) : undefined
+    const json: any = text && !isWords ? JSON.parse(text) : undefined
     checkAnswer(app, method, path, answer.status, json)
     const codes = (json?.errors ?? []).map((each: { code: string; field?: string }) =>
       each.field ? `${each.code} ${each.field}` : each.code,
     )
-    return { status: answer.status, json, codes, headers: answer.headers }
+    return { status: answer.status, json, text, codes, headers: answer.headers }
   }
 
   return { ask, cookies }

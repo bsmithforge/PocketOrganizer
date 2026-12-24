@@ -33,7 +33,7 @@ function mayRecord(person: Person, grid: OpenGrid) {
 }
 
 /** A moment that has passed, or now. A few minutes ahead is allowed, for clocks that are a little fast. */
-function momentOf(given: string | undefined, person: Person) {
+export function momentOf(given: string | undefined, person: Person) {
   if (given === undefined) return new Date().toISOString()
   const moment = checkMoment(given, person.brand.timeZone)
   if (!moment)

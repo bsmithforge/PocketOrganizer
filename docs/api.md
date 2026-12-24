@@ -567,6 +567,36 @@ The entries that link to this one.
   - `items`: a list of [LinkBack](#linkback).
   - `next`: text or null. Ask again with this as "after" for the rest. Null at the end.
 
+#### `GET /entries/{id}/file`
+
+An entry as a Markdown file, in one language, as you can see it. A copy is kept for a while, so that changes made here since are known when it comes back.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+- **Gives:** the Markdown file (200)
+
+#### `POST /entries/{id}/file`
+
+Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `file`: text. What the file says, as it is.
+  - `marker`: text. From the preview of this same file. Refused if the entry changed since.
+  - `keep`: an object with one of `"file"`, `"here"` under each name, optional. For each clash, by its part: keep what the file says, or what is here. Every clash needs one.
+  - `unknown`: an object with one of `"keep"`, `"leave"` under each name, optional. For each name the type doesn't know: keep it as a field of this entry's own, or leave it out.
+- **Gives:** [Entry](#entry) (200)
+
+#### `POST /entries/{id}/file/preview`
+
+What a Markdown file of this entry would change, or the mistakes that keep it out. Nothing is saved.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `file`: text. What the file says, as it is.
+- **Gives:** [FilePreview](#filepreview) (200)
+
 #### `GET /entries/{id}/story`
 
 Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first. In another language, its edits are those of that language and of what every language shares.
@@ -1371,6 +1401,75 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `translations`: [Translations](#translations).
 - `added`: [Trace](#trace).
 
+### FileCell
+
+- `going`: true or false.
+- `planned`: text or null.
+- `hold`: true or false.
+- `text`: text or null. The words for this channel, when they differ.
+
+### FileChange
+
+- Either:
+  - `about`: `"value"`.
+  - `field`: text. The key of the field.
+  - `everyLanguage`: true or false, optional. It doesn't vary by language, so it changes every language.
+  - `running`: true or false, optional. It keeps every value, so the new one is added to the log, for today.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: anything, optional. What it is here now. Missing for something the file adds.
+  - `becomes`: anything, optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+- Or:
+  - `about`: `"extra"`.
+  - `name`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: an object, optional. What it is here now. Missing for something the file adds.
+    - `name`: text.
+    - `kind`: [Kind](#kind).
+    - `unit`: text, optional.
+    - `running`: true or false, optional.
+    - `value`: anything, optional. Depends on the kind of field.
+    - `translations`: [Translations](#translations), optional.
+  - `becomes`: an object, optional. What the file makes it. Missing for something the file takes away.
+    - `name`: text.
+    - `kind`: [Kind](#kind).
+    - `unit`: text, optional.
+    - `running`: true or false, optional.
+    - `value`: anything, optional. Depends on the kind of field.
+    - `translations`: [Translations](#translations), optional.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+- Or:
+  - `about`: `"log"`.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: [FileItem](#fileitem), optional. What it is here now. Missing for something the file adds.
+  - `becomes`: [FileItem](#fileitem), optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+- Or:
+  - `about`: `"release"`.
+  - `channel`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: [FileCell](#filecell), optional. What it is here now. Missing for something the file adds.
+  - `becomes`: [FileCell](#filecell), optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+- Or:
+  - `about`: `"sent"`.
+  - `channel`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: an object, optional. What it is here now. Missing for something the file adds.
+    - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+    - `link`: text or null.
+    - `note`: text.
+  - `becomes`: an object, optional. What the file makes it. Missing for something the file takes away.
+    - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+    - `link`: text or null.
+    - `note`: text.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+
 ### FileDetails
 
 - `id`: text.
@@ -1394,6 +1493,33 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `elsewhere`: true or false. Whether it is also used somewhere you can't see.
 - `canChange`: true or false.
 - `canDelete`: true or false.
+
+### FileItem
+
+- `at`: text. A moment, or only a day such as 2026-12-15.
+- `field`: text, optional. The key of its field, or the ID of a field of its own.
+- `value`: anything, optional. Depends on the kind of field.
+- `text`: text.
+- `links`: a list of text. What its note links to.
+
+### FilePreview
+
+- `marker`: text. Send it back to save it. Refused if the entry changed in between.
+- `language`: text, optional. The code of the language the file is in. Only for types with languages.
+- `known`: true or false. Whether it was compared with the copy that was given out, so that changes made here since stay.
+- `mistakes`: a list of [Problem](#problem). Each keeps the whole file out.
+- `changes`: a list of [FileChange](#filechange).
+- `unknown`: a list of [FileUnknown](#fileunknown). Names the type doesn't know. Say for each whether to keep it on this entry.
+- `notices`: a list of text. What is worth saying once, such as a time that was written with an offset.
+- `linked`: a list of [Linked](#linked). Everything the changes link to.
+- `files`: a list of [File](#file). Every file in the changes.
+
+### FileUnknown
+
+- `name`: text.
+- `line`: a whole number.
+- `kind`: [Kind](#kind). Guessed from the value.
+- `value`: anything. Depends on the kind of field.
 
 ### Found
 
@@ -1598,6 +1724,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `least`: a number, optional.
 - `most`: a number, optional.
 - `minutes`: a number, optional. How long to wait.
+- `line`: a whole number, optional. The line of a file that it is about, counting from 1.
 
 ### Problems
 

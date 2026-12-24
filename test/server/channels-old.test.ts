@@ -45,7 +45,8 @@ onBothEngines('an install from before channels', db => {
         .where('id', '=', row.id)
         .execute()
     }
-    // The calendar and boards came after, so they go first.
+    // The calendar, boards and downloads came after, so they go first.
+    await db().schema.dropTable('downloads').execute()
     await db().schema.alterTable('types').dropColumn('lanes').execute()
     await db().schema.alterTable('entries').dropColumn('place').execute()
     await db().schema.dropIndex('sends_at').execute()
@@ -67,6 +68,7 @@ onBothEngines('an install from before channels', db => {
         '0017-calendar',
         '0018-spelling',
         '0019-boards',
+        '0020-downloads',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

@@ -9,6 +9,7 @@ import { checkTranslations, isTranslated, mergeTranslations, type Translations }
 import { canRun, type Field, type Kind, type Option, settingsOf, variesFirst } from '../../shared/types.ts'
 import { newId } from '../data/ids.ts'
 import type { StoredField } from '../data/types.ts'
+import { reserved } from '../markdown/shape.ts'
 
 export interface FieldInput {
   id?: string | undefined
@@ -33,9 +34,6 @@ export interface FieldInput {
   to?: string[] | undefined
   many?: boolean | undefined
 }
-
-/** Names that mean something else at the top of a Markdown file. */
-const reserved = ['type', 'id', 'key', 'language', 'releases', 'log', 'extra']
 
 export interface Circumstances {
   /** The fields as they are now. */

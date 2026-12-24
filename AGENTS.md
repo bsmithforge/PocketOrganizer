@@ -51,6 +51,7 @@ More than one AI assistant works on PocketOrganizer. These keep the work from dr
 | `src/server/routes/` | Addresses. They check what arrives and call one action |
 | `src/server/actions/` | Every rule, including who may do what |
 | `src/server/data/` | The only code that runs queries |
+| `src/server/markdown/` | Entries as Markdown files: reading and writing YAML, values and each shape of file. It runs no queries |
 | `src/shared/` | Used by the server and the interface. `fields/` has one file for each kind of field |
 | `src/web/` | The interface. `text/en.json` has every word in it |
 

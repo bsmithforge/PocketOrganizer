@@ -84,6 +84,28 @@ The rough version also settles how a folder is read as it is, because one file a
 
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
+**How the server side is built.** The rough version is in the maintainer's documents, under `rough-version-file`. The server side of the app's own shape is built, for one language and for one file for each language. The layout with every language in one file, the type's setting, the "⋯" menu item and the preview on the page wait for the maintainer to approve the rough version.
+
+- Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 3.
+- `GET /entries/:id/file` gives an entry as a file, in one language, as the person can see it. The app keeps a copy of what it gave, for that person alone: the last five for each entry and language.
+- `POST /entries/:id/file/preview` says what a file would change, and `POST /entries/:id/file` saves it, all of it or none of it, through the same actions as a change on the page, with the usual history and activity. Each part is compared with the copy that was given out and with the entry now: what only the file changed is a change, what only the app changed stays, and what both changed is a clash, for someone to choose.
+- A file is read as if anyone could have written it: up to 1 MB, as YAML 1.2, at most 20 levels deep, and without anchors, aliases, merges, directives or tags other than YAML's own. Names such as `__proto__` are refused. Each mistake is named with its line, and a name the type doesn't know is offered, never dropped.
+- YAML is read with the `yaml` package, version 2.9.1, ISC license, which needs no other package. It reads YAML 1.2 and says where each value was written, which naming the line of each mistake needs. Only the server uses it. It adds 230 KB to the server's file, 53 KB compressed, and nothing to what the browser loads. Reading TOML, which some folders use, waits for step 2, where `smol-toml` would be the likely choice.
+
+**Suggestions until the maintainer agrees.** Each is kept in one place in the code, so that another answer is a small change.
+
+- A file says which copy it was made from with `_version`, a short code at the end of its top. Without one, or once that copy isn't kept any more, every difference counts as a change, and the preview says so.
+- What a file adds to the log, or to what was sent, is added by whoever brings the file. The preview says so when the file names someone else.
+- The line of a running field shows its newest value. Changing only that line adds a value for today. A file that also changes the log has to keep the line the same as the newest value in it.
+- What was sent can be added to from a file, but not changed or taken out.
+- A time is written in the place's time, with its zone after it only when it isn't the place's, such as `2026-12-30 19:00 America/New_York`. A time with an offset keeps its moment, in the zone it had if the offset fits it, or else in the place's, and the preview says what it is there. An offset and a zone that disagree are a mistake. This settles what was left from phase 2.
+- `key`, the short name in the address, is reserved too. Channels are written by their names under `releases`.
+- A file is called by the entry's key, such as `juniper.md`, or `juniper.fr.md` for a type with languages.
+
+**Still open.** Whether answers and files should carry only the words of a link in the text to an entry someone can't see, with the link put back on save while its words are still there. Until it is decided, a file writes such links as the app keeps them, from one place in the code.
+
+**Known limits.** Changing in a file when an item of the log was looks like taking it out and adding another. Changing the time of a send looks like a new send, and is refused. A file of more than 1 MB can be taken out, but not brought back.
+
 ### 2. Export and import
 
 A view or everything goes out as a zip of files. An import shows the cards of what it will add or change before anything happens, and names what it can't read. Suggested types are offered for files that match none.
@@ -129,7 +151,7 @@ Someone who hasn't seen the app does these from goals alone. What gets in the wa
 
 ## Left from phase 2
 
-- **A time written with an offset,** such as `2026-12-30T19:00:00+01:00`, keeps its moment when it is sent or brought back as text, but gets the place's time zone, because an offset alone doesn't say which zone it was. A file has to keep the zone it names, such as `2026-12-30 19:00 Europe/Paris`, which is how a date and time is written out, and an offset that doesn't fit the place's zone at that moment has to be said in the preview rather than quietly changed. Found on 23 December 2026, while making a date and time able to be a day alone. It belongs to step 1.
+- **A time written with an offset,** such as `2026-12-30T19:00:00+01:00`, keeps its moment when it is sent or brought back as text, but gets the place's time zone, because an offset alone doesn't say which zone it was. A file has to keep the zone it names, such as `2026-12-30 19:00 Europe/Paris`, which is how a date and time is written out, and an offset that doesn't fit the place's zone at that moment has to be said in the preview rather than quietly changed. Found on 23 December 2026, while making a date and time able to be a day alone. It belongs to step 1, which suggests a way to settle it.
 
 ## Decided
 
