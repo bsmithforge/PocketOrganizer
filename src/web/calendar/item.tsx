@@ -32,14 +32,17 @@ export function useWords() {
     const type = types.find(each => each.id === item.type)
     if (item.kind === 'sent')
       return { type, detail: [t('calendar.sentTo', { where: where(item.channel, item.language) }), clock(item.at)] }
-    if (item.kind === 'planned')
+    if (item.kind === 'planned') {
+      const to = where(item.channel, item.language)
+      if (item.due && !item.hold) return { type, detail: [t('card.due', { where: to })] }
       return {
         type,
         detail: [
-          where(item.channel, item.language),
-          item.hold ? t('sending.hold') : item.due ? t('calendar.due') : item.at ? clock(item.at) : '',
+          t('calendar.plannedFor', { where: to }),
+          item.hold ? t('sending.hold') : item.at ? clock(item.at) : '',
         ],
       }
+    }
     const [first, last] = spanOf(item, here)
     const field = type && type.dates.length > 1 ? type.fields.find(each => each.id === item.field)?.name : undefined
     return {

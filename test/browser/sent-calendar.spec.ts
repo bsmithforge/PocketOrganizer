@@ -89,12 +89,13 @@ test('a planned post is on its day, in both sizes and from other time zones', as
         listOf(other, day).getByRole('link', { name: 'Planned post' }),
         `${zone} ${size.width}`,
       ).toBeVisible()
-      await expect(listOf(other, day)).toContainText('Blog')
+      // A plan says it is one, as a send says it went out.
+      await expect(listOf(other, day)).toContainText('Planned for Blog')
       if (size.width > 800) await expect(cellOf(other, day).getByRole('link', { name: 'Planned post' })).toBeVisible()
       const due = addDays(today, -3)
       await other.goto(`/calendar?month=${due.slice(0, 7)}`)
       await expect(listOf(other, due)).toContainText('Overdue post')
-      await expect(listOf(other, due)).toContainText('Due')
+      await expect(listOf(other, due)).toContainText('Due to be sent to Blog')
       const held = addDays(today, 6)
       await other.goto(`/calendar?month=${held.slice(0, 7)}`)
       await expect(listOf(other, held)).toContainText('On hold')

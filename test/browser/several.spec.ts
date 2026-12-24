@@ -62,7 +62,7 @@ test('changing 100 entries says exactly which ones stayed as they were, and why'
 
   await page.getByRole('checkbox', { name: 'Choose all shown' }).first().check()
   await expect(bar(page).getByText('100 chosen')).toBeVisible()
-  await expect(bar(page).getByText('That is the most at once.')).toBeVisible()
+  await expect(bar(page).getByText('You can choose up to 100 at once.')).toBeVisible()
 
   // Someone else changes three of them while this list is open.
   await touch(page, entries[3]!.id, { remark: 'late' })
@@ -149,9 +149,9 @@ test('delete takes the chosen out of the list, and undo brings them back', async
   await page.goto('/t/note')
   await box(page, 'Note 002').click()
   await box(page, 'Note 004').click()
+  // What goes to the trash can come back, so nothing asks first.
   await button(bar(page), 'Delete').click()
-  await expect(dialog(page)).toContainText('Delete 2 entries?')
-  await button(dialog(page), 'Delete').click()
+  await expect(dialog(page)).toHaveCount(0)
   const status = bar(page).getByRole('status')
   await expect(status).toHaveText('Deleted 2 entries. They are in the trash.')
   await expect(status).toBeFocused()
@@ -186,7 +186,7 @@ test('mark sent records all at once, names the one with an empty required field,
   await button(dialog(page), 'Mark sent').click()
   const status = bar(page).getByRole('status')
   // Nothing asks first. The bar says what was empty, beside Undo, and each send remembers it.
-  await expect(status).toHaveText('Marked 2 entries as sent. 1 had empty fields:')
+  await expect(status).toHaveText('Marked 2 entries as sent. 1 was recorded with needed fields empty:')
   await expect(status).toBeFocused()
   await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty then: Hashtags')
   const sends = async (id: string) =>
@@ -238,12 +238,12 @@ test("plan gives the same cell of each a day and time, and names the one that is
   await dialog(page).getByLabel('Day').fill('2027-02-03')
   await expect(button(dialog(page), 'Tomorrow')).toHaveAttribute('aria-pressed', 'false')
   await button(dialog(page), 'Add time').click()
-  await dialog(page).getByLabel('Time, if you like').fill('09:30')
+  await dialog(page).getByLabel('Time', { exact: true }).fill('09:30')
   await dialog(page).getByLabel('Day').press('Enter')
   const status = bar(page).getByRole('status')
   await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
   await expect(status).toBeFocused()
-  await expect(bar(page).getByRole('listitem')).toHaveText("Reef: It isn't going there.")
+  await expect(bar(page).getByRole('listitem')).toHaveText("Reef: It doesn't go to that channel.")
   expect(await planOf(tide.id)).toMatchObject({ planned: { day: '2027-02-03', at: expect.any(String) } })
   expect(await planOf(harbour.id)).toMatchObject({ planned: { day: '2027-02-03' }, hold: true, text: 'Own' })
   expect((await planOf(reef.id)).planned).toBeNull()
@@ -303,7 +303,9 @@ test('a channel is planned in every language at once, and each card speaks for i
   await expect(card('Tide')).toContainText("French isn't written yet")
   await expect(card('Moon')).toBeVisible()
   await expect(card('Moon')).not.toContainText('Planned')
+  // In English, Tide's card still says French isn't written yet, and Moon's speaks of its English plan.
   await page.goto('/t/post')
+  await expect(card('Tide')).toContainText("French isn't written yet")
   await expect(card('Moon')).toContainText('Planned for Blog')
 })
 
@@ -410,11 +412,11 @@ test('everything works by keyboard alone', async ({ page }) => {
   expect((await valuesOf(page, entries[0]!.id)).remark ?? '').toBe('')
 
   // A dialog closed with Escape gives the focus back somewhere sensible.
-  await button(bar(page), 'Delete').focus()
+  await button(bar(page), 'Change').focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
-  await expect(button(bar(page), 'Delete')).toBeFocused()
+  await expect(button(bar(page), 'Change')).toBeFocused()
   await button(bar(page), 'Choose none').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)

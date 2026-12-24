@@ -78,10 +78,10 @@ test('a list of a view is added, moved, made wide and removed, and stays so afte
   await page.getByRole('button', { name: 'Arrange' }).click()
   await expect(page.getByRole('button', { name: 'Arrange' })).toHaveCount(0)
   // Each choice has a name, and only what isn't there yet is offered.
-  const more = arranging(page).getByLabel('Something else to show')
+  const more = arranging(page).getByLabel('More to show')
   await expect(more.locator('option')).toHaveText(['Songs: Calm', 'Tools'])
   await more.selectOption({ label: 'Songs: Calm' })
-  await arranging(page).getByRole('button', { name: 'Add it' }).click()
+  await arranging(page).getByRole('button', { name: 'Add to home' }).click()
   await expect(titles(page)).toHaveText(['Songs', 'Recent changes', 'Calm'])
   await expect(more.locator('option')).toHaveText(['Tools'])
 
@@ -133,9 +133,9 @@ test('a list of a view is added, moved, made wide and removed, and stays so afte
 
   // Start again.
   await page.getByRole('button', { name: 'Arrange' }).click()
-  await arranging(page).getByRole('button', { name: 'Start again' }).click()
+  await arranging(page).getByRole('button', { name: 'Reset to Default' }).click()
   await expect(titles(page)).toHaveText(['Songs', 'Recent changes'])
-  await expect(arranging(page).getByRole('button', { name: 'Start again' })).toHaveCount(0)
+  await expect(arranging(page).getByRole('button', { name: 'Reset to Default' })).toHaveCount(0)
   expect((await (await page.request.get('/api/v1/home')).json()).widgets).toBeNull()
 })
 
@@ -208,7 +208,7 @@ test('someone who may see one type sees nothing of the others', async ({ page, b
   await expect(titles(jo)).toHaveText(['Songs', 'Recent changes'])
   await jo.getByRole('button', { name: 'Arrange' }).click()
   await expect(arranging(jo)).toBeVisible()
-  await expect(arranging(jo).getByLabel('Something else to show')).toHaveCount(0)
+  await expect(arranging(jo).getByLabel('More to show')).toHaveCount(0)
   // Not in the screen, and not in the choices.
   for (const each of ['Tool', 'hammer', 'Heavy']) await expect(jo.locator('body')).not.toContainText(each)
   const tried = await jo.request.put('/api/v1/home', {
@@ -305,8 +305,8 @@ test('Arrange keeps focus while loading and Done brings it back', async ({ page 
     panel.getByRole('button', { name: 'Move Songs' }),
     panel.getByRole('switch', { name: 'Songs: full width' }),
     panel.getByRole('button', { name: 'Take Songs off the home screen' }),
-    panel.getByLabel('Something else to show'),
-    panel.getByRole('button', { name: 'Add it' }),
+    panel.getByLabel('More to show'),
+    panel.getByRole('button', { name: 'Add to home' }),
     panel.getByRole('button', { name: 'Done' }),
   ]) {
     await page.keyboard.press('Tab')

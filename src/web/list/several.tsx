@@ -6,7 +6,7 @@ import { Link } from '@tanstack/react-router'
 import { Trash2Icon, XIcon } from 'lucide-react'
 import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { daysInTrash, type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../shared/entries.ts'
+import { type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import { canPlan } from '../../shared/sending.ts'
@@ -14,7 +14,7 @@ import type { EntryType, Field } from '../../shared/types.ts'
 import { queries, send } from '../api.ts'
 import { Duplicate } from '../entry/duplicate.tsx'
 import { ValueInput } from '../entry/input.tsx'
-import { refreshLists, Sure } from '../entry/trash.tsx'
+import { refreshLists } from '../entry/trash.tsx'
 import { Button } from '../parts/button.tsx'
 import {
   Dialog,
@@ -143,7 +143,7 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
           <p className="me-auto text-sm font-medium tabular-nums">
             {t('several.chosen', { count: chosen.length })}
             {chosen.length === mostAtOnce && (
-              <span className="font-normal text-muted-foreground"> {t('several.full')}</span>
+              <span className="font-normal text-muted-foreground"> {t('several.full', { count: mostAtOnce })}</span>
             )}
           </p>
           {canEdit && (
@@ -164,8 +164,6 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
           {canEdit && chosen.length === 1 && <Duplicate entry={chosen[0]!} language={language} />}
           {canEdit && (
             <DeleteSeveral
-              chosen={chosen}
-              finalFocus={told}
               work={() => send<Outcome>('POST', '/several/trash', { entries, ...inLanguage })}
               onDone={outcome => tell('deleted', outcome, { next: undo(outcome) })}
             />
@@ -453,38 +451,23 @@ function ChangeDialog({
   )
 }
 
+/** What goes to the trash can come back, so it goes at once, and the bar offers Undo. */
 function DeleteSeveral({
-  chosen,
-  finalFocus,
   work,
   onDone,
 }: {
-  chosen: ListedEntry[]
-  finalFocus: RefObject<HTMLElement | null>
   work: () => Promise<Outcome>
   onDone: (outcome: Outcome) => Promise<void>
 }) {
   const { t } = useTranslation()
-  const result = useRef<Outcome>(undefined)
+  const { mutate, isPending, error } = useMutation({ mutationFn: work, onSuccess: onDone })
   return (
-    <Sure
-      trigger={
-        <DialogTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
-          <Trash2Icon data-icon="inline-start" />
-          {t('several.delete')}
-        </DialogTrigger>
-      }
-      title={t('several.deleteSure', { count: chosen.length })}
-      hint={<p>{t('several.deleteHint', { days: daysInTrash })}</p>}
-      action={t('several.delete')}
-      finalFocus={focusAfter(result, finalFocus)}
-      onOpen={() => {
-        result.current = undefined
-      }}
-      work={async () => {
-        result.current = await work()
-      }}
-      onDone={() => onDone(result.current!)}
-    />
+    <>
+      <Button variant="ghost" className="text-muted-foreground" disabled={isPending} onClick={() => mutate()}>
+        <Trash2Icon data-icon="inline-start" />
+        {t('several.delete')}
+      </Button>
+      <ProblemText error={error} />
+    </>
   )
 }

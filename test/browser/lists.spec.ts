@@ -74,7 +74,7 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
 
   await button(page, 'Save as a new view').click()
   await page.getByLabel('Name of the view').fill('Quick ideas')
-  await page.getByRole('switch', { name: 'Share it' }).click()
+  await page.getByRole('switch', { name: 'For everyone' }).click()
   await button(page, 'Save the view').click()
   await expect(tab(page, 'Quick ideas')).toHaveAttribute('aria-current', 'page')
   await expect(tab(page, 'All')).not.toHaveAttribute('aria-current')
@@ -85,7 +85,7 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await al.goto('/t/song')
   await tab(al, 'Quick ideas').click()
   await expect(names(al)).toHaveText(['Tide'])
-  await expect(button(al, 'Rename or share')).toHaveCount(0)
+  await expect(button(al, 'Change this view')).toHaveCount(0)
   await expect(button(al, 'Delete this view')).toHaveCount(0)
   await button(al, 'Filter 2').click()
   await button(al, 'Remove condition 2').click()
@@ -119,7 +119,7 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await page.getByRole('dialog').getByRole('button', { name: 'Delete this view' }).click()
   await expect(names(page)).toHaveCount(4)
   await al.reload()
-  await expect(al.getByText('This view was deleted, or is no longer shared with you.')).toBeVisible()
+  await expect(al.getByText('This view was deleted, or is no longer for everyone.')).toBeVisible()
 
   // A view that uses something that has gone says so, instead of showing nothing or too much.
   await tab(al, 'All ideas').click()

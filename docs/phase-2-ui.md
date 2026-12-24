@@ -86,7 +86,7 @@ Fields are lines under the face, never in a column beside the main text. On a wi
 
 Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: To do, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
 
-That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text, Copy for posting and the exact copy of what went out. The menu's last item, "Its own text and what went out…", opens it. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
+That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text, the text to copy and the exact copy of what went out. The menu's last item, "Text and what went out…", opens it. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
 
 ### Another language
 

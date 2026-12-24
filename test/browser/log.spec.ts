@@ -211,7 +211,7 @@ test('a field of one entry starts to run, and later belongs to all of them', asy
   // It can become empty too, but not by accident.
   await reach(page, 'Medication')
   await expect(button(field, 'Add')).toBeDisabled()
-  await button(field, 'Add as empty').click()
+  await button(field, 'Add without a value').click()
   await expect(field).toContainText('Empty')
   await expect(items(page)).toHaveCount(3)
   // Its values would go from the story with it, so that asks first, and staying keeps everything.

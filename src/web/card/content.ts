@@ -117,20 +117,22 @@ function nextOf(entry: CardEntry, type: EntryType, shown: Field[], context: Cont
     const channel = channels?.find(each => each.id === release.channel)
     return !channels || (channel !== undefined && takes(channel, release.language))
   }
-  // A card speaks for the language it is shown in. Where it goes in the others is on its page.
-  const shownIn = entry.language ?? type.language
   // Something on hold is never due, and doesn't come next either.
-  const planned = (grid?.releases ?? [])
-    .filter(each => each.language === shownIn)
+  const going = (grid?.releases ?? [])
     .filter(each => grid!.channels.includes(each.channel) && each.going && each.planned && !each.hold && taken(each))
     .sort((a, b) => sooner(a.planned!, b.planned!))
+  // Plans and sends are those of the language shown. The first language still names another language that is
+  // planned and not written yet, so it isn't missed; another language speaks only for itself.
+  const shownIn = entry.language ?? type.language
+  const planned = going.filter(each => each.language === shownIn)
+  const named = shownIn === type.language ? going : planned
   const isDue = dueBy(zone, now)
   const send = (is: 'due' | 'planned') => (each: Release) =>
     ({ is, channel: each.channel, language: each.language, planned: each.planned! }) as const
 
   return [
     ...needed,
-    ...unwritten(type, planned, written).map(language => ({ is: 'unwritten', language }) as const),
+    ...unwritten(type, named, written).map(language => ({ is: 'unwritten', language }) as const),
     ...planned.filter(each => isDue(each.planned!)).map(send('due')),
     // The soonest is enough here. Where it goes shows the others.
     ...planned

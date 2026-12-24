@@ -156,9 +156,9 @@ test('every label of a cell appears when it should, with a row for each language
   await expect(cell(page, /^Blog, English: Planned \w+ \d+/)).toBeVisible()
   await planOn(page, /^Blog, English: Planned/, async dialog => {
     // A day is enough. The time comes only once someone asks for one.
-    await expect(dialog.getByLabel('Time, if you like')).toHaveCount(0)
+    await expect(dialog.getByLabel('Time', { exact: true })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Add time', exact: true }).click()
-    await dialog.getByLabel('Time, if you like').fill('14:30')
+    await dialog.getByLabel('Time', { exact: true }).fill('14:30')
   })
   await expect(cell(page, /Planned .*, 2:30 PM/)).toBeVisible()
   // Tomorrow is one choice, and the menu says which day it is planned for.
@@ -198,8 +198,12 @@ test('every label of a cell appears when it should, with a row for each language
   await pick(page, 'Blog, French: No text yet', 'Not going')
   await pick(page, 'Blog, French: Not going', 'Going after all')
   // Text of its own makes "No text yet" into "To do".
-  await pick(page, 'Blog, French: No text yet', 'Its own text and what went out…')
+  await pick(page, 'Blog, French: No text yet', 'Text and what went out…')
   const dialog = page.getByRole('dialog')
+  // No empty box: its name is there to add, as on the page.
+  await expect(dialog.getByLabel('Text for Blog')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Text for Blog' }).click()
+  await expect(dialog.getByLabel('Text for Blog')).toBeFocused()
   await dialog.getByLabel('Text for Blog').fill('Marée')
   await expect(dialog.getByText('Saved', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -207,7 +211,7 @@ test('every label of a cell appears when it should, with a row for each language
   await page.reload()
   await button(page, 'All languages').click()
   await expect(cell(page, 'Blog, French: To do')).toBeVisible()
-  await pick(page, 'Blog, French: To do', 'Its own text and what went out…')
+  await pick(page, 'Blog, French: To do', 'Text and what went out…')
   await expect(dialog.getByLabel('Text for Blog')).toHaveValue('Marée')
 })
 
@@ -268,11 +272,11 @@ test('Next speaks for the language shown, and opens the menu of the channel it n
   await page.request.patch(`/api/v1/entries/${entry.id}/releases/fr/${blog.id}`, {
     data: { marker: 0, planned: day(2), text: 'Marée' },
   })
-  // In English, what goes out in French is left to the French side, and to where it goes.
+  // In English, Next says French isn't written yet, but when it goes out is left to the French side.
   await page.goto(`/entries/${entry.id}`)
   const next = page.locator('[data-slot=next]')
-  await expect(page.getByRole('heading', { name: 'Where it goes' })).toBeVisible()
-  await expect(next).toHaveCount(0)
+  await expect(next).toContainText("French isn't written yet")
+  await expect(next).not.toContainText('Planned')
   await page.goto(`/entries/${entry.id}?language=fr`)
   await next.getByRole('button', { name: /^Planned for Blog/ }).click()
   await expect(page.getByRole('menu', { name: 'Blog, French' })).toBeVisible()
@@ -376,7 +380,7 @@ test('who may plan: the permission shows once a type sends, a viewer only reads'
   // View and the permission: plans, but has no text box.
   const poster = await invite(page, browser, 'Pia', { role: 'editor', usual: 'view', permissions: ['send'] })
   await poster.goto(`/entries/${entry.id}`)
-  await pick(poster, /^Blog: Planned/, 'Its own text and what went out…')
+  await pick(poster, /^Blog: Planned/, 'Text and what went out…')
   await expect(poster.getByRole('dialog')).toBeVisible()
   await expect(poster.getByRole('dialog').getByLabel('Text for Blog')).toHaveCount(0)
   await poster.keyboard.press('Escape')
@@ -443,7 +447,7 @@ test('looks right on a phone and in dark mode, and works by keyboard', async ({ 
   await page.keyboard.press('Escape')
   await expect(cell(page, 'Blog: To do')).toBeFocused()
   await page.keyboard.press('Enter')
-  await page.getByRole('menuitem', { name: 'Its own text and what went out…' }).focus()
+  await page.getByRole('menuitem', { name: 'Text and what went out…' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')

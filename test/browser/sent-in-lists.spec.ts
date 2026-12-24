@@ -263,7 +263,7 @@ test('where an entry goes is text in a list until someone reaches for it, then t
     'Another day or time…',
     'Mark sent',
     'Not going',
-    'Its own text and what went out…',
+    'Text and what went out…',
   ])
   await menu.getByRole('menuitem', { name: 'Tomorrow' }).click()
   await expect

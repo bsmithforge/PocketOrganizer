@@ -323,7 +323,7 @@ test('a version comes back, and so does what was there before', async ({ page, b
 
   await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(3)
-  await expect(versions(page).nth(0)).toContainText('Brought back Sam Lee’s version from')
+  await expect(versions(page).nth(0)).toContainText("Brought back Sam Lee's version from")
   await expect(said(versions(page).nth(0))).toHaveText(['Changed Story'])
   // The first one says the same as the entry does again, so there is nothing to go back to.
   await versions(page).nth(2).getByRole('link').click()

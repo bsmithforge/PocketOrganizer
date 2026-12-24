@@ -386,15 +386,16 @@ describe('next: sends', () => {
     expect(names(releases, {}, post, { language: 'de' })).toEqual(['due:blog'])
   })
 
-  test('speaks only for the language it is shown in', () => {
+  test('speaks for the plans of the language it is shown in', () => {
     const releases = [
       release('blog', 'en', { planned: { day: '2026-12-19' } }),
       release('mail', 'fr', { planned: { day: '2026-12-20' } }),
     ]
-    // In English, what goes out in French is left to its page, and the other way round.
-    expect(names(releases)).toEqual(['due:blog'])
-    expect(names(releases, {}, post, { language: 'en' })).toEqual(['due:blog'])
-    expect(names(releases, {}, post, { language: 'fr' })).toEqual(['planned:mail'])
+    // In English, French is named only while it isn't written. When it goes out is left to the French side.
+    const french = { translated: ['fr'] }
+    expect(names(releases, {}, post, french)).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { ...french, language: 'en' })).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { ...french, language: 'fr' })).toEqual(['planned:mail'])
   })
 
   test('without a grid there is nothing to send', () => {
@@ -417,16 +418,22 @@ describe('next: unwritten', () => {
     cardOf(e, t, { zone, now, grid: grid(releases) }).next.filter(each => each.is === 'unwritten')
   const german = (more: Partial<Entry> = {}) => entry({}, { language: 'de', ...more })
 
-  test('names the language it is shown in when that has a plan and nothing written, once', () => {
+  test('names a language with a plan and nothing written, once, in the first language and in its own', () => {
     const releases = [release('blog', 'de', { planned }), release('blog', 'de', { planned: { day: '2027-02-01' } })]
+    expect(unwritten(post, entry(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, entry({}, { language: 'en' }), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
     expect(unwritten(post, german(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
-    // In English, German is left to its own card.
-    expect(unwritten(post, entry(), releases)).toEqual([])
+  })
+
+  test('in another language, speaks only for that one', () => {
+    const releases = [release('blog', 'de', { planned }), release('blog', 'fr', { planned })]
+    expect(unwritten(post, german(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, german({ translated: ['de'] }), releases)).toEqual([])
   })
 
   test('does not name the main language or a translated one', () => {
     const releases = [release('blog', 'en', { planned }), release('blog', 'fr', { planned })]
-    expect(unwritten(post, entry(), releases)).toEqual([])
+    expect(unwritten(post, entry({}, { translated: ['fr'] }), releases)).toEqual([])
     expect(unwritten(post, entry({}, { language: 'fr', translated: ['fr'] }), releases)).toEqual([])
   })
 

@@ -131,7 +131,7 @@ export function FileField({
           {words}
         </Button>
         <span className="text-sm text-muted-foreground">
-          {mayUpload ? t('files.drop', { size: formatSize(mostUpload) }) : t('files.notHere')}
+          {mayUpload ? t('files.drop', { size: formatSize(mostUpload), count: many ? 2 : 1 }) : t('files.notHere')}
         </span>
         <input
           ref={chooser}
