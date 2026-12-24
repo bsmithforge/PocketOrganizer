@@ -1,7 +1,7 @@
 // A date and time as someone fills it in: a day first, a time only when it has one, with its time zone beside it.
 // Where it ends begins at its start, moves with it, and can't come before it.
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { line, reach } from './lines.ts'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
@@ -101,6 +101,102 @@ test('a day alone is the whole day, and a time comes with its zone, which saves 
   await expect(day).toBeFocused()
   await day.press('Enter')
   await expect.poll(async () => (await valuesOf(page, party.id)).start).toBe('2026-12-30')
+})
+
+test('a date being changed lies over the lines beside it, so nothing moves', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Event',
+    plural: 'Events',
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Place', kind: 'text' },
+      { name: 'Host', kind: 'text' },
+      { name: 'Start', kind: 'date_time' },
+      { name: 'End', kind: 'date_time' },
+      { name: 'Room', kind: 'text' },
+      { name: 'Notes', kind: 'text' },
+    ],
+  })
+  const party = await addEntry(page, type, {
+    name: 'Party',
+    place: 'The old barn by the river',
+    host: 'Sam and Robin',
+    room: 'Upstairs',
+    notes: 'Bring a dish to share',
+    start: paris('2026-12-30T18:00:00.000Z'),
+    end: '2026-12-30',
+  })
+  await page.goto(`/entries/${party.id}`)
+  const grid = page.locator('[data-slot=field-lines]')
+  await expect(grid).toBeVisible()
+  const boxes = () =>
+    page
+      .locator('[data-slot=field-line]')
+      .evaluateAll(all => all.map(each => each.getBoundingClientRect().toJSON() as Record<string, number>))
+  const rested = await boxes()
+  const edge = (await grid.boundingBox())!
+  // Start is in the last of three columns, and End in the first column of the next row.
+  const nameAt = async (name: string) => (await line(page, name).locator('[data-slot=field-line-name]').boundingBox())!
+  const first = await nameAt('End')
+  const last = await nameAt('Start')
+  expect(last.x).toBeGreaterThan(first.x + edge.width / 2)
+
+  for (const field of ['End', 'Start']) {
+    await reach(page, field)
+    const day = page.getByLabel(field, { exact: true }).and(page.locator('input'))
+    await expect(day).toBeFocused()
+    const over = page.locator('[data-slot=field-line-over]')
+    // Nothing else moves, with a day alone and with a time.
+    for (const step of ['day', 'time']) {
+      const time = page.getByLabel(`Time of ${field}`, { exact: true })
+      if (step === 'time') {
+        // A zone comes once there is a time.
+        if (field === 'End') await button(page, 'Add time').click()
+        await expect(time).toBeVisible()
+        if (field === 'End') await time.fill('20:00')
+        await expect(page.getByLabel(`Time zone of ${field}`, { exact: true })).toBeVisible()
+      }
+      const now = await boxes()
+      for (const [i, box] of rested.entries())
+        for (const key of ['x', 'y', 'width', 'height'])
+          expect(Math.abs(now[i]![key]! - box[key]!), `${key} of line ${i}, ${step} of ${field}`).toBeLessThanOrEqual(1)
+      // Within the grid, give or take the padding of the box.
+      const lying = (await over.boundingBox())!
+      expect(lying.x).toBeGreaterThanOrEqual(edge.x - 11)
+      expect(lying.x + lying.width).toBeLessThanOrEqual(edge.x + edge.width + 11)
+      if (step === 'time') {
+        // On one row.
+        const middle = async (box: Locator) => {
+          const { y, height } = (await box.boundingBox())!
+          return y + height / 2
+        }
+        const at = await middle(day)
+        expect(Math.abs((await middle(time)) - at)).toBeLessThan(2)
+        expect(Math.abs((await middle(page.getByLabel(`Time zone of ${field}`, { exact: true }))) - at)).toBeLessThan(2)
+      }
+    }
+    // In the first column its name stays where it was. In the last it moves back, to stay on the card.
+    const name = await nameAt(field)
+    if (field === 'End') expect(Math.abs(name.x - first.x)).toBeLessThanOrEqual(1)
+    else expect(name.x).toBeLessThan(last.x)
+    await page.keyboard.press('Escape')
+    await expect(over).toHaveCount(0)
+  }
+
+  // By keyboard: Tab to Add time, a time typed, and Escape puts it back as it was.
+  await reach(page, 'End')
+  const add = button(page, 'Add time')
+  for (let i = 0; i < 4 && !(await add.evaluate(each => each === document.activeElement)); i++)
+    await page.keyboard.press('Tab')
+  await expect(add).toBeFocused()
+  await page.keyboard.press('Enter')
+  const time = page.getByLabel('Time of End', { exact: true })
+  await expect(time).toBeFocused()
+  await page.keyboard.type('0930')
+  await page.keyboard.press('Escape')
+  await expect(time).toHaveCount(0)
+  await expect(line(page, 'End')).toContainText('Dec 30, 2026')
+  expect((await valuesOf(page, party.id)).end).toBe('2026-12-30')
 })
 
 test('an empty day offers today, which saves at once', async ({ page }) => {

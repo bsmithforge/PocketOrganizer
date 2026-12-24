@@ -4,7 +4,7 @@
 // picked, a switch and a link save at once.
 
 import { PencilIcon } from 'lucide-react'
-import { type KeyboardEvent, type ReactNode, useId, useRef } from 'react'
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
@@ -74,8 +74,15 @@ const leads: Kind[] = ['link', 'file', 'url', 'email', 'phone']
 /** Kinds whose editor needs the whole grid width while it is open. */
 const wide: Kind[] = ['link', 'file', 'tags', 'long_text']
 
-/** Kinds whose editor moves below the name on a phone, while dates stay in their own grid column on a wide screen. */
-const editorWide: Kind[] = [...wide, 'date', 'date_time']
+/**
+ * Kinds whose editor is wider than a column: a day, its time and its zone. Where there are columns, the line lies over
+ * the lines beside it while it is open, with all of them on one row, so that nothing moves. On a phone it is below the
+ * name.
+ */
+const over: Kind[] = ['date', 'date_time']
+
+/** Kinds whose editor moves below the name on a phone. */
+const editorWide: Kind[] = [...wide, ...over]
 
 /** Keys pressed just before a date changes mean that it is being typed rather than picked. */
 let lastKey = 0
@@ -103,13 +110,19 @@ export function Line(props: LineProps) {
   const { t } = useTranslation()
   const id = useId()
   const line = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDivElement>(null)
   const { field, value, onValue, onSave, open, onOpen, onCancel, running, tag, nameOpens, more, below, invalid } = props
   const canWrite = Boolean(onValue)
   const isOpen = open && canWrite
   // What it was when it opened, for Escape.
   const before = useRef(value)
+  // How high its row was at rest, which it keeps while its editor lies over it. Read before the row changes.
+  const rested = useRef(0)
   const wasOpen = useRef(false)
-  if (isOpen && !wasOpen.current) before.current = value
+  if (isOpen && !wasOpen.current) {
+    before.current = value
+    if (over.includes(field.kind)) rested.current = row.current?.offsetHeight ?? 0
+  }
   wasOpen.current = isOpen
 
   const finish = (back: boolean) => {
@@ -152,6 +165,8 @@ export function Line(props: LineProps) {
   const isLeft = canWrite && running !== undefined && !isEmpty(running.left)
   const isWide = (isOpen || isLeft) && (wide.includes(field.kind) || running || more)
   const opens = isOpen && !running
+  const lies = opens && !isWide && over.includes(field.kind)
+  useInside(row, lies)
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter and Escape do what they do in any field
     <div
@@ -161,7 +176,7 @@ export function Line(props: LineProps) {
       data-part={field.id}
       data-open={isOpen || undefined}
       data-invalid={invalid || undefined}
-      className={`flex min-w-0 flex-col border-b border-border py-1.5 data-invalid:border-destructive ${isWide ? 'col-span-full' : ''}`}
+      className={`flex min-w-0 flex-col border-b border-border py-1.5 data-invalid:border-destructive ${isWide ? 'col-span-full' : ''} ${lies ? 'relative' : ''}`}
       onKeyDown={opens ? onKeyDown : undefined}
       onBlur={
         // A file that is still on its way would stop if its line closed.
@@ -172,7 +187,12 @@ export function Line(props: LineProps) {
           : undefined
       }
     >
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <div
+        ref={row}
+        {...(lies ? { 'data-slot': 'field-line-over' } : {})}
+        // Where there are columns, it starts where its line does, and is as wide as its editor, up to all of them.
+        className={`flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1 ${lies ? '@lg:absolute @lg:-start-2.5 @lg:top-0 @lg:z-10 @lg:w-max @lg:max-w-[calc(100cqi+1.25rem)] @lg:justify-start @lg:rounded-lg @lg:bg-popover @lg:px-2.5 @lg:py-1.5 @lg:text-popover-foreground @lg:shadow-md @lg:ring-1 @lg:ring-foreground/10' : ''}`}
+      >
         <span
           id={`${id}-name`}
           data-slot="field-line-name"
@@ -204,6 +224,7 @@ export function Line(props: LineProps) {
           <Editor {...props} id={id} onPicked={() => finish(true)} />
         )}
       </div>
+      {lies && <div aria-hidden className="hidden min-h-8 @lg:block" style={{ height: rested.current || undefined }} />}
       {(isOpen || isLeft) && running && (
         <div className="flex flex-col gap-2 pt-1 pb-2">
           <Say
@@ -407,6 +428,38 @@ function Editor({
       </div>
     </div>
   )
+}
+
+/**
+ * Keeps an editor that lies over the lines beside it inside them. It starts where its line starts, so in the last column
+ * it moves back toward the first, as far as it has to.
+ */
+function useInside(row: RefObject<HTMLDivElement | null>, on: boolean) {
+  useLayoutEffect(() => {
+    const box = row.current
+    const lines = box?.closest('[data-slot=field-lines], [data-slot=pairs]')
+    if (!on || !box || !lines) return
+    const place = () => {
+      box.style.translate = ''
+      const style = getComputedStyle(box)
+      // On a phone it is part of its line.
+      if (style.position !== 'absolute') return
+      const room = lines.getBoundingClientRect()
+      const self = box.getBoundingClientRect()
+      // Its edge goes beyond the lines by as much as it is padded, so that its words line up with theirs.
+      const pad = Number.parseFloat(style.paddingInlineStart)
+      const by = Math.min(0, room.right + pad - self.right) || Math.max(0, room.left - pad - self.left)
+      if (by) box.style.translate = `${by}px`
+    }
+    place()
+    const sizes = new ResizeObserver(place)
+    sizes.observe(box)
+    sizes.observe(lines)
+    return () => {
+      sizes.disconnect()
+      box.style.translate = ''
+    }
+  }, [row, on])
 }
 
 /** Whether the focus went somewhere else than the line, or what opened from it. */

@@ -710,7 +710,7 @@ What they found, now fixed:
 Found by the tests and the walks of step 10 at the same time, now fixed:
 
 - **What was typed while a new entry was first saved could be lost,** about one run in three. Since step 10, going to an entry's address fetches it before its page shows, so that a row can grow into it. A new entry goes to its own address when it is first saved, so its page was fetched and drawn again, and what was typed meanwhile went with the old one. A new entry's page now stays as it is, and a test that slows the fetch fails without the fix.
-- **A day being changed was too narrow** for its box and Today side by side, on a wide screen. Its line now takes the whole row while it is changed, as a date with a time already did.
+- **A day being changed was too narrow** for its box and Today side by side, on a wide screen. Its line took the whole row while it was changed, as a date with a time already did, which moved the lines after it to another row. Then it stayed in its column, where its day, time and zone each took a row of their own, and the lines below moved down as they came. Since 24 December, a date being changed lies over the lines beside it, as wide as its day, time and zone on one row, and holds its place and height, so nothing moves.
 - **The story said "Yesterday" for what went out two days before,** in the evening for someone west of the place. The day of a send goes by the place's clock, but today and yesterday went by the reader's. Both go by the place's now, and the test fixes the reader's clock in the evening, so that it holds at any hour.
 
 **Ease of use,** measured again on 23 December, with a post as the Blog post template makes it, in English and French, going to three channels:
