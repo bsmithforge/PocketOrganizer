@@ -148,13 +148,13 @@ The spec says it is worked out, but not how. The first line that applies wins:
 
 ### What an exact copy holds
 
-- All fields of that entry marked as **Sent along**, in that language, with the channel's own text if it has one.
+- All fields of that entry marked as **Shared**, in that language, with the channel's own text if it has one.
 - For entries it links to, such as an author, their name and shared fields as they were that day.
 - Its files. They stay for as long as the send does.
 
 **Changed since sent** compares exactly that. Changing a private remark, or the log, doesn't set it off.
 
-The setting is called "Shared with websites" in the spec. We suggest **Shared**, because it also decides what is copied, and what someone sees of a linked entry they can't open. Since 23 December 2026 it is called **Sent along**, because "Not shared" beside "Varies by language" read as something about languages.
+The setting is called "Shared with websites" in the spec. We suggest **Shared**, because it also decides what is copied, and what someone sees of a linked entry they can't open.
 
 ### Who can send
 
@@ -784,7 +784,7 @@ Decisions made along the way:
 
 - **A toggle flips with one click,** in a list as on the page, and another click puts it back.
 - **Planning several is Plan… in the bar,** beside Change, Mark sent and Delete.
-- **A field's note in the builder says only what differs from the default,** with the setting's own word, "Sent along" or "Not sent along". They were "Shared" and "Not shared" until 23 December 2026.
+- **A field's note in the builder says only what differs from the default,** with the setting's own word, "Shared" or "Not shared".
 - **Planning several leaves alone** entries in the trash, those someone changed meanwhile and those that aren't going there, and the bar says why for each.
 
 What still gets in the way, after the walkers tried the four journeys on 23 December:
@@ -829,7 +829,7 @@ Templates with the new switches, what [How an entry and its card look and work](
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
-- **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields sent along. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
+- **Templates switch on what suits them.** Person is on the calendar, with the birthday every year. Event is on the calendar, from its start until its end, at its location. Blog post is sent to every channel the place has, in their order, with its fields Shared. It is written in several languages only once the place has a second one, so nobody meets languages they don't use, and its calendar stays off, because planned and sent posts are on the calendar anyway. What each template starts with loads only when someone adds a type.
 - **An entry of a type that sends to nowhere** says so, and someone who may change types gets a button, "Choose channels for Blog posts", that leads to the builder.
 - **Updating from phase 1** is tested from what phase 1 really stored. Its own code made an install with made-up data and recorded what its API answered, in `test/server/phase-1/`, which says how to make it again. On both engines, the test runs every update of phase 2 on it and compares 42 answers.
 
@@ -956,7 +956,7 @@ On 23 December 2026, from the last pictures of steps 9 and 10:
 |---|---|
 | What does the story show in another language? | Its own changes, and also changes to what every language shares, such as "Stage changed from Idea to Writing", and when the entry was added. Notes and sends were there already. What the first language changed of its own stays in its own story. Agreed by the maintainer |
 | What does a channel with no plan say? | "Not planned". "To do" read like a task. The API and themes still call it `to_do`. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
-| What is the setting called that sends a field along with its entry? | **Sent along**, and a field's note in the builder says "Sent along" or "Not sent along". "Not shared" beside "Varies by language" read as something about languages. Chosen by the assistant that made these fixes, and a suggestion until the maintainer agrees |
+| What is the setting called that sends a field along with its entry? | **Shared**, with "Shared" or "Not shared" in a field's note in the builder. "Sent along" was tried on 23 December 2026, because "Not shared" beside "Varies by language" could read as something about languages, and the maintainer kept Shared on 24 December 2026 |
 
 On 24 December 2026:
 
