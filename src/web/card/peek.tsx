@@ -34,6 +34,7 @@ export function PeekLink({
   tabIndex,
   lang,
   titleLink,
+  describedBy,
   children,
 }: {
   entry: Peeked
@@ -41,6 +42,7 @@ export function PeekLink({
   tabIndex?: number
   lang?: string
   titleLink?: boolean
+  describedBy?: string | undefined
   children: ReactNode
 }) {
   return (
@@ -63,6 +65,7 @@ export function PeekLink({
       }
       data-slot={titleLink ? 'card-title' : undefined}
       lang={lang}
+      aria-describedby={describedBy}
       className={className}
       {...(tabIndex === undefined ? {} : { tabIndex })}
     >

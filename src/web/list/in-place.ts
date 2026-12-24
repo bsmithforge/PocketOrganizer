@@ -2,6 +2,7 @@
 
 import type { Entry, ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field, Kind } from '../../shared/types.ts'
+import { ask, onRefused, queries, send } from '../api.ts'
 import { partsOf } from '../entry/draft.ts'
 import { endFor } from '../entry/ends.ts'
 import { createSaver, type Server } from '../entry/saver.ts'
@@ -45,7 +46,7 @@ export interface Kept {
 }
 
 /** Whether a version marker is later than another. Each of its numbers only grows. */
-function isLater(marker: string, than: string) {
+export function isLater(marker: string, than: string) {
   const [a, b] = [marker.split('-').map(Number), than.split('-').map(Number)]
   return a.some((each, i) => each > (b[i] ?? 0)) && a.every((each, i) => each >= (b[i] ?? 0))
 }
@@ -57,3 +58,24 @@ function isLater(marker: string, than: string) {
  */
 export const startOf = (kept: Kept | undefined, entry: ListedEntry): Entry =>
   kept && isLater(kept.entry.marker, entry.marker) ? kept.entry : entry
+
+const longestWait = 30_000
+const at = (id: string, language: string | undefined) =>
+  `/entries/${id}${language ? `?language=${encodeURIComponent(language)}` : ''}`
+
+/** Changes entries of a list, in the language it is shown in. */
+export const serverFor = (language: string | undefined): Server => {
+  const signal = () => AbortSignal.timeout(longestWait)
+  return {
+    // A list only changes entries that are there already.
+    add: () => Promise.reject(new Error('unexpected')),
+    change: (id, body) => send<Entry>('PATCH', at(id, language), body, signal()).catch(onRefused),
+    read: id => ask<Entry>(at(id, language), { signal: signal() }).catch(onRefused),
+  }
+}
+
+/** What else shows a saved entry: its history, and where it goes. */
+export const afterSave = (saved: Entry) => {
+  void queries.invalidateQueries({ queryKey: ['log'] })
+  void queries.invalidateQueries({ queryKey: ['releases', saved.id] })
+}

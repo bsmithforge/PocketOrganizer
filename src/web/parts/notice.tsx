@@ -4,7 +4,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { XIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ProblemText } from './form.tsx'
 
@@ -12,31 +12,56 @@ interface Notice {
   text: string
   undo?: () => Promise<void>
   afterUndo?: () => void
+  /** A new notice with the same key takes the place of the one before, such as each move of the same card. */
+  key?: string
+  /** Leaves the focus where it is, for work that goes on there, such as moving cards on a board. */
+  keepFocus?: boolean
 }
 
 /** How long a notice stays, unless it has the focus or the pointer. */
 const stays = 8000
 
-let show: ((notice: Notice) => void) | undefined
-export function notify(notice: Notice) {
-  show?.(notice)
+type Waiting = Notice & { id: number }
+
+/** What waits to be shown. The first is shown now. */
+let waiting: Waiting[] = []
+let count = 0
+const listeners = new Set<() => void>()
+const set = (next: Waiting[]) => {
+  waiting = next
+  for (const each of listeners) each()
 }
 
-let count = 0
+export function notify(notice: Notice) {
+  const next = { ...notice, id: ++count }
+  const at = notice.key === undefined ? -1 : waiting.findIndex(each => each.key === notice.key)
+  set(at < 0 ? [...waiting, next] : waiting.with(at, next))
+}
+
+/** Takes away the notice with this key, such as when a card is moved back where it was. */
+export const dismiss = (key: string) => set(waiting.filter(each => each.key !== key))
+
+/** Whether a notice with this key is shown, or waits to be. */
+export const isNoticed = (key: string) => waiting.some(each => each.key === key)
+
+const listen = (listener: () => void) => {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
 
 export function Notices() {
-  const [waiting, setWaiting] = useState<(Notice & { id: number })[]>([])
-  useEffect(() => {
-    show = notice => setWaiting(all => [...all, { ...notice, id: ++count }])
-    return () => {
-      show = undefined
-    }
-  }, [])
-  const first = waiting[0]
+  const first = useSyncExternalStore(listen, () => waiting[0])
+  // What was done before signing out is never offered to whoever signs in next.
+  useEffect(
+    () => () => {
+      set([])
+    },
+    [],
+  )
   return (
-    first && (
-      <Message key={first.id} notice={first} close={() => setWaiting(all => all.filter(each => each !== first))} />
-    )
+    first && <Message key={first.id} notice={first} close={() => set(waiting.filter(each => each.id !== first.id))} />
   )
 }
 
@@ -73,10 +98,11 @@ function Message({ notice, close }: { notice: Notice; close: () => void }) {
   // something being written. There, Ctrl or Cmd and Z are as close.
   useEffect(() => {
     from.current = document.activeElement
+    if (notice.keepFocus) return
     requestAnimationFrame(() => {
       if (!isWriting(document.activeElement)) (undoButton.current ?? bar.current)?.focus({ preventScroll: true })
     })
-  }, [])
+  }, [notice.keepFocus])
   useEffect(() => {
     if (!notice.undo) return
     const onKey = (event: KeyboardEvent) => {

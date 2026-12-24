@@ -2,7 +2,7 @@
 
 import { PlusIcon, XIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { EntryType } from '../../shared/types.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
 import { canGroup, canShow, canSort, mostOf, type Order, type PartKind, type Shape } from '../../shared/views.ts'
 import { Button } from '../parts/button.tsx'
 import { Select } from '../parts/select.tsx'
@@ -162,5 +162,35 @@ export function ColumnPanel({
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Which single choice field gives a board its lanes, for a type that has more than one. */
+export function LanePanel({
+  fields,
+  value,
+  onChange,
+}: {
+  fields: Field[]
+  value: string
+  onChange: (lanes: string) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm text-muted-foreground">{t('board.lanesBy')}</span>
+      <Select
+        className="sm:w-48"
+        aria-label={t('board.lanesBy')}
+        value={value}
+        onChange={({ target }) => onChange(target.value)}
+      >
+        {fields.map(each => (
+          <option key={each.id} value={each.id}>
+            {each.name}
+          </option>
+        ))}
+      </Select>
+    </div>
   )
 }

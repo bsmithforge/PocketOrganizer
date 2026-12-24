@@ -823,6 +823,32 @@ In this order:
 
 The tests check a board with filters, a shared view, an empty lane, a conflict and 10,000 entries without one query per item. Browser journeys cover pointer, keyboard, phone, dark mode, reduced motion and a screen reader's names.
 
+#### Result so far, on 24 December 2026
+
+The rough version was approved on 24 December. The server and the board in a list are built. The Boards page, the home widget, and the checks of the whole step come next.
+
+What it does now:
+
+- **The server keeps boards.** `GET /board` gives the first 20 cards of each lane and how many each holds, in one go, and more of one lane on asking. It follows the view's filters, order, words and language, and counts only what the person may see. `POST /types/{id}/boards` makes a board, and `DELETE /types/{id}/boards/{view}` takes it back.
+- **Board is beside Table and Cards** above the list. When a type has more than one single choice field, **Lanes** chooses the one that gives the lanes.
+- **A card moves** by dragging it, by holding it on a phone, or by keyboard: Space picks it up, an arrow chooses the lane, Space drops it and Escape puts it back. Shift and an arrow move it at once. The focus stays on the card, and a screen reader hears where it is.
+- **One notice for the moves of a card,** with Undo. Moving it back where it started closes the notice.
+- **When someone else moved it meanwhile,** the card asks which to keep, as a value in a list does.
+- **Someone who may only look** sees the board without boxes to choose cards, and Space shows a card.
+- **Make a board** shows on Board for a type without a single choice field, to someone who may change the type. It adds the field, saves the board as a view and opens it, with Undo.
+
+How the decisions were carried out:
+
+- **One Undo takes both back** when it comes within an hour, on your own board: the view goes, and the field too, unless an entry has a value in it by then. Then the field is hidden, with its values kept, so nothing written is lost.
+- **An option taken away** puts its cards in Unassigned, and the card still shows the old value.
+- **The field that Make a board adds** shows in lists, like any other field.
+- **A lane shows 20 cards,** and Show more brings 20 more. The home widget will show 3.
+
+Suggested, until the maintainer agrees:
+
+- **A moved card goes where the board's order puts it** until the board is loaded again: by when it was added, or first when the view has an order of its own.
+- **Lanes is kept on the device** for a board that isn't a saved view, as Table or Cards is.
+
 ### 12. Finish
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
