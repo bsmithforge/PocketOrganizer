@@ -22,8 +22,8 @@ The other half of the phase connects PocketOrganizer to the tools that already h
 - Channels that websites can read, and public copies of sends
 - Webhooks, signed, retried, with a record of each delivery
 - Suggested types for files that match no type
-- A local edition, for one person on their own computer, with no hosting
-- A demo with ordinary Markdown files as its sample data
+- A local Electron edition, for one person on their own computer, with no hosting or separate browser
+- A hosted demo in an explicit demo mode, with ordinary Markdown files as seed data and short-lived workspaces
 
 ## Not yet
 
@@ -110,13 +110,27 @@ Calendar links and files, API tokens with the reference and a command line, chan
 
 ### 6. The local edition
 
-PocketOrganizer on one person's computer, with no hosting, keeping a folder they pick in step. How it is packaged comes from the evaluation of a desktop edition that was asked for on 22 December 2026. The options are the server opening the person's browser, one program to download, or a window around the app. Whichever it is, the app inside stays the same.
+PocketOrganizer's local edition is an Electron application. It opens its own window and does not require a separate browser or a hosted server. The application inside uses the same server, actions, database layer, screens and permissions as a hosted install.
 
-**Done when** a fresh install keeps its data in a folder of its own, starts and stops safely, is reachable only from that computer, keeps a folder in step while it runs, updates without losing anything, and shows the same screens and answers as a hosted one.
+On first launch it creates a local Owner automatically. The local edition has no sign-in screen, password or invitation flow, but every request still resolves to that local Owner and goes through the normal actions and permission checks.
 
-### 7. Demo and finish
+The app-data folder contains the database, uploads, logs and local secrets. A collection folder is separate and is chosen by the person when they connect a collection. Only the chosen folder is read, and only while the app is running.
 
-The demo is a folder of ordinary Markdown files, read by the same import and collection code as a real install. It has no secrets, no connections and nothing that lasts. Every journey of the phase is tried again by someone who hasn't seen the code, wide and on a phone.
+The local server listens only on the loopback interface and uses an install-scoped secret between Electron and the server. The renderer cannot load remote pages or use Node APIs directly.
+
+**Done when** a fresh install creates its own app-data folder, opens without a browser, starts and stops safely, cannot be reached from another computer, connects to a chosen collection folder, updates after backing up and migrating the database, and gives the same answers as a hosted install.
+
+### 7. Hosted demo and finish
+
+A public demo runs the real PocketOrganizer application in an explicit demo mode. It opens directly to the home screen with no sign-in or setup wizard.
+
+The sample data starts as ordinary Markdown fixtures in the repository. When a visitor arrives, those files are imported through the same importer used by a real install into a short-lived private workspace. The visitor can use the normal screens, edit entries and try the phase journeys.
+
+Each browser gets its own synthetic Owner and workspace. The workspace is deleted after a period of inactivity, when the demo restarts, or when the visitor resets it. Nothing written in the demo is treated as durable data.
+
+Demo mode has no credentials, secrets, email, external connections, tokens, webhooks or persistent folder mounts. Disabled actions are refused by the server as well as hidden from the interface. A clear notice says that the workspace is temporary.
+
+**Done when** someone can open the hosted demo without an account, understand that changes are temporary, try the complete journeys on a wide screen and phone, and see the same entry, list, collection and import behavior as a normal install.
 
 ## Tests
 
@@ -124,7 +138,8 @@ The demo is a folder of ordinary Markdown files, read by the same import and col
 - **Safety:** nothing outside the chosen folder, including through links in the file system, no keys in the files, and no hidden entry in a collection.
 - **Changes from files:** added, changed, renamed, moved, missing, a clash, and a stop halfway.
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
-- **The local edition:** starting, stopping, a fresh data folder, updating, and being reachable only from that computer.
+- **The local edition:** starting, stopping, a fresh app-data folder, a separate chosen collection folder, updating, and being reachable only from that computer.
+- **The hosted demo:** no sign-in ceremony, one private short-lived workspace per browser, normal import and collection behavior, and server-side refusal of disabled capabilities.
 - **The API:** every new address has strict shapes, steady errors, permissions and its place in the reference.
 - **Journeys:** make a collection, have an agent change it, bring it back, resolve a clash, and open the same entry from each place.
 
@@ -138,8 +153,8 @@ Phase 3 is finished when someone can:
 4. Keep the collection in step with a folder, and see a change on either side reach the other.
 5. Make a calendar link, an API token, a webhook and a channel a website can read, each with the right permissions.
 6. Export and import, after seeing exactly what will change.
-7. Run PocketOrganizer on their own computer with no hosting.
-8. Open the demo, and understand what is kept and what is wiped.
+7. Run PocketOrganizer in its own window on their computer with no hosting, and connect a chosen folder.
+8. Open the hosted demo without an account, try its journeys, and understand what is kept and what is wiped.
 
 Someone who hasn't seen the app does these from goals alone. What gets in the way is fixed, or written down with why it stays.
 
@@ -160,4 +175,6 @@ On 22 December 2026:
 | What does removing a file do? | It offers to move the entry to the trash. Deleting for good is always done in the app |
 | Google Drive? | Later, once keeping a local folder in step has proved itself |
 | How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type. Decided on 23 December 2026 |
-| How is the local edition packaged? | Not decided yet. A separate evaluation compares the options, and whichever it is must not change the app inside |
+| How is the local edition packaged? | Electron, opening the same app in its own window rather than a separate browser |
+| How does the local edition sign in? | It creates one local Owner on first launch and skips the login ceremony, while keeping the normal person and permission checks |
+| How does the hosted demo work? | An explicit demo mode gives each browser a synthetic Owner and a private short-lived workspace seeded through the normal Markdown importer |
