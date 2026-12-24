@@ -68,6 +68,17 @@ export const writtenIn = async (db: Database, entry: string, varies: string[]): 
 /** The same for several entries, by their ID. */
 export async function writtenBy(db: Database, entries: string[], varies: string[]): Promise<Map<string, Set<string>>> {
   const found = new Map<string, Set<string>>()
+  for (const [entry, languages] of await fieldsWritten(db, entries, varies)) found.set(entry, new Set(languages.keys()))
+  return found
+}
+
+/** Which of the fields that vary each language other than the first has a value in, by entry and by language. */
+export async function fieldsWritten(
+  db: Database,
+  entries: string[],
+  varies: string[],
+): Promise<Map<string, Map<string, Set<string>>>> {
+  const found = new Map<string, Map<string, Set<string>>>()
   if (!varies.length || !entries.length) return found
   const rows = await db
     .selectFrom('versions')
@@ -85,9 +96,10 @@ export async function writtenBy(db: Database, entries: string[], varies: string[
     )
     .execute()
   // What a language kept for a field that no longer varies doesn't count.
-  const has = ({ values, field }: (typeof rows)[number]) =>
-    field ? varies.includes(field) : Object.keys(JSON.parse(values)).some(each => varies.includes(each))
-  for (const each of rows.filter(has))
-    found.set(each.entry_id, (found.get(each.entry_id) ?? new Set()).add(each.language))
+  for (const { entry_id, language, values, field } of rows)
+    for (const each of (field ? [field] : Object.keys(JSON.parse(values))).filter(one => varies.includes(one))) {
+      const languages = found.get(entry_id) ?? found.set(entry_id, new Map()).get(entry_id)!
+      languages.set(language, (languages.get(language) ?? new Set()).add(each))
+    }
   return found
 }

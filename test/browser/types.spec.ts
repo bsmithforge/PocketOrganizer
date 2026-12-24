@@ -1,5 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addChannel, addType, invite, openAsOwner, otherPerson, removeOthers, removeTypes } from './people.ts'
+import { line } from './lines.ts'
+import {
+  addChannel,
+  addEntry,
+  addType,
+  invite,
+  openAsOwner,
+  openSection,
+  otherPerson,
+  removeOthers,
+  removeTypes,
+} from './people.ts'
 
 test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
@@ -26,7 +37,7 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await page.getByRole('main').getByRole('link', { name: 'Add a type' }).click()
   await page.getByRole('link', { name: 'Blank' }).click()
   await page.keyboard.type('Story')
-  await expect(page.getByLabel('And several?')).toHaveValue('Stories')
+  await expect(page.getByLabel('What are several called?')).toHaveValue('Stories')
   await button(page, 'Choose an icon and colour').click()
   await page.getByRole('radio', { name: 'Purple' }).click()
   await page.getByRole('radio', { name: 'Book', exact: true }).click()
@@ -64,7 +75,8 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await button(page, 'Try the form').click()
   const form = page.getByRole('dialog')
   await expect(form.getByLabel('Pages')).toBeVisible()
-  await form.getByLabel('Stage').selectOption('Finished')
+  await form.getByRole('button', { name: /^Stage/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Finished', exact: true }).click()
   await form.getByRole('button', { name: 'Close' }).click()
 
   await button(page, 'Add this type').click()
@@ -92,7 +104,8 @@ test('builds a type from nothing, puts its fields in order, and changes it later
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ has: button(page, 'Move Stage') })).toContainText('Short text')
 
-  await button(page, 'Delete this type').click()
+  await button(page, 'More type actions').click()
+  await page.getByRole('menuitem', { name: 'Delete this type' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete this type' }).click()
   await expect(page.getByText('Nothing to keep track of yet')).toBeVisible()
 })
@@ -106,7 +119,9 @@ test('points at every mistake, and at one that someone else made first', async (
   await page.goto('/types/new?from=blank')
   await button(page, 'Add this type').click()
   await expect(page.getByLabel('What is one of them called?')).toBeFocused()
-  await expect(page.getByText('Give it a name.')).toHaveCount(2)
+  // Each says which box it is about.
+  await expect(page.getByText('Give the type a name.')).toBeVisible()
+  await expect(page.getByText('Say what several are called.')).toBeVisible()
   await page.keyboard.type('Knot')
   await addField(page, 'Number', 'name')
   await button(page, 'Add this type').click()
@@ -115,11 +130,11 @@ test('points at every mistake, and at one that someone else made first', async (
 
   page.once('dialog', dialog => dialog.accept())
   await page.goto(`/types/${type.id}`)
-  await page.getByLabel('And several?').fill('Bends')
+  await page.getByLabel('What are several called?').fill('Bends')
   await page.request.patch(`/api/v1/types/${type.id}`, { data: { marker: 1, guidance: 'Be brief.' } })
   await button(page, 'Save').click()
   await expect(page.getByText('Someone else changed this at the same time.')).toBeVisible()
-  await expect(page.getByLabel('And several?')).toHaveValue('Bends')
+  await expect(page.getByLabel('What are several called?')).toHaveValue('Bends')
 })
 
 test('a private type is only there for the people who were picked', async ({ page, browser }) => {
@@ -179,9 +194,11 @@ const putAway = async (page: Page, names: string[]) => {
 test('a person starts on the calendar with a birthday every year', async ({ page }) => {
   await page.goto('/types/new?from=person')
   await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await expect(page.getByRole('button', { name: 'On the calendar Birthday' })).toBeVisible()
+  await openSection(page, 'On the calendar')
   await expect(page.getByLabel('Date', { exact: true })).toHaveValue(/./)
   await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Birthday')
-  await expect(page.getByRole('checkbox', { name: 'Every year, such as a birthday' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Every year' })).toBeChecked()
   await button(page, 'Add this type').click()
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible()
   const saved = await typeNamed(page, 'Person')
@@ -193,10 +210,11 @@ test('a person starts on the calendar with a birthday every year', async ({ page
 test('an event starts on the calendar from start until end, at its location', async ({ page }) => {
   await page.goto('/types/new?from=event')
   await expect(page.getByRole('switch', { name: 'On the calendar' })).toBeChecked()
+  await openSection(page, 'On the calendar')
   await expect(page.getByLabel('Date', { exact: true }).locator('option:checked')).toHaveText('Start')
   await expect(page.getByLabel('Until').locator('option:checked')).toHaveText('End')
   await expect(page.getByLabel('Where').locator('option:checked')).toHaveText('Location')
-  await expect(page.getByRole('checkbox', { name: 'Every year, such as a birthday' })).not.toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Every year' })).not.toBeChecked()
   await button(page, 'Add this type').click()
   await expect(page.getByRole('heading', { name: 'Events' })).toBeVisible()
   const saved = await typeNamed(page, 'Event')
@@ -216,6 +234,7 @@ test('a blog post starts with the channels of the place, and saves without any',
     await page.goto('/types/new?from=post')
     await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
     await expect(page.getByRole('switch', { name: 'On the calendar' })).not.toBeChecked()
+    await openSection(page, 'Sent somewhere')
     const listed = () =>
       page
         .getByRole('button', { name: /^Take .* away from this type$/ })
@@ -231,6 +250,7 @@ test('a blog post starts with the channels of the place, and saves without any',
 
     // Without any channel it still saves, and says where to choose them.
     await page.getByRole('link', { name: 'Change this type' }).click()
+    await openSection(page, 'Sent somewhere')
     for (const name of now) await button(page, `Take ${name} away from this type`).click()
     await expect(page.getByRole('button', { name: /^Take .* away from this type$/ })).toHaveCount(0)
     await button(page, 'Save').click()
@@ -246,6 +266,8 @@ test('a blog post starts with the channels of the place, and saves without any',
     await page.getByRole('link', { name: 'Choose channels for Blog posts' }).click()
     await expect(page).toHaveURL(new RegExp(`/types/${bare.id}$`))
     await expect(page.getByRole('switch', { name: 'Sent somewhere' })).toBeChecked()
+    // With nowhere to go, it is open, ready to choose some.
+    await expect(page.getByLabel('Add a channel to this type')).toBeVisible()
 
     // Someone who may only read or write entries sees the sentence, but not the way to change the type.
     const vera = await invite(page, browser, 'Vera', { role: 'viewer', usual: 'view', permissions: [] })
@@ -269,4 +291,137 @@ test('a blog post is written in several languages only when the place has more t
   // A person has no use for them, whatever the place does.
   await page.goto('/types/new?from=person')
   await expect(page.getByRole('switch', { name: 'Written in several languages' })).not.toBeChecked()
+})
+
+test('the builder keeps each switch to one line that says how it stands', async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  const channel = await addChannel(page, { name: 'Quick Blog' })
+  const type = await addType(page, {
+    name: 'Article',
+    plural: 'Articles',
+    languages: true,
+    language: 'en',
+    sending: true,
+    channels: [{ id: channel.id }],
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Body', kind: 'long_text', shared: true },
+      { name: 'Contact', kind: 'email', shared: false },
+      { name: 'Notes', kind: 'text', shared: false },
+    ],
+  })
+  await page.goto(`/types/${type.id}`)
+  // Closed, each is a heading with how it stands, and its switch beside it.
+  const languages = page.getByRole('button', { name: /^Written in several languages/ })
+  await expect(languages).toHaveText('Written in several languagesEnglish and French')
+  await expect(languages).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('heading', { name: 'Written in several languages' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Written in several languages' })).toBeChecked()
+  await expect(page.getByLabel('Written first in')).toBeHidden()
+  await languages.click()
+  await expect(page.getByLabel('Written first in')).toBeVisible()
+  await expect(languages).toHaveText('Written in several languages')
+  await expect(page.getByText('Written in several languages')).toHaveCount(1)
+
+  const calendar = page.getByRole('switch', { name: 'On the calendar' })
+  await expect(calendar).not.toBeChecked()
+  await expect(page.getByRole('button', { name: 'On the calendar', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await calendar.click()
+  await expect(page.getByText('Add a field with a date first')).toBeVisible()
+
+  const names = page.getByRole('button', { name: /^In other languages Names in French: 0 of/ })
+  await names.click()
+  await expect(page.getByLabel('Name in French')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Sent somewhere Quick Blog' })).toBeVisible()
+
+  // A field says only what is not as usual for it: here, which are shared with what is sent.
+  const notes = page.locator('[data-field]')
+  await expect(notes.nth(1)).toContainText('Long text · Varies by language')
+  await expect(notes.nth(1)).not.toContainText('Shared')
+  await expect(notes.nth(2)).not.toContainText('Not shared')
+  await expect(notes.nth(3)).toContainText('Short text · Not shared')
+})
+
+test('a type with one language says nothing about languages on its fields', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    languages: true,
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Story', kind: 'long_text' },
+    ],
+  })
+  await page.goto(`/types/${type.id}`)
+  await expect(page.locator('[data-field]').nth(1)).toContainText('Long text')
+  await expect(page.getByText('Varies by language')).toHaveCount(0)
+})
+
+test('a type with entries says in its menu why it cannot be deleted yet, and Try the form opens a new one', async ({
+  page,
+}) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Watered', kind: 'date', default: 'now' },
+    ],
+  })
+  await addEntry(page, type, { name: 'Fern' })
+  await page.goto(`/types/${type.id}`)
+  await page.getByRole('button', { name: 'More type actions' }).click()
+  const item = page.getByRole('menuitem', { name: /Delete this type/ })
+  await expect(item).toHaveText('Delete this typeThere is still 1 entry. Delete it for good first.')
+  await expect(item).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('link', { name: 'Try the form' }).click()
+  await expect(page).toHaveURL(/\/entries\/new\?type=plant/)
+  // The page of a new entry, with what it starts with, and the cursor in its name.
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeFocused()
+  await expect(line(page, 'Watered').locator('[data-slot=field-line-value]')).toHaveText(/\d/)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Change Plants' })).toBeVisible()
+  expect((await (await page.request.get(`/api/v1/entries?type=${type.id}`)).json()).items).toHaveLength(1)
+})
+
+test('a type whose entries are only in the trash says so, and can be deleted once that is empty', async ({ page }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  const fern = await addEntry(page, type, { name: 'Fern' })
+  expect((await page.request.delete(`/api/v1/entries/${fern.id}`)).status()).toBe(204)
+  await page.goto(`/types/${type.id}`)
+  await page.getByRole('button', { name: 'More type actions' }).click()
+  await expect(page.getByRole('menuitem', { name: /Delete this type/ })).toHaveText(
+    'Delete this typeThere is still 1 entry in the trash. Delete it for good first.',
+  )
+  await page.keyboard.press('Escape')
+  expect((await page.request.post(`/api/v1/entries/${fern.id}/delete-for-good`)).status()).toBe(204)
+  await page.reload()
+  await page.getByRole('button', { name: 'More type actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete this type' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete this type' }).click()
+  await expect(page).toHaveURL(/\/$/)
+  expect((await page.request.get(`/api/v1/types/${type.id}`)).status()).toBe(404)
+})
+
+test('someone who may not change a type has no Delete for it', async ({ page, browser }) => {
+  const type = await addType(page, {
+    name: 'Plant',
+    plural: 'Plants',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  const ed = await invite(page, browser, 'Ed', { role: 'editor', usual: 'edit', permissions: [] })
+  await ed.goto(`/types/${type.id}`)
+  await expect(ed.getByText("You don't have permission to change this.")).toBeVisible()
+  await expect(ed.getByRole('button', { name: 'More type actions' })).toHaveCount(0)
+  await removeOthers(page)
 })

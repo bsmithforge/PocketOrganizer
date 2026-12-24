@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { addOwn, line, reach } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 let type: { id: string }
@@ -33,8 +34,14 @@ const note = (page: Page) => page.getByRole('textbox', { name: 'Note', exact: tr
 const button = (page: Page | Locator, name: string) => page.getByRole('button', { name, exact: true })
 /** The button that chooses a file: it says both what the field is called and what it does. */
 const adder = (page: Page | Locator, field: string) =>
-  page.getByRole('button', { name: new RegExp(`^${field} (Choose|Add)`) })
+  page.getByRole('button', { name: new RegExp(`^${field}:? (Choose|Add)`) })
+/** The picture of a file in the line of its field, where the one on the face of the entry is not meant. */
+const about = (page: Page, field: string, name: string) => button(line(page, field), `About ${name}`)
 const shows = (page: Page | Locator) => page.getByRole('textbox', { name: 'What does it show?' })
+/** Beside a picture that was just chosen in a field, where it reads as something to add if you like. */
+const described = (page: Page | Locator) => page.getByRole('textbox', { name: 'What it shows, if you like' })
+/** An empty field for files asks for them at once. */
+const pill = (page: Page, field: string) => button(page, `Add ${field}`)
 /** Without those that the editor adds for itself. */
 const picturesIn = (text: Locator) => text.locator('img[src]')
 
@@ -138,8 +145,8 @@ async function hold(page: Page) {
 
 test('a picture is chosen before an entry is saved, described, replaced and taken out', async ({ page }) => {
   await page.goto('/entries/new?type=goat')
-  await choose(page, adder(page, 'Photo'), await picture(page, 'snow.png'))
-  await shows(page).fill('A goat in the snow')
+  await choose(page, pill(page, 'Photo'), await picture(page, 'snow.png'))
+  await described(page).fill('A goat in the snow')
   await page.keyboard.press('Enter')
   await page.getByRole('textbox', { name: 'Name' }).fill('Fern')
   await page.waitForURL(/entries\/[0-9a-f-]{36}$/)
@@ -147,7 +154,10 @@ test('a picture is chosen before an entry is saved, described, replaced and take
   await expectFiles(page, id, ['snow.png'])
 
   await page.reload()
+  await about(page, 'Photo', 'A goat in the snow').click()
   await expect(shows(page)).toHaveValue('A goat in the snow')
+  await page.keyboard.press('Escape')
+  await button(page, 'Change Photo').click()
   await choose(page, adder(page, 'Photo'), await picture(page, 'barn.png'))
   await expectFiles(page, id, ['barn.png'])
   await button(page, 'Take out barn.png').click()
@@ -157,7 +167,7 @@ test('a picture is chosen before an entry is saved, described, replaced and take
 test('several files each arrive once, in order', async ({ page }) => {
   const id = await open(page)
   const names = ['one.txt', 'two.txt', 'three.txt', 'four.txt', 'five.txt']
-  await choose(page, adder(page, 'Papers'), names.map(words))
+  await choose(page, pill(page, 'Papers'), names.map(words))
   await expect(button(page, 'Take out five.txt').first()).toBeVisible()
   await expectFiles(page, id, names)
 })
@@ -165,12 +175,12 @@ test('several files each arrive once, in order', async ({ page }) => {
 test('a file that is refused says why, and one that did not arrive can be tried again', async ({ page }) => {
   const id = await open(page)
   const add = adder(page, 'Papers')
-  await choose(page, add, { ...words('plan.svg'), mimeType: 'image/svg+xml' })
+  await choose(page, pill(page, 'Papers'), { ...words('plan.svg'), mimeType: 'image/svg+xml' })
   await expect(page.getByText('This kind of file can run as a program or a script')).toBeVisible()
-  await button(page, 'Leave out plan.svg').click()
+  await button(page, 'Take out plan.svg').click()
   await choose(page, add, { ...words('nothing.txt'), buffer: Buffer.alloc(0) })
   await expect(page.getByText('This file is empty.')).toBeVisible()
-  await button(page, 'Leave out nothing.txt').click()
+  await button(page, 'Take out nothing.txt').click()
 
   await page.route('**/api/v1/files?name=*', route => route.abort())
   await choose(page, add, words('hay.txt'))
@@ -183,7 +193,7 @@ test('a file that is refused says why, and one that did not arrive can be tried 
 test('files that follow each other, or one that failed, each arrive once', async ({ page }) => {
   const id = await open(page)
   const add = adder(page, 'Papers')
-  await choose(page, add, ['a.txt', 'b.txt'].map(words))
+  await choose(page, pill(page, 'Papers'), ['a.txt', 'b.txt'].map(words))
   await expect(button(page, 'Take out b.txt')).toBeVisible()
   await choose(page, add, words('c.txt'))
   await expectFiles(page, id, ['a.txt', 'b.txt', 'c.txt'])
@@ -210,32 +220,31 @@ test('files that follow each other, or one that failed, each arrive once', async
 
 test('a file that is refused, empty or too large can only be left out', async ({ page }) => {
   await open(page)
-  const add = adder(page, 'Papers')
   const [svg, empty, large] = [
     { ...words('plan.svg'), mimeType: 'image/svg+xml' },
     { ...words('nothing.txt'), buffer: Buffer.alloc(0) },
     { ...words('big.bin'), buffer: Buffer.alloc(26 * 1024 * 1024) },
   ]
-  await expect(page.getByText('Up to 25 MB.').first()).toBeVisible()
-  await choose(page, add, [svg, empty, large])
+  await choose(page, pill(page, 'Papers'), [svg, empty, large])
+  await expect(page.getByText(/Up to 25 MB/).first()).toBeVisible()
   await expect(page.getByText('A file can have up to 25 MB.')).toBeVisible()
-  await expect(button(page, 'Leave out plan.svg')).toBeVisible()
-  await expect(button(page, 'Leave out nothing.txt')).toBeVisible()
+  await expect(button(page, 'Take out plan.svg')).toBeVisible()
+  await expect(button(page, 'Take out nothing.txt')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Try / })).toHaveCount(0)
 })
 
 test('a running field keeps every picture', async ({ page }) => {
   const id = await open(page)
   for (const name of ['may.png', 'june.png']) {
-    await button(page, 'Growth New value').click()
-    await choose(page, adder(page, 'Growth'), await picture(page, name))
+    await reach(page, 'Growth')
+    await choose(page, button(page, 'New value of Growth: Choose a file'), await picture(page, name))
     await expect(page.getByText(name)).toBeVisible()
     // The text below has a button with this name too.
     await button(page, 'Add').first().click()
     await expectFiles(page, id, [name])
   }
   await expect(page.getByRole('button', { name: 'All 2 values' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Log' }).getByRole('button', { name: /^About/ })).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Story' }).getByRole('button', { name: /^About/ })).toHaveCount(2)
 })
 
 test('a file goes into the text while writing goes on, and opens again as it was', async ({ page }) => {
@@ -306,7 +315,7 @@ test('a note waits for its picture', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(note(page)).toContainText('Look')
   await button(page, 'Add note').click()
-  await expect(page.getByRole('region', { name: 'Log' }).getByRole('listitem').getByRole('img')).toHaveAccessibleName(
+  await expect(page.getByRole('region', { name: 'Story' }).getByRole('listitem').getByRole('img')).toHaveAccessibleName(
     'Fern',
   )
 })
@@ -331,7 +340,7 @@ test('someone who can only look sees pictures, plays sound, and changes nothing'
   })
   expect(at).toBeCloseTo(15, 0)
 
-  await button(al, 'About A goat in the snow').click()
+  await about(al, 'Photo', 'A goat in the snow').click()
   const box = al.getByRole('dialog', { name: 'snow.png' })
   await expect(box.getByRole('link', { name: 'Juniper' })).toBeVisible()
   await expect(box.getByRole('textbox')).toHaveCount(0)
@@ -349,7 +358,7 @@ test('someone who can only look sees pictures, plays sound, and changes nothing'
 test('keys in the window about a file do nothing to what is behind it', async ({ page }) => {
   const snow = await upload(page, await picture(page, 'snow.png'))
   const id = await open(page, { photo: [snow] })
-  await button(page, 'About snow.png').click()
+  await about(page, 'Photo', 'snow.png').click()
   const box = page.getByRole('dialog', { name: 'snow.png' })
   await box.getByRole('textbox', { name: 'Name' }).fill('winter')
   await page.keyboard.press('Enter')
@@ -364,13 +373,13 @@ test('keys in the window about a file do nothing to what is behind it', async ({
 
   await page.keyboard.press('Escape')
   await expect(renamed).toHaveCount(0)
-  await expect(button(page, 'About winter.png')).toBeFocused()
+  await expect(about(page, 'Photo', 'winter.png')).toBeFocused()
   await expectFiles(page, id, ['winter.png'])
 })
 
 test('a file dropped on the window about another one changes nothing behind it', async ({ page }) => {
   await open(page, { photo: [await upload(page, await picture(page, 'snow.png'))] })
-  await button(page, 'About snow.png').click()
+  await about(page, 'Photo', 'snow.png').click()
   const box = page.getByRole('dialog', { name: 'snow.png' })
   await expect(box.getByRole('link', { name: 'Juniper' })).toBeVisible()
   let sent = 0
@@ -380,16 +389,18 @@ test('a file dropped on the window about another one changes nothing behind it',
   await give(box.getByRole('heading', { name: 'snow.png' }), 'drop', [words('other.txt')])
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
+  await button(page, 'Change Photo').click()
   await expect(button(page, 'Take out snow.png')).toBeVisible()
   expect(sent).toBe(0)
 })
 
 test('words typed about a file are kept when its window closes', async ({ page }) => {
   await open(page, { photo: [await upload(page, await picture(page, 'snow.png'))] })
-  await button(page, 'About snow.png').click()
+  await about(page, 'Photo', 'snow.png').click()
   await shows(page.getByRole('dialog')).fill('Snow')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await about(page, 'Photo', 'Snow').click()
   await expect(shows(page)).toHaveValue('Snow')
 })
 
@@ -411,15 +422,18 @@ test('a file stays off a form that is only tried out, and off the rest of the pa
   await open(page)
   const sent: string[] = []
   page.on('request', each => each.url().includes('/files?name=') && sent.push(each.url()))
-  // Without this, the browser would open the file instead of the page.
-  expect(await give(page.getByRole('heading', { name: 'Log' }), 'drop', [words('hay.txt')])).toBe(true)
-  await page.goto('/t/goat')
-  await page.getByRole('link', { name: 'Change this type' }).click()
+  // Without this, the browser would open the file instead of the page. Here it fits two fields, so it asks which,
+  // and nothing is sent yet: where it goes is in thrown.spec.ts.
+  expect(await give(page.getByRole('heading', { name: 'Story' }), 'drop', [words('hay.txt')])).toBe(true)
+  await expect(page.getByRole('dialog', { name: 'Where does it go?' })).toBeVisible()
+  // Once a type is saved, Try the form opens a new entry of it. Before, it is only tried out.
+  await page.goto('/types/new?from=person')
   await button(page, 'Try the form').click()
   const form = page.getByRole('dialog')
+  await form.getByRole('button', { name: 'Photo Empty' }).click()
   await expect(adder(form, 'Photo')).toBeDisabled()
   await give(adder(form, 'Photo'), 'drop', [words('hay.txt')])
-  await give(story(page), 'paste', [await picture(page, 'snow.png')])
+  await give(form.getByRole('textbox', { name: 'Bio' }), 'paste', [await picture(page, 'snow.png')])
   await expect(form.getByText('hay.txt')).toHaveCount(0)
   expect(sent).toEqual([])
 })
@@ -427,7 +441,7 @@ test('a file stays off a form that is only tried out, and off the rest of the pa
 test('leaving asks first while a file is on its way', async ({ page }) => {
   const id = await open(page)
   const arrive = await hold(page)
-  await choose(page, adder(page, 'Papers'), words('hay.txt'))
+  await choose(page, pill(page, 'Papers'), words('hay.txt'))
   const asked = page.waitForEvent('dialog')
   const leave = page.getByRole('link', { name: 'Goats' }).last().click()
   expect((await asked).message()).toContain('A file is still on its way.')
@@ -467,7 +481,7 @@ test('nothing moves when a picture arrives', async ({ page, browser }) => {
   })
   await al.goto(`/entries/${id}`, { waitUntil: 'domcontentloaded' })
   await expect(al.getByRole('img', { name: 'Fern' })).toBeAttached()
-  const log = al.getByRole('heading', { name: 'Log' })
+  const log = al.getByRole('heading', { name: 'Story' })
   const before = (await log.boundingBox())!.y
   arrive()
   await expect
@@ -581,11 +595,12 @@ test('a picture in the text is reached with Tab and left again with the keyboard
 test('the focus stays when a file is taken out, left out or asked about', async ({ page }) => {
   const snow = await upload(page, await picture(page, 'snow.png'))
   await open(page, { photo: [snow], story: 'One' })
+  await button(page, 'Change Photo').click()
   await button(page, 'Take out snow.png').click()
   await expect(adder(page, 'Photo')).toBeFocused()
   await page.route('**/api/v1/files?name=*', route => route.abort())
-  await choose(page, adder(page, 'Papers'), words('hay.txt'))
-  await button(page, 'Leave out hay.txt').click()
+  await choose(page, pill(page, 'Papers'), words('hay.txt'))
+  await button(page, 'Take out hay.txt').click()
   await expect(adder(page, 'Papers')).toBeFocused()
   await page.unroute('**/api/v1/files?name=*')
 
@@ -612,12 +627,16 @@ test('the button that chooses a file is named after its field, in a log value an
   page,
 }) => {
   await open(page)
-  await expect(page.getByRole('button', { name: 'Photo Choose a file' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Papers Add files' })).toBeVisible()
-  await button(page, 'Growth New value').click()
-  await expect(page.getByRole('button', { name: 'Growth Choose a file' })).toBeVisible()
-  await button(page, 'Add a field to this one only').click()
-  await page.getByRole('menuitem', { name: 'Image or file' }).click()
-  await page.getByRole('textbox', { name: 'Field name' }).fill('Vet bill')
+  // An empty field for files asks for them at once, and its line shows only once something is chosen.
+  const chooser = page.waitForEvent('filechooser')
+  await pill(page, 'Photo').click()
+  expect((await chooser).isMultiple()).toBe(false)
+  await expect(adder(page, 'Photo')).toHaveCount(0)
+  await choose(page, pill(page, 'Papers'), words('hay.txt'))
+  await expect(page.getByRole('button', { name: 'Papers: Add files' })).toBeVisible()
+  await reach(page, 'Growth')
+  await expect(page.getByRole('button', { name: 'New value of Growth: Choose a file' })).toBeVisible()
+  await addOwn(page, 'Vet bill')
+  await page.getByLabel('Kind of Vet bill').selectOption({ label: 'Image or file' })
   await expect(page.getByRole('button', { name: /^Vet bill.*(Choose a file|Add files)$/ })).toBeVisible()
 })

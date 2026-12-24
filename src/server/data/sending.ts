@@ -181,15 +181,21 @@ export async function writeRelease(
   return numUpdatedRows > 0n
 }
 
-/** One statement for the whole plan, keeping each cell's text and hold. A stale marker skips its row. */
+/** A cell to plan, of any entry, with its language as a key. */
+export type ToPlan = Pick<Release, 'language' | 'channel' | 'marker'> & { entry: string }
+
+/**
+ * One statement for the whole plan, keeping each cell's text and hold. A stale marker skips its row.
+ * Returns the entry of each row that changed.
+ */
 export async function planReleases(
   db: Database,
   brand: string,
-  entry: string,
-  cells: Pick<Release, 'language' | 'channel' | 'marker'>[],
+  cells: ToPlan[],
   planned: Release['planned'],
   by: string,
-) {
+): Promise<string[]> {
+  if (!cells.length) return []
   const change = {
     planned_on: planned?.day ?? null,
     planned_at: planned?.at ?? null,
@@ -199,7 +205,7 @@ export async function planReleases(
   const rows = await db
     .insertInto('releases')
     .values(
-      cells.map(({ language, channel, marker }) => ({
+      cells.map(({ entry, language, channel, marker }) => ({
         brand_id: brand,
         entry_id: entry,
         language,
@@ -217,10 +223,21 @@ export async function planReleases(
         .doUpdateSet(eb => ({ ...change, marker: eb.ref('excluded.marker') }))
         .where(eb => eb('releases.marker', '=', eb('excluded.marker', '-', 1))),
     )
-    .returning('marker')
+    .returning('entry_id')
     .execute()
-  return rows.length === cells.length
+  return rows.map(each => each.entry_id)
 }
+
+/** What a grid needs of each entry, for several at once. */
+export const gridEntries = (db: Database, brand: string, ids: string[]) =>
+  ids.length
+    ? db
+        .selectFrom('entries')
+        .select(['id', 'type_id', 'created_at', 'trashed_at'])
+        .where('brand_id', '=', brand)
+        .where('id', 'in', ids)
+        .execute()
+    : Promise.resolve([])
 
 /** So that a restored entry can't go out by surprise. */
 export async function clearPlans(db: Database, entry: string) {

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
+import { addEntry, addType, invite, openAsOwner, openSection, removeOthers, removeTypes } from './people.ts'
 
 // "Today" is the reader's, so every test says which clock it reads by, unless it names another.
 test.use({ timezoneId: 'Europe/Paris', locale: 'en-US' })
@@ -89,7 +89,7 @@ test('the builder puts dates on the calendar, also one picked before saving, and
   await add('Date A day', 'Returns')
   await page.getByLabel('Until', { exact: true }).selectOption('Returns')
   await page.getByLabel('Where', { exact: true }).selectOption('Harbour')
-  await page.getByRole('checkbox', { name: 'Every year, such as a birthday' }).check()
+  await page.getByRole('checkbox', { name: 'Every year' }).check()
   await button(page, 'Add this type').click()
   await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible()
 
@@ -113,6 +113,7 @@ test('the builder puts dates on the calendar, also one picked before saving, and
   expect((await read()).dates).toEqual(saved.dates)
   await button(page, 'Bring back').click()
   await expect(page.getByLabel('Until', { exact: true })).toHaveValue(id('Returns'))
+  await openSection(page, 'On the calendar')
   await button(page, 'Take Leaves off the calendar').click()
   await expect(button(page, 'Take Leaves off the calendar')).toHaveCount(0)
   await button(page, 'Save').click()
@@ -303,11 +304,11 @@ test('the full month changes by button and has a way back to today', async ({ pa
     )
   await expect(title).toHaveText(month(today))
   await expect(button(page, 'Today')).toBeDisabled()
-  await button(page, 'Month after').click()
+  await button(page, 'Next month').click()
   await expect(page).toHaveURL(/month=\d{4}-\d{2}/)
   await expect(button(page, 'Today')).toBeEnabled()
-  await button(page, 'Month before').click()
-  await button(page, 'Month before').click()
+  await button(page, 'Previous month').click()
+  await button(page, 'Previous month').click()
   await button(page, 'Today').click()
   await expect(title).toHaveText(month(today))
   await expect(button(page, 'Today')).toBeDisabled()
@@ -366,7 +367,7 @@ test('the full month can be used by keyboard, and reads in dark mode on a phone'
   await expect(link).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   // Tab reaches the buttons for the month and the kinds, then the entry.
-  await button(page, 'Month after').focus()
+  await button(page, 'Next month').focus()
   await page.keyboard.press('Tab')
   await expect(button(page, 'Events')).toBeFocused()
   await link.focus()

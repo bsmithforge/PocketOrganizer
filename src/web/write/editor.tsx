@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { shownAs } from '../../shared/files.ts'
 import { openText, saveText } from '../../shared/text/blocks.ts'
+import type { EntryType } from '../../shared/types.ts'
 import type { InputAttributes } from '../entry/input.tsx'
 import { UploadList } from '../files/field.tsx'
 import { useMayUpload, useUploads } from '../files/upload.ts'
@@ -25,9 +26,12 @@ interface Props {
   attributes: InputAttributes
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  onCreate?: (type: EntryType, title: string) => Promise<Linked>
   self: string | undefined
   /** For a short note, with fewer buttons and no blocks to move around. */
   simple?: boolean
+  /** Without an edge, and with its buttons only while it is being written in, as the main text of an entry. */
+  quiet?: boolean
   placeholder?: string
   /** What was pasted or dropped into the first line of a note while the editor was loading. */
   initialFiles?: File[]
@@ -41,8 +45,10 @@ export default function Editor({
   attributes: { autoFocus = false, ...attributes },
   linked,
   onPicked,
+  onCreate,
   self,
   simple = false,
+  quiet = false,
   placeholder,
   initialFiles,
   onBusy,
@@ -163,8 +169,8 @@ export default function Editor({
       }
       const leaves = isLeaving.current && key === 'Tab'
       if (key !== 'Shift') isLeaving.current = key === 'Escape'
-      // Sending a note is up to the form that it is in.
-      return leaves || (simple && key === 'Enter' && (metaKey || ctrlKey))
+      // In a note, Enter adds it, which is up to the form that it is in. Shift and Enter start a new line.
+      return leaves || (simple && key === 'Enter' && !event.shiftKey && !event.isComposing)
     }
     editor.setOptions({
       editorProps: {
@@ -172,7 +178,7 @@ export default function Editor({
           role: 'textbox',
           'aria-multiline': 'true',
           'data-slot': 'text',
-          class: `formatted outline-none ${simple ? 'min-h-16 px-2.5 py-2' : 'min-h-40 px-7 py-3 sm:px-8'}`,
+          class: `formatted outline-none ${simple ? 'min-h-16 px-2.5 py-2' : quiet ? 'min-h-24 py-2 pe-2 sm:ps-7' : 'min-h-40 px-7 py-3 sm:px-8'}`,
           ...(JSON.parse(now) as Record<string, string>),
         },
         handleDOMEvents: {
@@ -190,7 +196,7 @@ export default function Editor({
     const focus = () => editor.commands.focus()
     label?.addEventListener('click', focus)
     return () => label?.removeEventListener('click', focus)
-  }, [editor, now, attributes.id, simple])
+  }, [editor, now, attributes.id, simple, quiet])
 
   useSyncExternalStore(
     changed => {
@@ -204,15 +210,22 @@ export default function Editor({
   const isReady = !editor.isDestroyed
   const link = () => setLinking(true)
   const file = mayUpload ? () => chooser.current?.click() : undefined
-  const links = { editor, linked, onPicked, self }
+  const links = { editor, linked, onPicked, onCreate, self }
   return (
     <div
       data-slot="editor"
       data-invalid={attributes['aria-invalid']}
-      className="group/editor rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive"
+      className={
+        // A note has its edge from what it is in, which also has its button.
+        simple
+          ? 'group/editor'
+          : quiet
+            ? 'group/editor rounded-lg border border-transparent focus-within:border-input focus-within:bg-card data-invalid:border-destructive sm:-ms-7 max-sm:[&_.cursor-grab]:hidden [&:not(:focus-within):not(:hover)_.cursor-grab]:hidden'
+            : 'group/editor rounded-lg border border-input bg-card focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 data-invalid:border-destructive'
+      }
     >
       <div
-        className={`overflow-hidden rounded-t-lg ${simple ? '' : 'sticky top-13 z-10 hidden group-focus-within/editor:block group-has-[[aria-expanded=true]]/editor:block md:top-0 md:block'}`}
+        className={`overflow-hidden rounded-t-lg ${simple ? '' : `sticky top-13 z-10 hidden group-focus-within/editor:block group-has-[[aria-expanded=true]]/editor:block md:top-0 ${quiet ? '' : 'md:block'}`}`}
       >
         <Toolbar editor={editor} simple={simple} onLink={link} onFile={file} />
       </div>

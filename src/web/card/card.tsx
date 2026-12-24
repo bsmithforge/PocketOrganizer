@@ -79,6 +79,7 @@ function Title({ id, type, title, titleIn, language, className }: Shown & { clas
       to="/entries/$id"
       params={{ id }}
       search={language ? { language } : {}}
+      viewTransition
       data-slot="card-title"
       lang={titleIn}
       className={look}

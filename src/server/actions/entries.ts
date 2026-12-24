@@ -36,7 +36,7 @@ import {
 } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
 import { addRevision, contentOf, filesWritten, goOnWith, lastRevision } from '../data/history.ts'
-import { type InLanguage, inMain, mainLanguage, writtenIn } from '../data/languages.ts'
+import { fieldsWritten, type InLanguage, inMain, mainLanguage } from '../data/languages.ts'
 import { addItems, clearRecords, lastOf, newestOf, nothing } from '../data/log.ts'
 import { listTypes, type StoredType } from '../data/types.ts'
 import { placeOf } from '../data/values.ts'
@@ -63,13 +63,19 @@ export async function oneEntry({ db }: Pick<Tools, 'db'>, person: Person, id: st
   const shown = show(person, type, entry, { targets, files }, lasts.get(id))
   if (!type.languages) return shown
   const varies = type.fields.filter(each => each.perLanguage).map(each => each.id)
-  const written = await writtenIn(db, id, varies)
+  const fields = (await fieldsWritten(db, [id], varies)).get(id) ?? new Map<string, Set<string>>()
+  const written = new Set(fields.keys())
   // Text that this entry has for itself counts too.
   for (const each of entry.extra) for (const code of Object.keys(each.translations ?? {})) written.add(code)
+  const shownFields = new Set(type.fields.filter(each => each.perLanguage && !each.hidden).map(each => each.id))
+  const others = person.brand.languages.filter(each => each !== type.language)
   return {
     ...inOther(type, entry, shown, at),
     language: codeOf(type, at),
     translated: person.brand.languages.filter(each => written.has(each)),
+    written: Object.fromEntries(
+      others.map(code => [code, [...(fields.get(code) ?? [])].filter(each => shownFields.has(each)).length]),
+    ),
   }
 }
 
@@ -284,6 +290,18 @@ export async function duplicate(
       .map(each => ({ ...each, entry: made, at, day: null, text: '', by: person.id, on: at }))
     await addItems(db, person.brand.id, first)
     await addRevision(db, person.brand.id, { entry: made, number: 1, kind: 'added', by: person.id })
+    // A copy hasn't been through the steps of the original, so it starts at the first.
+    const steps: Record<string, string> = {}
+    for (const field of type.fields) {
+      const start = field.options?.find(each => !each.hidden)
+      if (field.kind !== 'choice' || !field.steps || field.hidden || !start) continue
+      const value = entry.shared[field.id]
+      if (value !== undefined && value !== null && value !== start.id) steps[field.key] = start.id
+    }
+    if (Object.keys(steps).length) {
+      const { marker } = await oneEntry({ db }, person, made)
+      await changeOne(db, person, made, { marker, values: steps, extra: [] }, { adding: true })
+    }
     const about = { brand: person.brand.id, user: person.id, subject: made, details: { type: type.id, from: id } }
     await record(db, { action: 'entry_added', ...about })
     return oneEntry({ db }, person, made)
@@ -324,6 +342,7 @@ export async function changeOne(
   person: Person,
   id: string,
   { marker, asides = [], language, add = {}, remove = {}, ...input }: ChangeInput,
+  { adding = false }: { adding?: boolean } = {},
 ) {
   const { entry, type, at } = await openToChange(db, person, id, marker, language)
   const isFirst = at.key === mainLanguage
@@ -341,7 +360,7 @@ export async function changeOne(
   refuse(problems)
 
   const keyFollows = isFirst ? follows : entry.keyFollows && input.key === undefined
-  const isChanged = await saveChange(db, person, type, entry, { ...change, key, keyFollows }, { at })
+  const isChanged = await saveChange(db, person, type, entry, { ...change, key, keyFollows }, { at, adding })
   await putAside(db, person, type, entry, asides, at)
   // Writing is saved every few seconds, so it is only recorded once for each session.
   const about = { brand: person.brand.id, user: person.id, subject: id, details: { type: type.id } }
@@ -401,10 +420,13 @@ export async function saveChange(
   {
     at = inMain,
     from,
+    adding = false,
   }: {
     at?: InLanguage
     /** The end of the version that this brings back. */
     from?: string
+    /** It is part of adding the entry, so it is kept with that, even when it moves a stage. */
+    adding?: boolean
   } = {},
 ): Promise<boolean> {
   const isRenamed = writing.key !== entry.key
@@ -451,7 +473,8 @@ export async function saveChange(
       const side = perLanguage ? 'own' : 'shared'
       return writing[side][id] !== before[side][id]
     })
-    const goesOn = last && last.kind !== 'restored' && !from && !moved && !isOver(person, last.made_by, last.ended_at)
+    const goesOn =
+      last && (adding || (last.kind !== 'restored' && !from && !moved && !isOver(person, last.made_by, last.ended_at)))
     if (goesOn) await goOnWith(db, last.id)
     else
       await addRevision(db, person.brand.id, {

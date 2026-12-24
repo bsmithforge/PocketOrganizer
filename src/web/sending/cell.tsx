@@ -1,135 +1,22 @@
-// One channel in one language. Its plans and sends don't need the text panel.
+// What one channel in one language says of its own, what it would post, and each time it went out. Planning and
+// marking it sent are in its short menu.
 
-import { useMutation } from '@tanstack/react-query'
-import { EllipsisIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { PlusIcon } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Label, Release } from '../../shared/sending.ts'
+import type { Release } from '../../shared/sending.ts'
 import { isAbout, send } from '../api.ts'
+import { addPill } from '../entry/lines.tsx'
 import { Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Textarea } from '../parts/textarea.tsx'
-import { formatTime, languageName } from '../text/format.ts'
+import { formatTime } from '../text/format.ts'
 import { useUnsaved } from '../unsaved.ts'
-import { Plan, When } from './plan.tsx'
 import { channelName } from './read.ts'
-import { CopyForPosting, MarkSent, SendList } from './sends.tsx'
+import { CopyForPosting, SendList } from './sends.tsx'
 import { type Cell as Address, cellPath, refresh } from './work.ts'
-
-interface Props extends Address {
-  label: Label
-  said: string
-  rowName: string
-  mayPlan: boolean
-  mayWrite: boolean
-  before?: (() => Promise<boolean>) | undefined
-  others: Release[]
-}
-
-export function Cell({ label, said, rowName, others, ...cell }: Props) {
-  const { t } = useTranslation()
-  const [open, setOpen] = useState<'details' | 'all'>()
-  const trigger = useRef<HTMLButtonElement>(null)
-  const { entry, channel, release, mayPlan, mayWrite } = cell
-  const name = channelName(channel)
-  const title = rowName ? t('sending.cellTitle', { channel: name, language: rowName }) : name
-  const change = useMutation({
-    mutationFn: (patch: { hold: boolean } | { going: boolean }) =>
-      send('PATCH', cellPath(cell), { marker: release.marker, ...patch }),
-    onSettled: () => refresh(entry),
-  })
-  const close = () => setOpen(undefined)
-  return (
-    <fieldset aria-label={title} className="flex min-w-0 flex-wrap items-center gap-x-1 border-t py-0.5">
-      <span className="w-1/4 min-w-0 break-words font-medium">{name}</span>
-      {mayPlan || mayWrite || release.sent ? (
-        <Button
-          ref={trigger}
-          variant="ghost"
-          size="sm"
-          data-label={label.is}
-          data-cell={cellPath(cell)}
-          aria-label={t('sending.cell', { name: title, label: said })}
-          aria-haspopup="dialog"
-          className="h-auto min-h-8 flex-1 justify-start px-1 py-1 text-start font-normal whitespace-normal data-[label=due]:font-semibold data-[label=not_going]:text-muted-foreground"
-          onClick={() => setOpen('details')}
-        >
-          {said}
-        </Button>
-      ) : (
-        <span data-label={label.is} className="flex-1 py-1 text-muted-foreground">
-          {said}
-        </span>
-      )}
-      {mayPlan && (
-        <>
-          {release.going && (
-            <>
-              <Plan entry={entry} releases={[release]} title={t('planning.planFor', { name: title })}>
-                {t('planning.plan')}
-              </Plan>
-              <MarkSent {...cell} title={title} />
-            </>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t('planning.actions', { name: title })}
-                  disabled={change.isPending}
-                  focusableWhenDisabled
-                />
-              }
-            >
-              <EllipsisIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
-              {release.going && (
-                <DropdownMenuItem onClick={() => change.mutate({ hold: !release.hold })}>
-                  {t(release.hold ? 'planning.resume' : 'sending.hold')}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => change.mutate({ going: !release.going })}>
-                {t(release.going ? 'sending.not_going' : 'planning.going')}
-              </DropdownMenuItem>
-              {others.length > 1 && (
-                <DropdownMenuItem onClick={() => setOpen('all')}>{t('planning.planChannel')}</DropdownMenuItem>
-              )}
-              <DropdownMenuItem onClick={() => setOpen('details')}>{t('planning.details')}</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {change.error && (
-            <div className="basis-full">
-              <ProblemText error={change.error} />
-            </div>
-          )}
-        </>
-      )}
-      {open === 'all' && (
-        <Dialog
-          open
-          onOpenChange={value => {
-            if (!value) close()
-          }}
-        >
-          <When
-            entry={entry}
-            title={t('planning.planFor', { name })}
-            releases={others}
-            names={others.map(each => languageName(each.language))}
-            close={close}
-          />
-        </Dialog>
-      )}
-      {open === 'details' && <Details {...cell} title={title} close={close} trigger={trigger} />}
-    </fieldset>
-  )
-}
 
 interface DetailsProps extends Address {
   title: string
@@ -137,13 +24,12 @@ interface DetailsProps extends Address {
   mayWrite: boolean
   before?: (() => Promise<boolean>) | undefined
   close: () => void
-  trigger: React.RefObject<HTMLButtonElement | null>
 }
 
-function Details({ title, close, trigger, ...cell }: DetailsProps) {
+export function Details({ title, close, ...cell }: DetailsProps) {
   const { t } = useTranslation()
   const id = useId()
-  const { release, channel, entry, mayWrite, mayPlan } = cell
+  const { release, channel, entry, mayWrite } = cell
   const [text, setText] = useState<string>()
   const [error, setError] = useState<unknown>()
   const [saved, setSaved] = useState(false)
@@ -186,6 +72,16 @@ function Details({ title, close, trigger, ...cell }: DetailsProps) {
   }
   useUnsaved(text !== undefined, async () => Boolean(await finish()))
   const conflict = isAbout(error, 'changed')
+  // Without text of its own there is no box, only its name to add, as on the page. Someone who can only write came
+  // here for the text, so it is open for them.
+  const [isAdding, setAdding] = useState(!cell.mayPlan)
+  const [isReached, setReached] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
+  const isOpen = isAdding || text !== undefined || Boolean(release.text) || Boolean(error)
+  // At once, before the dialog notices that the button which had the focus has gone.
+  useLayoutEffect(() => {
+    if (isReached) box.current?.focus()
+  }, [isReached])
   return (
     <Dialog
       open
@@ -194,28 +90,32 @@ function Details({ title, close, trigger, ...cell }: DetailsProps) {
       }}
     >
       <DialogContent
-        finalFocus={trigger}
+        // Back to the button that says how it stands, also when the dialog was opened from its menu.
+        finalFocus={() => document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(cellPath(cell))}"]`)}
         className="max-h-[calc(100svh-2rem)] overflow-y-auto"
         onSubmit={event => event.stopPropagation()}
       >
         <DialogHeader>
           <DialogTitle className="pe-8 leading-snug break-words">{title}</DialogTitle>
         </DialogHeader>
-        {mayPlan && (
-          <MarkSent
-            {...cell}
-            finish={finish}
-            close={close}
-            afterUndo={() => {
-              const target = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(cellPath(cell))}"]`)
-              target?.focus()
+        {mayWrite && !isOpen && (
+          <button
+            type="button"
+            className={`${addPill} self-start`}
+            onClick={() => {
+              setAdding(true)
+              setReached(true)
             }}
-          />
+          >
+            <PlusIcon aria-hidden className="size-3.5" />
+            {t('sending.text', { name: channelName(channel) })}
+          </button>
         )}
-        {mayWrite && (
+        {mayWrite && isOpen && (
           <Row>
             <FieldLabel htmlFor={id}>{t('sending.text', { name: channelName(channel) })}</FieldLabel>
             <Textarea
+              ref={box}
               id={id}
               lang={release.language}
               value={text ?? release.text ?? ''}

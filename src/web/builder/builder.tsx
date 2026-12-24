@@ -54,7 +54,7 @@ export function Builder({
 }) {
   const { t } = useTranslation()
   const id = useId()
-  const { access } = useMe()
+  const { access, languages } = useMe()
   // What was last saved. Someone else's later changes don't replace what is being typed here.
   const [saved, setSaved] = useState(type)
   const [draft, setDraft] = useState(start)
@@ -211,6 +211,9 @@ export function Builder({
               onChange={more => changeField(field, more)}
               onRemove={() => remove(field)}
               problems={aboutField(field)}
+              languages={draft.languages && languages.length > 1}
+              sharing={sharing}
+              sending={draft.sending}
             >
               <Settings
                 field={field}
@@ -248,7 +251,8 @@ export function Builder({
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Preview fields={shown} />
+          {/* What is saved is what a new entry shows. Changes not saved yet can only be tried here. */}
+          <Preview fields={shown} saved={dirty ? undefined : saved} />
         </div>
       </section>
 

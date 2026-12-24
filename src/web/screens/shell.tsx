@@ -23,6 +23,7 @@ import type { Session } from '../../shared/people.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { refreshSession, send, useSession, useTypes } from '../api.ts'
 import { Peek } from '../card/peek.tsx'
+import { Questions } from '../parts/ask.tsx'
 import { Button } from '../parts/button.tsx'
 import { Entrance, Unreachable, useTitle } from '../parts/entrance.tsx'
 import { Mark } from '../parts/mark.tsx'
@@ -150,6 +151,7 @@ function Inside() {
       </div>
       <Peek />
       <Notices />
+      <Questions />
     </>
   )
 }
@@ -264,7 +266,7 @@ export function Page({
   children,
 }: {
   title: string
-  /** For a screen that shows its title in another way. */
+  /** For a screen with a heading of its own, such as the face of an entry. */
   quiet?: boolean
   /** For a screen with a table, which needs all the space there is. */
   wide?: boolean
@@ -283,15 +285,17 @@ export function Page({
     <div className={`mx-auto flex w-full flex-col gap-8 ${wide ? 'max-w-7xl' : 'max-w-4xl'}`}>
       <div className="flex flex-col gap-3">
         {before}
-        <div className={quiet ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-3'}>
-          <div className="flex min-w-0 items-center gap-3">
-            {icon}
-            <h1 data-slot="page-title" className="min-w-0 text-2xl font-semibold tracking-tight break-words">
-              {title}
-            </h1>
+        {!quiet && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {icon}
+              <h1 data-slot="page-title" className="min-w-0 text-2xl font-semibold tracking-tight break-words">
+                {title}
+              </h1>
+            </div>
+            {actions}
           </div>
-          {actions}
-        </div>
+        )}
       </div>
       {children}
     </div>

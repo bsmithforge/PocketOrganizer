@@ -279,8 +279,13 @@ describe('next: needed', () => {
 describe('next: sends', () => {
   const post = type([name], { sending: true })
   const grid = (releases: Release[], channels = ['blog', 'mail']) => ({ channels, releases })
-  const names = (releases: Release[], context: Partial<Parameters<typeof cardOf>[2]> = {}, t = post) =>
-    cardOf(entry(), t, { zone, now, grid: grid(releases), ...context }).next.map(
+  const names = (
+    releases: Release[],
+    context: Partial<Parameters<typeof cardOf>[2]> = {},
+    t = post,
+    shown: Partial<Entry> = {},
+  ) =>
+    cardOf(entry({}, shown), t, { zone, now, grid: grid(releases), ...context }).next.map(
       each => `${each.is}:${'channel' in each ? each.channel : ''}`,
     )
 
@@ -364,13 +369,11 @@ describe('next: sends', () => {
   })
 
   test('with channels, leaves out a language the channel does not take', () => {
-    const releases = [
-      release('blog', 'en', { planned: { day: '2026-12-19' } }),
-      release('blog', 'de', { planned: { day: '2026-12-19' } }),
-    ]
-    expect(names(releases, { channels: [channel('blog', ['en']), channel('mail')] })).toEqual(['due:blog'])
+    const releases = [release('blog', 'de', { planned: { day: '2026-12-19' } })]
+    const german = { language: 'de' }
+    expect(names(releases, { channels: [channel('blog', ['en']), channel('mail')] }, post, german)).toEqual([])
     // No languages listed means every language.
-    expect(names(releases, { channels: [channel('blog', []), channel('mail')] })).toEqual(['due:blog', 'due:blog'])
+    expect(names(releases, { channels: [channel('blog', []), channel('mail')] }, post, german)).toEqual(['due:blog'])
   })
 
   test('with channels, leaves out a channel that is not among them', () => {
@@ -380,7 +383,19 @@ describe('next: sends', () => {
 
   test('without channels, nothing is left out for that reason', () => {
     const releases = [release('blog', 'de', { planned: { day: '2026-12-19' } })]
-    expect(names(releases)).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { language: 'de' })).toEqual(['due:blog'])
+  })
+
+  test('speaks for the plans of the language it is shown in', () => {
+    const releases = [
+      release('blog', 'en', { planned: { day: '2026-12-19' } }),
+      release('mail', 'fr', { planned: { day: '2026-12-20' } }),
+    ]
+    // In English, French is named only while it isn't written. When it goes out is left to the French side.
+    const french = { translated: ['fr'] }
+    expect(names(releases, {}, post, french)).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { ...french, language: 'en' })).toEqual(['due:blog'])
+    expect(names(releases, {}, post, { ...french, language: 'fr' })).toEqual(['planned:mail'])
   })
 
   test('without a grid there is nothing to send', () => {
@@ -401,34 +416,45 @@ describe('next: unwritten', () => {
   const grid = (releases: Release[]) => ({ channels: ['blog'], releases })
   const unwritten = (t: EntryType, e: Entry, releases: Release[]) =>
     cardOf(e, t, { zone, now, grid: grid(releases) }).next.filter(each => each.is === 'unwritten')
+  const german = (more: Partial<Entry> = {}) => entry({}, { language: 'de', ...more })
 
-  test('names a language with a plan and nothing written, once', () => {
+  test('names a language with a plan and nothing written, once, in the first language and in its own', () => {
     const releases = [release('blog', 'de', { planned }), release('blog', 'de', { planned: { day: '2027-02-01' } })]
     expect(unwritten(post, entry(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, entry({}, { language: 'en' }), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, german(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+  })
+
+  test('in another language, speaks only for that one', () => {
+    const releases = [release('blog', 'de', { planned }), release('blog', 'fr', { planned })]
+    expect(unwritten(post, german(), releases)).toEqual([{ is: 'unwritten', language: 'de' }])
+    expect(unwritten(post, german({ translated: ['de'] }), releases)).toEqual([])
   })
 
   test('does not name the main language or a translated one', () => {
     const releases = [release('blog', 'en', { planned }), release('blog', 'fr', { planned })]
     expect(unwritten(post, entry({}, { translated: ['fr'] }), releases)).toEqual([])
+    expect(unwritten(post, entry({}, { language: 'fr', translated: ['fr'] }), releases)).toEqual([])
   })
 
   test('needs a plan that is going and not on hold', () => {
-    const releases = [
-      release('blog', 'de', {}),
-      release('blog', 'fr', { planned, hold: true }),
-      release('blog', 'es', { planned, going: false }),
-    ]
-    expect(unwritten(post, entry(), releases)).toEqual([])
+    const on = (language: string, more: Partial<Release>) => [language, [release('blog', language, more)]] as const
+    for (const [language, releases] of [
+      on('de', {}),
+      on('fr', { planned, hold: true }),
+      on('es', { planned, going: false }),
+    ])
+      expect(unwritten(post, entry({}, { language }), [...releases])).toEqual([])
   })
 
   test('is for types with languages only', () => {
     const plain = type([name], { sending: true, languages: false })
-    expect(unwritten(plain, entry(), [release('blog', 'de', { planned })])).toEqual([])
+    expect(unwritten(plain, german(), [release('blog', 'de', { planned })])).toEqual([])
   })
 
   test('comes after what is needed and before the sends', () => {
     const t = type([name, field('body', 'text', { required: true })], { sending: true, languages: true })
-    const c = cardOf(entry(), t, {
+    const c = cardOf(german(), t, {
       zone,
       now,
       grid: grid([release('blog', 'de', { planned: { day: '2026-12-19' } })]),
@@ -535,6 +561,57 @@ describe('next: dates', () => {
     expect(dates(t, { born: '' })).toEqual([])
   })
 
+  describe('with an end', () => {
+    const [start, end] = [field('start', 'date_time'), field('end', 'date_time')]
+    const event = type([name, start, end], {
+      calendar: true,
+      dates: [{ field: start.id, end: end.id, yearly: false }],
+    })
+    const next = (values: Entry['values'], at = now) => cardOf(entry(values), event, { zone, now: at }).next
+    const london = (at: string) => ({ at, zone })
+
+    test('is under way from its start until its end, and says when it ends', () => {
+      const going = { start: london('2026-12-19T10:00:00.000Z'), end: london('2026-12-19T15:00:00.000Z') }
+      expect(next(going)).toEqual([
+        {
+          is: 'date',
+          field: start,
+          day: '2026-12-19',
+          days: 0,
+          at: '2026-12-19T10:00:00.000Z',
+          until: { day: '2026-12-19', days: 0, at: '2026-12-19T15:00:00.000Z' },
+        },
+      ])
+      // Before it starts, it comes next as a start. Once it ended, there is nothing to say.
+      expect(next(going, new Date('2026-12-19T09:00:00.000Z'))[0]).not.toHaveProperty('until')
+      expect(next(going, new Date('2026-12-19T15:00:00.000Z'))).toEqual([])
+    })
+
+    test('a day alone lasts all of that day, at either end', () => {
+      expect(next({ start: '2026-12-17', end: '2026-12-19' })[0]).toMatchObject({
+        days: -2,
+        until: { day: '2026-12-19', days: 0 },
+      })
+      expect(next({ start: '2026-12-17', end: '2026-12-18' })).toEqual([])
+      expect(next({ start: london('2026-12-19T11:59:00.000Z'), end: '2026-12-21' })[0]).toMatchObject({
+        until: { day: '2026-12-21', days: 2 },
+      })
+      expect(next({ start: '2026-12-19', end: london('2026-12-19T11:00:00.000Z') })).toEqual([])
+    })
+
+    test('comes before anything else, since it is going on now', () => {
+      const both = type([name, start, end, born], {
+        calendar: true,
+        dates: [
+          { field: born.id, yearly: false },
+          { field: start.id, end: end.id, yearly: false },
+        ],
+      })
+      const c = cardOf(entry({ born: '2026-12-19', start: '2026-12-18', end: '2026-12-20' }), both, { zone, now })
+      expect(c.next.map(each => (each.is === 'date' ? each.field.key : each.is))).toEqual(['start', 'born'])
+    })
+  })
+
   describe('that come every year', () => {
     const yearly = (...fields: Field[]) =>
       type([name, ...fields], { calendar: true, dates: fields.map(each => ({ field: each.id, yearly: true })) })
@@ -577,12 +654,16 @@ describe('next: order and trash', () => {
     channels: ['blog'],
     releases: [
       release('blog', 'de', { planned: { day: '2026-12-01' } }),
-      release('blog', 'en', { planned: { day: '2027-01-05' } }),
+      release('mail', 'de', { planned: { day: '2027-01-05' } }),
     ],
   }
 
   test('is needed, unwritten, due, planned, then dates', () => {
-    const c = cardOf(entry({ on: '2026-12-22' }), post, { zone, now, grid })
+    const c = cardOf(entry({ on: '2026-12-22' }, { language: 'de' }), post, {
+      zone,
+      now,
+      grid: { ...grid, channels: ['blog', 'mail'] },
+    })
     expect(c.next.map(each => each.is)).toEqual(['needed', 'unwritten', 'due', 'planned', 'date'])
   })
 

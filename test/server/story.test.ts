@@ -1,0 +1,107 @@
+// The story of an entry: notes, values, when it was added, changes, stages, plans and sends, in one timeline.
+
+import { expect, test } from 'vitest'
+import type { Story, StoryItem } from '../../src/shared/story.ts'
+import { type Browser, setUpInstall } from './browser.ts'
+import { makeChannel } from './channels-tools.ts'
+import { onBothEngines } from './engines.ts'
+import { longAgo, makeType } from './history-tools.ts'
+
+const kindOf = (each: StoryItem) => ('added' in each && each.added ? 'added' : each.kind)
+async function story(who: Browser, id: string, query = '') {
+  const { status, json, codes } = await who.ask('GET', `/entries/${id}/story?${query}`)
+  if (status !== 200) throw new Error(`Refused: ${status} ${codes}`)
+  return json as Story
+}
+const kinds = async (who: Browser, id: string, query = '') => (await story(who, id, query)).items.map(kindOf)
+
+onBothEngines('the story', db => {
+  async function setUp() {
+    const install = await setUpInstall(db())
+    const { owner } = install
+    const blog = await makeChannel(owner, { name: 'Blog' })
+    const type = await makeType(owner, {
+      ...{ name: 'Goat', plural: 'Goats', sending: true, channels: [{ id: blog.id }] },
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Vet', kind: 'text' },
+        { name: 'Weight', kind: 'number', running: true },
+        { name: 'Stage', kind: 'choice', steps: true, options: [{ name: 'New' }, { name: 'Settled' }] },
+      ],
+    })
+    const stage = type.fields.find(each => each.key === 'stage')!.options!.find(each => each.name === 'Settled')!
+    const { json: entry } = await owner.ask('POST', '/entries', { type: type.id, values: { name: 'Juniper' } })
+    // What comes after it is a change of its own, not part of adding it.
+    await longAgo(db(), entry.id)
+    const { json: now } = await owner.ask('GET', `/entries/${entry.id}`)
+    const changed = await owner.ask('PATCH', `/entries/${entry.id}`, {
+      marker: now.marker,
+      values: { vet: 'Dr Ada', stage: stage.id },
+    })
+    expect(changed.status).toBe(200)
+    await owner.ask('POST', `/entries/${entry.id}/log`, { text: 'Ate the fence' })
+    await owner.ask('POST', `/entries/${entry.id}/log`, { field: 'weight', value: 12.5 })
+    const cell = `/entries/${entry.id}/releases/en/${blog.id}`
+    const marker = async () => (await owner.ask('GET', `/entries/${entry.id}/releases`)).json.releases[0].marker
+    await owner.ask('PATCH', cell, { marker: 0, planned: '2099-01-02' })
+    expect((await owner.ask('POST', `${cell}/sends`, { marker: await marker(), anyway: true })).status).toBe(201)
+    // Sending clears the plan, and the story shows the plans there are now.
+    await owner.ask('PATCH', cell, { marker: await marker(), planned: '2099-02-03' })
+    return { ...install, entry, blog }
+  }
+
+  test('one timeline has every kind, newest first, and says who added it', async () => {
+    const { owner, entry } = await setUp()
+    const all = await story(owner, entry.id)
+    expect(new Set(all.items.map(kindOf))).toEqual(
+      new Set(['added', 'edit', 'stage', 'note', 'reading', 'send', 'plan']),
+    )
+    const added = all.items.find(each => kindOf(each) === 'added')!
+    expect(added).toMatchObject({ kind: 'edit', fields: [], by: { name: expect.any(String) } })
+    // Adding it is the oldest thing that happened, apart from a plan for later.
+    expect(
+      all.items
+        .filter(each => each.kind !== 'plan')
+        .map(kindOf)
+        .at(-1),
+    ).toBe('added')
+    const edit = all.items.find(each => kindOf(each) === 'edit')!
+    expect(edit).toMatchObject({ fields: ['Vet'] })
+  })
+
+  test('says it was added when it was, though what is written soon after is part of adding it', async () => {
+    const { owner } = await setUpInstall(db())
+    const type = await makeType(owner, {
+      ...{ name: 'Hen', plural: 'Hens' },
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Arrived', kind: 'date' },
+      ],
+    })
+    const { json: entry } = await owner.ask('POST', '/entries', { type: type.id, values: { name: 'Marigold' } })
+    const later = () => new Promise(done => setTimeout(done, 20))
+    await later()
+    await owner.ask('POST', `/entries/${entry.id}/log`, { text: 'Limps a little' })
+    await later()
+    const { json: now } = await owner.ask('GET', `/entries/${entry.id}`)
+    const changed = await owner.ask('PATCH', `/entries/${entry.id}`, {
+      marker: now.marker,
+      values: { arrived: '2026-12-23' },
+    })
+    expect(changed.status).toBe(200)
+    const { items } = await story(owner, entry.id)
+    expect(items.map(kindOf)).toEqual(['note', 'added'])
+    // Within the moment of adding, rather than when the last change of that version was made.
+    expect(Date.parse((items[1] as { at: string }).at) - Date.parse(entry.added.at)).toBeLessThan(15)
+  })
+
+  test('narrows to where it went, to changes, to notes and to one running field', async () => {
+    const { owner, entry } = await setUp()
+    expect(new Set(await kinds(owner, entry.id, 'kind=went'))).toEqual(new Set(['send', 'plan']))
+    expect(new Set(await kinds(owner, entry.id, 'kind=changes'))).toEqual(new Set(['added', 'edit', 'stage']))
+    expect(await kinds(owner, entry.id, 'kind=note')).toEqual(['note'])
+    expect(await kinds(owner, entry.id, 'field=weight')).toEqual(['reading'])
+    expect(new Set(await kinds(owner, entry.id, 'kind=edit'))).toEqual(new Set(['added', 'edit']))
+    expect((await owner.ask('GET', `/entries/${entry.id}/story?kind=everything`)).status).toBe(400)
+  })
+})

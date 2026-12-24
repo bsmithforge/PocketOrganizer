@@ -46,16 +46,29 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   }))
 }
 
-/** How many entries each type has, apart from those in the trash. */
-export async function countEntries(db: Database, brand: string): Promise<Map<string, number>> {
+/** How many entries each type has, apart from those in the trash, and how many are in the trash. */
+export async function countEntries(db: Database, brand: string): Promise<Map<string, Counts>> {
   const rows = await db
     .selectFrom('entries')
-    .select(({ fn }) => ['type_id', fn.countAll<number | string>().as('count')])
+    .select(({ fn }) => [
+      'type_id',
+      fn.countAll<number | string>().as('all'),
+      fn.count<number | string>('trashed_at').as('trashed'),
+    ])
     .where('brand_id', '=', brand)
-    .where('trashed_at', 'is', null)
     .groupBy('type_id')
     .execute()
-  return new Map(rows.map(each => [each.type_id, Number(each.count)]))
+  return new Map(
+    rows.map(each => [
+      each.type_id,
+      { entries: Number(each.all) - Number(each.trashed), trashed: Number(each.trashed) },
+    ]),
+  )
+}
+
+export interface Counts {
+  entries: number
+  trashed: number
 }
 
 /** Whether a type has any entries at all, also in the trash. */

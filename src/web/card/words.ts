@@ -8,11 +8,11 @@ import { type Grid, today } from '../../shared/sending.ts'
 import { translated } from '../../shared/translations.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { hereZone } from '../calendar/days.ts'
-import { useWords } from '../entry/words.ts'
 import { useMe } from '../screens/shell.tsx'
 import { channelName, useChannels } from '../sending/read.ts'
-import { languageName, locale } from '../text/format.ts'
+import { formatClock, languageName, locale } from '../text/format.ts'
 import { type Card, type CardEntry, cardOf, type Next } from './content.ts'
+import { useLine } from './line.ts'
 
 interface Whole {
   whole?: boolean
@@ -24,23 +24,16 @@ export interface Said extends Card {
   line: string
   /** Each thing that comes next, in words. */
   said: string[]
+  /** What these words are about, in the same order. */
+  shownNext: Next[]
 }
 
 type Of = CardEntry & Partial<Pick<Entry, 'language'>> & { grid?: Grid | undefined }
 
-function useLine() {
-  const words = useWords()
-  return (fields: Field[], entry: CardEntry) =>
-    fields
-      .map(field => words(field, entry.values[field.key], entry.linked))
-      .filter(Boolean)
-      .join(' · ')
-}
-
 /** A search row has no stage or Next line. Its missing fields may have values. */
 export function useRow(entry: CardEntry, type: EntryType) {
   const line = useLine()
-  return { ...pictureOf(entry, type), line: line(summaryOf(entry, type), entry) }
+  return { ...pictureOf(entry, type), line: line(summaryOf(entry, type), entry, type) }
 }
 
 /**
@@ -65,15 +58,24 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
         return t('card.needed', { name: name(next.field) })
       case 'unwritten':
         return t('card.unwritten', { language: languageName(next.language) })
-      case 'date':
-        return next.days < 2
-          ? t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) })
-          : t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
+      case 'date': {
+        // Times by the reader's clock, as the days are.
+        const at = (when: string, moment: string | undefined) =>
+          moment ? t('card.at', { when, time: formatClock(moment) }) : when
+        const { until } = next
+        if (until) {
+          if (until.days === 0 && !until.at) return t('card.underWayToday')
+          const day = until.days === 0 ? '' : until.days === 1 ? t('card.tomorrow') : dayIn(until.day, today(zone))
+          return t('card.underWay', { when: day ? at(day, until.at) : formatClock(until.at!) })
+        }
+        if (next.days > 1)
+          return t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
+        return at(t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) }), next.at)
+      }
     }
     const channel = channels?.find(each => each.id === next.channel)
-    const called = channel ? channelName(channel) : ''
-    const where =
-      next.language === here ? called : t('card.inLanguage', { channel: called, language: languageName(next.language) })
+    // Only plans in the language it is shown in come next, so the channel's name is enough.
+    const where = channel ? channelName(channel) : ''
     if (next.is === 'due') return t('card.due', { where })
     const { day, at } = next.planned
     const days = daysFrom(now, day)
@@ -82,12 +84,9 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
     return t('card.planned', { where, when: time ? t('card.at', { when, time }) : when })
   }
 
-  return {
-    ...card,
-    line: line(card.summary, entry),
-    // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
-    said: card.next.filter(each => !('channel' in each) || channels).map(say),
-  }
+  // A channel's name comes a moment later than the entry. Until then, nothing is said about it.
+  const shownNext = card.next.filter(each => !('channel' in each) || channels)
+  return { ...card, line: line(card.summary, entry, type), said: shownNext.map(say), shownNext }
 }
 
 /** A day in few letters: with its weekday within a week, and with its year when that isn't this one. */

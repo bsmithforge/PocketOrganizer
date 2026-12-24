@@ -2,7 +2,7 @@
 
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
-import type { Moment } from '../../shared/fields/date.ts'
+import { isDay, isMoment } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { Field } from '../../shared/types.ts'
 import { useMe } from '../screens/shell.tsx'
@@ -24,9 +24,10 @@ export function useWords() {
       case 'toggle':
         return t(value ? 'entry.yes' : 'entry.no')
       case 'date':
-        return /^\d{4}-\d\d-\d\d$/.test(String(value)) ? formatDay(String(value)) : String(value)
       case 'date_time':
-        return typeof value === 'object' ? formatMoment(value as Moment, timeZone) : String(value)
+        // A date and time can be a day alone, which reads as a date does.
+        if (isMoment(value)) return formatMoment(value, timeZone)
+        return isDay(String(value)) ? formatDay(String(value)) : String(value)
       case 'choice':
       case 'choices':
         return list.map(option).join(', ')

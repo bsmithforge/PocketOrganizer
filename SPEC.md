@@ -148,7 +148,7 @@ Targets to be checked in CI. They are not measurements.
 - Idle memory under 150 MB, comfortable on a 512 MB server
 - Image under 250 MB uncompressed
 - Ready to serve within 2 seconds of starting
-- The first page loads up to 285 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen
+- The first page loads up to 290 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry
 
 ## 4. Concepts
 
@@ -221,7 +221,9 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 Any field can be used to filter, sort and group, and there is nothing to set up for that. Only long and formatted text can't be grouped by, since it hardly ever repeats.
 
-Date and time fields use the time zone in the settings unless another is chosen, so an event in Paris keeps Paris time. Plain dates, such as a birthday, have no time zone and never shift.
+A date and time field holds a day, and a time if it has one. A day alone is the whole day, and like a plain date, such as a birthday, it has no time zone and never shifts. A time uses the time zone in the settings unless another is chosen, so an event in Paris keeps Paris time.
+
+Where a date ends, as the type's dates pair them, begins at its start when it is added, moves along when the start moves, so that it lasts as long, and can't come before the start.
 
 ### Changing a type later
 
@@ -443,7 +445,7 @@ A channel can be marked **A website reads this from PocketOrganizer**. Then:
 - A channel can be limited to some languages, such as a French-only Facebook page.
 - A cell exists before its text does, so a missing French version shows as work to do.
 - Adding a channel later affects new entries only, with an offer to apply it to existing ones. A language that is added is there for every entry at once, with its text still to be written.
-- **Copy for posting** copies the channel's text, as formatted or plain text depending on the channel.
+- **Text to copy** copies the channel's text, as formatted or plain text depending on the channel.
 - Times are stored in UTC and shown in your time zone.
 
 ## 9. Interface
@@ -503,9 +505,9 @@ A song, a goat or a post should feel like something you hold and add to, not an 
 - A thing starts with a name, from anywhere: the line at the top of a list or a list widget, or a new name typed into a link, such as "New person: Ada". It is saved at once.
 - Fields that are still empty are a row of their names. Choosing one adds its line, so the page grows as the thing does. A required field that is empty stays a line, and says it is needed.
 - **Add…** takes any name. One the type has adds that field, and a new one becomes a field of this thing only, with its kind guessed from its first value.
-- A picture or a file dropped on the page goes where it fits: its first empty field of that kind, or else a new note. A web address that is pasted goes to an empty web address field the same way. Where there is more than one place, it asks which.
+- A picture or a file dropped on the page goes where it fits: its first empty field of that kind, or else a field of this thing only. A web address that is pasted goes to an empty web address field the same way. Where there is more than one place, it asks which.
 - A value has no box until someone reaches for it. Clicking anything changes it, and it saves as it goes.
-- Someone who can only look sees the same page, without the names to add or the menus. Something in the trash is the same page, faded, with Restore at the top.
+- Someone who can only look sees the same page, without the names to add or anything that changes it. Something in the trash is the same page, with Restore at the top.
 - What is rarely needed is in one "⋯" menu: its history, its short name, Duplicate and Delete. Deleting moves it to the trash at once, with Undo.
 
 **Another language** is the same thing in other words: the same page, with each field that varies written beside the first language on a wide screen. What every language shares stays with the first language and is one line here.
@@ -1120,6 +1122,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server, then on someone's own computer. Google Drive later |
 | On your own computer | In phase 3, the same app with no hosting. How it is packaged isn't decided yet |
+| Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
+| A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
+| An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Licence | MIT |
 
 ### Open

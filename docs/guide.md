@@ -9,37 +9,49 @@ PocketOrganizer knows nothing about what you keep track of until you tell it. Ea
 1. Press **Add a type** in the menu, and pick a starting point. *Blank* has only a name.
 2. Say what one of them is called, and what several are called.
 3. Add a field for each thing you want to write down, and choose its kind: a date, a number, one choice from a list, a picture, a link to another entry.
-4. Under **Try the form** you see how it will look. Press **Add this type** when you like it.
+4. **Try the form** shows how an entry will look. Press **Add this type** when you like it.
+
+Each part after the fields, such as languages or sending, is one line that says how it stands, and opens when you choose it. Once the type is saved, **Try the form** opens a new entry, which is kept only once it has a name.
 
 Two or three fields are plenty to begin with. You can add, rename and remove fields at any time. A removed field keeps what was written in it, so you can bring it back.
 
 ## Add entries
 
-Open the type and press the button that adds one, such as **Add Animal**. Everything saves by itself while you write.
+Open the type, type a name in the line at the top, such as **New animal…**, and press Enter. The line is ready for the next one at once. **Add Animal** opens the whole page of a new one instead.
 
-- **Links** connect entries, such as a song to the people who wrote it. The other entry shows it too, under *Linked from*.
-- **Something only this one needs** can be a field of its own: **Add a field to this one only**. If it turns out that they all need it, give it to all of them later.
+Each entry is one page that grows as you add to it. At the top is its face: its picture, its name, a line of what is in it, and **Next**, which says what it still needs and takes you there. Its values are lines below. Everything saves by itself.
+
+- **A value is text until you reach for it.** Click it, or press Enter on it, to change it. Enter or moving on saves it, and Escape puts it back. A choice, a date or a switch saves as soon as it is picked.
+- **An empty field is a name to add,** such as **+ Arrived**. One that is needed is a line that says **Needed**. **Add…** finds any other by its name.
+- **A date and time starts with a day.** That alone is the whole day. **Add time** gives it a time, with its time zone beside it, such as **Paris time**, which you can change to where it happens. The clock stays as you wrote it. The cross takes the time away again.
+- **Something only this one needs** can be a field of its own: type its name in **Add…**. Its kind is guessed from what you type in it first, and can be changed. If it turns out that they all need it, give it to all of them later.
+- **Links** connect entries, such as a song to the people who wrote it. Type a name to find one, or choose **New person: Ada** to add someone who isn't there yet. The other entry shows the link too, under *Linked from*.
+- **A picture, a file or a web address** can be dropped or pasted on the page. It goes to the field it fits, and asks which when more than one does.
 - **In longer texts,** type `/` to add a heading, a list, a picture or a table.
-- **Another one like it:** press **Duplicate** on an entry. The copy has the same fields in every language, but none of the notes, earlier versions or sends.
+- **The "⋯" menu** has the earlier versions, the short name, **Duplicate** and **Delete**. A copy has the same fields in every language, but none of the notes, earlier versions or sends, and it starts again at the first of its steps.
+- **In a list,** a choice, a date or a switch can be changed where it shows, without opening the entry.
+
+A new entry that you leave without a name is simply gone if nothing was written in it. If something was, you are asked first.
 
 ## Change several at once
 
 In a list, tick the box beside each entry you want, or the one at the top for all of them. Holding Shift ticks everything between two. Up to 100 can be chosen, and a bar at the bottom shows what you can do with them:
 
 - **Change** sets a field, or empties it. Tags, choices and links can also have something added or taken out, and the rest stays.
-- **Mark sent** records that the same cell of each went out.
+- **Plan…** gives the same channel of each a day, such as **Tomorrow**, with a time if you like. It plans one language, or every language of that channel at once. Each keeps its own text, and stays on hold if it was.
+- **Mark sent** records at once that the same cell of each went out. The bar says which had empty fields, and **Undo** takes it back.
 - **Delete** puts them in the trash. **Undo** brings them back right away.
 
 Each one is changed as if on its own. If someone changed one after the list was shown, it stays as it is. The bar then names each one that stayed, and why.
 
 ## In several languages
 
-A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages above its fields: pick one, and write in it.
+A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it.
 
-- **What varies by language** is set for each field: **Varies by language**. Long texts and the name do. A date or a number is usually the same in all of them, and is marked so while you write another language.
+- **What varies by language** is set for each field: **Varies by language**. Long texts and the name do. A date or a number is usually the same in all of them. While you write another language, what they share is one sentence, with a link to change it in the first.
 - **Each language keeps its own earlier versions.** What all languages share is kept with the language the type is written in first.
 - **Settings** lists the languages once there is more than one. The default comes first, and new types start in it. Removing a language hides what was written in it, and adding it again brings that back.
-- **On a wide screen,** writing another language shows the first one beside each field. A language that is **Not written yet** has a button to start from the other text, so you write over it.
+- **On a wide screen,** writing another language shows the first one beside it, to read. Until a language is started, **Start from English**, or whichever comes first, is in its heading, so you write over the other text. On a phone, each field shows the first language under it.
 - **Names can be translated too,** once there is a second language: under **In other languages** where you change a type, for the type, its fields and their options. A view, a file and a note each have a place for theirs as well. A note's is there when you correct it. Where nothing is translated, the original is shown.
 - **A text field of an entry's own** is translated by writing in the other language. Other fields of its own are the same in every language.
 - **A list can be shown in another language** too, with the languages above it. It then shows, sorts and filters by what each entry says there. An entry without a title there yet is called by its first one, and the list says which language that is.
@@ -50,12 +62,13 @@ A type can have its entries written in more than one language. Turn on **Written
 
 For things that go somewhere, such as posts for a blog and social networks, turn on **Sent somewhere** where you change the type. Add the places it goes there, as channels, in the order you want to see them.
 
-- **Each entry shows where it goes:** a row for each language and a column for each channel. Each cell says what is next: **To do**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
-- **Choose a cell** to plan a day, with a time if you like, to hold it, or to say it isn't going there. You can also write text for that channel alone, when it should say something else than the entry.
-- **Mark sent** once you posted it. It keeps an exact copy of what went out, with its pictures, so you can always see what people saw. **Another time, a link or a note** records when it really went, and where it can be seen. If you made a mistake, **Undo** is right there, and **Remove** works later too.
-- **The cell then says Sent 12 Dec,** or how many times it went. If the text changes after that, it says **Changed since sent**, so you know to post it again.
-- **Copy for posting** copies the text for that channel, with its formatting where the channel takes it, ready to paste.
-- **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Switch the language above the list to see another one's.
+- **Each entry shows where it goes:** a line for each channel, with a button that says how it stands: **To do**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
+- **The button opens a short menu** to plan it for today, tomorrow, the next Friday or Monday, or **Another day or time…**, to hold it, or to say it isn't going there. **Text and what went out…** is for text for that channel alone, when it should say something other than the entry, and shows each time it went.
+- **The name of a language** plans all its channels at once. **All languages** shows every language against every channel.
+- **Mark sent** once you posted it. It happens at once, and keeps an exact copy of what went out, with its pictures, so you can always see what people saw. If fields were empty, the notice names them, beside **Undo**. **Correct** records afterwards when it really went, with a link and a note, and **Remove** takes it back later too.
+- **The button then says Sent 12 Dec,** or how many times it went. If the text changes after that, it says **Changed since sent**, so you know to post it again.
+- **Text to copy,** below the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
+- **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Reach for a cell to open the same menu. Switch the language above the list to see another one's.
 - **Find what is coming up** with **Filter**: choose a channel and a language, such as **LinkedIn, French**, then **is planned in the next 7 days**, or **is any of Due**. Save it as a view to have it a click away. **Sort** by a channel puts the soonest first, and **Group** by one puts together what is due, planned, sent and so on.
 - **What goes out** is every field marked **Shared**. Fields of a type that sends start shared, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
 - **A channel you add later** is only for entries added from then on, unless you tick **Also for the entries that are here already**. Any entry can still get another channel with **Also send to**.
@@ -69,6 +82,8 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 
 - **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
 - **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **An event of one day** needs only its start. Adding its end starts at the same day and time, and moving the start moves the end along, so that it lasts as long. An end can't come before its start.
+- **While something goes on,** its card says so, and until when.
 - **A birthday on 29 February** shows on 28 February in other years.
 - **A day stays the same day everywhere.** Something with a time shows on the day your own clock says, with the time where it happens when that is somewhere else.
 - **For things that are sent somewhere,** the calendar shows what is planned and what went out. **To send** on the home screen lists what is planned, with what is due at the top.
@@ -76,21 +91,25 @@ Turn on **On the calendar** where you change a type, and choose which of its dat
 
 ## Notes, and values that change
 
-Every entry has a **log**. Write a note in it whenever something happens, and it keeps the date and your name.
+Every entry has a **story** at its foot. Write a note in it whenever something happens, and it keeps the date and your name. Enter adds the note, and Shift and Enter start a new line.
 
-A field can also remember. Turn on **Keep every value** in its settings, for a weight, a price or a stage. Each new value is then added to the log with its date, and the old ones stay.
+A field can also remember. Turn on **Keep every value** in its settings, for a weight, a price or a stage. Each new value is then added to the story with its date, and the old ones stay.
+
+The story also says when the entry was added and changed, and where it was sent or planned. Changes on the same day are one line. The buttons above it show only notes, the values of one field, where it went or the changes.
 
 ## Find things again
 
 - **Search** in the menu looks through everything you can see, also in notes.
-- **A list** can be filtered, sorted and grouped by any field, and you choose its columns.
-- **Save as a new view** keeps that way of looking at it. Share it, and everyone who can see the type has it too.
+- **A list** can be filtered, sorted and grouped by any field, and you choose its columns. It shows a **Table** or **Cards**. A type that shows a picture in its lists starts as cards, and then each device keeps what you chose last. Space on a row or a card shows its card, and coming back to a list puts you where you were.
+- **Save as a new view** keeps that way of looking at it. Make it **For everyone**, and everyone who can see the type has it too.
 - **Home** shows the lists you want to see first. Press **Arrange** to add, move or remove them. Yours is only for you.
 - **Preview an entry** by pointing at its name in **Recent changes** or moving to it with Tab. The name shows while the card loads. Press Escape to close the card or Enter to open the entry.
 
 ## Nothing is lost by accident
 
-- **Deleted entries** wait in the trash for 30 days.
+- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. Ctrl or Cmd and Z does the same, unless you are writing.
+- **Leaving with something not saved yet** asks first.
+- **Deleted entries** wait in the trash for 30 days, and open on the same page, with **Restore** at the top.
 - **See earlier versions** on an entry shows what changed and who changed it, and goes back to any of them.
 - **If two people change the same thing** at once, you are asked which to keep. The other goes into the earlier versions.
 - **If the connection drops,** go on writing. It is saved once the server answers again.
@@ -111,4 +130,4 @@ A type can be **private**. Then only Owners and the people you pick know about i
 
 ## By keyboard
 
-Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well. In the small calendar, the arrow keys move from day to day, Home and End to the start and end of the week, and Page Up and Page Down to the month before and after.
+Everything works without a mouse. Tab moves on, Enter opens, the arrow keys move through menus, and Escape closes. On an entry, Enter on a value changes it, and Escape puts it back. After a page loads, the first Tab offers to skip the menu. From then on, opening a screen puts you at the start of its content. Where things can be dragged, the arrow keys move them as well. In the small calendar, the arrow keys move from day to day, Home and End to the start and end of the week, and Page Up and Page Down to the month before and after.

@@ -25,6 +25,7 @@ export function FileField({
   value,
   onChange,
   onBusy,
+  chosen,
   attributes: { id, autoFocus: _, ...attributes },
 }: {
   many: boolean
@@ -32,6 +33,8 @@ export function FileField({
   onChange: (ids: string[]) => void
   /** Says when something is still on its way. */
   onBusy?: ((busy: boolean) => void) | undefined
+  /** Files chosen before this showed, which it starts with. */
+  chosen?: File[] | undefined
   attributes: InputAttributes
 }) {
   const { t } = useTranslation()
@@ -55,6 +58,13 @@ export function FileField({
     if (!many) for (const each of uploads) cancel(each.key)
     add(many ? files : files.slice(0, 1))
   }
+  // Once, also when React draws it twice to check it.
+  const started = useRef<File[]>(undefined)
+  useEffect(() => {
+    if (!chosen?.length || started.current === chosen) return
+    started.current = chosen
+    send(chosen)
+  })
   const button = useRef<HTMLButtonElement>(null)
   /** What had the focus is about to go. */
   const focusButton = () => button.current?.focus()
@@ -131,7 +141,7 @@ export function FileField({
           {words}
         </Button>
         <span className="text-sm text-muted-foreground">
-          {mayUpload ? t('files.drop', { size: formatSize(mostUpload) }) : t('files.notHere')}
+          {mayUpload ? t('files.drop', { size: formatSize(mostUpload), count: many ? 2 : 1 }) : t('files.notHere')}
         </span>
         <input
           ref={chooser}
@@ -176,7 +186,7 @@ function Chosen({ id, onRemove }: { id: string; onRemove: () => void }) {
               <span className="min-w-0 truncate">{file.name}</span>
               <span className="shrink-0 text-muted-foreground">{formatSize(file.size)}</span>
             </p>
-            {shown === 'picture' && <FileText file={file} part="description" label={t('files.describe.picture')} />}
+            {shown === 'picture' && <FileText file={file} part="description" label={t('files.describeIfYouLike')} />}
           </div>
         </>
       ) : (

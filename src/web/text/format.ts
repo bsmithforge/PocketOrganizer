@@ -1,7 +1,7 @@
 // Dates and numbers, the way people write them where this browser is from.
 
 import i18next from 'i18next'
-import type { Moment } from '../../shared/fields/date.ts'
+import { isMoment, type Moment, theDay, type When } from '../../shared/fields/date.ts'
 
 /** The browser's own variety of the language the interface is in, such as British English. */
 export function locale() {
@@ -36,6 +36,25 @@ export function formatMoment({ at, zone }: Moment, usual: string) {
   const text = new Intl.DateTimeFormat(locale(), style).format(new Date(at))
   return zone === usual ? text : `${text} (${zoneName(zone)})`
 }
+
+const shortly = (when: When, days: string[], year: string): Intl.DateTimeFormatOptions => ({
+  month: 'short',
+  day: 'numeric',
+  ...(days.every(day => day.startsWith(year)) ? {} : { year: 'numeric' }),
+  ...(isMoment(when) ? { hour: 'numeric', minute: '2-digit', timeZone: when.zone } : { timeZone: 'UTC' }),
+})
+const dateOf = (when: When) => new Date(isMoment(when) ? when.at : `${when}T00:00:00Z`)
+
+/** A day, or a day and time by its own clock, in few letters, such as "Dec 26, 7:00 PM". The year only when it isn't this one. */
+export const formatBrief = (when: When, year: string) =>
+  new Intl.DateTimeFormat(locale(), shortly(when, [theDay(when)], year)).format(dateOf(when))
+
+/** From one day or time to another, saying once what they share: "Dec 23 – 25", "Dec 26, 7:00 – 11:30 PM". Both are days, or times in one zone. */
+export const formatSpan = (start: When, end: When, year: string) =>
+  new Intl.DateTimeFormat(locale(), shortly(start, [theDay(start), theDay(end)], year)).formatRange(
+    dateOf(start),
+    dateOf(end),
+  )
 
 /** When something happened, as the clock of whoever is looking shows it. */
 export const formatTime = (at: string) =>
@@ -92,3 +111,15 @@ export function formatAgo(at: string) {
   const days = Math.round(minutes / (24 * 60))
   return days <= 7 ? ago.format(-days, 'day') : formatDate(at)
 }
+
+/** Languages that write every noun with a capital, even inside a sentence. */
+const capitalNouns = ['de', 'lb']
+
+/**
+ * A name in the middle of a sentence, such as "person" in "New person: Ada". A name that isn't one capital and then
+ * small letters, such as "DVD" or "iPhone app", stays as it is, and so does any name in a language that wants it.
+ */
+export const inSentence = (name: string, language?: string) =>
+  /^\p{Lu}\p{Ll}/u.test(name) && !capitalNouns.includes(language?.split('-')[0] ?? '')
+    ? name[0]!.toLocaleLowerCase(language) + name.slice(1)
+    : name

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { localTime, momentAt } from '../../src/shared/fields/date.ts'
+import { checkMoment, endsBefore, localTime, momentAt, moveEnd } from '../../src/shared/fields/date.ts'
 import { convert, inWords, rules } from '../../src/shared/fields/index.ts'
 import { freeKey, isKey, makeKey } from '../../src/shared/keys.ts'
 import { isIcon } from '../../src/shared/looks.ts'
@@ -48,8 +48,19 @@ describe('each kind accepts only what fits, in one standard form', () => {
           { at: '2026-12-15T13:00Z', zone: 'America/Toronto' },
           { at: '2026-12-15T13:00:00.000Z', zone: 'America/Toronto' },
         ],
+        // A day alone is the whole day, without a time zone.
+        ['2026-12-15', '2026-12-15'],
       ],
-      ['2026-12-15T14:00:00', '2026-02-30T14:00:00Z', { at: '2026-12-15T13:00Z', zone: 'Mars/Base' }, { zone }, 5, []],
+      [
+        '2026-12-15T14:00:00',
+        '2026-02-30T14:00:00Z',
+        '2026-02-30',
+        { at: '2026-12-15T13:00Z', zone: 'Mars/Base' },
+        { at: '2026-12-15', zone },
+        { zone },
+        5,
+        [],
+      ],
     ],
     ['choice', { options }, [['o1', 'o1']], ['Idea', 'o9', ['o1']]],
     [
@@ -143,8 +154,12 @@ describe('changing a kind', () => {
     ['choices', ['o1'], 'choice', 'o1'],
     ['tags', ['a, b', 'c'], 'text', 'a, b, c'],
     ['date', '2026-12-15', 'text', '2026-12-15'],
-    ['date', '2026-12-15', 'date_time', { at: '2026-12-14T23:00:00.000Z', zone }],
+    ['date', '2026-12-15', 'date_time', '2026-12-15'],
     ['date_time', { at: '2026-12-15T23:30:00.000Z', zone }, 'date', '2026-12-16', 'loses'],
+    ['date_time', '2026-12-15', 'date', '2026-12-15'],
+    ['date_time', '2026-12-15', 'text', '2026-12-15'],
+    ['text', '2026-12-15', 'date_time', '2026-12-15'],
+    ['text', '2026-12-15 14:00', 'date_time', { at: '2026-12-15T13:00:00.000Z', zone }],
     ['date_time', { at: '2026-12-15T13:00:00.000Z', zone }, 'text', '2026-12-15 14:00'],
     ['date_time', { at: '2026-12-15T13:00:00.000Z', zone: 'Asia/Tokyo' }, 'text', '2026-12-15 22:00 Asia/Tokyo'],
     ['text', '15/12/2026', 'date', undefined],
@@ -172,6 +187,7 @@ describe('changing a kind', () => {
       ['toggle', false],
       ['date', '2026-12-15'],
       ['date_time', { at: '2026-07-15T13:00:30.000Z', zone: 'Asia/Tokyo' }],
+      ['date_time', '2026-07-15'],
       ['choice', 'o3'],
       ['choices', ['o1', 'o3']],
       ['tags', ['a', 'b']],
@@ -226,4 +242,52 @@ test('keys come from names, in any language', () => {
 test('an icon is one of ours, or any one emoji', () => {
   for (const icon of ['music', '🐐', '👩‍🌾', '🇫🇷']) expect([icon, isIcon(icon)]).toEqual([icon, true])
   for (const icon of ['goat', '🐐🐐', 'a', '', '1']) expect([icon, isIcon(icon)]).toEqual([icon, false])
+})
+
+describe('a date and time that can be a day alone', () => {
+  const paris = (clock: string) => ({ at: momentAt(clock, zone), zone })
+  const tokyo = (clock: string) => ({ at: momentAt(clock, 'Asia/Tokyo'), zone: 'Asia/Tokyo' })
+
+  test('sorts a day before the times of that day, by the clock of each zone', () => {
+    const sorted = [paris('2026-12-15 09:00'), '2026-12-16', '2026-12-15', tokyo('2026-12-15 08:00')]
+      .map(each => rules.date_time.sort!(each))
+      .sort()
+    expect(sorted).toEqual(['2026-12-15', '2026-12-15 08:00', '2026-12-15 09:00', '2026-12-16'])
+  })
+
+  test('an end before its start goes by the moment when both have a time, and else by the day', () => {
+    expect(endsBefore(paris('2026-12-15 14:00'), paris('2026-12-15 13:00'))).toBe(true)
+    expect(endsBefore(paris('2026-12-15 14:00'), paris('2026-12-15 14:00'))).toBe(false)
+    // 9:00 in Tokyo is 1:00 in Paris, so it is before 2:00 in Paris even though its clock says later.
+    expect(endsBefore(paris('2026-12-15 02:00'), tokyo('2026-12-15 09:00'))).toBe(true)
+    // A day alone lasts all of that day.
+    expect(endsBefore(paris('2026-12-15 14:00'), '2026-12-15')).toBe(false)
+    expect(endsBefore('2026-12-15', paris('2026-12-15 00:30'))).toBe(false)
+    expect(endsBefore('2026-12-15', '2026-12-14')).toBe(true)
+  })
+
+  test('an end moves with its start and lasts as long as before', () => {
+    // Times move by the time in between, also across a change of clocks.
+    expect(moveEnd(paris('2026-10-24 20:00'), paris('2026-10-25 20:00'), paris('2026-10-24 22:30'))).toEqual({
+      at: new Date(Date.parse(momentAt('2026-10-24 22:30', zone)) + 25 * 3_600_000).toISOString(),
+      zone,
+    })
+    expect(moveEnd(paris('2026-12-15 14:00'), paris('2026-12-15 16:00'), tokyo('2026-12-16 10:00'))).toEqual(
+      tokyo('2026-12-16 12:00'),
+    )
+    // Days move by days, and a time of an end keeps its clock.
+    expect(moveEnd('2026-12-15', '2026-12-18', '2026-12-16')).toBe('2026-12-19')
+    expect(moveEnd('2026-12-15', '2026-12-18', paris('2026-12-16 10:00'))).toEqual(paris('2026-12-19 10:00'))
+    expect(moveEnd(paris('2026-12-15 14:00'), '2026-12-17', '2026-12-16')).toBe('2026-12-18')
+    // Adding or taking away a time moves nothing.
+    expect(moveEnd('2026-12-15', paris('2026-12-15 14:00'), '2026-12-16')).toBe('2026-12-16')
+    expect(moveEnd(paris('2026-12-15 14:00'), '2026-12-15', paris('2026-12-15 16:00'))).toEqual(
+      paris('2026-12-15 16:00'),
+    )
+  })
+
+  test('where only a moment fits, a day alone is not one', () => {
+    expect(checkMoment('2026-12-15', zone)).toBeUndefined()
+    expect(checkMoment('2026-12-15T14:00:00+01:00', zone)).toEqual({ at: '2026-12-15T13:00:00.000Z', zone })
+  })
 })

@@ -16,6 +16,7 @@ import type {
   Opening,
   Outcome,
   SearchResult,
+  SentOutcome,
   Trace,
 } from '../../shared/entries.ts'
 import { errorCodes } from '../../shared/errors.ts'
@@ -79,6 +80,25 @@ export const outcome = named<Outcome>()(
     failed: z
       .array(z.strictObject({ id, problems: z.array(problem) }))
       .describe('Those that stayed as they were, and why. Each is as it would have been for that entry alone'),
+  }),
+)
+
+export const sentOutcome = named<SentOutcome>()(
+  'SentOutcome',
+  z.strictObject({
+    done: z.array(id).describe('The entries that were marked sent'),
+    failed: z
+      .array(z.strictObject({ id, problems: z.array(problem) }))
+      .describe('Those that stayed as they were, and why. Each is as it would have been for that entry alone'),
+    sends: z
+      .array(
+        z.strictObject({
+          id: id.describe('The send, to take it back'),
+          entry: id,
+          missing: z.array(z.strictObject({ id, name: text })).describe('The required fields that were empty'),
+        }),
+      )
+      .describe('What was recorded for each entry that was marked sent'),
   }),
 )
 
@@ -188,6 +208,9 @@ export const entryType = named<EntryType>()(
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
+    trashed: count
+      .optional()
+      .describe('How many are in the trash. Only for someone who may change types and edit entries of this one'),
   }),
 )
 export const conversion = z.strictObject({
@@ -236,6 +259,12 @@ const entryParts = {
     .array(text)
     .optional()
     .describe('The other languages it has text of its own in, by code. Only for types with languages'),
+  written: z
+    .record(text, z.number().int())
+    .optional()
+    .describe(
+      'For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages',
+    ),
   titleIn: text.optional().describe('The language its title is in, when it has none yet in the one it is shown in'),
 }
 export const entry = named<Entry>()('Entry', z.strictObject(entryParts))
@@ -320,7 +349,13 @@ const storyItem = named<StoryItem>()(
   'StoryItem',
   z.union([
     z.strictObject({ kind: z.enum(['note', 'reading']), item: logItem }),
-    z.strictObject({ kind: z.literal('edit'), id, ...trace.shape, fields: z.array(text) }),
+    z.strictObject({
+      kind: z.literal('edit'),
+      id,
+      ...trace.shape,
+      fields: z.array(text),
+      added: z.literal(true).optional().describe('When it was added, rather than changed'),
+    }),
     z.strictObject({
       kind: z.literal('stage'),
       id,

@@ -4,19 +4,17 @@
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Trash2Icon, XIcon } from 'lucide-react'
-import { type RefObject, useId, useRef, useState } from 'react'
+import { type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { daysInTrash, type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../shared/entries.ts'
+import { type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
-import { localTime, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import { canPlan } from '../../shared/sending.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
-import { cellOf } from '../../shared/views.ts'
 import { queries, send } from '../api.ts'
 import { Duplicate } from '../entry/duplicate.tsx'
 import { ValueInput } from '../entry/input.tsx'
-import { refreshLists, Sure } from '../entry/trash.tsx'
+import { refreshLists } from '../entry/trash.tsx'
 import { Button } from '../parts/button.tsx'
 import {
   Dialog,
@@ -28,14 +26,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../parts/dialog.tsx'
-import { FieldDescription, FieldLabel, Field as Row } from '../parts/field.tsx'
+import { FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText, problemText } from '../parts/form.tsx'
-import { Input } from '../parts/input.tsx'
 import { panel } from '../parts/panel.tsx'
+import { RadioGroup, RadioGroupItem } from '../parts/radio-group.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
 import type { Named } from './parts.ts'
 import { usePageState } from './return.ts'
+import { focusAfter, PlanDialog, SentDialog } from './several-cells.tsx'
 
 /** Which entries of a list are chosen. */
 export interface Choice {
@@ -74,14 +73,16 @@ export function useChoice(items: ListedEntry[] = [], list: string) {
   return { choice, chosen, keep, isAll: chosen.length === Math.min(shown.length, mostAtOnce) }
 }
 
-type Done = 'changed' | 'deleted' | 'restored' | 'sent'
+export type Done = 'changed' | 'deleted' | 'restored' | 'sent' | 'unsent' | 'planned'
 
 /** What happened to the last ones, and what can be done next about it. */
-interface Said {
+export interface Said {
   done: Done
   outcome: Outcome
   titles: Map<string, string>
   next?: { label: string; run: () => Promise<Outcome>; done: Done }
+  /** Those that were done although fields were empty, with the names of those fields. */
+  missing?: { id: string; names: string }[]
 }
 
 interface Props {
@@ -100,15 +101,18 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
   const { access } = useMe()
   const [said, setSaid] = useState<Said>()
   const told = useRef<HTMLParagraphElement>(null)
-  if (!chosen.length && !said) return null
+  const bar = useRef<HTMLElement>(null)
+  const isShown = chosen.length > 0 || said !== undefined
+  useClearOf(bar, isShown)
+  if (!isShown) return null
 
   const canEdit = type.level === 'edit'
   const canSend = type.sending && canPlan(access, type.level)
   const titles = new Map(chosen.map(each => [each.id, each.title || t('entry.untitled')]))
   const inLanguage = language ? { language } : {}
   const entries = chosen.map(({ id, marker }) => ({ id, marker }))
-  const tell = async (done: Done, outcome: Outcome, next?: Said['next']) => {
-    setSaid({ done, outcome, titles: new Map([...(said?.titles ?? []), ...titles]), ...(next ? { next } : {}) })
+  const tell = async (done: Done, outcome: Outcome, more: Pick<Said, 'next' | 'missing'> = {}) => {
+    setSaid({ done, outcome, titles: new Map([...(said?.titles ?? []), ...titles]), ...more })
     // Those that were deleted are gone, and those that weren't are still to do.
     if (done === 'deleted') onKeep(outcome.failed.map(each => each.id))
     if (done === 'restored') onKeep(outcome.done)
@@ -118,6 +122,7 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
     ])
     told.current?.focus()
   }
+  const cells = { type, parts, language, chosen, finalFocus: told, onDone: tell }
   const undo = (outcome: Outcome): Said['next'] =>
     outcome.done.length
       ? {
@@ -131,14 +136,14 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
         }
       : undefined
   return (
-    <section {...panel('bar', 'flex-col items-stretch')} aria-label={t('several.title')}>
+    <section ref={bar} {...panel('bar', 'flex-col items-stretch')} aria-label={t('several.title')}>
       <Told said={said} type={type} told={told} onNext={tell} onClose={() => setSaid(undefined)} />
       {chosen.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <p className="me-auto text-sm font-medium tabular-nums">
             {t('several.chosen', { count: chosen.length })}
             {chosen.length === mostAtOnce && (
-              <span className="font-normal text-muted-foreground"> {t('several.full')}</span>
+              <span className="font-normal text-muted-foreground"> {t('several.full', { count: mostAtOnce })}</span>
             )}
           </p>
           {canEdit && (
@@ -151,15 +156,16 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
             />
           )}
           {canSend && (
-            <SentDialog type={type} parts={parts} language={language} chosen={chosen} finalFocus={told} onDone={tell} />
+            <>
+              <PlanDialog {...cells} />
+              <SentDialog {...cells} />
+            </>
           )}
           {canEdit && chosen.length === 1 && <Duplicate entry={chosen[0]!} language={language} />}
           {canEdit && (
             <DeleteSeveral
-              chosen={chosen}
-              finalFocus={told}
               work={() => send<Outcome>('POST', '/several/trash', { entries, ...inLanguage })}
-              onDone={outcome => tell('deleted', outcome, undo(outcome))}
+              onDone={outcome => tell('deleted', outcome, { next: undo(outcome) })}
             />
           )}
           {!isAll && (
@@ -174,6 +180,31 @@ export function ChosenBar({ type, parts, language, chosen, isAll, onAll, onKeep 
       )}
     </section>
   )
+}
+
+/**
+ * While the bar shows, it never hides the end of the list: when it comes, or grows to say what happened, the page moves
+ * up by as much as it would cover. Moving through the list by keyboard stops short of it too.
+ */
+function useClearOf(bar: RefObject<HTMLElement | null>, isShown: boolean) {
+  useEffect(() => {
+    const element = bar.current
+    if (!element || !isShown) return
+    const page = document.documentElement
+    const watch = new ResizeObserver(() => {
+      page.style.scrollPaddingBottom = `${element.offsetHeight + 24}px`
+      const above = element.previousElementSibling?.getBoundingClientRect()
+      const top = element.getBoundingClientRect().top
+      if (!above || above.bottom <= top || above.bottom > innerHeight) return
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      scrollBy({ top: above.bottom - top + 8, behavior: still ? 'instant' : 'smooth' })
+    })
+    watch.observe(element)
+    return () => {
+      watch.disconnect()
+      page.style.scrollPaddingBottom = ''
+    }
+  }, [bar, isShown])
 }
 
 /** Says what happened. Whatever stayed as it was is named, with why. */
@@ -196,6 +227,12 @@ function Told({
     onSuccess: outcome => onNext(said!.next!.done, outcome),
   })
   const { done = [], failed = [] } = said?.outcome ?? {}
+  const missing = said?.missing ?? []
+  const named = (id: string) => (
+    <Link to="/entries/$id" params={{ id }} className="font-medium hover:underline">
+      {said!.titles.get(id) ?? t('entry.untitled')}
+    </Link>
+  )
   return (
     <div className={said ? 'flex flex-col gap-2' : 'contents'}>
       <div className={said ? 'flex flex-wrap items-center gap-2' : 'contents'}>
@@ -203,6 +240,7 @@ function Told({
         <p ref={told} role="status" tabIndex={-1} className="me-auto text-sm outline-none empty:sr-only">
           {said && done.length > 0 && t(`several.${said.done}`, { count: done.length })}
           {said && failed.length > 0 && ` ${t('several.failed', { count: failed.length })}`}
+          {missing.length > 0 && ` ${t('several.emptyThen', { count: missing.length })}`}
         </p>
         {said?.next && (
           <Button variant="outline" size="sm" disabled={next.isPending} onClick={() => next.mutate()}>
@@ -222,14 +260,16 @@ function Told({
         )}
       </div>
       <ProblemText error={next.error} />
-      {failed.length > 0 && (
+      {failed.length + missing.length > 0 && (
         <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto text-sm">
           {failed.map(({ id, problems }) => (
             <li key={id}>
-              <Link to="/entries/$id" params={{ id }} className="font-medium hover:underline">
-                {said!.titles.get(id) ?? t('entry.untitled')}
-              </Link>
-              : <Reason type={type} problems={problems} />
+              {named(id)}: <Reason type={type} problems={problems} />
+            </li>
+          ))}
+          {missing.map(({ id, names }) => (
+            <li key={id}>
+              {named(id)}: {t('sending.wasMissing', { names })}
             </li>
           ))}
         </ul>
@@ -251,13 +291,9 @@ function Reason({ type, problems }: { type: EntryType; problems: Problem[] }) {
       return type.fields.find(each => each.key === key)?.name ?? key
     })
     .join(', ')
-  const reason = reasons.find(each => each === first.code)
+  const reason = first.field === 'going' ? 'not_going' : reasons.find(each => each === first.code)
   return reason ? t(`several.reasons.${reason}`, { names }) : problems.map(each => problemText(t, each)).join(' ')
 }
-
-/** Once the work is done, the focus goes to what says how it went. Closed without it, back where it was. */
-const focusAfter = (worked: RefObject<unknown>, to: RefObject<HTMLElement | null>) => (): HTMLElement | true =>
-  worked.current && to.current ? to.current : true
 
 /** Fields that can be changed for several at once: not their names, nor what they write at length. */
 const canChange = (field: Field) =>
@@ -292,15 +328,14 @@ function ChangeDialog({
   const fields = type.fields.filter(canChange)
   const field = fields.find(each => each.id === fieldId)
   const ways: Way[] = field && holdsList(field) ? ['add', 'remove', 'set', 'empty'] : ['set', 'empty']
-  const given = field?.kind === 'toggle' ? Boolean(value) : value
   const change = useMutation({
     mutationFn: () =>
       work(
         way === 'empty'
           ? { values: { [field!.key]: null } }
           : way === 'set'
-            ? { values: { [field!.key]: given } }
-            : ({ [way]: { [field!.key]: given } } as Change),
+            ? { values: { [field!.key]: value } }
+            : ({ [way]: { [field!.key]: value } } as Change),
       ),
     onSuccess: async outcome => {
       worked.current = true
@@ -308,7 +343,9 @@ function ChangeDialog({
       await onDone(outcome)
     },
   })
-  const isReady = field !== undefined && (way === 'empty' || field.kind === 'toggle' || !isEmpty(value))
+  // A toggle starts with neither, so that Change can't set No by itself.
+  const isReady =
+    field !== undefined && (way === 'empty' || (field.kind === 'toggle' ? typeof value === 'boolean' : !isEmpty(value)))
   const choose = (next: string) => {
     const field = fields.find(each => each.id === next)
     setFieldId(next)
@@ -369,20 +406,36 @@ function ChangeDialog({
               <span id={`${id}-value-label`} className="text-sm font-medium">
                 {label}
               </span>
-              <ValueInput
-                // Each field has an input of its own, so that nothing half typed moves along.
-                key={field.id}
-                field={field}
-                value={value}
-                onChange={setValue}
-                attributes={{
-                  id: `${id}-value`,
-                  ...(field.kind === 'choices' || field.kind === 'link' ? {} : { 'aria-label': label }),
-                }}
-                linked={picked}
-                onPicked={each => setPicked(all => [...all, each])}
-                self={undefined}
-              />
+              {field.kind === 'toggle' ? (
+                <RadioGroup
+                  aria-labelledby={`${id}-value-label`}
+                  className="flex flex-wrap gap-x-6"
+                  value={typeof value === 'boolean' ? value : null}
+                  onValueChange={setValue}
+                >
+                  {[true, false].map(each => (
+                    <FieldLabel key={String(each)} className="w-auto font-normal">
+                      <RadioGroupItem value={each} />
+                      {t(each ? 'entry.yes' : 'entry.no')}
+                    </FieldLabel>
+                  ))}
+                </RadioGroup>
+              ) : (
+                <ValueInput
+                  // Each field has an input of its own, so that nothing half typed moves along.
+                  key={field.id}
+                  field={field}
+                  value={value}
+                  onChange={setValue}
+                  attributes={{
+                    id: `${id}-value`,
+                    ...(field.kind === 'choices' || field.kind === 'link' ? {} : { 'aria-label': label }),
+                  }}
+                  linked={picked}
+                  onPicked={each => setPicked(all => [...all, each])}
+                  self={undefined}
+                />
+              )}
             </Row>
           )}
           <ProblemText error={change.error} />
@@ -398,158 +451,23 @@ function ChangeDialog({
   )
 }
 
-/** What the time inputs of a browser take. */
-const inputTime = (at: string, zone: string) => localTime(at, zone).slice(0, 16).replace(' ', 'T')
-
-/** The same cell of each: where it went, in one language. */
-function SentDialog({
-  type,
-  parts,
-  language,
-  chosen,
-  finalFocus,
-  onDone,
-}: {
-  type: EntryType
-  parts: Named[]
-  language: string | undefined
-  chosen: ListedEntry[]
-  finalFocus: RefObject<HTMLElement | null>
-  onDone: (done: Done, outcome: Outcome, next?: Said['next']) => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const id = useId()
-  const { timeZone } = useMe()
-  const cells = parts.filter(each => cellOf(each.ref))
-  const here = language ?? type.language
-  const [open, setOpen] = useState(false)
-  const [where, setWhere] = useState(() => (cells.find(each => cellOf(each.ref)!.language === here) ?? cells[0])?.ref)
-  const [when, setWhen] = useState('')
-  const [note, setNote] = useState('')
-  const worked = useRef(false)
-  const cell = where ? cellOf(where) : undefined
-  const markerIn = (entry: ListedEntry) =>
-    entry.grid?.releases.find(each => each.channel === cell!.channel && each.language === cell!.language)?.marker ?? 0
-  const body = (some: ListedEntry[], anyway: boolean) => ({
-    language: cell!.language,
-    channel: cell!.channel,
-    cells: some.map(entry => ({ entry: entry.id, marker: markerIn(entry) })),
-    ...(when ? { at: momentAt(when.replace('T', ' '), timeZone) } : {}),
-    ...(note.trim() ? { note } : {}),
-    anyway,
-  })
-  const mark = useMutation({
-    mutationFn: () => send<Outcome>('POST', '/several/sent', body(chosen, false)),
-    onSuccess: async outcome => {
-      worked.current = true
-      setOpen(false)
-      // Those with empty required fields can still be recorded, which each record remembers.
-      const missing = outcome.failed.filter(each => each.problems.every(one => one.code === 'required'))
-      const some = chosen.filter(entry => missing.some(each => each.id === entry.id))
-      const anyway = {
-        label: t('several.anyway'),
-        done: 'sent' as const,
-        run: () => send<Outcome>('POST', '/several/sent', body(some, true)),
-      }
-      await onDone('sent', outcome, some.length ? anyway : undefined)
-    },
-  })
-  if (!cells.length) return null
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={open => {
-        setOpen(open)
-        mark.reset()
-        if (open) worked.current = false
-      }}
-    >
-      <DialogTrigger render={<Button variant="outline" />}>{t('several.markSent')}</DialogTrigger>
-      <DialogContent finalFocus={focusAfter(worked, finalFocus)}>
-        <DialogHeader>
-          <DialogTitle>{t('several.sentTitle', { count: chosen.length })}</DialogTitle>
-          <DialogDescription>{t('several.sentHint')}</DialogDescription>
-        </DialogHeader>
-        <form
-          id={`${id}-form`}
-          className="flex flex-col gap-4"
-          onSubmit={event => {
-            event.preventDefault()
-            mark.mutate()
-          }}
-        >
-          <Row>
-            <FieldLabel htmlFor={`${id}-where`}>{t('several.where')}</FieldLabel>
-            <Select id={`${id}-where`} value={where} onChange={({ target }) => setWhere(target.value)}>
-              {cells.map(each => (
-                <option key={each.ref} value={each.ref}>
-                  {each.name}
-                </option>
-              ))}
-            </Select>
-          </Row>
-          <Row className="w-auto">
-            <FieldLabel htmlFor={`${id}-when`}>{t('sending.when')}</FieldLabel>
-            <Input
-              id={`${id}-when`}
-              type="datetime-local"
-              className="w-auto"
-              value={when}
-              max={inputTime(new Date().toISOString(), timeZone)}
-              aria-describedby={`${id}-when-hint`}
-              onChange={({ target }) => setWhen(target.value)}
-            />
-            <FieldDescription id={`${id}-when-hint`}>{t('sending.whenHint')}</FieldDescription>
-          </Row>
-          <Row>
-            <FieldLabel htmlFor={`${id}-note`}>{t('sending.note')}</FieldLabel>
-            <Input id={`${id}-note`} maxLength={2000} value={note} onChange={({ target }) => setNote(target.value)} />
-          </Row>
-          <ProblemText error={mark.error} />
-        </form>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>{t('cancel')}</DialogClose>
-          <Button type="submit" form={`${id}-form`} disabled={mark.isPending}>
-            {t('several.markSent')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
+/** What goes to the trash can come back, so it goes at once, and the bar offers Undo. */
 function DeleteSeveral({
-  chosen,
-  finalFocus,
   work,
   onDone,
 }: {
-  chosen: ListedEntry[]
-  finalFocus: RefObject<HTMLElement | null>
   work: () => Promise<Outcome>
   onDone: (outcome: Outcome) => Promise<void>
 }) {
   const { t } = useTranslation()
-  const result = useRef<Outcome>(undefined)
+  const { mutate, isPending, error } = useMutation({ mutationFn: work, onSuccess: onDone })
   return (
-    <Sure
-      trigger={
-        <DialogTrigger render={<Button variant="ghost" className="text-muted-foreground" />}>
-          <Trash2Icon data-icon="inline-start" />
-          {t('several.delete')}
-        </DialogTrigger>
-      }
-      title={t('several.deleteSure', { count: chosen.length })}
-      hint={<p>{t('several.deleteHint', { days: daysInTrash })}</p>}
-      action={t('several.delete')}
-      finalFocus={focusAfter(result, finalFocus)}
-      onOpen={() => {
-        result.current = undefined
-      }}
-      work={async () => {
-        result.current = await work()
-      }}
-      onDone={() => onDone(result.current!)}
-    />
+    <>
+      <Button variant="ghost" className="text-muted-foreground" disabled={isPending} onClick={() => mutate()}>
+        <Trash2Icon data-icon="inline-start" />
+        {t('several.delete')}
+      </Button>
+      <ProblemText error={error} />
+    </>
   )
 }

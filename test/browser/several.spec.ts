@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { fromMenu, line } from './lines.ts'
 import { addChannel, addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
@@ -6,6 +7,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
 })
 test.afterEach(async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en'], language: 'en' } })
   await removeTypes(page)
   const { items } = await (await page.request.get('/api/v1/channels')).json()
   for (const each of items)
@@ -60,7 +62,7 @@ test('changing 100 entries says exactly which ones stayed as they were, and why'
 
   await page.getByRole('checkbox', { name: 'Choose all shown' }).first().check()
   await expect(bar(page).getByText('100 chosen')).toBeVisible()
-  await expect(bar(page).getByText('That is the most at once.')).toBeVisible()
+  await expect(bar(page).getByText('You can choose up to 100 at once.')).toBeVisible()
 
   // Someone else changes three of them while this list is open.
   await touch(page, entries[3]!.id, { remark: 'late' })
@@ -147,9 +149,9 @@ test('delete takes the chosen out of the list, and undo brings them back', async
   await page.goto('/t/note')
   await box(page, 'Note 002').click()
   await box(page, 'Note 004').click()
+  // What goes to the trash can come back, so nothing asks first.
   await button(bar(page), 'Delete').click()
-  await expect(dialog(page)).toContainText('Delete 2 entries?')
-  await button(dialog(page), 'Delete').click()
+  await expect(dialog(page)).toHaveCount(0)
   const status = bar(page).getByRole('status')
   await expect(status).toHaveText('Deleted 2 entries. They are in the trash.')
   await expect(status).toBeFocused()
@@ -161,7 +163,9 @@ test('delete takes the chosen out of the list, and undo brings them back', async
   await expect(bar(page).getByText('2 chosen')).toBeVisible()
 })
 
-test('mark sent names the one with an empty required field, and can record it anyway', async ({ page }) => {
+test('mark sent records all at once, names the one with an empty required field, and undo takes them back', async ({
+  page,
+}) => {
   const blog = await addChannel(page, { name: 'Blog' })
   const type = await addType(page, {
     name: 'Post',
@@ -181,17 +185,169 @@ test('mark sent names the one with an empty required field, and can record it an
   await dialog(page).getByLabel('Note').fill('Posted by hand')
   await button(dialog(page), 'Mark sent').click()
   const status = bar(page).getByRole('status')
-  await expect(status).toHaveText('Marked 1 entry as sent. 1 stayed as it was:')
-  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty here: Hashtags.')
+  // Nothing asks first. The bar says what was empty, beside Undo, and each send remembers it.
+  await expect(status).toHaveText('Marked 2 entries as sent. 1 was recorded with needed fields empty:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText('Harbour: Empty then: Hashtags')
   const sends = async (id: string) =>
     (await (await page.request.get(`/api/v1/entries/${id}/releases/en/${blog.id}/sends`)).json()).items
   expect(await sends(tide.id)).toHaveLength(1)
-  expect(await sends(gone.id)).toHaveLength(0)
+  const [kept] = await sends(gone.id)
+  expect(kept.missing.map((each: { name: string }) => each.name)).toEqual(['Hashtags'])
+  expect(kept.note).toBe('Posted by hand')
 
-  await button(bar(page), 'Mark these sent anyway').click()
-  await expect(status).toHaveText('Marked 1 entry as sent.')
-  expect(await sends(gone.id)).toHaveLength(1)
-  await expect(bar(page).getByRole('button', { name: 'Mark these sent anyway' })).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(button(bar(page), 'Undo')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status).toHaveText('Undid marking 2 entries as sent.')
+  expect(await sends(tide.id)).toHaveLength(0)
+  expect(await sends(gone.id)).toHaveLength(0)
+  await expect(button(bar(page), 'Undo')).toHaveCount(0)
+})
+
+test("plan gives the same cell of each a day and time, and names the one that isn't going", async ({ page }) => {
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    channels: [{ id: blog.id }],
+    fields: [title, { name: 'Words', kind: 'text' }],
+  })
+  const tide = await addEntry(page, type, { name: 'Tide' })
+  const harbour = await addEntry(page, type, { name: 'Harbour' })
+  const reef = await addEntry(page, type, { name: 'Reef' })
+  const cell = (id: string) => `/api/v1/entries/${id}/releases/en/${blog.id}`
+  expect((await page.request.patch(cell(harbour.id), { data: { marker: 0, hold: true, text: 'Own' } })).status()).toBe(
+    200,
+  )
+  expect((await page.request.patch(cell(reef.id), { data: { marker: 0, going: false } })).status()).toBe(200)
+  const planOf = async (id: string) =>
+    (await (await page.request.get(`/api/v1/entries/${id}/releases`)).json()).releases.find(
+      (each: { channel: string }) => each.channel === blog.id,
+    )
+  await page.goto('/t/post')
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check()
+  await button(bar(page), 'Plan…').click()
+  await expect(dialog(page)).toContainText('Plan 3 entries')
+  await expect(dialog(page).getByLabel('Where it goes').locator('option:checked')).toHaveText('Blog')
+  await expect(button(dialog(page), 'No plan')).toHaveCount(0)
+  // The usual days are one click, and any other is typed day first.
+  await button(dialog(page), 'Tomorrow').click()
+  await expect(button(dialog(page), 'Tomorrow')).toHaveAttribute('aria-pressed', 'true')
+  await dialog(page).getByLabel('Day').fill('2027-02-03')
+  await expect(button(dialog(page), 'Tomorrow')).toHaveAttribute('aria-pressed', 'false')
+  await button(dialog(page), 'Add time').click()
+  await dialog(page).getByLabel('Time', { exact: true }).fill('09:30')
+  await dialog(page).getByLabel('Day').press('Enter')
+  const status = bar(page).getByRole('status')
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  await expect(status).toBeFocused()
+  await expect(bar(page).getByRole('listitem')).toHaveText("Reef: It doesn't go to that channel.")
+  expect(await planOf(tide.id)).toMatchObject({ planned: { day: '2027-02-03', at: expect.any(String) } })
+  expect(await planOf(harbour.id)).toMatchObject({ planned: { day: '2027-02-03' }, hold: true, text: 'Own' })
+  expect((await planOf(reef.id)).planned).toBeNull()
+
+  // The list shows the plans, so taking them away is one step.
+  await button(bar(page), 'Plan…').click()
+  await button(dialog(page), 'No plan').click()
+  await expect(status).toHaveText('Planned 2 entries. 1 stayed as it was:')
+  expect((await planOf(tide.id)).planned).toBeNull()
+})
+
+test('a channel is planned in every language at once, and each card speaks for its own language', async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  const blog = await addChannel(page, { name: 'Blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    languages: true,
+    language: 'en',
+    channels: [{ id: blog.id }],
+    fields: [title],
+  })
+  const tide = await addEntry(page, type, { name: 'Tide' })
+  const reef = await addEntry(page, type, { name: 'Reef' })
+  const moon = await addEntry(page, type, { name: 'Moon' })
+  const releases = async (id: string) =>
+    (await (await page.request.get(`/api/v1/entries/${id}/releases`)).json()).releases as {
+      language: string
+      planned: { day: string } | null
+    }[]
+  const plannedIn = async (id: string) =>
+    (await releases(id)).flatMap(each => (each.planned ? [each.language] : [])).toSorted()
+  // Moon goes out in English only.
+  const cell = `/api/v1/entries/${moon.id}/releases/en/${blog.id}`
+  const later = new Intl.DateTimeFormat('en-CA').format(new Date(Date.now() + 10 * 86_400_000))
+  expect((await page.request.patch(cell, { data: { marker: 0, planned: later } })).status()).toBe(200)
+
+  await page.goto('/t/post')
+  await box(page, 'Tide').check()
+  await box(page, 'Reef').check()
+  await button(bar(page), 'Plan…').click()
+  const where = dialog(page).getByLabel('Where it goes')
+  await expect(where.locator('option')).toHaveText(['Blog, every language', 'Blog, English', 'Blog, French'])
+  await expect(where.locator('option:checked')).toHaveText('Blog, English')
+  await where.selectOption({ label: 'Blog, every language' })
+  await button(dialog(page), 'Tomorrow').click()
+  await button(dialog(page), 'Plan').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Planned 2 entries.')
+  expect(await plannedIn(tide.id)).toEqual(['en', 'fr'])
+  expect(await plannedIn(reef.id)).toEqual(['en', 'fr'])
+
+  // In French, each card speaks of French: Tide's is planned before it is written, and Moon has no plan there.
+  await page.goto('/t/post?language=fr')
+  await button(page, 'Cards').click()
+  const card = (name: string) => page.locator('[data-card]').filter({ hasText: name })
+  await expect(card('Tide')).toContainText("French isn't written yet")
+  await expect(card('Moon')).toBeVisible()
+  await expect(card('Moon')).not.toContainText('Planned')
+  // In English, Tide's card still says French isn't written yet, and Moon's speaks of its English plan.
+  await page.goto('/t/post')
+  await expect(card('Tide')).toContainText("French isn't written yet")
+  await expect(card('Moon')).toContainText('Planned for Blog')
+})
+
+test('a yes-or-no starts with neither when changing several, so Change sets only what was chosen', async ({ page }) => {
+  const { entries } = await addNotes(page, 2, [{ name: 'Live', kind: 'toggle' }])
+  for (const each of entries) await touch(page, each.id, { live: true })
+  await page.goto('/t/note')
+  await page.getByRole('checkbox', { name: 'Choose all shown' }).check()
+  await change(page, 'Live', undefined)
+  const yes = dialog(page).getByRole('radio', { name: 'Yes' })
+  const no = dialog(page).getByRole('radio', { name: 'No' })
+  await expect(yes).not.toBeChecked()
+  await expect(no).not.toBeChecked()
+  await expect(button(dialog(page), 'Change')).toBeDisabled()
+  await dialog(page).getByText('No', { exact: true }).click()
+  await expect(no).toBeChecked()
+  await button(dialog(page), 'Change').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Changed 2 entries.')
+  for (const each of entries) expect((await valuesOf(page, each.id)).live).toBe(false)
+})
+
+test('the bar for several never hides the end of the list', async ({ page }) => {
+  await addNotes(page, 8)
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/t/note')
+  await expect(names(page)).toHaveCount(8)
+  // At the very end of the page, the last row is on screen.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const last = page.getByRole('table').getByRole('row').last()
+  await last.getByRole('checkbox').check()
+  await expect(bar(page)).toBeVisible()
+  const clear = async () => {
+    const row = (await last.boundingBox())!
+    const under = (await bar(page).boundingBox())!
+    return row.y + row.height <= under.y
+  }
+  await expect.poll(clear).toBe(true)
+  // Nor once it has grown to say what happened.
+  await change(page, 'Remark', undefined, 'Calm')
+  await button(dialog(page), 'Change').click()
+  await expect(bar(page).getByRole('status')).toHaveText('Changed 1 entry.')
+  await expect.poll(clear).toBe(true)
 })
 
 test('duplicate from the bar and from the page of an entry', async ({ page }) => {
@@ -211,13 +367,13 @@ test('duplicate from the bar and from the page of an entry', async ({ page }) =>
   await button(bar(page), 'Duplicate').click()
   await expect(page.getByText(/^A copy of Tide\./)).toBeVisible()
   expect(page.url()).not.toContain(one.id)
-  await expect(page.getByLabel('Moods')).toBeVisible()
+  await expect(line(page, 'Moods')).toBeVisible()
   const copyId = page.url().split('/entries/')[1]!.split(/[?#]/)[0]!
   expect((await valuesOf(page, copyId)).moods).toEqual(['calm', 'bright'])
 
   // The page of the original has the same button.
   await page.goto(`/entries/${one.id}`)
-  await button(page, 'Duplicate').click()
+  await fromMenu(page, 'Duplicate')
   await expect(page.getByText(/^A copy of Tide\./)).toBeVisible()
   await page.goto('/t/note')
   await expect(page.getByRole('link', { name: 'Tide' })).toHaveCount(3)
@@ -256,11 +412,11 @@ test('everything works by keyboard alone', async ({ page }) => {
   expect((await valuesOf(page, entries[0]!.id)).remark ?? '').toBe('')
 
   // A dialog closed with Escape gives the focus back somewhere sensible.
-  await button(bar(page), 'Delete').focus()
+  await button(bar(page), 'Change').focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
-  await expect(button(bar(page), 'Delete')).toBeFocused()
+  await expect(button(bar(page), 'Change')).toBeFocused()
   await button(bar(page), 'Choose none').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(0)

@@ -537,12 +537,12 @@ The entries that link to this one.
 
 #### `GET /entries/{id}/story`
 
-Its notes, readings, edits, stage changes, sends and current plans, newest first.
+Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first.
 
 - **For:** Anyone who is signed in, about what they can see.
 - **After the question mark:**
   - `field`: text, optional. The key or the ID of one field.
-  - `kind`: one of `"note"`, `"reading"`, `"edit"`, `"stage"`, `"send"`, `"plan"`, optional. Only this kind of event.
+  - `kind`: one of `"note"`, `"reading"`, `"edit"`, `"stage"`, `"send"`, `"plan"`, `"went"`, `"changes"`, optional. Only this kind of event. "went" is sends and plans, and "changes" is edits and stages.
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
   - `after`: text of up to 200 characters, optional. The "next" of the page before.
   - `limit`: a whole number from 1 to 100, optional, usually `50`. The most to give at once.
@@ -623,7 +623,7 @@ Plans the given cells together. All must still be going and have the markers you
 
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Takes:** an object
-  - `planned`: text of up to 40 characters or null.
+  - `planned`: text of up to 40 characters or null. A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none.
   - `cells`: a list of objects.
     - `language`: text of up to 40 characters.
     - `channel`: text of up to 100 characters.
@@ -841,6 +841,20 @@ Takes several entries out of the trash, and says which stayed in and why.
   - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
 - **Gives:** [Outcome](#outcome) (200)
 
+#### `POST /several/plan`
+
+Plans the same cell of several entries for one day or moment, keeping each one's text and hold, and says which stayed as they were and why. A cell has to be going, and have the marker you saw.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `language`: text of up to 40 characters. The code of the language of the cells.
+  - `channel`: text of up to 100 characters. The ID of a channel.
+  - `cells`: a list of objects. Up to 100 cells, one of each entry.
+    - `entry`: text. The ID of an entry.
+    - `marker`: a whole number. Of its cell, from its grid. 0 for one that nobody has changed yet.
+  - `planned`: text of up to 40 characters or null. A day, such as 2026-12-16, or a moment with its offset, such as 2026-12-16T09:00:00+01:00. Null for none.
+- **Gives:** [Outcome](#outcome) (200)
+
 #### `POST /several/sent`
 
 Records that the same cell of several entries went out, each with its own copy, and says which were not recorded and why.
@@ -848,13 +862,22 @@ Records that the same cell of several entries went out, each with its own copy, 
 - **For:** Those who may see entries of that type, with the permission "send".
 - **Takes:** an object
   - `language`: text of up to 40 characters. The code of the language of the cells.
-  - `channel`: text. The ID of a channel.
+  - `channel`: text of up to 100 characters. The ID of a channel.
   - `cells`: a list of objects. Up to 100 cells, one of each entry.
     - `entry`: text. The ID of an entry.
     - `marker`: a whole number. Of its cell, from its grid. 0 for one that nobody has changed yet.
   - `at`: text of up to 40 characters, optional. When it went out, as a moment with its offset, such as 2026-12-16T09:00:00+01:00. Now if left out.
   - `note`: text of up to 2,000 characters, optional.
   - `anyway`: true or false, optional, usually `false`. Records them even when required fields are empty, which each remembers.
+- **Gives:** [SentOutcome](#sentoutcome) (200)
+
+#### `POST /several/unsend`
+
+Takes back several sends that were a mistake, each as for one, and says which stayed and why. Each plan that a send cleared comes back, unless something was planned since.
+
+- **For:** Those who may see entries of that type, with the permission "send".
+- **Takes:** an object
+  - `sends`: a list of text. Up to 100 sends.
 - **Gives:** [Outcome](#outcome) (200)
 
 ### At /files
@@ -1172,6 +1195,7 @@ Who did what, the newest first. Only about what you can see.
 - `lastNote`: [Last](#last), optional.
 - `language`: text, optional. The code of the language it is shown in. Only for types with languages.
 - `translated`: a list of text, optional. The other languages it has text of its own in, by code. Only for types with languages.
+- `written`: an object with a whole number under each name, optional. For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages.
 - `titleIn`: text, optional. The language its title is in, when it has none yet in the one it is shown in.
 
 ### EntryList
@@ -1186,7 +1210,7 @@ Who did what, the newest first. Only about what you can see.
 
 ### ErrorCode
 
-It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
+It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
 
 ### ExtraField
 
@@ -1412,6 +1436,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `lastNote`: [Last](#last), optional.
 - `language`: text, optional. The code of the language it is shown in. Only for types with languages.
 - `translated`: a list of text, optional. The other languages it has text of its own in, by code. Only for types with languages.
+- `written`: an object with a whole number under each name, optional. For each language after the first, by code: how many of the fields that differ by language are written in it. Only for one entry of a type with languages.
 - `titleIn`: text, optional. The language its title is in, when it has none yet in the one it is shown in.
 - `group`: text or a number or true or false or null, optional.
 - `grid`: [Grid](#grid), optional. Where it goes. Only for types with Sending.
@@ -1551,6 +1576,19 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `added`: [Trace](#trace).
 - `changed`: [Trace](#trace).
 
+### SentOutcome
+
+- `done`: a list of text. The entries that were marked sent.
+- `failed`: a list of objects. Those that stayed as they were, and why. Each is as it would have been for that entry alone.
+  - `id`: text.
+  - `problems`: a list of [Problem](#problem).
+- `sends`: a list of objects. What was recorded for each entry that was marked sent.
+  - `id`: text. The send, to take it back.
+  - `entry`: text.
+  - `missing`: a list of objects. The required fields that were empty.
+    - `id`: text.
+    - `name`: text.
+
 ### Session
 
 - Either:
@@ -1634,6 +1672,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
   - `by`: [Person](#person).
   - `fields`: a list of text.
+  - `added`: `true`, optional. When it was added, rather than changed.
 - Or:
   - `kind`: `"stage"`.
   - `id`: text.
@@ -1713,6 +1752,7 @@ It is an object with an object with text under each name under each name.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.
+- `trashed`: a whole number, optional. How many are in the trash. Only for someone who may change types and edit entries of this one.
 
 ### Version
 

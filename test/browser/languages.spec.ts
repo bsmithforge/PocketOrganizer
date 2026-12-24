@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { fromMenu, pickDate } from './lines.ts'
 import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 let type: { id: string }
@@ -23,8 +24,6 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const saved = (page: Page) => expect(page.getByText('Saved', { exact: true })).toBeVisible()
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Languages' })
 const title = (page: Page) => page.getByRole('textbox', { name: /^Name/ })
-// Its label also says when it is the same in every language.
-const born = (page: Page) => page.getByLabel(/^Born/)
 
 /** Exactly one is current, whatever it is. A tab's name may go on to say it is not written yet. */
 async function expectCurrent(page: Page, name: string) {
@@ -67,22 +66,31 @@ test('writes an entry in a second language, and each language keeps its own', as
   // Only one tab is current, though English has no language in its address.
   await page.goto(`/entries/${id}`)
   // Nothing is written in French yet, and its tab says so.
-  await expect(tabs(page).getByRole('link')).toHaveText(['English', 'French Not written yet'])
+  await expect(tabs(page).getByRole('link')).toHaveText(['English', 'French'])
+  await expect(tabs(page).getByRole('link').last()).toHaveAccessibleName('French: not written yet')
+  await expect(tabs(page).getByRole('link').last()).toHaveAttribute('title', 'French: not written yet')
   await expectCurrent(page, 'English')
   await expect(title(page)).toHaveValue('Juniper')
-  await expect(born(page)).toBeVisible()
+  await expect(button(page, 'Add Born')).toBeVisible()
   // In the first language, nothing needs saying about what is shared.
-  await expect(page.getByText('The same in every language')).toHaveCount(0)
+  await expect(page.getByText(/same in every language/)).toHaveCount(0)
 
+  // Each language stays where it is on every side, so that a second click finds it.
+  const place = async () => (await tabs(page).getByRole('link').last().boundingBox())!
+  const before = await place()
   await tabs(page).getByRole('link', { name: 'French' }).click()
   await expect(page).toHaveURL(/\?language=fr$/)
   await expectCurrent(page, 'French')
   await expect(title(page)).toHaveValue('')
-  await expect(page.getByText('The same in every language')).toBeVisible()
+  await expect(title(page)).toHaveAccessibleName('Name in French')
+  // Once the French page shows, rather than while it loads.
+  await expect(tabs(page).getByRole('link').last()).toBeVisible()
+  expect(await place()).toEqual(before)
   await title(page).fill('Genévrier')
+  await title(page).press('Enter')
   await saved(page)
-  await born(page).fill('2026-03-04')
-  await saved(page)
+  // What every language shares is written in the first one.
+  await expect(button(page, 'Add Born')).toHaveCount(0)
 
   await page.reload()
   await expectCurrent(page, 'French')
@@ -93,11 +101,13 @@ test('writes an entry in a second language, and each language keeps its own', as
   await expect(page).not.toHaveURL(/language=/)
   await expectCurrent(page, 'English')
   await expect(title(page)).toHaveValue('Juniper')
-  await expect(born(page)).toHaveValue('2026-03-04')
+  await pickDate(page, 'Born', '2026-03-04')
+  await saved(page)
+  await tabs(page).getByRole('link', { name: 'French' }).click()
+  await expect(page.getByText('Born is the same in every language.')).toBeVisible()
 
   // History has the same tabs, and the French one lists the French change.
-  await tabs(page).getByRole('link', { name: 'French' }).click()
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(page).toHaveURL(/\/history\?language=fr$/)
   await expectCurrent(page, 'French')
   await expect(
@@ -138,4 +148,28 @@ test('the other language can be reached and opened by keyboard', async ({ page }
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\?language=fr$/)
   await expectCurrent(page, 'French')
+})
+
+test('a field that every language shares says so when another language is written', async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  const sheep = await addType(page, {
+    name: 'Sheep',
+    plural: 'Sheep',
+    languages: true,
+    language: 'en',
+    fields: [
+      { name: 'Name', kind: 'text', title: true, perLanguage: true },
+      { name: 'Born', kind: 'date' },
+      { name: 'Weight', kind: 'number' },
+    ],
+  })
+  const { id } = await addEntry(page, sheep, { name: 'Dolly', born: '2026-03-04' })
+  await page.goto(`/entries/${id}`)
+  await expect(page.getByText(/same in every language/)).toHaveCount(0)
+  await page.goto(`/entries/${id}?language=fr`)
+  // Only what has something in it is named.
+  await expect(page.getByText('Born is the same in every language.')).toBeVisible()
+  await page.getByRole('link', { name: 'Change it in English' }).click()
+  await expect(page).toHaveURL(new RegExp(`/entries/${id}$`))
+  await expect(page.getByRole('button', { name: /^Born/ })).toBeVisible()
 })

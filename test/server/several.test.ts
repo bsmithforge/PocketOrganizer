@@ -7,7 +7,7 @@ import type { Browser } from './browser.ts'
 import { onBothEngines } from './engines.ts'
 import { upload } from './file-tools.ts'
 import { kindsOf, makeType } from './history-tools.ts'
-import { editorWith, setUp } from './sends-tools.ts'
+import { editorWith, setUp, viewerWith } from './sends-tools.ts'
 
 const chosen = (...entries: Entry[]) => entries.map(({ id, marker }) => ({ id, marker }))
 const look = async (who: Browser, id: string, language?: string) =>
@@ -66,6 +66,28 @@ onBothEngines('duplicating an entry', db => {
     expect((await owner.ask('POST', `/entries/${original.id}/delete-for-good`)).status).toBe(204)
     expect((await owner.ask('GET', `/files/${photo.id}/content`)).status).toBe(200)
     expect((await look(owner, copy.id)).files.map(each => each.id)).toEqual([photo.id])
+  })
+
+  test('starts again at the first step of a field shown as steps, and keeps every other choice', async () => {
+    const { owner } = await setUp(db())
+    const post = await makeType(owner, {
+      name: 'Letter',
+      plural: 'Letters',
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Stage', kind: 'choice', steps: true, options: ['Idea', 'Writing', 'Out'].map(name => ({ name })) },
+        { name: 'Tone', kind: 'choice', options: ['Warm', 'Dry'].map(name => ({ name })) },
+      ],
+    })
+    const option = (key: string, name: string) =>
+      post.fields.find(each => each.key === key)!.options!.find(each => each.name === name)!.id
+    const values = { name: 'Late openings', stage: option('stage', 'Out'), tone: option('tone', 'Dry') }
+    const { json: sent } = await owner.ask('POST', '/entries', { type: post.id, values })
+    const { json: copy } = await owner.ask('POST', `/entries/${sent.id}/duplicate`, {})
+    expect(copy.values).toEqual({ ...values, stage: option('stage', 'Idea') })
+    expect((await look(owner, sent.id)).values.stage).toBe(option('stage', 'Out'))
+    // Going back to the first step is part of making the copy, not a change of its own.
+    expect(await kindsOf(owner, copy)).toEqual(['added'])
   })
 
   test('starts its running fields from what they say now, and adds one copy for each "once"', async () => {
@@ -298,7 +320,166 @@ onBothEngines('marking several sent', db => {
       cells: [{ entry: b.id, marker: await marker(b.id, 'en', blog.id) }],
       anyway: true,
     })
-    expect(anyway.json).toEqual({ done: [b.id], failed: [] })
-    expect((await sends(b.id, 'en', blog.id))[0]!.missing.map(each => each.name)).toEqual(['Code'])
+    const [recorded] = await sends(b.id, 'en', blog.id)
+    expect(recorded!.missing.map(each => each.name)).toEqual(['Code'])
+    expect(anyway.json).toEqual({
+      done: [b.id],
+      failed: [],
+      sends: [{ id: recorded!.id, entry: b.id, missing: recorded!.missing }],
+    })
+  })
+
+  test('takes several sends back at once, each as for one, and their plans come back', async () => {
+    const { owner, add, make, mole, blog, sends, marker, plan, cell, mark } = await setUp(db())
+    const [a, b] = [await make({ name: 'A', code: 'A1' }), await make({ name: 'B', code: 'B1' })]
+    await plan(owner, a.id, 'en', blog.id, { planned: '2027-01-02' })
+    const marked = await owner.ask('POST', '/several/sent', {
+      language: 'en',
+      channel: blog.id,
+      cells: [
+        { entry: a.id, marker: await marker(a.id, 'en', blog.id) },
+        { entry: b.id, marker: await marker(b.id, 'en', blog.id) },
+      ],
+    })
+    const ids = (marked.json.sends as { id: string; entry: string }[]).map(each => each.id)
+    expect(marked.json.sends.map((each: { entry: string }) => each.entry)).toEqual([a.id, b.id])
+    const hidden = await make({ name: 'Mole' }, mole)
+    const theirs = await mark(hidden.id, 'en', blog.id)
+    const ask = async (who: typeof owner, sent: string[]) => {
+      const { status, codes, json } = await who.ask('POST', '/several/unsend', { sends: sent })
+      return [status, codes, json]
+    }
+    // Hidden and missing are the same: not found.
+    const editor = await add('Ed', editorWith(['send']))
+    expect(await ask(editor, [theirs.id, 'missing'])).toEqual([404, ['not_found'], expect.anything()])
+    expect((await ask(await add('Vi', viewerWith([])), ids)).slice(0, 2)).toEqual([403, ['not_allowed']])
+    expect((await ask(owner, [ids[0]!, ids[0]!]))[0]).toBe(400)
+    expect((await ask(owner, []))[0]).toBe(400)
+    expect(
+      (
+        await ask(
+          owner,
+          Array.from({ length: 101 }, (_, i) => `s${i}`),
+        )
+      )[0],
+    ).toBe(400)
+
+    expect(await ask(editor, [...ids, theirs.id])).toEqual([
+      200,
+      [],
+      { done: ids, failed: [{ id: theirs.id, problems: [expect.objectContaining({ code: 'not_found' })] }] },
+    ])
+    expect(await sends(a.id, 'en', blog.id)).toEqual([])
+    expect(await sends(b.id, 'en', blog.id)).toEqual([])
+    expect((await cell(a.id, 'en', blog.id))!.planned).toEqual({ day: '2027-01-02' })
+    expect(await sends(hidden.id, 'en', blog.id)).toHaveLength(1)
+  })
+})
+
+onBothEngines('planning several', db => {
+  test("plans the same cell of each, keeps its text and hold, and names those that changed or aren't going", async () => {
+    const { owner, add, mole, make, plan, cell, marker, social, activity } = await setUp(db())
+    const [a, b, c, d] = [
+      await make({ name: 'A' }),
+      await make({ name: 'B' }),
+      await make({ name: 'C' }),
+      await make({ name: 'D' }),
+    ]
+    const hidden = await make({ name: 'Mole' }, mole)
+    await plan(owner, a.id, 'fr', social.id, { hold: true, text: 'Salut' })
+    const stale = await marker(b.id, 'fr', social.id)
+    await plan(owner, b.id, 'fr', social.id, { planned: '2027-01-01' })
+    await plan(owner, c.id, 'fr', social.id, { going: false })
+    await owner.ask('DELETE', `/entries/${d.id}`)
+    const before = await activity('release_changed')
+    const editor = await add('Ed', editorWith(['send']))
+    const cells = [
+      { entry: a.id, marker: await marker(a.id, 'fr', social.id) },
+      { entry: b.id, marker: stale },
+      { entry: c.id, marker: await marker(c.id, 'fr', social.id) },
+      { entry: d.id, marker: 0 },
+      { entry: hidden.id, marker: 0 },
+    ]
+    const planned = '2027-02-03T09:30:00+01:00'
+    const answer = await editor.ask('POST', '/several/plan', { language: 'fr', channel: social.id, cells, planned })
+    expect(answer.status).toBe(200)
+    expect(answer.json.done).toEqual([a.id])
+    expect(failures(answer.json)).toEqual({
+      [b.id]: ['changed'],
+      [c.id]: ['invalid_value'],
+      [d.id]: ['in_trash'],
+      [hidden.id]: ['not_found'],
+    })
+    expect(await cell(a.id, 'fr', social.id)).toMatchObject({
+      planned: { day: '2027-02-03', at: '2027-02-03T08:30:00.000Z' },
+      hold: true,
+      text: 'Salut',
+      marker: 2,
+    })
+    expect(await cell(b.id, 'fr', social.id)).toMatchObject({ planned: { day: '2027-01-01' } })
+    expect((await cell(c.id, 'fr', social.id))!.planned).toBeNull()
+    expect(await cell(a.id, 'en', social.id)).toBeUndefined()
+    // The same record as for one cell, for each that changed.
+    const after = await activity('release_changed')
+    expect(after.slice(0, -before.length)).toMatchObject([{ entry: { id: a.id }, by: { name: 'Ed' } }])
+
+    // A cell nobody had changed yet, in the first language, and taking a plan away.
+    const first = await owner.ask('POST', '/several/plan', {
+      language: 'en',
+      channel: social.id,
+      cells: [
+        { entry: b.id, marker: 0 },
+        { entry: a.id, marker: 0 },
+      ],
+      planned: '2027-03-04',
+    })
+    expect(first.json).toEqual({ done: [b.id, a.id], failed: [] })
+    expect(await cell(b.id, 'en', social.id)).toMatchObject({ planned: { day: '2027-03-04' }, marker: 1 })
+    const none = { language: 'fr', channel: social.id, cells: [{ entry: a.id, marker: 2 }], planned: null }
+    expect((await owner.ask('POST', '/several/plan', none)).json.done).toEqual([a.id])
+    expect(await cell(a.id, 'fr', social.id)).toMatchObject({ planned: null, hold: true, marker: 3 })
+  })
+
+  test('answers as for one cell when none could be planned, all for the same reason', async () => {
+    const { owner, add, make, mole, article, blog, social, plan, cell, marker } = await setUp(db())
+    const [a, b] = [await make({ name: 'A' }), await make({ name: 'B' })]
+    const cells = [
+      { entry: a.id, marker: 0 },
+      { entry: b.id, marker: 0 },
+    ]
+    const body = { language: 'fr', channel: social.id, cells, planned: '2027-02-03' }
+    const ask = async (who: Browser, change: object = {}) => {
+      const { status, codes } = await who.ask('POST', '/several/plan', { ...body, ...change })
+      return [status, codes]
+    }
+    expect(await ask(await add('Vi', viewerWith([])))).toEqual([403, ['not_allowed']])
+    const editor = await add('Ed', editorWith([]))
+    expect(await ask(editor)).toEqual([403, ['not_allowed']])
+    // Without the permission, nothing says which entries are there.
+    const hidden = await make({ name: 'Mole' }, mole)
+    expect(await ask(editor, { cells: [...cells, { entry: hidden.id, marker: 0 }] })).toEqual([403, ['not_allowed']])
+    expect(await ask(owner, { planned: 'soon' })).toEqual([400, ['invalid_value planned']])
+    expect(await ask(owner, { colour: 'Red' })).toEqual([400, ['unknown_name colour']])
+    expect((await ask(owner, { cells: [cells[0], cells[0]] }))[0]).toBe(400)
+    expect((await ask(owner, { cells: [] }))[0]).toBe(400)
+    const many = Array.from({ length: 101 }, (_, i) => ({ entry: `e${i}`, marker: 0 }))
+    expect((await ask(owner, { cells: many }))[0]).toBe(400)
+    expect(await ask(owner, { channel: 'missing' })).toEqual([404, ['not_found']])
+    expect(await ask(owner, { language: 'de' })).toEqual([404, ['not_found']])
+    await plan(owner, a.id, 'fr', social.id, { hold: true })
+    await plan(owner, b.id, 'fr', social.id, { hold: true })
+    expect(await ask(owner)).toEqual([409, ['changed']])
+    expect(await cell(a.id, 'fr', social.id)).toMatchObject({ planned: null, marker: 1 })
+
+    // A channel that the type doesn't use, or doesn't take the language.
+    const other = (await owner.ask('POST', '/channels', { name: 'Print', languages: ['en'] })).json
+    expect(await ask(owner, { channel: other.id })).toEqual([404, ['not_found']])
+    const now = (await owner.ask('GET', `/types/${article.id}`)).json
+    const channels = [{ id: blog.id }, { id: social.id }, { id: other.id }].map(each => ({ ...each, since: null }))
+    await owner.ask('PATCH', `/types/${article.id}`, { marker: now.marker, channels })
+    expect(await ask(owner, { channel: other.id, cells: [{ entry: a.id, marker: 0 }] })).toEqual([404, ['not_found']])
+    const english = { language: 'en', channel: other.id, cells: [{ entry: a.id, marker: 0 }] }
+    expect((await owner.ask('POST', '/several/plan', { ...body, ...english })).json.done).toEqual([a.id])
+    expect(await marker(a.id, 'en', other.id)).toBe(1)
   })
 })

@@ -1,6 +1,8 @@
 // What the calendar shows: the dates of entries, plans to send them, and what went out.
 
-import { localTime, momentAt } from './fields/date.ts'
+import { addDays, daysFrom, localTime, momentAt } from './fields/date.ts'
+
+export { addDays, daysFrom }
 
 /** One of the dates of a type that the calendar shows. */
 export interface CalendarDate {
@@ -61,11 +63,6 @@ export interface ToSend {
   items: PlanItem[]
   more: number
 }
-
-export const addDays = (day: string, days: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
-export const daysFrom = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
 
 const isLeap = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 /** The same day in another year. 29 February is 28 February when there is none. */

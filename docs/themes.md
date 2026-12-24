@@ -113,7 +113,7 @@ To change more than colours, find a part by its name:
 
 | Name | What it is |
 |---|---|
-| `[data-button]` | Every button, also links that look like one. Its value is the kind: `default`, `outline`, `secondary`, `ghost`, `destructive` or `link`. `data-size` is its size, and begins with `icon` when it has no words |
+| `[data-button]`, `button` | Every button, also links that look like one. The value of `data-button` is the kind: `default`, `outline`, `secondary`, `ghost`, `destructive` or `link`. `data-size` is its size, and begins with `icon` when it has no words. The name `button` is only on real buttons, not on links |
 | `side-menu`, `menu-item`, `menu-foot` | The menu beside every screen, which slides in on a phone, the lines in it, and the part at its bottom with the account. The current line has `aria-current="page"` |
 | `top-bar` | The bar at the top on a phone |
 | `page-title` | The title of a screen |
@@ -125,21 +125,37 @@ To change more than colours, find a part by its name:
 | `card-picture`, `card-title`, `card-summary`, `next` | The parts of a card: its first picture, or else its type's icon on the colour in `data-tone`; its name, which is the link, except in a `peek`; a line of what is in it; and what comes next, such as "Weight is needed" |
 | `tab` | A view above a list. The one you see has `aria-current="page"` |
 | `languages` | The languages above an entry and its history, for types that use them. The one you see has `aria-current="page"` |
-| `send-grid` | Where an entry goes, for types that send: a row for each language and a column for each channel. What each cell says is in its `data-label`: `due`, `planned`, `changed`, `sent`, `not_going`, `no_text` or `to_do` |
-| `send` | One time a cell went out, in the list inside the cell |
-| `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest, its parts, the button that closes it, and what dims the page behind it |
-| `dropdown-menu-content`, `dropdown-menu-item`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu that a button opens. The line that is pointed at has the focus |
+| `language-written` | The small ring beside a language that isn't fully written yet, filled as far as it is |
+| `[data-entry]` | The page of an entry, which is a `panel` of the kind `box`. One in the trash has a box with `[data-trashed]` above it, with Restore |
+| `face`, `face-name`, `face-name-input`, `face-summary`, `advice` | The top of an entry: its picture, which is a `card-picture`; its name; the box its name is changed in; a line of what is in it; and the type's advice on an entry that is new or empty. Its `next` is the band of what comes next, whose items are buttons |
+| `steps`, `step` | The steps of a field marked "Show as steps", in the type's colour in `data-tone`. The step it is at has `data-at`. Steps that can be pressed have `aria-pressed`, and those that can't have `aria-current="step"` on the one it is at |
+| `field-lines`, `field-line`, `field-line-name`, `field-line-value` | The lines of values under the face, and each line, its name and its value. `data-kind` is the kind of field, or `channel` for a channel. `data-open` marks one being changed, and `data-invalid` one with a problem |
+| `add-fields`, `add-field`, `add-any`, `only-here` | The buttons for empty fields, such as "+ Vet", the one that offers all of them and a field for this entry only, and the mark on a field that only this entry has |
+| `texts`, `long-text`, `main-text` | The long texts below the lines, each long text with its name, and the main text, which has no name |
+| `saving` | Says that changes are being saved, beside the "⋯" menu |
+| `notice` | What was just done, at the bottom of the screen, with Undo. It replaces the `panel` of the kind `bar` that notices used before |
+| `where-it-goes` | Where an entry goes, for types that send |
+| `channel-lines`, `channel-state`, `plan-day`, `plan-all`, `add-channel` | Where it goes in one language: a `field-line` for each channel, the button on it that says how it stands and opens its menu, a day in that menu, the button that plans every channel at once, and "Also send to…". What the button says is in its `data-label`: `due`, `planned`, `changed`, `sent`, `not_going`, `no_text` or `to_do`. The day it is planned for has `data-current` |
+| `send-grid` | Every language at once: a row for each language and a column for each channel, with a `channel-state` in each cell. Before, each cell was a button of its own with the `data-label` |
+| `send` | One time a cell went out, in the list in its window |
+| `pairs`, `pair`, `shared`, `face-source` | Another language beside the first: the fields that differ in each, each field as a pair with the first language beside it on a wide screen, the sentence about the fields all languages share, and the name in the first language under the face |
+| `story`, `story-filters`, `story-filter`, `note-box`, `story-items`, `story-item`, `story-mark`, `story-by` | The story of an entry, the buttons that narrow it, each of them, where a note is written, the timeline, each thing in it, the coloured mark beside it, and who did it. `data-kind` on an item is `note`, `reading`, `edit`, `stage`, `send` or `plan`. The pressed filter has `aria-pressed="true"`. The timeline was a `panel` of the kind `list` before |
+| `dialog-trigger`, `dialog-content`, `dialog-header`, `dialog-title`, `dialog-description`, `dialog-footer`, `dialog-close`, `dialog-backdrop` | A window above the rest: the button that opens it, its parts, the button that closes it, and what dims the page behind it |
+| `dropdown-menu-trigger`, `dropdown-menu-content`, `dropdown-menu-group`, `dropdown-menu-item`, `dropdown-menu-radio-group`, `dropdown-menu-radio-item`, `dropdown-menu-checkbox-item`, `dropdown-menu-radio-item-indicator`, `dropdown-menu-checkbox-item-indicator`, `dropdown-menu-label`, `dropdown-menu-separator` | A menu: the button that opens it, the menu, a group of its lines, a line, lines of which one is chosen, lines that are each on or off, the mark beside a chosen one, a heading, and a rule between groups. The line that is pointed at has the focus |
 | `popover`, `option` | Suggestions while typing, and small boxes in a text. The option that is pointed at has `data-highlighted` or `aria-selected="true"` |
 | `input`, `textarea`, `select`, `tags`, `drop-area` | Fields. `aria-invalid` marks one with a problem |
+| `day-time`, `zone` | A date and time while it is changed: its day, then its time once it has one, and the chip that names its time zone and opens the list of them |
 | `editor`, `toolbar` | A field for formatted text, and its buttons |
 | `text` | Formatted text itself, while writing and while reading |
-| `field`, `field-label`, `field-description`, `field-error` | A field with what stands around it |
-| `switch`, `switch-thumb`, `radio-group-item` | On and off, and one of several. `data-checked` marks what is on |
+| `field`, `field-label`, `field-description`, `field-error`, `field-content`, `field-group`, `label` | A field with what stands around it, the part beside a switch or a box that holds its name and description, a group of fields, and a name on its own |
+| `switch`, `switch-thumb`, `radio-group`, `radio-group-item` | On and off, and one of several. `data-checked` marks what is on |
 | `chip` | A tag, or a choice |
 | `type-icon` | The icon of a type. `data-tone` is its colour |
 | `swatch` | A colour to choose |
 
 Kinds of widgets on the home screen can be told apart by `data-widget`.
+
+A row or a card that is chosen grows into the `face` of its page, and going back shrinks it again. The move is the browser's own, named `entry`, so a theme can change how it goes with `::view-transition-group(entry)`. Nothing moves for those who ask for less movement.
 
 **Good to know:**
 

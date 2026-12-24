@@ -13,7 +13,7 @@ import {
   type ToSend,
 } from '../../shared/calendar.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { isDay, type Moment } from '../../shared/fields/date.ts'
+import { isDay, isMoment, theDay, type When } from '../../shared/fields/date.ts'
 import { dueBy, takes } from '../../shared/sending.ts'
 import { levelFor, type Person } from '../access.ts'
 import { allPlanned, datesIn, plansIn, sendsIn, titlesIn } from '../data/calendar.ts'
@@ -21,7 +21,7 @@ import { listChannels } from '../data/sending.ts'
 import { listTypes, type StoredField, type StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import type { FieldInput } from './field-check.ts'
-import { codeOf, rowsOf } from './sending.ts'
+import { codeOf, keyOf, rowsOf } from './sending.ts'
 
 export interface DateInput {
   field: string
@@ -121,14 +121,13 @@ export async function calendarOf({ db }: Tools, person: Person, from: string, to
           end: each.end ?? null,
           place: each.place ?? null,
           yearly: each.yearly,
+          // Those that can have a time are looked for on more days, because the day of a time depends on who reads it.
           moment: type.fields.find(field => field.id === each.field)!.kind === 'date_time',
         })),
     )
   for (const found of await datesIn(db, brand, rules, from, to)) {
     const rule = rules.find(each => each.type === found.type && each.field === found.field)!
-    const [start, end, zone] = rule.moment
-      ? [(found.start as Moment).at, (found.end as Moment | null)?.at, (found.start as Moment).zone]
-      : [found.start as string, (found.end as string | null) ?? undefined, undefined]
+    const [start, end, zone] = timesOf(found.start as When, found.end as When | null)
     const [first, last] = zone ? [addDays(from, -2), addDays(to, 2)] : [from, to]
     for (const each of occurrences({ start, end, zone, yearly: rule.yearly }, first, last))
       items.push({
@@ -181,9 +180,15 @@ export async function toSendOf({ db }: Tools, person: Person, limit: number): Pr
       (a, b) => Number(!a.due) - Number(!b.due) || whenOf(a).localeCompare(whenOf(b)) || a.entry.localeCompare(b.entry),
     )
   const shown = items.slice(0, limit)
-  const titles = await titlesIn(db, person.brand.id, [...new Set(shown.map(each => each.entry))])
+  const typeOf = new Map(types.map(each => [each.id, each]))
+  const keyIn = (item: PlanItem) => keyOf(typeOf.get(item.type)!, item.language)
+  const titleOf = await titlesIn(
+    db,
+    person.brand.id,
+    shown.map(each => ({ entry: each.entry, language: keyIn(each) })),
+  )
   return {
-    items: shown.map(each => ({ ...each, title: titles.get(each.entry) ?? '' })),
+    items: shown.map(each => ({ ...each, title: titleOf(each.entry, keyIn(each)) })),
     more: Math.max(items.length - limit, 0),
   }
 }
@@ -219,6 +224,15 @@ async function cellsOf(db: Tools['db'], person: Person, types: StoredType[]) {
     }
   }
   return { sending, shown, planned }
+}
+
+/**
+ * A start and an end as moments with their zone, or as days. A day alone is the whole day, so when either has no time,
+ * both count in days, each by the clock of its own zone.
+ */
+function timesOf(start: When, end: When | null): [string, string | undefined, string | undefined] {
+  if (isMoment(start) && (end === null || isMoment(end))) return [start.at, end?.at, start.zone]
+  return [theDay(start), end === null ? undefined : theDay(end), undefined]
 }
 
 const whenOf = (item: CalendarItem) =>

@@ -3,15 +3,17 @@
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { localTime, momentAt } from '../../shared/fields/date.ts'
+import { isMoment, localTime, momentAt, theDay } from '../../shared/fields/date.ts'
 import type { Release } from '../../shared/sending.ts'
 import { queries, send } from '../api.ts'
+import { DayTime } from '../entry/day-time.tsx'
 import { Button } from '../parts/button.tsx'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
+import { DialogContent, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
 import { FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
-import { Input } from '../parts/input.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { formatList } from '../text/format.ts'
+import { soonDays } from './days.ts'
 import { refresh } from './work.ts'
 
 interface PlanProps {
@@ -19,19 +21,12 @@ interface PlanProps {
   releases: Release[]
   title: string
   names?: string[] | undefined
+  /** Which cells were left as they were, and why. */
+  left?: string | undefined
 }
 
-export function Plan({ children, ...props }: PlanProps & { children: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="sm" variant="ghost" aria-label={props.title} />}>{children}</DialogTrigger>
-      {open && <When {...props} close={() => setOpen(false)} />}
-    </Dialog>
-  )
-}
-
-export function When({ entry, title, names, releases, close }: PlanProps & { close: () => void }) {
+/** A day and a time of choice, for one release or for several at once. */
+export function When({ entry, title, names, left, releases, close }: PlanProps & { close: () => void }) {
   const { t } = useTranslation()
   const id = useId()
   const { timeZone } = useMe()
@@ -65,7 +60,11 @@ export function When({ entry, title, names, releases, close }: PlanProps & { clo
     <DialogContent>
       <DialogHeader>
         <DialogTitle className="pe-8 leading-snug break-words">{title}</DialogTitle>
-        {names && <p className="text-muted-foreground">{t('planning.include', { names: names.join(', ') })}</p>}
+        {names && (
+          <p className="text-muted-foreground">
+            {t('planning.include', { names: formatList(names) })} {left}
+          </p>
+        )}
       </DialogHeader>
       <form
         className="flex flex-col gap-4"
@@ -75,16 +74,15 @@ export function When({ entry, title, names, releases, close }: PlanProps & { clo
           if (day && !save.isPending) save.mutate(false)
         }}
       >
-        <div className="flex flex-wrap items-end gap-3">
-          <Row className="w-auto">
-            <FieldLabel htmlFor={`${id}-day`}>{t('sending.day')}</FieldLabel>
-            <Input id={`${id}-day`} type="date" value={day} required onChange={({ target }) => setDay(target.value)} />
-          </Row>
-          <Row className="w-auto">
-            <FieldLabel htmlFor={`${id}-time`}>{t('sending.time')}</FieldLabel>
-            <Input id={`${id}-time`} type="time" value={time} onChange={({ target }) => setTime(target.value)} />
-          </Row>
-        </div>
+        <PlanDay
+          id={`${id}-day`}
+          day={day}
+          time={time}
+          onChange={(day, time) => {
+            setDay(day)
+            setTime(time)
+          }}
+        />
         <ProblemText error={save.error} />
         <div className="flex gap-2">
           <Button type="submit" disabled={!day || save.isPending} focusableWhenDisabled>
@@ -98,5 +96,68 @@ export function When({ entry, title, names, releases, close }: PlanProps & { clo
         </div>
       </form>
     </DialogContent>
+  )
+}
+
+/**
+ * A plan's day, typed day first, and a time if someone likes, always by the place's clock. Planning several can also
+ * offer the days a plan is most often for, as the menu of a channel does.
+ */
+export function PlanDay({
+  id,
+  day,
+  time,
+  quick = false,
+  describedBy,
+  onChange,
+}: {
+  id: string
+  day: string
+  /** Such as "14:00", or nothing. */
+  time: string
+  quick?: boolean
+  describedBy?: string | undefined
+  onChange: (day: string, time: string) => void
+}) {
+  const { t } = useTranslation()
+  const { timeZone } = useMe()
+  const value = !day ? null : time ? { at: momentAt(`${day} ${time}`, timeZone), zone: timeZone } : day
+  return (
+    <Row>
+      <FieldLabel htmlFor={id}>{t('sending.day')}</FieldLabel>
+      {quick && (
+        <div className="flex flex-wrap gap-1">
+          {soonDays(timeZone, t).map(each => (
+            <Button
+              key={each.day}
+              type="button"
+              variant="outline"
+              size="sm"
+              data-slot="plan-day"
+              aria-pressed={each.day === day}
+              className="rounded-full aria-pressed:border-primary aria-pressed:font-medium"
+              onClick={() => onChange(each.day, time)}
+            >
+              {each.name}
+            </Button>
+          ))}
+        </div>
+      )}
+      <DayTime
+        value={value}
+        name={t('sending.day')}
+        labels={{ time: t('sending.time'), remove: t('sending.removeTime') }}
+        zoneless
+        noToday={quick}
+        attributes={{ id, ...(describedBy ? { 'aria-describedby': describedBy } : {}) }}
+        onChange={next =>
+          !next
+            ? onChange('', '')
+            : isMoment(next)
+              ? onChange(theDay(next), localTime(next.at, next.zone).slice(11, 16))
+              : onChange(next, '')
+        }
+      />
+    </Row>
   )
 }

@@ -160,7 +160,18 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
   }
+}
+
+/* An entry is the same thing when it moves: the row that was chosen grows into the face of its page, and back.
+   The list names that one row as it is chosen. */
+[data-slot="face"] {
+  view-transition-name: entry;
 }
 
 /* How far something is. Browsers draw their own unless every part of it is set. */

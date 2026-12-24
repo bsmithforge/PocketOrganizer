@@ -12,7 +12,7 @@ test('invites someone, who gets the chosen access and no more', async ({ page, b
   await page.getByRole('button', { name: 'Make a link' }).click()
   const link = await page.getByLabel('Invitation link').inputValue()
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('listitem').filter({ hasText: 'jo@example.com' })).toContainText('Viewer, changed')
+  await expect(page.getByRole('listitem').filter({ hasText: 'jo@example.com' })).toContainText('Viewer, with changes')
 
   const jo = await otherPerson(browser)
   // Opening the link again and again doesn't use it up.
@@ -27,10 +27,10 @@ test('invites someone, who gets the chosen access and no more', async ({ page, b
   await jo.getByRole('button', { name: 'Invite someone' }).click()
   await expect(jo.getByRole('radio', { name: 'Admin' })).toBeDisabled()
   await expect(jo.getByRole('switch', { name: 'Change types' })).toBeDisabled()
-  await expect(jo.getByRole('radio', { name: 'View Reads them' })).toBeEnabled()
+  await expect(jo.getByRole('radio', { name: 'View Can read them' })).toBeEnabled()
   await jo.keyboard.press('Escape')
   await jo.getByRole('link', { name: 'Sam Lee' }).click()
-  await expect(jo.getByText("Sam Lee can do things you can't")).toBeVisible()
+  await expect(jo.getByText('Sam Lee may do more than you')).toBeVisible()
   await expect(jo.getByRole('button', { name: 'Remove' })).toHaveCount(0)
 
   // The owner changes Jo's access, helps with a password, and removes them.

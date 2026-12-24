@@ -23,6 +23,7 @@ import { emptyShape, type Shape } from '../../shared/views.ts'
 import { isAbout, useTypes } from '../api.ts'
 import { typeIn, useLanguages } from '../entry/languages.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from '../entry/trash.tsx'
+import { AddEntryLine } from '../list/add.tsx'
 import { ColumnPanel, GroupPanel, SortPanel } from '../list/arrange.tsx'
 import { useEntries } from '../list/entries.ts'
 import { FilterPanel } from '../list/filter.tsx'
@@ -55,14 +56,19 @@ export const TrashScreen = () => (
 
 type Panel = 'filter' | 'sort' | 'group' | 'columns'
 
-// A type ID belongs to this install. The browser keeps a separate choice for each one.
+/**
+ * A list starts as cards when a picture or file is shown in it, and as a table otherwise. Then the browser keeps the
+ * last choice for each type, because a type ID belongs to this install.
+ */
 function displayOf(type: EntryType, choice?: Shape['display']) {
   const key = `display:${type.id}`
+  const start = type.fields.some(each => each.inList && !each.hidden && each.kind === 'file') ? 'cards' : 'table'
   try {
     if (choice) localStorage.setItem(key, choice)
-    return localStorage.getItem(key) === 'cards' ? 'cards' : 'table'
+    const kept = localStorage.getItem(key)
+    return kept === 'cards' || kept === 'table' ? kept : start
   } catch {
-    return 'table'
+    return start
   }
 }
 
@@ -96,7 +102,8 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
   const { views, error: viewsError } = useViews(type.id)
   const parts = useParts(type)
   const view = views?.find(each => each.id === viewId)
-  const usual = view?.shape ?? emptyShape
+  // Without a view, Table or Cards is what this device keeps, so choosing one isn't a change to undo or save.
+  const usual = view?.shape ?? { ...emptyShape, display: displayOf(type) }
   const shape = changed ?? usual
   const [open, setOpen] = useState<Panel>()
   // What was just picked has a name here before the server answers with it.
@@ -168,6 +175,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
       <ProblemText error={viewsError} />
       <ListLanguages type={type} />
       {views && (views.length > 0 || viewId) && <ViewTabs type={type} views={views} language={language} />}
+      {canEdit && <AddEntryLine type={type} />}
       {viewId && views && !view ? (
         <p className="text-muted-foreground">{t('views.gone')}</p>
       ) : isEmptyType ? (
@@ -250,10 +258,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
               view={view}
               shape={shape}
               changed={isChanged}
-              onReset={() => {
-                if (!viewId) displayOf(type, 'table')
-                go({ shape: usual })
-              }}
+              onReset={() => go({ shape: usual })}
               language={language}
             />
           </div>

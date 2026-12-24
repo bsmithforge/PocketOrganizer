@@ -42,7 +42,7 @@ test('says who did what, with links, and can be narrowed and paged', async ({ pa
   await about.selectOption({ label: 'Types' })
   await expect(rows(page).filter({ hasText: 'added this type' })).toBeVisible()
   await expect(rows(page).filter({ hasText: 'Jo wrote this' })).toHaveCount(0)
-  await about.selectOption({ label: 'People' })
+  await about.selectOption({ label: 'Members' })
   await expect(rows(page).filter({ hasText: 'Signed in' }).first()).toBeVisible()
   await about.selectOption({ label: 'Settings' })
   await expect(rows(page).filter({ hasText: 'the colour' })).toBeVisible()

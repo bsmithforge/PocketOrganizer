@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { expect, type Page, test } from '@playwright/test'
+import { line } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, owner, removeOthers, removeTypes } from './people.ts'
 
 /** The little of axe that is used. */
@@ -104,12 +105,19 @@ test('no screen has a fault that a screen reader or a keyboard would meet, in li
         await expect(page.getByRole('option', { name: 'Old mill' })).toBeVisible()
       }),
     ],
-    ['an entry', at(`/entries/${id}`, () => expect(page.getByRole('toolbar').first()).toBeVisible())],
+    [
+      'an entry',
+      at(`/entries/${id}`, async () => {
+        // The toolbar of the main text shows only while the cursor is in it.
+        await page.getByLabel('Lyrics', { exact: true }).click()
+        await expect(page.getByRole('toolbar').first()).toBeVisible()
+      }),
+    ],
     [
       'the menu for a field of one entry',
       at(`/entries/${id}`, async () => {
-        await expect(page.getByRole('toolbar').first()).toBeVisible()
-        await open(page, 'Add a field to this one only')
+        await expect(page.locator('[data-slot=face]')).toBeVisible()
+        await page.getByRole('combobox', { name: 'Add…' }).click()
       }),
     ],
     ['earlier versions', at(`/entries/${id}/history`)],
@@ -219,18 +227,31 @@ test('nothing scrolls sideways at 320 pixels, which is also 1280 at 400% zoom', 
   }
 })
 
+// The name of a field is typed straight after "Add…" is pressed, as the first thing a keyboard user does.
+test('what is typed straight after pressing Add… lands in the box that names the field', async ({ page }) => {
+  const { song } = await someThings(page)
+  await page.goto(`/entries/new?type=${song.key}`)
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Fast')
+  await page.getByRole('combobox', { name: 'Add…' }).click()
+  await page.keyboard.type('Colour')
+  await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue('Colour')
+})
+
 test('what is typed straight after adding something lands in it, and closing a window goes back to its button', async ({
   page,
 }) => {
   const { song } = await someThings(page)
-  const names = () => page.getByLabel('Field name')
   await page.goto(`/entries/new?type=${song.key}`)
-  await page.getByLabel('Name').fill('Fast')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Fast')
   for (const [n, delay] of [0, 0, 80].entries()) {
-    await page.getByRole('button', { name: 'Add a field to this one only' }).click()
-    await page.getByRole('menuitem', { name: 'Short text' }).click()
+    await page.getByRole('combobox', { name: 'Add…' }).click()
     await page.keyboard.type(`Colour ${n}`, { delay })
-    await expect(names().nth(n)).toHaveValue(`Colour ${n}`)
+    await expect(page.getByRole('combobox', { name: 'Name a field' })).toHaveValue(`Colour ${n}`)
+    await page.keyboard.press('Enter')
+    // What is typed next lands in the value of the field that was just added.
+    await page.keyboard.type(`Red ${n}`, { delay })
+    await page.keyboard.press('Enter')
+    await expect(line(page, `Colour ${n}`)).toContainText(`Red ${n}`)
   }
 
   await page.goto(`/types/${song.id}`)

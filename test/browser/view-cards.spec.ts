@@ -136,3 +136,32 @@ test('only a plain list remembers the display, by type, with two cards across on
   await page.goto('/t/song')
   await expect(page.getByRole('table')).toBeVisible()
 })
+
+test('a list with a picture in it starts as cards, until someone chooses the table', async ({ page }) => {
+  const photo = { name: 'Photo', kind: 'file', inList: true }
+  const type = await addType(page, { name: 'Goat', plural: 'Goats', fields: [title, photo] })
+  // A picture that isn't shown in the list leaves it a table.
+  const other = await addType(page, { name: 'Hen', plural: 'Hens', fields: [title, { ...photo, inList: false }] })
+  await addEntry(page, type, { name: 'Juniper' })
+  await addEntry(page, other, { name: 'Marigold' })
+  const view = await page.request.post('/api/v1/views', { data: { type: type.id, name: 'Older' } })
+  const { id } = await view.json()
+  await page.goto('/t/goat')
+  await expect(tiles(page)).toHaveCount(1)
+  await expect(button(page, 'Cards')).toHaveAttribute('aria-pressed', 'true')
+  // How it starts, or what this device keeps, is nothing to undo or save as a view.
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
+  await expect(button(page, 'Save as a new view')).toHaveCount(0)
+  await page.goto('/t/hen')
+  await expect(page.getByRole('table')).toBeVisible()
+  // A saved view keeps its own.
+  await page.goto(`/t/goat?view=${id}`)
+  await expect(page.getByRole('table', { name: 'Older' })).toBeVisible()
+  await page.goto('/t/goat')
+  await button(page, 'Table').click()
+  await expect(page.getByRole('table')).toBeVisible()
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
+  await page.goto('/t/goat')
+  await expect(page.getByRole('table')).toBeVisible()
+  await expect(button(page, 'Undo changes')).toHaveCount(0)
+})

@@ -1,7 +1,6 @@
 // Putting an entry in the trash, bringing it back, and deleting it for good.
 
 import { useMutation } from '@tanstack/react-query'
-import { Trash2Icon } from 'lucide-react'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { daysInTrash } from '../../shared/entries.ts'
@@ -18,7 +17,6 @@ import {
   DialogTrigger,
 } from '../parts/dialog.tsx'
 import { ProblemText } from '../parts/form.tsx'
-import { notify } from '../parts/notice.tsx'
 
 /** Entries were added, or went somewhere else, so every list of them may differ now. */
 export const refreshLists = () =>
@@ -83,38 +81,6 @@ export function Sure({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** Says how many others link to it, since those are the ones that would miss it. */
-export function Delete({ entry, onDone, before }: Props & { before: () => Promise<boolean> }) {
-  const { t } = useTranslation()
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: async () => {
-      if (!(await before())) return false
-      await send('DELETE', `/entries/${entry.id}`)
-      return true
-    },
-    onSuccess: async done => {
-      if (!done) return
-      await onDone()
-      notify({
-        text: t('thing.trashed', { name: entry.title || t('entry.untitled') }),
-        undo: async () => {
-          await send('POST', `/entries/${entry.id}/restore`)
-          await refreshLists()
-        },
-      })
-    },
-  })
-  return (
-    <>
-      <Button variant="ghost" className="text-muted-foreground" disabled={isPending} onClick={() => mutate()}>
-        <Trash2Icon data-icon="inline-start" />
-        {t('entry.delete')}
-      </Button>
-      <ProblemText error={error} />
-    </>
   )
 }
 

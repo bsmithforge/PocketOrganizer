@@ -413,7 +413,8 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
       case 'date':
         return text(value)
       case 'date_time':
-        return text(sql`${json} ->> 'at'`)
+        // As its own clock shows it, which puts a day alone before the times of that day.
+        return text(short(column))
       case 'choice':
         return [last, { by: placeIn(order, value), down }]
       case 'choices':

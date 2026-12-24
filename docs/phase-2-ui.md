@@ -28,6 +28,8 @@ The card is one part in three sizes: a row, a tile and the face at the top of th
 
 A stage shown as steps on the face isn't repeated in the summary. A card without a picture keeps the same space for its icon, so cards don't jump in size. Pictures load as they come into view. Smaller copies of pictures are not part of this phase.
 
+In the summary, where a date starts and where it ends read as one span, saying once what they share, such as "Dec 23 – 25" or "Dec 26, 7:00 – 11:30 PM". Any other date says what it is, such as "Deadline Dec 24". The year shows only when it isn't this year, and a time zone only when it isn't the place's.
+
 ### Lists
 
 Every list has a switch between **Table** and **Cards** above it, and a line to add an entry in one go. A saved view keeps its layout, and views saved before this phase are tables.
@@ -72,23 +74,23 @@ Each item in Next does what it says. An empty required field opens that field. A
 
 Fields are lines under the face, never in a column beside the main text. On a wide screen they take up to three columns, and one on a phone. Each short field is a line with its name at the start, its value at the end and a thin rule under it.
 
-- Clicking a value turns that line into its editor. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
+- Clicking a value turns that line into its editor. A one-line value opens with all of it selected, so that typing replaces it. Enter, or leaving the line, saves it, and Escape puts it back. A choice or a date saves as soon as it is picked.
 - A required field that is empty stays a line, marked **Needed**.
-- Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…".
+- Empty fields that aren't required are dashed "+ Name" buttons, followed by "+ Add…". "+ Photo", or any field of pictures or files, opens the file picker at once, and its line arrives with the file.
 - **Add…** offers the type's empty fields. It can also add a field for this entry only: it guesses the kind from the first value, and the kind can be changed. Its line says **only here**. **Keep every value** is still offered where it applies.
 - A running field shows its last value with its date. Adding today's value also adds it to the story.
-- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and "New person: Ada" when there is none.
+- A link shows as a chip with the type's icon, and the hover card shows its picture. Typing in a link offers matches, and also "New person: Ada", because the Ada who is there may be someone else. It isn't offered when one of them has exactly that name. Choosing it adds Ada at once, as everything on the page is kept at once, and the notice "Added Ada to people." has Undo, which moves the new entry to the trash and takes it out of the link.
 - Long text has a small name above a box that grows and has no edge. The main formatted text has no name above it, and its buttons show only while it is being written in.
 
 ### Where it goes
 
 Only types that send show **Where it goes**. A switch for the language plans every channel of that language at once, and **All languages** shows the whole grid. Each channel is a line with one button that says how it stands: To do, No text yet, Planned with its day, Due, On hold, Sent with its day, or Not going.
 
-That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text and the exact copy of what went out. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
+That button opens a short menu to plan it, mark it sent, hold it or let it go again, and to say it isn't going or is going after all. The old dialog is kept only for a channel's own text, the text to copy and the exact copy of what went out. The menu's last item, "Text and what went out…", opens it. Mark sent happens at once. If fields are empty, the notice names them beside Undo, instead of asking first.
 
 ### Another language
 
-On a wide screen, the language being written sits beside the first one. The first is muted and only to read. The other is written in, and its heading has **Start from English**, or whichever language comes first. A language not written yet has a small ring on the language switch.
+On a wide screen, the language being written sits beside the first one. The first is muted and only to read. The other is written in, and its heading has **Start from English**, or whichever language comes first. A language not written yet has a small ring on the language switch, filled as far as it is written, and it says so in words when pointed at, such as "French: 2 of 4 written". The switch stays in the same place in every language.
 
 The translated name says **Title in French**, with **In English: …** under it. Fields that every language shares become one sentence, such as "Stage, Category, Author and Tags are the same in every language. Change them in English". On a phone, each pair stacks, with the language being written first.
 
@@ -100,11 +102,11 @@ Writing a note starts as one line that grows. Enter adds the note, and Shift and
 
 ### The menu, Delete, and looking only
 
-The "⋯" menu has the earlier versions, the short name, Duplicate, Download as a file (shown, but only usable from phase 3) and Delete. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
+The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. Download as a file joins it in phase 3, which brings it. Until then it isn't shown, because a part that does nothing yet stays out of sight. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
 Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written.
 
-Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. How each channel stands still shows, but not as buttons. An entry in the trash has the same page, with Restore at the top.
+Someone who may only look sees the same page and card, with no editors, no "+ Name", no Add…, no note box and steps they can't press. Next is plain text. How each channel stands still shows, but not as buttons, except a channel that was sent, which still opens what went out. An entry in the trash has the same page, with Restore at the top.
 
 ## Fewer steps, and boards
 

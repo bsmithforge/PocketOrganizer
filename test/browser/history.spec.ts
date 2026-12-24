@@ -1,4 +1,5 @@
 import { type Browser, expect, type Locator, type Page, test } from '@playwright/test'
+import { fromMenu, line } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 let type: { id: string }
@@ -71,7 +72,7 @@ test('what is written is found in the list, and the way leads back', async ({ pa
   const id = page.url().split('/').at(-1)!
   // Going away at once still saves first.
   await story(page).fill('Likes hay')
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(page.getByRole('heading', { name: 'Earlier versions', level: 1 })).toBeVisible()
   await expect(versions(page)).toHaveCount(1)
   await expect(versions(page)).toContainText('Sam Lee')
@@ -85,7 +86,7 @@ test('what is written is found in the list, and the way leads back', async ({ pa
   await saved(jo)
   await page.getByRole('link', { name: 'Juniper' }).click()
   await expect(story(page)).toHaveText('Likes oats')
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(2)
   await expect(versions(page).nth(0)).toContainText('Jo')
   await expect(versions(page).nth(0)).toContainText('Now')
@@ -313,16 +314,16 @@ test('a version comes back, and so does what was there before', async ({ page, b
   // The screen of the entry was open before, so it could still know the other text.
   await page.goto(`/entries/${id}`)
   await expect(story(page)).toHaveText('Two')
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await versions(page).nth(1).getByRole('link').click()
   await restore(page).click()
   await page.waitForURL(`**/entries/${id}`)
   await expect(story(page)).toBeVisible()
   expect(await story(page).textContent()).toBe('One')
 
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(3)
-  await expect(versions(page).nth(0)).toContainText('Brought back Sam Lee’s version from')
+  await expect(versions(page).nth(0)).toContainText("Brought back Sam Lee's version from")
   await expect(said(versions(page).nth(0))).toHaveText(['Changed Story'])
   // The first one says the same as the entry does again, so there is nothing to go back to.
   await versions(page).nth(2).getByRole('link').click()
@@ -337,7 +338,7 @@ test('a version comes back, and so does what was there before', async ({ page, b
   // Writing on is saved as usual.
   await story(page).fill('Two and more')
   await saved(page)
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(5)
   await expect(versions(page).nth(0)).not.toContainText('Brought back')
 })
@@ -357,7 +358,7 @@ test('the list never shows how it was before, also when the answer takes a while
     await route.continue()
   })
   const asked = page.waitForRequest('**/api/v1/entries/*/history')
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await asked
   await page.waitForURL('**/history')
   // Otherwise "Now" is at the wrong version, and all of them move down just when someone presses one.
@@ -379,7 +380,7 @@ test('says so when someone saves just before a version is brought back', async (
   await page.waitForURL(`**/entries/${id}`)
   await expect(story(page)).toHaveText('One')
   // What Jo wrote just then is kept too.
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(3)
   await versions(page).nth(1).getByRole('link').click()
   await expect(page.getByRole('main').locator('ins')).toHaveText('Three')
@@ -399,7 +400,7 @@ test('what is given up for what someone else wrote can be used after all', async
   await expect(story(page)).toHaveText('From Jo')
   await saved(page)
 
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(3)
   const aside = versions(page).filter({ hasText: 'Written at the same time as someone else, and set aside' })
   await expect(aside).toContainText('Sam Lee')
@@ -417,8 +418,8 @@ test('what is given up for what someone else wrote can be used after all', async
   await expect(story(page)).toHaveText('From Sam')
   // Everything else stays as it is now.
   expect((await read(page, id)).values).toMatchObject({ name: 'Juniper', story: 'From Sam' })
-  await expect(page.getByLabel('Stage').locator('option:checked')).toHaveText('Grown')
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await expect(line(page, 'Stage')).toContainText('Grown')
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(4)
   await aside.getByRole('link').click()
   await expect(page.getByText('This is what it says now.')).toBeVisible()
@@ -433,7 +434,7 @@ test('what is given up is kept too when leaving right after deciding', async ({ 
   await change(jo, id, { values: { story: 'From Jo' } })
   await story(page).fill('From Sam')
   await button(page, 'Use theirs').click()
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(page, 'See earlier versions')
   await expect(versions(page)).toHaveCount(3)
   await expect(versions(page).filter({ hasText: 'and set aside' })).toHaveCount(1)
 })
@@ -453,7 +454,7 @@ test('someone who can only view sees versions, but nothing to press and nothing 
 
   const al = await invite(page, browser, 'Al', {})
   await al.goto(`/entries/${id}`)
-  await al.getByRole('link', { name: 'See earlier versions' }).click()
+  await fromMenu(al, 'See earlier versions')
   await expect(versions(al)).toHaveCount(2)
   await expect(al.getByText('set aside')).toHaveCount(0)
   await versions(al).nth(1).getByRole('link').click()
@@ -480,6 +481,8 @@ test('a file that only an earlier version has says so, and comes back with it', 
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
   await restore(page).click()
+  await page.waitForURL(`**/entries/${id}`)
+  await button(page, 'Change Papers').click()
   await expect(button(page, 'Take out plan.txt')).toBeVisible()
   expect((await read(page, id)).values.papers).toEqual([plan])
 })
@@ -487,14 +490,21 @@ test('a file that only an earlier version has says so, and comes back with it', 
 test('an entry in the trash still has its versions, but none can come back', async ({ page, browser }) => {
   const { id } = await changedStory(page, browser, 'One', 'Two')
   await page.request.delete(`/api/v1/entries/${id}`)
-  await page.goto(`/entries/${id}`)
-  await page.getByRole('link', { name: 'See earlier versions' }).click()
+  await page.goto(`/entries/${id}/history`)
   await expect(versions(page)).toHaveCount(2)
   await versions(page).nth(1).getByRole('link').click()
   await expect(page.getByText('First version')).toBeVisible()
   await expect(restore(page)).toHaveCount(0)
   await page.goto(`/entries/${id}/history/${crypto.randomUUID()}`)
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible()
+})
+
+test('the page of an entry in the trash leads to its versions', async ({ page, browser }) => {
+  const { id } = await changedStory(page, browser, 'One', 'Two')
+  await page.request.delete(`/api/v1/entries/${id}`)
+  await page.goto(`/entries/${id}`)
+  await fromMenu(page, 'See earlier versions')
+  await expect(versions(page)).toHaveCount(2)
 })
 
 test('everything works by keyboard', async ({ page, browser }) => {
@@ -510,7 +520,9 @@ test('everything works by keyboard', async ({ page, browser }) => {
     }
     throw new Error(`Tab never gets to ${target}`)
   }
-  await reach(page.getByRole('link', { name: 'See earlier versions' }))
+  await reach(page.getByRole('button', { name: 'More entry options' }))
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'See earlier versions' })).toBeFocused()
   await page.keyboard.press('Enter')
   await reach(versions(page).nth(0).getByRole('link'))
   await page.keyboard.press('Enter')

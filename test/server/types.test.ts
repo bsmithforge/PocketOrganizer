@@ -276,6 +276,28 @@ onBothEngines('types', db => {
     expect((await owner.ask('GET', `/types/${made.id}`)).status).toBe(404)
     expect(field(await look(owner, other), 'songs').to).toEqual([other.id])
   })
+
+  test('say how many are in the trash only to those who may change the type and empty its trash', async () => {
+    const { owner, add } = await setUpInstall(db())
+    const made = await make(owner)
+    await put(db(), made, { name: 'One' })
+    await put(db(), made, { name: 'Two' }, true)
+    await put(db(), made, { name: 'Three' }, true)
+    expect(await look(owner, made)).toMatchObject({ entries: 1, trashed: 2 })
+    const listed = (await owner.ask('GET', '/types')).json.items.find((each: EntryType) => each.id === made.id)
+    expect(listed).toMatchObject({ entries: 1, trashed: 2 })
+    expect((await look(await add('Kim', admin), made)).trashed).toBe(2)
+    for (const [label, access] of [
+      ['Ed', editor],
+      ['Vi', viewer],
+      ['Lou', { ...admin, types: { [made.id]: 'view' } }],
+    ] as const) {
+      const who = await add(label, access)
+      const seen = await look(who, made)
+      expect([label, seen.entries, 'trashed' in seen]).toEqual([label, 1, false])
+      expect(JSON.stringify((await who.ask('GET', '/types')).json)).not.toContain('"trashed"')
+    }
+  })
 })
 
 onBothEngines('changing the kind of a field', db => {

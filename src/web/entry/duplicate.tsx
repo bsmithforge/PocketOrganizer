@@ -28,12 +28,12 @@ interface Props {
 }
 
 /** Makes the copy and opens it. Trying again after a lost answer doesn't make a second one. */
-export function Duplicate({ entry, language, before }: Props) {
+export function useDuplicate({ entry, language, before }: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   // The same for every try, until one works.
   const [once] = useState(newId)
-  const { mutate, isPending, error } = useMutation({
+  return useMutation({
     mutationFn: async () => {
       if (before && !(await before())) return undefined
       return send<Entry>('POST', `/entries/${entry.id}/duplicate`, { once })
@@ -50,6 +50,11 @@ export function Duplicate({ entry, language, before }: Props) {
       await refreshLists()
     },
   })
+}
+
+export function Duplicate(props: Props) {
+  const { t } = useTranslation()
+  const { mutate, isPending, error } = useDuplicate(props)
   return (
     <>
       <Button variant="ghost" className="text-muted-foreground" disabled={isPending} onClick={() => mutate()}>

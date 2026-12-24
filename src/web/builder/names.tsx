@@ -1,7 +1,6 @@
 // What a type, its fields and their options are called in other languages, beside the original.
 // Only there once the place has a second language, also for types that are written in one.
 
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Translations } from '../../shared/translations.ts'
 import { type Field, most } from '../../shared/types.ts'
@@ -11,6 +10,7 @@ import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
+import { BuilderSection } from './section.tsx'
 
 /** One name to translate, with where it is kept. */
 interface Line {
@@ -33,7 +33,6 @@ export function TypeNames({
   onField: (field: Field, change: Partial<Field>) => void
 }) {
   const { t } = useTranslation()
-  const id = useId()
   const { language } = useMe()
   const others = useOtherLanguages()
   if (!others.length) return null
@@ -74,14 +73,16 @@ export function TypeNames({
       })
   }
 
+  const summary = others
+    .map(code => {
+      const filled = lines.filter(each => Boolean(each.translations?.[code]?.[each.part]?.trim())).length
+      return t('names.summary', { language: languageName(code), filled, total: lines.length })
+    })
+    .join(' · ')
+
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id={id} className="font-medium">
-          {t('names.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('names.hint', { name: languageName(language) })}</p>
-      </div>
+    <BuilderSection label={t('names.title')} summary={summary}>
+      <p className="text-sm text-muted-foreground">{t('names.hint', { name: languageName(language) })}</p>
       <ul className="flex flex-col divide-y">
         {lines.map(line => (
           <li key={line.id} className="grid gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -97,7 +98,7 @@ export function TypeNames({
           </li>
         ))}
       </ul>
-    </section>
+    </BuilderSection>
   )
 }
 

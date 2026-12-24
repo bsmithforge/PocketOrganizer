@@ -3,18 +3,24 @@
 // A list has the same groups, order and selection in both displays.
 
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type ListedEntry, mostAtOnce } from '../../shared/entries.ts'
+import { canPlan, untouched } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { Group, GroupValue, Order, Shape } from '../../shared/views.ts'
+import { cellOf } from '../../shared/views.ts'
 import { CardPicture, CardTile } from '../card/card.tsx'
 import { pictureOf } from '../card/content.ts'
-import { PeekLink } from '../card/peek.tsx'
+import { PeekLink, peek } from '../card/peek.tsx'
 import { useCard } from '../card/words.ts'
 import { panel } from '../parts/panel.tsx'
+import { useMe } from '../screens/shell.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
-import { findPart, type Named, startingColumns, useCell } from './parts.ts'
+import { ChannelCell } from './channel-cell.tsx'
+import { changesInPlace } from './in-place.ts'
+import { InlineValue, isDated } from './inline.tsx'
+import { findPart, type Named, startingColumns, useCell, useColumnsLine } from './parts.ts'
 import type { Choice } from './several.tsx'
 
 interface Props {
@@ -33,7 +39,9 @@ interface Props {
 
 export function EntryList({ choice, type, parts, shape, onSort, items, groups, label, language }: Props) {
   const { t } = useTranslation()
+  const { access } = useMe()
   const cell = useCell(type)
+  const columnsLine = useColumnsLine(type)
   const groupName = useGroupName(parts, shape, cell)
   const title = parts.find(each => each.title)!
   const columns = (shape.columns ?? startingColumns(type, parts, language)).flatMap(ref => findPart(parts, ref) ?? [])
@@ -64,6 +72,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
         )}
         <ul
           aria-label={label}
+          onKeyDown={peekOnSpace}
           className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2"
         >
           {sections.map(({ value, items }) => (
@@ -80,19 +89,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                     entry={entry}
                     language={language}
                     choice={choice}
-                    line={
-                      shape.columns
-                        ? columns
-                            .map(part => {
-                              const text = cell(part, entry)
-                              return text && part.kind === 'cell'
-                                ? `${t('list.nameOf', { name: part.name })} ${text}`
-                                : text
-                            })
-                            .filter(Boolean)
-                            .join(' · ')
-                        : undefined
-                    }
+                    line={shape.columns ? columnsLine(columns, entry) : undefined}
                   />
                 </li>
               ))}
@@ -103,7 +100,13 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
     )
   return (
     <div {...panel('box', 'overflow-x-auto p-0')}>
-      <table data-slot="table" role="table" aria-label={label} className="w-full text-sm max-sm:block">
+      <table
+        data-slot="table"
+        role="table"
+        aria-label={label}
+        className="w-full text-sm max-sm:block"
+        onKeyDown={peekOnSpace}
+      >
         <thead role="rowgroup" className="max-sm:sr-only">
           <tr role="row" className="border-b">
             {choice && (
@@ -169,22 +172,42 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
                 </td>
                 {columns.map(part => {
                   const text = cell(part, entry)
+                  const field = type.fields.find(each => each.id === part.ref)
+                  const at = cellOf(part.ref)
+                  // Only a cell that the entry's grid has, and nothing in the trash.
+                  const release =
+                    at && canPlan(access, type.level) && !entry.trashed && entry.grid?.channels.includes(at.channel)
+                      ? (entry.grid.releases.find(
+                          each => each.channel === at.channel && each.language === at.language,
+                        ) ?? untouched(at.language, at.channel))
+                      : undefined
                   return (
                     <td
                       key={part.ref}
                       role="cell"
-                      className={`max-w-64 truncate px-4 py-2.5 text-muted-foreground max-sm:max-w-full max-sm:p-0 max-sm:empty:hidden ${part.kind === 'number' ? 'sm:text-end sm:tabular-nums' : ''}`}
+                      className={`max-w-64 truncate px-4 py-2.5 text-muted-foreground max-sm:max-w-full max-sm:p-0 max-sm:empty:hidden has-[[data-editing]]:overflow-visible sm:has-[[data-editing]]:relative ${text ? '' : 'max-sm:hidden'} ${part.kind === 'number' ? 'sm:text-end sm:tabular-nums' : ''}`}
                       title={text}
                     >
-                      {text && (
+                      {release ? (
+                        <ChannelCell type={type} entry={entry} release={release} name={part.name} text={text} />
+                      ) : changesInPlace(type, field, entry) ? (
+                        <InlineValue
+                          type={type}
+                          field={field}
+                          entry={entry}
+                          name={part.name}
+                          language={language}
+                          say={value => cell(part, { ...entry, values: { ...entry.values, [field.key]: value } })}
+                        />
+                      ) : text ? (
                         <Fragment>
-                          {/* On a phone, a state says nothing without its channel. */}
-                          <span className={part.kind === 'cell' ? 'sm:hidden' : 'sr-only sm:hidden'}>
+                          {/* On a phone, a state says nothing without its channel, nor a date without its name. */}
+                          <span className={part.kind === 'cell' || isDated(part) ? 'sm:hidden' : 'sr-only sm:hidden'}>
                             {t('list.nameOf', { name: part.name })}{' '}
                           </span>
                           {text}
                         </Fragment>
-                      )}
+                      ) : null}
                     </td>
                   )
                 })}
@@ -197,6 +220,15 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
   )
 }
 
+/** Space on an entry shows its card at once, rather than after a moment, and closes it again. */
+function peekOnSpace(event: KeyboardEvent<HTMLElement>) {
+  const link = event.target
+  if (event.key !== ' ' || !(link instanceof HTMLAnchorElement) || !link.id) return
+  event.preventDefault()
+  if (link.hasAttribute('data-popup-open')) peek.close()
+  else peek.open(link.id)
+}
+
 function Tile({
   type,
   entry,
@@ -207,7 +239,8 @@ function Tile({
   entry: ListedEntry
   line: string | undefined
 }) {
-  const card = useCard(entry, type)
+  // A list in another language shows each card in it, so its Next speaks for that language.
+  const card = useCard(language ? { ...entry, language } : entry, type)
   return (
     <CardTile
       type={type}

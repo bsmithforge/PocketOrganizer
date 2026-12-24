@@ -1,7 +1,7 @@
 // Channels, and the grid of each entry: where it goes, when, and what is on hold.
 
 import { Refused } from '../../shared/errors.ts'
-import { dateTime, isDay, localTime } from '../../shared/fields/date.ts'
+import { checkMoment, isDay, localTime } from '../../shared/fields/date.ts'
 import { longText } from '../../shared/fields/text.ts'
 import { plain } from '../../shared/keys.ts'
 import {
@@ -156,7 +156,13 @@ export async function gridsOf(
 }
 
 /** What an entry's grid shows: the usual channels of its type, and any other it has something for. */
-function gridFrom(type: StoredType, rows: string[], channels: Channel[], added: string, stored: Release[]): Grid {
+export function gridFrom(
+  type: StoredType,
+  rows: string[],
+  channels: Channel[],
+  added: string,
+  stored: Release[],
+): Grid {
   const releases = stored
     .map(each => ({ ...each, language: codeOf(type, each.language) }))
     .filter(each => rows.includes(each.language))
@@ -254,10 +260,10 @@ export async function planTogether(
       seen.add(key)
       const current = grid.releases.find(each => each.language === language && each.channel === channel)
       if ((current?.marker ?? 0) !== marker || current?.going === false) throw changed()
-      return { language: keyOf(type, language), channel, marker }
+      return { entry: id, language: keyOf(type, language), channel, marker }
     })
-    if (!(await stored.planReleases(db, brand, id, asked, planOf(planned, person.brand.timeZone), person.id)))
-      throw changed()
+    const done = await stored.planReleases(db, brand, asked, planOf(planned, person.brand.timeZone), person.id)
+    if (done.length !== asked.length) throw changed()
     await record(db, {
       action: 'release_changed',
       brand,
@@ -298,10 +304,10 @@ const wrongPlan = () =>
   })
 
 /** A day stays as it is. A moment is kept in UTC, with the day it falls on in the place's time zone. */
-function planOf(given: string | null, zone: string): Plan | null {
+export function planOf(given: string | null, zone: string): Plan | null {
   if (given === null) return null
   if (isDay(given)) return { day: given }
-  const moment = dateTime.check(given, {} as Field, zone)
+  const moment = checkMoment(given, zone)
   if (!moment) throw wrongPlan()
   return { day: localTime(moment.at, zone).slice(0, 10), at: moment.at }
 }

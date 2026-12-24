@@ -1,12 +1,11 @@
 // The right way to fill in each kind of field.
 
 import { XIcon } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
-import { localTime, type Moment, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
-import type { Field } from '../../shared/types.ts'
+import type { EntryType, Field } from '../../shared/types.ts'
 import { FileField } from '../files/field.tsx'
 import { Button } from '../parts/button.tsx'
 import { Input } from '../parts/input.tsx'
@@ -14,6 +13,7 @@ import { Select } from '../parts/select.tsx'
 import { Switch } from '../parts/switch.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { DayInput, DayTimeInput } from './day-time.tsx'
 import { same } from './draft.ts'
 import { Links } from './links.tsx'
 
@@ -25,6 +25,7 @@ export interface InputAttributes {
   'aria-invalid'?: true
   'aria-describedby'?: string
   autoFocus?: boolean
+  lang?: string
 }
 
 export interface InputProps {
@@ -36,12 +37,20 @@ export interface InputProps {
   attributes: InputAttributes
   linked: Linked[]
   onPicked: (picked: Linked) => void
+  /** Adds an entry to link to, from the name that was typed. */
+  onCreate?: ((type: EntryType, title: string) => Promise<Linked>) | undefined
   /** The entry this is in, once it was saved. */
   self: string | undefined
   /** Says when a file is still on its way. */
   onBusy?: ((busy: boolean) => void) | undefined
   /** What to say when choosing an entry isn't about linking to it. */
   linkWords?: { button: string; search: string }
+  /** Says that something was chosen from a list, such as a time zone, so that it can be saved at once. */
+  onChosen?: (() => void) | undefined
+  /** For where something ends: where it starts, which an empty one begins at. */
+  startsFrom?: unknown
+  /** For files: those chosen before it showed, to add at once. */
+  chosen?: File[] | undefined
 }
 
 /** Only loaded when there is something to write, because it is large. Without it, the other fields still work. */
@@ -67,19 +76,9 @@ export function ValueInput(props: InputProps) {
         </div>
       )
     case 'date':
-      return (
-        <Input
-          {...attributes}
-          type="date"
-          className="max-w-44"
-          max="9999-12-31"
-          value={typeof value === 'string' ? value : ''}
-          // A date that is only half typed looks empty, which would clear it.
-          onChange={({ target }) => target.validity.badInput || onChange(target.value || null)}
-        />
-      )
+      return <DayInput {...props} />
     case 'date_time':
-      return <MomentInput {...props} />
+      return <DayTimeInput {...props} />
     case 'choice':
       return (
         <Select
@@ -110,6 +109,7 @@ export function ValueInput(props: InputProps) {
           onChange={onChange}
           linked={props.linked}
           onPicked={props.onPicked}
+          onCreate={props.onCreate}
           self={props.self}
           attributes={attributes}
           words={props.linkWords}
@@ -135,6 +135,7 @@ export function ValueInput(props: InputProps) {
           value={Array.isArray(value) ? value : []}
           onChange={onChange}
           onBusy={props.onBusy}
+          chosen={props.chosen}
           attributes={attributes}
         />
       )
@@ -143,10 +144,40 @@ export function ValueInput(props: InputProps) {
   }
 }
 
+/**
+ * Selects all of a one-line value when it gets the focus, so that typing replaces it, as a phone has no quick way to
+ * select it all. The click that brings the focus would put the cursor where it landed instead, so its end is held.
+ */
+export function useWhole(isOn = true) {
+  const pressed = useRef(false)
+  const selectAll = (box: HTMLInputElement | HTMLTextAreaElement) => box.setSelectionRange(0, box.value.length)
+  return {
+    onMouseDown: ({ currentTarget }: { currentTarget: HTMLElement }) => {
+      pressed.current = isOn && document.activeElement !== currentTarget
+    },
+    onFocus: ({ currentTarget: box }: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
+      if (!isOn) return
+      selectAll(box)
+      // A phone puts the cursor where it was tapped after this, so then it is selected again.
+      const was = box.value
+      setTimeout(() => {
+        if (document.activeElement === box && box.value === was && box.selectionStart === box.selectionEnd)
+          selectAll(box)
+      })
+    },
+    onMouseUp: (event: { preventDefault: () => void }) => {
+      if (pressed.current) event.preventDefault()
+      pressed.current = false
+    },
+  }
+}
+
 /** Anything that is typed. What was typed stays as it is until leaving the field, even once it is tidied up. */
 function Typed({ field, value, onChange, attributes }: InputProps) {
   const { timeZone } = useMe()
   const [typed, setTyped] = useState<string>()
+  // A value that opens to be changed starts selected, but not once something was typed in it.
+  const whole = useWhole(Boolean(attributes.autoFocus) && typed === undefined && field.kind !== 'long_text')
   const { kind } = field
   const meaning = (text: string) => {
     if (!text.trim()) return null
@@ -161,6 +192,7 @@ function Typed({ field, value, onChange, attributes }: InputProps) {
   const shown = typed !== undefined && same(meaning(typed), value) ? typed : isEmpty(value) ? '' : String(value)
   const common = {
     ...attributes,
+    ...whole,
     value: shown,
     onChange: ({ target }: { target: { value: string } }) => {
       setTyped(target.value)
@@ -186,56 +218,6 @@ function Typed({ field, value, onChange, attributes }: InputProps) {
       {...(kind === 'url' || kind === 'email' ? { autoCapitalize: 'none', spellCheck: false } : {})}
       className={field.title ? 'h-11 text-lg font-medium md:text-lg' : ''}
     />
-  )
-}
-
-function MomentInput({ value, onChange, attributes, field }: InputProps) {
-  const { t } = useTranslation()
-  const { timeZone } = useMe()
-  const moment = value && typeof value === 'object' ? (value as Moment) : undefined
-  // Chosen before there is a time that it could belong to.
-  const [chosen, setChosen] = useState<string>()
-  const [open, setOpen] = useState(false)
-  const zone = moment?.zone ?? chosen ?? timeZone
-  const local = moment ? localTime(moment.at, zone).slice(0, 16) : ''
-  const set = (local: string, zone: string) => onChange({ at: momentAt(local, zone), zone })
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Input
-        {...attributes}
-        type="datetime-local"
-        className="max-w-56"
-        max="9999-12-31T23:59"
-        value={local.replace(' ', 'T')}
-        onChange={({ target }) => {
-          if (target.validity.badInput) return
-          if (target.value) set(target.value.slice(0, 16).replace('T', ' '), zone)
-          else onChange(null)
-        }}
-      />
-      {open || zone !== timeZone ? (
-        <Select
-          className="max-w-60"
-          aria-label={t('entry.zoneOf', { name: field.name })}
-          value={zone}
-          // The clock keeps showing the same time, because that is what was written down.
-          onChange={({ target }) => {
-            setChosen(target.value)
-            if (moment) set(local, target.value)
-          }}
-        >
-          {[...new Set([timeZone, zone, ...Intl.supportedValuesOf('timeZone')])].map(each => (
-            <option key={each} value={each}>
-              {each.replaceAll('_', ' ')}
-            </option>
-          ))}
-        </Select>
-      ) : (
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setOpen(true)}>
-          {t('entry.zone')}
-        </Button>
-      )}
-    </div>
   )
 }
 
