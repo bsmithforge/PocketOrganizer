@@ -70,7 +70,7 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 - **Text to copy,** below the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
 - **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Reach for a cell to open the same menu. Switch the language above the list to see another one's.
 - **Find what is coming up** with **Filter**: choose a channel and a language, such as **LinkedIn, French**, then **is planned in the next 7 days**, or **is any of Due**. Save it as a view to have it a click away. **Sort** by a channel puts the soonest first, and **Group** by one puts together what is due, planned, sent and so on.
-- **What goes out** is every field marked **Sent along**. Fields of a type that sends start that way, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
+- **What goes out** is every field marked **Shared**. Fields of a type that sends start shared, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
 - **A channel you add later** is only for entries added from then on, unless you tick **Also for the entries that are here already**. Any entry can still get another channel with **Also send to**.
 - **Settings** lists the channels. A channel can take only some languages, such as a page in French, and only plain text. Removing one hides it everywhere, with everything planned for it, until you bring it back.
 - **Who may plan** is a permission of its own, **Plan, hold and record sends**. Writing text for a channel is writing, so it takes the right to change that type's entries.
@@ -81,7 +81,7 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 Turn on **On the calendar** where you change a type, and choose which of its dates show. Each can last **Until** another date, say **Where** it is, and come back **Every year**, such as a birthday.
 
 - **Put it on your home screen** with **Arrange**: a small month, with a dot on each day that has something. Choose a day to see what is on it, and below that what comes next. **Open** shows the whole month.
-- **The whole month** has the names in each day, in the colour of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
+- **The whole month** has the names in each day, in the color of their type, and lists the days that have something beside it. On a phone it is only the list. The buttons above it hide a type, or what is planned or sent.
 - **An event of one day** needs only its start. Adding its end starts at the same day and time, and moving the start moves the end along, so that it lasts as long. An end can't come before its start.
 - **While something goes on,** its card says so, and until when.
 - **A birthday on 29 February** shows on 28 February in other years.
@@ -125,7 +125,7 @@ A type can be **private**. Then only Owners and the people you pick know about i
 
 ## Make it yours
 
-- **Settings** has the name, logo and colour of the whole place, its time zone, and how many earlier versions to keep.
+- **Settings** has the name, logo and color of the whole place, its time zone, and how many earlier versions to keep.
 - **The button at the bottom of the menu** switches between light and dark, for this device only. If the server has [themes](themes.md), they are there too.
 
 ## By keyboard

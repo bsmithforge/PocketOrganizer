@@ -7,18 +7,18 @@ The code is public, so whoever attacks PocketOrganizer can read it first. AI has
 It has three parts:
 
 1. **Automated checks on every pull request.** These are cheap and never stop.
-2. **A focused review for risky changes.** It follows the changed surface instead of repeating the whole review.
+2. **A focused review for risky changes.** It follows the changed parts instead of repeating the whole review.
 3. **A full review before a step reaches `main`.** It includes attacker agents against a throwaway copy of the app, aimed at what fixed tests can't catch.
 
 ## In proportion
 
-PocketOrganizer has three trust boundaries by phase 3: a hosted install with invited people, a local desktop app with one built-in Owner, and a public demo with temporary synthetic Owners. Here are the risks, most serious first:
+PocketOrganizer has three trust boundaries by phase 4: a hosted install with invited people, a local desktop app with one built-in Owner, and a public demo with temporary Owners. Here are the risks, most serious first:
 
 1. A member sees or does more than they may. [test/server/reach.test.ts](../test/server/reach.test.ts) already tries every address as someone missing each permission.
 2. A stranger gets in, through setup, signing in, a public demo workspace or a link.
 3. Something one member writes runs in another member's browser, desktop renderer or agent.
 4. A local process crosses the Electron/server boundary, or a folder crosses the approved filesystem boundary.
-5. From phase 3 on, tokens, webhooks and public file and calendar addresses.
+5. From phase 4 on, tokens, webhooks and public file and calendar addresses.
 
 A paid penetration test isn't worth it yet. It may be before a hosted version.
 
@@ -64,7 +64,7 @@ The automated checks run on every pushed pull-request change. While working, run
 
 Run a focused security review sooner when a change adds or alters an address, sign-in or session handling, permissions, file or archive handling, an outbound connection, public output, a token, a storage path, an update path or a deployment mode.
 
-Run the complete `/security-review` once against the full pull-request diff before a step is merged to `main`. It does not need to run again for every commit in that pull request unless the change adds another high-risk surface or the review finds a new one. The pull request records what was checked and any finding that remains open.
+Run the complete `/security-review` once against the full pull-request diff before a step is merged to `main`. It does not need to run again for every commit in that pull request unless the change adds another high-risk part or the review finds a new one. The pull request records what was checked and any finding that remains open.
 
 ## Part 2: reading the code
 
@@ -127,30 +127,30 @@ How bad: high (reaches hidden data or more access) | medium | low
 3. A summary goes into the phase document of the time.
 4. Each phase's "Done when" gets a line: `/security-review` was run on its change, and anything new that can be reached from outside went through part 2 and part 3 again.
 
-## What phase 3 has to plan for
+## What phases 3 and 4 have to plan for
 
-Phase 3 adds the most that can be reached from outside, so its plan covers these from the start, not after:
+Phases 3 and 4 add the most that can be reached from outside, so their plans cover these from the start, not after:
 
 - **AI agents with Write tokens.** Text in an entry is written by people, and an agent reads it. Someone can write words meant to steer another person's agent. The API can't stop an agent from following them, but it can keep the damage small: a token never does more than the person who made it, only reaches the types chosen for it, and everything it does shows in the activity log under its name.
-- **Leaked tokens and command lines.** A recognisable start, so that code hosts can spot one, a limit on requests per token, and an expiry date offered when one is made. Tokens must not appear in URLs, referrers, shell arguments, generated scripts, logs or error messages. Revoking or expiring one must stop it on every address, including bulk and import addresses.
+- **Leaked tokens and command lines.** A recognizable start, so that code hosts can spot one, a limit on requests per token, and an expiry date offered when one is made. Tokens must not appear in URLs, referrers, shell arguments, generated scripts, logs or error messages. Revoking or expiring one must stop it on every address, including bulk and import addresses.
 - **Archives, Markdown and collection folders.** Import and sync must refuse absolute paths, `..`, symlinks, junctions, hard links, duplicate names and names that collide after Unicode or case folding. Limits cover compressed and expanded bytes, file count, nesting, YAML aliases and work time, not only `Content-Length`. A preview and its apply step must not be separated by a change that makes it write somewhere else. No file operation may leave the chosen or approved folder, and `.pocketorganizer` cannot change the collection's owner, path or permissions.
 - **Folder sync races.** A watcher must survive a file being replaced, renamed, removed or changed while it is reading it, and must catch up after a crash or restart. It must not follow a mount or a link outside the approved root, overwrite an unrelated file, or turn a flood of changes into unbounded memory, queries or worker processes. The server must never let an ordinary person choose an arbitrary path on its own filesystem.
 - **Webhooks.** Their requests must never reach the server's own network, including after a redirect or a second name lookup. Only intended schemes are allowed; IPv4-mapped IPv6, alternate address forms, DNS rebinding, proxy settings, credentials in URLs, response bodies, timeouts, TLS checks, retry storms and looped events all need tests. Signed deliveries need a timestamp or nonce so a captured request cannot be replayed.
 - **Public copies and calendar links.** Long and unguessable is not enough: scope, revocation, cache headers, referrers, search indexing, timing and error responses must not reveal hidden entries or private fields. Calendar text must not allow line injection or script content, and a public copy must not make a private file, log, draft or hold public by following a link.
 - **The local Electron edition.** Loopback is not an identity boundary: another local process can call it, and a remote page must not be able to use it as a bridge. The app needs an install-scoped secret, an origin and navigation allowlist, a locked-down renderer, no remote code or Node APIs, a single-instance/data-folder lock, safe shutdown, and OS-protected app data. Collection paths need the same link, mount, race and permission checks as server folders. Updates and their backups need signature, rollback, downgrade and permission checks.
 - **The remote desktop folder client.** Remote mode must connect only to the one exact configured server origin, keep its session separate from other servers, and never start or expose a local PocketOrganizer server in that mode. The server may receive only files from the chosen local folder through the sync protocol; it must never receive or choose an arbitrary local path. A stopped client, a lost connection, a changed server, and a changed folder must all catch up or report a clash without losing data or replaying a write.
-- **The hosted demo.** Demo mode must be an explicit startup mode that fails closed, never an unauthenticated fallback for a real install, and never shares a data folder or secret with one. A workspace handle must not be a trusted client-supplied id. Each browser needs an isolated synthetic Owner and workspace, with reset, expiry and restart races covered. Quotas must cover CPU, memory, disk, files, uploads, archive expansion, requests, connections and concurrent workspaces. User data must not remain in logs, backups, caches, crash files, metrics or a reused temporary folder, and the demo must have no outbound network or persistent mounts.
-- **Mode and identity selection.** Local, remote and demo mode must be chosen at startup, never by a request header, cookie, query or path. Every request must resolve to an internal person and workspace before it calls an action, and an ordinary hosted install must never fall back to a synthetic Owner. Remote mode must not silently switch servers or become local mode. Skipping the login ceremony must not skip authorization, history or activity recording.
+- **The hosted demo.** Demo mode must be an explicit startup mode that fails closed, never an unauthenticated fallback for a real install, and never shares a data folder or secret with one. A workspace handle must not be a trusted client-supplied id. Each browser needs a separate temporary Owner and workspace, with reset, expiry and restart races covered. Quotas must cover CPU, memory, disk, files, uploads, archive expansion, requests, connections and concurrent workspaces. User data must not remain in logs, backups, caches, crash files, metrics or a reused temporary folder, and the demo must have no outbound network or persistent mounts.
+- **Mode and identity selection.** Local, remote and demo mode must be chosen at startup, never by a request header, cookie, query or path. Every request must resolve to an internal person and workspace before it calls an action, and an ordinary hosted install must never fall back to a temporary Owner. Remote mode must not silently switch servers or become local mode. Skipping signing in must not skip the checks of who may do what, history or activity recording.
 - **Backups and path overlap.** The app-data folder, a collection root, temporary extraction folders and backups must be separate and must not contain or redirect into one another. Backup and restore must refuse links and unsafe paths, protect SQLite sidecar files and permissions, and not revive sessions, revoked tokens or public-link secrets that should no longer work.
 - **Abuse of new work.** Search, Markdown parsing, archive expansion, file watching, conflict creation, API bulk calls, webhook retries and demo resets can all be used for denial of service. Every new queue and limit needs a bound, a per-person or per-workspace limit where it makes sense, and a safe result when the limit is reached.
 
-Phase 4's passkeys, outside providers and two-factor codes get the same review when they come.
+Phase 5's passkeys, outside providers and two-factor codes get the same review when they come.
 
-### Phase 3 review questions
+### Review questions for phases 3 and 4
 
-These questions are part 2 of the review for phase 3, not optional hardening after it:
+These questions are part 2 of the review for phases 3 and 4, not optional hardening after it:
 
-| New surface | The review must show |
+| New part | The review must show |
 |---|---|
 | Import, export and collections | An archive or file cannot write outside its destination, consume unbounded resources, smuggle in a link, or change what the next sync considers trusted. Export contains only what the person can see, including through a saved view or a language. |
 | Folder sync | The configured root is checked at use time, not just when it is saved. Links, mounts, case changes, Unicode names, partial writes, concurrent changes and restarts cannot cross the root or lose an entry. A server user cannot select an arbitrary host path. |
@@ -177,8 +177,8 @@ Part 3 adds these journeys to the three existing attackers:
 ## Order of work
 
 1. Part 1: `SECURITY.md`, private reporting, CodeQL and Dependabot. About an hour.
-2. While working, run focused checks for the changed surfaces.
+2. While working, run focused checks for the changed parts.
 3. The start script for throwaway copies.
 4. Part 2, the most important areas first: who is asking, permissions, hidden and missing, formatted text, files.
-5. At the pull-request merge gate, run the full `/security-review` on the complete diff, then Part 3: the ZAP scan, the existing attackers and the phase 3 journeys in parallel.
-6. Put the findings and evidence in the phase 3 document, then finish the plan for the next phase.
+5. At the pull-request merge gate, run the full `/security-review` on the complete diff, then Part 3: the ZAP scan, the existing attackers and the phase's journeys in parallel.
+6. Put the findings and evidence in the phase's document, then finish the plan for the next phase.

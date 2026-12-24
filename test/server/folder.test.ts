@@ -205,6 +205,7 @@ describe('backups', () => {
       '0015-sends',
       '0016-sent-cells',
       '0017-calendar',
+      '0018-spelling',
     ]
     await migration.where('name', 'in', ended).execute()
     const backup = await makeBackup(folder)

@@ -1,6 +1,6 @@
 # PocketOrganizer specification
 
-Status: draft 8, 22 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md), [docs/phase-2.md](docs/phase-2.md) and [docs/phase-3.md](docs/phase-3.md). Decisions are in section 20.
+Status: draft 8, 22 December 2026. The first version is being built, in the order set out in [docs/phase-1.md](docs/phase-1.md), [docs/phase-2.md](docs/phase-2.md), [docs/phase-3.md](docs/phase-3.md) and [docs/phase-4.md](docs/phase-4.md). Decisions are in section 20.
 
 ## 1. What it is
 
@@ -205,7 +205,7 @@ A type is either **open**, following each person's usual access, or **private**,
 
 Short text, long text, rich text, number, toggle, date, date and time, single choice, multiple choice, tags, web address, email, phone, image or file, and link to another entry (an event's speakers are people).
 
-Every type has a name, an icon and a colour, and one title field, such as a person's name. The title is the only thing an entry must have.
+Every type has a name, an icon and a color, and one title field, such as a person's name. The title is the only thing an entry must have.
 
 A single choice can have an order, so it works as a stage: idea, started, finished.
 
@@ -213,7 +213,7 @@ Each field has a label, a key used in files and the API, optional help text, and
 
 - **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
 - **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
-- **Sent along.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
+- **Shared.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
 - **Show in list.** A starting column, which any view can change
@@ -236,7 +236,7 @@ Most types start from Blank: name it, add fields, done. A few templates save tim
 | Template | Fields |
 |---|---|
 | Blank | Title |
-| Person (private) | Name, organisation, role, email, phone, photo, bio, website, birthday |
+| Person (private) | Name, organization, role, email, phone, photo, bio, website, birthday |
 | Event | Name, description, start, end, location, website, speakers (people), cover image |
 | Blog post | Title, slug, summary, body, category, tags, author (person), date, cover image |
 
@@ -366,7 +366,7 @@ A board is a saved view shown as **Board**. Its lanes are the options of one sin
 
 A type with Calendar switched on names which of its dates to show. Each can have an end and a place, and can repeat every year, for birthdays.
 
-The calendar is light on purpose. On the home screen it is a small month, with what comes next below it. Opened to its full size, it shows the names of things on each day, coloured by type, along with planned releases and past sends. Weeks divided into hours, moving things by dragging, invitations and reminders are left to calendar apps.
+The calendar is light on purpose. On the home screen it is a small month, with what comes next below it. Opened to its full size, it shows the names of things on each day, colored by type, along with planned releases and past sends. Weeks divided into hours, moving things by dragging, invitations and reminders are left to calendar apps.
 
 ### Getting dates into your own calendar
 
@@ -495,7 +495,7 @@ The home screen is made of widgets. Each person arranges their own.
 
 A song, a goat or a post should feel like something you hold and add to, not an application you fill in. So every entry looks like itself wherever it shows, and has one page that grows with it.
 
-**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and colour, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen. It comes in three sizes, a row, a tile and the face of its page, and no screen has a design of its own. Tiles are tight: a picture 3 by 2, one line each for the title, the summary and Next, and two to a row on a phone. [docs/phase-2-ui.md](docs/phase-2-ui.md) has the sizes.
+**Its card** is the short version of it, and the same in a list, a link, search, the calendar and a home widget: the type's icon and color, its first picture, its title, and a summary line made of the fields marked "Show in list". In a list shown as cards, it is larger, with its picture on top and its Next line. Hovering a link to it, or pressing Space on its row, shows the card without leaving the screen. It comes in three sizes, a row, a tile and the face of its page, and no screen has a design of its own. Tiles are tight: a picture 3 by 2, one line each for the title, the summary and Next, and two to a row on a phone. [docs/phase-2-ui.md](docs/phase-2-ui.md) has the sizes.
 
 **Its page** is the card, opened. Choosing a row grows it into the page, and going back shrinks it into its row again, so that it stays the same thing. The page has three parts:
 
@@ -545,7 +545,7 @@ These hold for every screen, and every step of the plan is checked against them.
 - Everything works with the keyboard, including moving blocks
 - Saves as you go
 
-The editor offers only formatting that survives export. Text colours, font sizes and multi-column layouts are left out for that reason.
+The editor offers only formatting that survives export. Text colors, font sizes and multi-column layouts are left out for that reason.
 
 ### Protecting imported content
 
@@ -564,7 +564,7 @@ Languages save separately, so an author and a translator don't collide. If someo
 
 Deleted entries go to a trash for 30 days, including those deleted through the API. While there, nothing about them is sent, announced as due or given to a website. Restoring one brings back its text, log and history but clears its planned times, so it can't go out by surprise.
 
-**Delete for good**, in the trash, skips the wait. It removes the entry with its log, history, sends and any files nothing else uses. The activity log keeps only that something was deleted. This is how you honour someone's request to be forgotten, and PocketOrganizer points out what it can't reach: earlier backups, and details that already went out with something else, such as an author's name on a post.
+**Delete for good**, in the trash, skips the wait. It removes the entry with its log, history, sends and any files nothing else uses. The activity log keeps only that something was deleted. This is how you honor someone's request to be forgotten, and PocketOrganizer points out what it can't reach: earlier backups, and details that already went out with something else, such as an author's name on a post.
 
 ### Building types
 
@@ -608,7 +608,7 @@ At first, changes come back through a preview, by dropping the folder or its zip
 
 ### Google Drive folders
 
-In phase 4, someone can sign in to Google, choose a Drive folder and connect it to a collection. PocketOrganizer reads and writes only that chosen folder, using the same Markdown layout, entry IDs and small `.pocketorganizer` state as a local folder. The database stays the source of truth; Drive is a folder kept in step with it, not a second database or a live editing partner.
+In phase 5, someone can sign in to Google, choose a Drive folder and connect it to a collection. PocketOrganizer reads and writes only that chosen folder, using the same Markdown layout, entry IDs and small `.pocketorganizer` state as a local folder. The database stays the source of truth; Drive is a folder kept in step with it, not a second database or a live editing partner.
 
 The first connection follows the existing one-folder model: a collection has one automatic folder connection at a time. Someone can still export a collection to another place by hand, but two automatic folder writers cannot race over the same collection. Google-native Docs, Sheets and Slides are not converted in the first connection; the folder holds PocketOrganizer's Markdown files and the files that its collection includes.
 
@@ -823,7 +823,7 @@ PocketOrganizer's own interface uses this API, so these apply from phase 1.
 - **Collections use the same rules.** Catching up with a folder goes through the same actions as everything else, says how it went and what clashed, and can be repeated safely.
 - **Catching up.** `updated_since` returns only what changed.
 - **Safe retries.** Repeating a request with the same key doesn't create a duplicate.
-- **Generated reference.** Each install gives an OpenAPI description at `/api/v1/openapi.json`, which tools such as n8n and Postman can read. [docs/api.md](docs/api.md) is made from the same. From phase 3 on it also describes the install's own types.
+- **Generated reference.** Each install gives an OpenAPI description at `/api/v1/openapi.json`, which tools such as n8n and Postman can read. [docs/api.md](docs/api.md) is made from the same. From phase 4 on it also describes the install's own types.
 
 Requests are rate limited per token. Changes made by a token appear in the activity log under its name. `/api/v1` only gains things; anything that would break an existing integration goes into a new version.
 
@@ -889,7 +889,7 @@ Goal: two clicks to a running app, then a setup that takes a few minutes.
 1. **Create the owner account.** On a public address, whoever arrives first could claim the app, so this asks for the setup code, with the name of the place.
 2. **Add a first type.** The home screen points to it: from nothing, or from a template. Importing Markdown joins it in phase 3.
 3. **Languages and channels are added where they are needed.** A type that is written in several languages, or sent somewhere, adds them in the type builder. The settings list them from then on. Someone who needs neither is never asked.
-4. **Make it yours** in the settings, at any time: name, logo, colour and time zone.
+4. **Make it yours** in the settings, at any time: name, logo, color and time zone.
 
 Adding another brand later starts the same way, or copies the setup of an existing one without its content.
 
@@ -907,7 +907,7 @@ The app checks at startup and warns clearly if its data folder looks temporary. 
 
 ### On your own computer
 
-In phase 3, one person can run PocketOrganizer on their own computer with no hosting. The local edition is an Electron application that opens its own window, so it doesn't require a separate browser. It is the same app: the same server, actions, database code, screens and permissions as the container. Only what starts it, stops it and opens it is added.
+In phase 4, one person can run PocketOrganizer on their own computer with no hosting. The local edition is an Electron application that opens its own window, so it doesn't require a separate browser. It is the same app: the same server, actions, database code, screens and permissions as the container. Only what starts it, stops it and opens it is added.
 
 On first launch it creates one local Owner automatically. There is no sign-in screen, password or invitation flow, but every request still resolves to that Owner and goes through the normal actions and permission checks. The app-data folder holds the database, uploads, logs and local secrets. A collection folder is separate and is chosen by the person when they connect a collection; only that folder is read, and only while the app is running.
 
@@ -940,10 +940,10 @@ Database changes run automatically when a new version starts, after a copy of th
 
 ### Demo
 
-A demo lets people try PocketOrganizer without installing it, with sample data already in it. It comes in phase 3, after import. It is an explicit deployment mode of the real application, not a folder-only mock.
+A demo lets people try PocketOrganizer without installing it, with sample data already in it. It comes at the end of phase 4, long after import. It is an explicit deployment mode of the real application, not a folder-only mock.
 
 - **It is its own deployment.** The demo can use a separate image and data store so no real install can be turned into a demo by mistake, but it runs the same application code and normal actions. Demo mode is selected at startup and refuses disabled capabilities on the server.
-- **There is no sign-in ceremony.** Each browser gets a private synthetic Demo Owner and workspace, then opens directly to the home screen. This skips login UX, not authorization: every request still resolves to a person and goes through the normal actions, permission checks, history and activity rules.
+- **Nobody signs in.** Each browser gets a private temporary Demo Owner and workspace, then opens directly to the home screen. This skips login UX, not authorization: every request still resolves to a person and goes through the normal actions, permission checks, history and activity rules.
 - **Each browser gets its own short-lived workspace.** It is made when the visitor arrives, isolated from other visitors and deleted after inactivity, when the demo restarts, or when the visitor resets it. What one visitor writes or uploads is never shown to another, and nothing is treated as durable data.
 - **The sample data is a folder of Markdown fixtures,** imported into each workspace through the same importer used by a real install. It has several unrelated types, some with languages and sending and some without. The same data fills the screenshots, the guide and the browser journeys.
 - **Some parts are off:** invitations, email, webhooks, calendar links, API tokens, external connections, persistent folder mounts and uploads beyond a small size. A clear notice says that changes are wiped. The server refuses these capabilities even if a request skips the interface.
@@ -954,9 +954,9 @@ A demo lets people try PocketOrganizer without installing it, with sample data a
 
 Hosted mode uses the normal sign-in and session flow.
 
-Local mode creates one local Owner on first launch and opens straight into the app. Demo mode creates a synthetic Owner for each short-lived visitor workspace and also opens straight into the app. Neither mode exposes a password, email link, invitation or sign-in screen.
+Local mode creates one local Owner on first launch and opens straight into the app. Demo mode creates a temporary Owner for each short-lived visitor workspace and also opens straight into the app. Neither mode exposes a password, email link, invitation or sign-in screen.
 
-These modes skip the login ceremony, not authorization. Every request still resolves to a person and goes through the same server actions, permission checks, history and activity rules. Local and demo are explicit startup modes; an ordinary hosted install never falls back to them. Demo-only restrictions are enforced by the server, not only by hiding controls.
+These modes skip signing in, not the checks of who may do what. Every request still resolves to a person and goes through the same server actions, permission checks, history and activity rules. Local and demo are explicit startup modes; an ordinary hosted install never falls back to them. Demo-only restrictions are enforced by the server, not only by hiding controls.
 
 ## 15. Sign-in and security
 
@@ -969,11 +969,11 @@ These modes skip the login ceremony, not authorization. Every request still reso
 - An activity log of sign-ins, permission changes, imports, deletions and corrected sends
 - Webhook signing keys encrypted in the database
 
-**Invitation and reset links.** They work once, last 7 days and can be cancelled. Opening one only shows a form, and the link is used up when the form is submitted, so a chat app's link preview can't spend it.
+**Invitation and reset links.** They work once, last 7 days and can be canceled. Opening one only shows a form, and the link is used up when the form is submitted, so a chat app's link preview can't spend it.
 
 **Password resets.** Anyone who manages people can create a reset link, but not for someone with a permission they lack or someone who also belongs to another brand. Those go to the install administrator, so running one brand never gives a way into another. A command in the container helps an Owner who is locked out.
 
-**Phase 4: more ways to sign in.** Passkeys and outside providers come together, next to the HTTPS setup they need. Two-factor codes follow as a step of their own. The sign-in library already does most of it: Google, GitHub, Microsoft and Apple, any OpenID Connect provider such as Authentik, Keycloak or Authelia, and two-factor codes. Passkeys add one small package, loaded only where people sign in or change their own sign-in.
+**Phase 5: more ways to sign in.** Passkeys and outside providers come together, next to the HTTPS setup they need. Two-factor codes follow as a step of their own. The sign-in library already does most of it: Google, GitHub, Microsoft and Apple, any OpenID Connect provider such as Authentik, Keycloak or Authelia, and two-factor codes. Passkeys add one small package, loaded only where people sign in or change their own sign-in.
 
 - **Still no public sign-up.** An outside provider never makes an account. Someone connects one when they accept an invitation, in place of a password, or later from their own profile while signed in. Accounts are never matched by email on their own, because that is a common way to take one over.
 - **Out of sight until set up.** A provider's button only shows once it has an ID and a secret. A passkey is only offered when the app is opened over HTTPS at its own address, or on your own computer.
@@ -997,7 +997,7 @@ PocketOrganizer will hold other people's phone numbers and private notes, so:
 
 **Handling untrusted content**
 
-- Formatted text is sanitised before display
+- Formatted text is sanitized before display
 - Uploads are checked by content, served so they can't run as scripts, and limited to 25 MB by default, which can be raised. Audio and video play in the page, but long videos belong on a video host
 - Opening a file needs a sign-in and access to an entry that uses it. Only files in shared fields of something that was sent also get a public address, which is long and unguessable
 - Zip imports are limited in size and can't write outside their folder
@@ -1056,7 +1056,7 @@ The first account is also the install administrator, who can add brands, set up 
 
 ## 17. White label
 
-- Name, logo, favicon, colours
+- Name, logo, favicon, colors
 - Sign-in page, browser tab, emails
 - Names of types, fields and channels
 - "Powered by" line, which can be turned off
@@ -1119,9 +1119,11 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 2: dates, sending, and each entry as one thing.** The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
-**Phase 3: collections and connections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents. Then keeping a collection in step with a folder on the server or through a desktop client connected to a remote server, calendar links, API tokens and reference, webhooks, channels read by a website, running on your own computer with no hosting, and a demo with sample data (section 14). Google Drive arrives in phase 4 as another folder provider. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there. An import's preview shows the cards of what it will make, and the demo is the first journey of someone who has never seen the app.
+**Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
 
-**Phase 4: public release.** Adding more brands, full white labelling, the portable backup archive and restore, HTTPS setup, Google Drive folder sync, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
+**Phase 4: connections and running anywhere.** The plan is in [docs/phase-4.md](docs/phase-4.md). Running on your own computer with no hosting, in a window of its own, and the same desktop app keeping a folder there in step with a collection on a remote server. Then calendar links, API tokens and reference, webhooks, and channels read by a website. It ends with a demo with sample data (section 14), which is the first journey of someone who has never seen the app.
+
+**Phase 5: public release.** Adding more brands, full white labeling, the portable backup archive and restore, HTTPS setup, Google Drive folder sync, passkeys and sign-in through other providers, two-factor codes, published Docker image, deploy button, documentation.
 
 **Next.** PostgreSQL with swapping in both directions, S3 and Vercel Blob storage, Vercel, then managed AWS.
 
@@ -1161,25 +1163,26 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | History | Newest 50 versions per entry and language. Notes, running fields and sends are never trimmed |
 | Private types | Seen only by Owners and the people you pick. People start private |
 | Markdown | Import and export, and collections kept as folders of files. The database stays the source of truth |
-| Sign-in | Passwords first. Passkeys and outside providers in phase 4, then two-factor codes. Whether passwords and codes are required is a setting |
-| Demo | A separate deployment in explicit demo mode, in phase 3. Each browser gets a private short-lived workspace seeded through the normal importer, and real installs never start in demo mode |
+| Sign-in | Passwords first. Passkeys and outside providers in phase 5, then two-factor codes. Whether passwords and codes are required is a setting |
+| Demo | A separate deployment in explicit demo mode, in phase 4. Each browser gets a private short-lived workspace seeded through the normal importer, and real installs never start in demo mode |
 | Editor | Visual only. The app never shows Markdown, and a collection's files are Markdown for those who open them |
-| Formatting | Only what Markdown can hold, so no colours, font sizes or columns |
+| Formatting | Only what Markdown can hold, so no colors, font sizes or columns |
 | An entry | One thing: a card wherever it shows, and one page to add, read and change it, with its face, what is on it and its story. Empty fields are names to add, not empty boxes |
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field |
 | Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
-| On your own computer | In phase 3, an Electron app with no hosting, a local Owner without a login ceremony, a separate chosen collection folder and the same app and permission rules |
+| On your own computer | In phase 4, an Electron app with no hosting, a local Owner who doesn't sign in, a separate chosen collection folder and the same app and permission rules |
 | Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
-| Google Drive folders (24 December 2026) | In phase 4, a collection can be connected to one chosen Google Drive folder. The first connection follows the one automatic folder model, the database remains the source of truth, the same file and clash rules apply, and provider tokens stay encrypted in the app's database rather than in the folder |
+| Google Drive folders (24 December 2026) | In phase 5, a collection can be connected to one chosen Google Drive folder. The first connection follows the one automatic folder model, the database remains the source of truth, the same file and clash rules apply, and provider tokens stay encrypted in the app's database rather than in the folder |
 | Dates | A date and time can be a day alone, which is the whole day and has no time zone. Where it ends begins at its start, moves with it, and can't come before it |
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
 | Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
-| Licence | MIT |
+| Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
+| License | MIT |
 
 ### Open
 

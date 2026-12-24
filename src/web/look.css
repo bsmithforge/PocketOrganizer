@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Every colour follows from --brand, so changing the look means changing one value. */
+/* Every color follows from --brand, so changing the look means changing one value. */
 :root {
   --brand: var(--chosen-brand, oklch(0.47 0.085 220));
   color-scheme: light;
@@ -17,7 +17,7 @@
   --popover-foreground: var(--foreground);
   /* Never so pale that a button or a switch gets lost on the page. */
   --primary: oklch(from var(--brand) min(l, 0.82) c h);
-  /* Black or white, whichever can be read on the brand colour. */
+  /* Black or white, whichever can be read on the brand color. */
   --primary-foreground: oklch(from var(--primary) clamp(0, (0.564 - l) * 1000, 1) 0 0);
   --link: oklch(from var(--brand) min(l, 0.5) c h);
   --secondary: oklch(from var(--brand) 0.945 min(c, 0.014) h);
@@ -57,7 +57,7 @@
   --input: oklch(from var(--brand) 0.42 min(c, 0.02) h);
 }
 
-/* The colours a type can have. Text in --tone can be read on --tone-soft. */
+/* The colors a type can have. Text in --tone can be read on --tone-soft. */
 [data-tone] {
   --tone: oklch(0.47 var(--tone-c) var(--tone-h));
   --tone-soft: oklch(0.93 calc(var(--tone-c) * 0.3) var(--tone-h));
@@ -193,7 +193,7 @@
   }
 }
 
-/* What is different between two versions. Lines say it too, for those who can't tell the colours apart. */
+/* What is different between two versions. Lines say it too, for those who can't tell the colors apart. */
 ins {
   --mark: var(--added);
   text-decoration: underline var(--mark);

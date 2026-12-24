@@ -392,7 +392,7 @@ test('every word about earlier versions is translated', async ({ page, browser }
   await removeTypes(page)
 })
 
-test('text can be read whatever the brand colour', async ({ page }) => {
+test('text can be read whatever the brand color', async ({ page }) => {
   await page.goto('/')
   for (const brand of [
     '',
@@ -443,11 +443,11 @@ test('text can be read whatever the brand colour', async ({ page }) => {
         },
         [brand, dark] as const,
       )
-      expect(low, `${brand || 'our own colour'}, ${dark ? 'dark' : 'light'}`).toEqual([])
+      expect(low, `${brand || 'our own color'}, ${dark ? 'dark' : 'light'}`).toEqual([])
     }
 })
 
-test('the icon of a type can be seen in every colour', async ({ page }) => {
+test('the icon of a type can be seen in every color', async ({ page }) => {
   await openAsOwner(page)
   await page.goto('/types/new?from=blank')
   await page.getByRole('main').getByRole('button').first().click()

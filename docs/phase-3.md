@@ -1,51 +1,42 @@
-# Phase 3 plan: collections and connections
+# Phase 3 plan: Markdown collections
 
-**Starts after phase 2.** Phase 1 keeps track of anything. Phase 2 adds languages, sending, dates, the entry page, cards, fewer steps and boards. Phase 3 lets people work with what they keep as Markdown files, and connects PocketOrganizer to other tools, while the database stays the source of truth.
+**Starts after phase 2.** Phase 1 keeps track of anything. Phase 2 adds languages, sending, dates, the entry page, cards, fewer steps and boards. Phase 3 lets people work with what they keep as Markdown files, while the database stays the source of truth. [Phase 4](phase-4.md) then runs PocketOrganizer on someone's own computer and connects it to other tools.
 
-This is a first draft. The maintainer set its direction on 22 December 2026: at the end, someone should feel they are managing their collection of Markdown things, whether posts, songs or goats. So that feeling is worked out in the app first, and then kept in step with a folder on a server or on someone's own computer, including when the desktop app is connected to a remote server.
+This is a first draft. The maintainer set its direction on 22 December 2026: at the end, someone should feel they are managing their collection of Markdown things, whether posts, songs or goats. So that feeling is worked out in the app first, and then kept in step with a folder on the server. On 24 December 2026 the maintainer split the first draft in two, so that this part has a finish of its own before the desktop app and the connections.
 
 ## The goal
 
-Someone can see a collection of their entries as a tidy folder of Markdown files, one per entry, give it to a person or an AI agent, and bring the changes back safely. Later the same collection stays in step with a folder by itself, either beside the server or on the computer running the desktop app. Someone who doesn't want to host anything can run PocketOrganizer on their own computer, while someone who does host it can use the same desktop app as a remote client.
-
-The other half of the phase connects PocketOrganizer to the tools that already handle calendars, websites and automation. PocketOrganizer keeps the entries, the permissions, the history and the record, and the other tools do what they are good at.
+Someone can see a collection of their entries as a tidy folder of Markdown files, one per entry, give it to a person or an AI agent, and bring the changes back safely. Then the same collection stays in step with a folder beside the server by itself.
 
 ## Included
 
 - One entry as one Markdown file, out and back in, from its own page
 - Export and import of a view or of everything, with a preview of what will change
+- Suggested types for files that match no type
 - Collections: a type or a view shown and managed as its folder of files, with the changes brought back through a preview
 - A guide for AI agents to a collection's types, fields, choices and file format
-- Keeping a collection in step with a chosen folder on the server or through the desktop app, while the app runs
-- Calendar links and calendar files
-- API tokens, the generated reference and a command line
-- Channels that websites can read, and public copies of sends
-- Webhooks, signed, retried, with a record of each delivery
-- Suggested types for files that match no type
-- A local Electron edition, for one person on their own computer, with no hosting or separate browser
-- A desktop client that can keep a chosen local folder in step with a remote server
-- A hosted demo in an explicit demo mode, with ordinary Markdown files as seed data and short-lived workspaces
+- Keeping a collection in step with a chosen folder on the server, while the app runs
 
 ## Not yet
 
 | Left out | Why |
 |---|---|
-| Google Drive and other cloud folders | Phase 4 starts with Google Drive, after keeping a local folder in step has proved itself. It uses the same rules, while other providers come later |
+| The local edition, folders on someone's own computer, calendar links, API tokens, webhooks, websites and the demo | [Phase 4](phase-4.md). They build on the collections and the rules for files made here |
+| Google Drive and other cloud folders | Phase 5 starts with Google Drive, after keeping a local folder in step has proved itself. It uses the same rules, and other services come later |
 | The files deciding, rather than the database | It would change permissions, history, saving while offline and how clashes are handled. The database stays the source of truth |
 | Keeping a folder in step while the app isn't running | Changes made meanwhile are found when it starts again |
 | Editing together live | Version markers and visible clashes keep things safe enough here |
-| An AI service built in | Agents use the folder, the API, or later a server for AI tools. PocketOrganizer sends nothing to an AI service |
+| An AI service built in | Agents use the folder, and later the API or a server for AI tools. PocketOrganizer sends nothing to an AI service |
 
 ## Keeping it light and safe
 
 1. **One way to change content.** A change from a file goes through the same actions as one made in the app or the API, so checks, permissions, history and activity can't drift apart.
 2. **One set of rules for files.** Bringing files back by hand and keeping a folder in step use the same preview, the same clashes and the same rules. Where the files come from doesn't change the rules.
-3. **Only chosen folders.** PocketOrganizer reads only a folder someone chose. It never searches a computer by itself. In remote mode, the desktop app sends only that folder's changes to the configured server.
+3. **Only chosen folders.** PocketOrganizer reads only a folder someone chose. It never searches a computer by itself.
 4. **Private until shared.** A collection holds only what its owner can see. Hidden and missing get the same answer.
 5. **Nothing lost quietly.** A clash, a file it can't read, or a missing file is reported. It is never quietly overwritten, dropped or deleted.
 6. **The folder stays plain.** Files hold fields and Markdown. What PocketOrganizer needs to keep them in step stays in the database, or in its own small folder beside them.
-7. **The desktop app is the same app.** Local mode runs the same server, actions, database code and screens. Remote mode uses the hosted server's screens and actions, and adds only the small client that watches the chosen local folder.
-8. **Measured before it grows.** A collection of 10,000 entries is read and caught up in batches, never one query per file.
+7. **Measured before it grows.** A collection of 10,000 entries is read and caught up in batches, never one query per file.
 
 ## The collection
 
@@ -103,55 +94,12 @@ The same collection, kept in step with a folder that whoever runs the server cho
 
 **Done when** changing an entry changes its file, changing its file changes the entry, changes on both sides make a clash, and a stop halfway goes on without losing or repeating anything.
 
-### 5. Connections
-
-Calendar links and files, API tokens with the reference and a command line, channels that websites can read, and webhooks. Each uses the same permissions, and leaves a record of who made or used it. A website only ever sees the shared copy of a send, never a draft, a note or something on hold.
-
-**Done when** every address from outside has its `about()`, its answer, its reach test, a security review and its place in the generated reference.
-
-### 6. The local edition
-
-PocketOrganizer's local edition is an Electron application. It opens its own window and does not require a separate browser or a hosted server. The application inside uses the same server, actions, database layer, screens and permissions as a hosted install.
-
-On first launch it creates a local Owner automatically. The local edition has no sign-in screen, password or invitation flow, but every request still resolves to that local Owner and goes through the normal actions and permission checks.
-
-The app-data folder contains the database, uploads, logs and local secrets. A collection folder is separate and is chosen by the person when they connect a collection. Only the chosen folder is read, and only while the app is running.
-
-The local server listens only on the loopback interface and uses an install-scoped secret between Electron and the server. The renderer cannot load remote pages or use Node APIs directly.
-
-**Done when** a fresh install creates its own app-data folder, opens without a browser, starts and stops safely, cannot be reached from another computer, connects to a chosen collection folder, updates after backing up and migrating the database, and gives the same answers as a hosted install.
-
-### 7. Local folders for remote servers
-
-The same Electron build can connect to a hosted or self-hosted PocketOrganizer server. Setup asks whether to keep data on this computer or connect to a server. Remote mode uses the server's normal screens, sign-in and permissions, and does not start a local database or local PocketOrganizer server.
-
-In remote mode, someone can connect a collection to a chosen folder on their own computer. The desktop app watches that folder and talks to only the configured server. File changes go through the same import, permission, history, activity and clash rules as changes made on the server. The server remains the source of truth, and the folder is a copy kept in step with it.
-
-The remote mode never gives the server an arbitrary path on the computer, and the folder never contains a password or session key. A stopped app catches up when it starts again. A folder connected to one server cannot silently be applied to another one.
-
-**Done when** someone can connect the desktop app to a remote server, choose a local folder for a collection, see changes travel both ways, resolve a clash without losing either side, work through a stopped connection, and prove that the server cannot read outside the chosen folder or reach a different server origin.
-
-### 8. Hosted demo and finish
-
-A public demo runs the real PocketOrganizer application in an explicit demo mode. It opens directly to the home screen with no sign-in or setup wizard.
-
-The sample data starts as ordinary Markdown fixtures in the repository. When a visitor arrives, those files are imported through the same importer used by a real install into a short-lived private workspace. The visitor can use the normal screens, edit entries and try the phase journeys.
-
-Each browser gets its own synthetic Owner and workspace. The workspace is deleted after a period of inactivity, when the demo restarts, or when the visitor resets it. Nothing written in the demo is treated as durable data.
-
-Demo mode has no credentials, secrets, email, external connections, tokens, webhooks or persistent folder mounts. Disabled actions are refused by the server as well as hidden from the interface. A clear notice says that the workspace is temporary.
-
-**Done when** someone can open the hosted demo without an account, understand that changes are temporary, try the complete journeys on a wide screen and phone, and see the same entry, list, collection and import behavior as a normal install.
-
 ## Tests
 
 - **The file format:** going out and back in, YAML 1.2 values, reserved names, links, files, languages and Markdown kept as it was.
 - **Safety:** nothing outside the chosen folder, including through links in the file system, no keys in the files, and no hidden entry in a collection.
 - **Changes from files:** added, changed, renamed, moved, missing, a clash, and a stop halfway.
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
-- **The local edition:** starting, stopping, a fresh app-data folder, a separate chosen collection folder, updating, and being reachable only from that computer.
-- **Remote folder sync:** an Electron client connects to one configured server, keeps a chosen local folder in step, catches up after a stop, handles clashes, and cannot expose another local path or server origin.
-- **The hosted demo:** no sign-in ceremony, one private short-lived workspace per browser, normal import and collection behavior, and server-side refusal of disabled capabilities.
 - **The API:** every new address has strict shapes, steady errors, permissions and its place in the reference.
 - **Journeys:** make a collection, have an agent change it, bring it back, resolve a clash, and open the same entry from each place.
 
@@ -162,12 +110,8 @@ Phase 3 is finished when someone can:
 1. Make a collection from a saved view and see one tidy Markdown file for each entry.
 2. Give the folder to an AI agent, have it add and change entries, and see the changes in PocketOrganizer with their history.
 3. Resolve a clash without losing either side.
-4. Keep the collection in step with a folder, and see a change on either side reach the other.
-5. Make a calendar link, an API token, a webhook and a channel a website can read, each with the right permissions.
-6. Export and import, after seeing exactly what will change.
-7. Run PocketOrganizer in its own window on their computer with no hosting, and connect a chosen folder.
-8. Connect the same desktop app to a remote server, and keep a chosen local folder in step with a collection there.
-9. Open the hosted demo without an account, try its journeys, and understand what is kept and what is wiped.
+4. Keep the collection in step with a folder on the server, and see a change on either side reach the other.
+5. Export and import, after seeing exactly what will change.
 
 Someone who hasn't seen the app does these from goals alone. What gets in the way is fixed, or written down with why it stays.
 
@@ -186,15 +130,15 @@ On 22 December 2026:
 | What comes first? | Managing a collection in the app, with changes brought back through a preview. Keeping a folder in step comes after, then the local edition |
 | How are clashes handled? | When both sides changed since they last matched, neither wins. Both are kept, and someone chooses |
 | What does removing a file do? | It offers to move the entry to the trash. Deleting for good is always done in the app |
-| How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type. Decided on 23 December 2026 |
-| How is the local edition packaged? | Electron, opening the same app in its own window rather than a separate browser |
-| How does the local edition sign in? | It creates one local Owner on first launch and skips the login ceremony, while keeping the normal person and permission checks |
-| How does the hosted demo work? | An explicit demo mode gives each browser a synthetic Owner and a private short-lived workspace seeded through the normal Markdown importer |
+
+On 23 December 2026:
+
+| Question | Decision |
+|---|---|
+| How are entries in several languages written? | Either as one file for each language or as one file with every language, chosen as a setting of the type |
 
 On 24 December 2026:
 
 | Question | Decision |
 |---|---|
-| Can a desktop app sync a local folder with a remote server? | Yes. The Electron app can run in remote mode, where it signs in to one configured server and keeps a chosen local collection folder in step through the same import, permission, history, activity and clash rules. The server remains the source of truth, and the folder holds no credentials |
-| What is supported for cloud folders? | The folder-sync rules are provider-neutral. Google Drive starts in phase 4 after local folder sync has proved itself, and other providers remain later adapters |
-| When does Google Drive arrive? | Phase 4 starts with a direct Google Drive folder connection, once keeping a local folder in step has proved itself |
+| How is the first draft of phase 3 split? | In two. Phase 3 is Markdown collections, up to keeping a folder on the server in step. The local edition, folders for remote servers, the connections and the demo became [phase 4](phase-4.md), and what was phase 4 became phase 5. Decided by the maintainer |

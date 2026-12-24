@@ -12,7 +12,7 @@ The reference app builds and serves a website. PocketOrganizer doesn't, so most 
 | Visitor comments | Moderation queue, spam check, email to the author, hashed visitor addresses | No. Sends could later note replies |
 | Redirects | Rules for old addresses, loop detection and a capped log of missing pages | No. Tell the site when a key changes |
 | Search engine settings | Title, description, social image, sitemap, structured data, hiding a page from search | A template can include these as ordinary fields |
-| Preview links | A signed link to an unpublished page, valid for 7 days at most. Can't be cancelled one by one | Worth having. See below |
+| Preview links | A signed link to an unpublished page, valid for 7 days at most. Can't be canceled one by one | Worth having. See below |
 | Editing on the page | Click text on the live site to change it | No |
 | Page caching | Saves finished pages and clears them when content changes | The website's job. Webhooks tell it when |
 | Themes | Whole sample websites to start from | No. Our templates are content types |

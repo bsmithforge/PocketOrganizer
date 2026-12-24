@@ -44,7 +44,7 @@ function sendFile(file: File, { most, onProgress, signal }: Sending): Promise<Fi
       else refuse({ code: 'unexpected' })
     }
     request.onerror = () => refuse({ code: 'not_ready' })
-    request.onabort = () => fail(new Error('Cancelled'))
+    request.onabort = () => fail(new Error('Canceled'))
     signal.addEventListener('abort', () => request.abort())
     request.send(file)
   })

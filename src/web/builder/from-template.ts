@@ -36,7 +36,7 @@ const looks: Record<Template, Look> = {
     private: true,
     dates: [{ field: 'birthday', yearly: true }],
     fields: [
-      ['organisation', 'text', shown],
+      ['organization', 'text', shown],
       ['role', 'text', shown],
       ['email', 'email'],
       ['phone', 'phone'],

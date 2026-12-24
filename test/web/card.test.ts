@@ -176,18 +176,18 @@ describe('a bare entry', () => {
 
 describe('summary', () => {
   const weight = field('weight', 'number', { inList: true })
-  const colour = field('colour', 'text', { inList: true })
+  const color = field('color', 'text', { inList: true })
   const notes = field('notes', 'long_text')
-  const goat = type([{ ...name, inList: true }, colour, notes, weight, field('photo', 'file', { inList: true })])
+  const goat = type([{ ...name, inList: true }, color, notes, weight, field('photo', 'file', { inList: true })])
 
   test('has the fields in lists that have a value, in field order', () => {
-    const c = cardOf(entry({ name: 'Bo', weight: 40, colour: 'brown', notes: 'x', photo: ['a'] }), goat, { zone, now })
-    expect(c.summary.map(each => each.key)).toEqual(['colour', 'weight'])
+    const c = cardOf(entry({ name: 'Bo', weight: 40, color: 'brown', notes: 'x', photo: ['a'] }), goat, { zone, now })
+    expect(c.summary.map(each => each.key)).toEqual(['color', 'weight'])
   })
 
   test('leaves out empty values', () => {
     for (const empty of ['', null, [], undefined]) {
-      const c = cardOf(entry({ colour: empty, weight: 0 }), goat, { zone, now })
+      const c = cardOf(entry({ color: empty, weight: 0 }), goat, { zone, now })
       // Zero is a value.
       expect(c.summary.map(each => each.key)).toEqual(['weight'])
     }
@@ -195,8 +195,8 @@ describe('summary', () => {
   })
 
   test('leaves out hidden fields', () => {
-    const t = type([name, { ...colour, hidden: true }, weight])
-    expect(cardOf(entry({ colour: 'red', weight: 1 }), t, { zone, now }).summary.map(each => each.key)).toEqual([
+    const t = type([name, { ...color, hidden: true }, weight])
+    expect(cardOf(entry({ color: 'red', weight: 1 }), t, { zone, now }).summary.map(each => each.key)).toEqual([
       'weight',
     ])
   })
@@ -255,7 +255,7 @@ describe('next: needed', () => {
   const goat = type([
     name,
     field('weight', 'number', { required: true }),
-    field('colour', 'text', { required: true, hidden: true }),
+    field('color', 'text', { required: true, hidden: true }),
     field('born', 'text'),
     field('story', 'rich_text', { required: true }),
   ])

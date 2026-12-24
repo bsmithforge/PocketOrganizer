@@ -27,7 +27,7 @@ Plugins react at set moments: before and after saving, publishing, scheduling, d
 
 Plugins have their own storage, scheduled jobs, API routes, a settings form built from a description, dashboard cards, new field kinds and editor blocks. A broken plugin screen is contained, so the rest of the admin keeps working.
 
-Official plugins cover forms, embeds, an activity log, webhooks, a colour field, comment moderation and AI search.
+Official plugins cover forms, embeds, an activity log, webhooks, a color field, comment moderation and AI search.
 
 ## The cost
 

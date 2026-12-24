@@ -56,7 +56,7 @@ onBothEngines('going back to a version', db => {
           fed: false,
         },
         ...{ born: '2026-02-28', seen: '2026-12-15T13:00:00Z', words: ['b', 'a'], friends: [b.id, a.id], home: a.id },
-        ...{ status: 'wild', colours: ['White', 'Black'], photos: [photo], site: 'https://a.example' },
+        ...{ status: 'wild', colors: ['White', 'Black'], photos: [photo], site: 'https://a.example' },
         ...{ mail: 'a@example.com', call: '+33 1 23 45 67 89' },
       },
       {
@@ -218,24 +218,24 @@ onBothEngines('going back to a version', db => {
     const gold = await make(sam, vault, { name: 'Gold' })
     const friend = await make(sam, goats, { name: 'Friend' })
     const values = {
-      ...{ friends: [gold.id, friend.id], home: gold.id, status: 'wild', colours: ['Black', 'White'] },
+      ...{ friends: [gold.id, friend.id], home: gold.id, status: 'wild', colors: ['Black', 'White'] },
       body: `[x](entry:${gold.id})`,
     }
     const entry = await make(sam, goats, values, { extra: [{ name: 'Mates', kind: 'link', value: [gold.id] }] })
     const extra = [{ id: entry.extra[0]!.id, remove: true }]
-    await edit(keeper, entry, { friends: null, home: null, status: 'calm', colours: ['Brown'], body: null }, { extra })
+    await edit(keeper, entry, { friends: null, home: null, status: 'calm', colors: ['Brown'], body: null }, { extra })
     // Another goat still uses them, so they are hidden and not dropped.
-    await make(sam, goats, { name: 'Two', status: 'wild', colours: ['Black', 'White'] })
+    await make(sam, goats, { name: 'Two', status: 'wild', colors: ['Black', 'White'] })
     const left = (name: string, gone: string[]) => ({
       options: field(goats, name).options!.filter(each => !gone.includes(each.name)),
     })
     await setField(world, goats, 'Status', left('Status', ['Wild']))
-    await setField(world, goats, 'Colours', left('Colours', ['Black']))
+    await setField(world, goats, 'Colors', left('Colors', ['Black']))
 
     const back = await restore(ed, entry, 1)
     expect(back.values).toMatchObject({ friends: ['other', friend.id], home: ['other'] })
     expect(back.values.status).toBe(option(goats, 'Status', 'Wild'))
-    expect(back.values.colours).toEqual([option(goats, 'Colours', 'Black'), option(goats, 'Colours', 'White')])
+    expect(back.values.colors).toEqual([option(goats, 'Colors', 'Black'), option(goats, 'Colors', 'White')])
     expect(back.extra[0]).toMatchObject({ name: 'Mates', value: ['other'] })
     const seen = await look(keeper, entry)
     expect(seen.values).toMatchObject({ friends: [gold.id, friend.id], home: [gold.id] })

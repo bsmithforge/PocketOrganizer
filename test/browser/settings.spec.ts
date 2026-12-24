@@ -31,7 +31,7 @@ const signedOut = async (browser: Parameters<typeof otherPerson>[0]) => {
   return other
 }
 
-test('the name, time zone, versions and colour are changed, and seen where they belong', async ({ page, browser }) => {
+test('the name, time zone, versions and color are changed, and seen where they belong', async ({ page, browser }) => {
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   const before = await primary(page)
@@ -69,14 +69,14 @@ test('fewer versions come with a warning', async ({ page }) => {
   await expect(page.getByText('the oldest are deleted for good')).toHaveCount(0)
 })
 
-test('a colour is shown at once, and goes back when leaving without saving', async ({ page }) => {
+test('a color is shown at once, and goes back when leaving without saving', async ({ page }) => {
   await page.goto('/settings')
   const before = await primary(page)
   await page.getByRole('radio', { name: 'Purple' }).click()
   const shown = await primary(page)
   expect(shown).not.toBe(before)
-  // Any other colour, from the picker.
-  await page.getByLabel('Any other colour').evaluate((input: HTMLInputElement) => {
+  // Any other color, from the picker.
+  await page.getByLabel('Any other color').evaluate((input: HTMLInputElement) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '#ff00aa')
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -87,12 +87,12 @@ test('a colour is shown at once, and goes back when leaving without saving', asy
   expect((await brand(page)).color).toBeNull()
 })
 
-test('a colour can be chosen with the keyboard', async ({ page }) => {
+test('a color can be chosen with the keyboard', async ({ page }) => {
   await page.goto('/settings')
   await page.getByRole('radio', { name: 'Default' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Teal' })).toBeChecked()
-  await expect(page.getByRole('radiogroup', { name: 'Colour' })).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Color' })).toBeVisible()
 })
 
 test('a logo is drawn again, shown on the sign-in page and in the tab, and taken away', async ({ page, browser }) => {

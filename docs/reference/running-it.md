@@ -29,7 +29,7 @@ Changing domain has its own guided process. It checks that the new address reach
 
 ## Testing
 
-- Tests use real databases, never stand-ins. Each test gets a fresh one. Engine-specific behaviour is tested on both.
+- Tests use real databases, never stand-ins. Each test gets a fresh one. Engine-specific behavior is tested on both.
 - Browser tests cover about 80 areas, including setup, sign-in, autosave, losing data in forms, locks, history, languages, accessibility and appearance.
 - A bug fix comes with a test that failed before the fix.
 - A test must be able to fail for a real reason. Tests that repeat the code back to itself are removed.

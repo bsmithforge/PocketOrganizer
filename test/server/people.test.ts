@@ -204,7 +204,7 @@ onBothEngines('invitations', db => {
     expect(answers.map(each => each.status).sort()).toEqual([204, 410])
   })
 
-  test('are listed while they wait, and can be replaced or cancelled', async () => {
+  test('are listed while they wait, and can be replaced or canceled', async () => {
     const { app, owner, add, inLink } = await setUpInstall(db())
     const opens = async (link: object) =>
       (await openBrowser(app).ask('POST', '/links/check', { token: inLink(link as { link: string }) })).status

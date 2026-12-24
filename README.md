@@ -43,7 +43,7 @@ It is designed around a few simple ideas:
 | Define types and fields without code | Filter, sort and group any list | Run it in one Docker container |
 | Add links, files, rich text and per-entry fields | Save views and choose table or card layouts | Keep data in your own data folder |
 | Add running notes and fields that remember past values | Search entries and notes | Use SQLite with no separate database to install |
-| See an entry’s story and restore earlier versions | Add entries one line at a time | Change the name, logo, colour and theme |
+| See an entry’s story and restore earlier versions | Add entries one line at a time | Change the name, logo, color and theme |
 | Invite people and set access per type | Change choices, dates and switches in lists | Use it by keyboard, on a phone and in dark mode |
 | Turn on translations, channels and dates only where needed | Plan and record sends, with an exact copy of what went out | Back up and restore the database and uploaded files |
 
@@ -56,8 +56,8 @@ The roadmap is deliberately clear about what is not ready yet:
 - **Boards**: show a saved view as lanes, with cards that can move by pointer or keyboard.
 - **Markdown in and out**: export and import entries with a preview of what will change.
 - **Collections**: manage a type or view as a tidy folder of Markdown files, including a guide for AI agents.
+- **Local edition**: run the same app in its own window, without hosting a server, or keep a folder on your computer in step with a server.
 - **Connections**: calendar links, API tokens, website channels and signed webhooks.
-- **Local edition**: run the same app in its own window, without hosting a server.
 - **Hosted demo**: try the real app with short-lived sample data.
 
 Google Drive and other cloud folders, live collaborative editing and built-in AI services are later ideas, not current promises. The [phase plans](docs/phase-1.md) explain what is done, what comes next and why.
@@ -125,9 +125,9 @@ The development server runs the app with live updates. Visit `/parts` to see the
 | Set up, update or recover an install | [Running PocketOrganizer](docs/running.md) |
 | Make or install a theme | [Themes](docs/themes.md) |
 | Connect another program | [API reference](docs/api.md) |
-| See how the work is ordered | [Phase 1](docs/phase-1.md), [phase 2](docs/phase-2.md) and [phase 3](docs/phase-3.md) |
+| See how the work is ordered | [Phase 1](docs/phase-1.md), [phase 2](docs/phase-2.md), [phase 3](docs/phase-3.md) and [phase 4](docs/phase-4.md) |
 | Understand the security checks | [Security review](docs/security-review.md) |
 
-## Licence
+## License
 
 [MIT](LICENSE)

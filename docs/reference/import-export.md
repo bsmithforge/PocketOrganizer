@@ -21,7 +21,7 @@ Editing pauses during an import. If someone edits during an export, the export s
 
 ## Backups
 
-Backing up is the operator's job: the database, the files and the encryption key, each separately. The documentation recommends practising a restore. The older JSON export can be inspected but not restored.
+Backing up is the operator's job: the database, the files and the encryption key, each separately. The documentation recommends practicing a restore. The older JSON export can be inspected but not restored.
 
 ## Importing from other systems
 

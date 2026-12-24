@@ -49,7 +49,7 @@ const fieldsOf = (type: EntryType, entry: Entry): LoggedField[] => [
 /** Every log on screen, after something was added to it or corrected. */
 export const refreshLog = () => queries.invalidateQueries({ queryKey: ['log'] })
 
-/** The mark beside each item, in a colour for its kind. */
+/** The mark beside each item, in a color for its kind. */
 const marks: Record<StoryItem['kind'], string> = {
   note: 'bg-primary',
   reading: 'bg-(--tone)',

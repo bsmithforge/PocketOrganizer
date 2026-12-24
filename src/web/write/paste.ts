@@ -1,4 +1,4 @@
-// Cleans up what is pasted from elsewhere, before the editor reads it. The editor drops colours, fonts
+// Cleans up what is pasted from elsewhere, before the editor reads it. The editor drops colors, fonts
 // and sizes by itself. This puts right what would otherwise come out wrong, mostly from Word and Google Docs:
 // lists that aren't lists, bold that isn't bold, and tables with more in a cell than Markdown can hold.
 

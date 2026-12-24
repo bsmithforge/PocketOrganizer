@@ -46,7 +46,7 @@ Reading an entry returns a short opaque marker for that exact version. Sending i
 
 Lists can be filtered by state, language, author, date range and any field marked as indexed, and searched by text. They load one page at a time, using a bookmark from the last item, not a page number, so new entries don't cause repeats or gaps.
 
-One flaw they found in themselves is worth remembering. The list ignores filters it doesn't recognise, so a misspelled filter returns everything, with a success code.
+One flaw they found in themselves is worth remembering. The list ignores filters it doesn't recognize, so a misspelled filter returns everything, with a success code.
 
 ## Calendar
 

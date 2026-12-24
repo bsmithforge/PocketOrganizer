@@ -286,7 +286,7 @@ test('someone who can only look sees what went out, and no way to change it', as
   await viewer.context().close()
 })
 
-test('the Sent along switch shows once a type sends, and new fields start as they should', async ({ page }) => {
+test('the Shared switch shows once a type sends, and new fields start as they should', async ({ page }) => {
   // Nothing sends yet: a type without Sending shows no such switch.
   await page.goto('/')
   await page.getByRole('main').getByRole('link', { name: 'Add a type' }).click()
@@ -298,7 +298,7 @@ test('the Sent along switch shows once a type sends, and new fields start as the
     await expect(page.getByLabel('Field name').last()).toBeFocused()
     await page.keyboard.type(name)
   }
-  const shared = (page: Page) => page.getByRole('switch', { name: 'Sent along', exact: true })
+  const shared = (page: Page) => page.getByRole('switch', { name: 'Shared', exact: true })
   // The field just added has its settings open.
   await add('Short text', 'Subject')
   await expect(page.getByRole('switch', { name: 'Required' })).toBeVisible()

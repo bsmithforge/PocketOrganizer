@@ -119,6 +119,6 @@ export async function cancelPasswordLink({ db }: Tools, person: Person, id: stri
   await save(db, async db => {
     await findOther(db, person, id)
     if (!(await removePasswordLink(db, id))) throw notFound()
-    await record(db, { action: 'password_link_cancelled', brand: person.brand.id, user: person.id, subject: id })
+    await record(db, { action: 'password_link_canceled', brand: person.brand.id, user: person.id, subject: id })
   })
 }

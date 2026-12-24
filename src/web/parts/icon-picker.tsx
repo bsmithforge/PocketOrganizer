@@ -1,4 +1,4 @@
-// Chooses an icon and a colour for a type.
+// Chooses an icon and a color for a type.
 
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
