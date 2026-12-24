@@ -322,4 +322,43 @@ onBothEngines('the calendar', db => {
     const outsider = await add('Out', { role: 'viewer', usual: 'none', permissions: [], types: {} })
     expect(await toSend(outsider)).toEqual({ items: [], more: 0 })
   })
+
+  test('names what goes out in a language by its name there, when it has one', async () => {
+    const { owner, blog, social, make, plan } = await setUpChannels(db())
+    const day = today((await owner.ask('GET', '/brand')).json.timeZone)
+    const own = await makeType(owner, {
+      ...{ name: 'Story', plural: 'Stories', languages: true, sending: true },
+      channels: [{ id: blog.id }, { id: social.id }],
+      fields: [{ name: 'Name', kind: 'text', title: true, perLanguage: true }],
+    })
+    const [tide, moon] = [await make({ name: 'Tide' }, own), await make({ name: 'Moon' }, own)]
+    const french = await owner.ask('GET', `/entries/${tide.id}?language=fr`)
+    const named = await owner.ask('PATCH', `/entries/${tide.id}?language=fr`, {
+      marker: french.json.marker,
+      values: { name: 'Marée' },
+    })
+    expect(named.status).toBe(200)
+    for (const [entry, language] of [
+      [tide.id, 'en'],
+      [tide.id, 'fr'],
+      [moon.id, 'fr'],
+    ] as const)
+      expect((await plan(owner, entry, language, blog.id, { planned: addDays(day, 1) })).status).toBe(200)
+    const sent = await owner.ask('POST', `/entries/${tide.id}/releases/fr/${social.id}/sends`, {
+      marker: 0,
+      at: `${addDays(day, -1)}T10:00:00Z`,
+      anyway: true,
+    })
+    expect(sent.status).toBe(201)
+
+    const said = (items: CalendarItem[]) =>
+      items.flatMap(each => (each.kind === 'date' ? [] : [`${each.kind} ${each.language} ${each.title}`])).toSorted()
+    // Moon has no French name yet, so it keeps its first one.
+    const planned = ['planned en Tide', 'planned fr Marée', 'planned fr Moon']
+    const toSend = await owner.ask('GET', '/to-send?limit=10')
+    expect(said(toSend.json.items)).toEqual(planned)
+    expect(said(await calendar(owner, addDays(day, -3), addDays(day, 3)))).toEqual(
+      [...planned, 'sent fr Marée'].toSorted(),
+    )
+  })
 })

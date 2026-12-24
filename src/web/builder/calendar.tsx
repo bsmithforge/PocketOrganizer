@@ -56,7 +56,6 @@ export function TypeCalendar({
       {draft.calendar &&
         (dated.length ? (
           <div className="flex flex-col items-start gap-3">
-            <p className="text-sm text-muted-foreground">{t('type.datesHint')}</p>
             <ul className="flex w-full flex-col gap-4">
               {dates.map((date, i) => (
                 <DateRow

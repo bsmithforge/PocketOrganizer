@@ -71,10 +71,10 @@ async function setUp(page: Page, extraFields: object[] = [], channel = { name: '
   })
   return { blog, authors, posts }
 }
-/** Its own text and what went out. */
+/** Its text and what went out. */
 async function openCell(page: Page, entry: string, label: string | RegExp = 'Blog: To do') {
   await page.goto(`/entries/${entry}`)
-  await pick(page, label, 'Its own text and what went out…')
+  await pick(page, label, 'Text and what went out…')
   await expect(dialogOf(page)).toBeVisible()
 }
 /** Marks it sent at once, from its menu. */
@@ -159,7 +159,7 @@ test('undo right after marking sent brings back the label and the planned day', 
   await notice(page).getByRole('button', { name: 'Undo' }).click()
   await expect(cell(page, label)).toBeVisible()
   await expect(cell(page, label)).toBeFocused()
-  await pick(page, label, 'Its own text and what went out…')
+  await pick(page, label, 'Text and what went out…')
   await expect(dialogOf(page)).toBeVisible()
   await expect(sendItems(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -228,7 +228,7 @@ test.describe('copy for posting', () => {
     const { posts } = await setUp(page)
     const entry = await addEntry(page, posts, { name: 'Tide', body: 'Water **rises** here.' })
     await openCell(page, entry.id)
-    await dialogOf(page).getByText('Copy for posting').click()
+    await dialogOf(page).getByText('Text to copy').click()
     await expect(dialogOf(page).getByText('Water', { exact: false }).first()).toBeVisible()
     await button(dialogOf(page), 'Copy').click()
     await expect(dialogOf(page).getByText('Copied.')).toBeVisible()
@@ -247,7 +247,7 @@ test.describe('copy for posting', () => {
     const { posts } = await setUp(page, [], { name: 'Plain page', formatted: false } as never)
     const entry = await addEntry(page, posts, { name: 'Tide', body: 'Water **rises** here.' })
     await openCell(page, entry.id, 'Plain page: To do' as never)
-    await dialogOf(page).getByText('Copy for posting').click()
+    await dialogOf(page).getByText('Text to copy').click()
     await expect(dialogOf(page)).toContainText('Plain page takes plain text, so this is copied without formatting.')
     await button(dialogOf(page), 'Copy').click()
     await expect(dialogOf(page).getByText('Copied.')).toBeVisible()

@@ -156,7 +156,7 @@ test('a file that cannot be added says so, and nothing says it was added', async
   await expect(page.getByRole('status').filter({ hasText: 'Added' })).toHaveCount(1)
   expect((await entryOf(page, entry.id)).values.papers).toHaveLength(1)
   // Letting the refused one go says nothing more.
-  await page.getByRole('button', { name: 'Leave out hay.png' }).click()
+  await page.getByRole('button', { name: 'Take out hay.png' }).click()
   await expect(page.getByText("What is in this file doesn't fit its name")).toBeHidden()
   await expect(page.getByRole('status').filter({ hasText: 'Added' })).toHaveCount(1)
 })

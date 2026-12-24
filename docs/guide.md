@@ -38,7 +38,7 @@ A new entry that you leave without a name is simply gone if nothing was written 
 In a list, tick the box beside each entry you want, or the one at the top for all of them. Holding Shift ticks everything between two. Up to 100 can be chosen, and a bar at the bottom shows what you can do with them:
 
 - **Change** sets a field, or empties it. Tags, choices and links can also have something added or taken out, and the rest stays.
-- **Plan…** gives the same channel and language of each a day, with a time if you like. Each keeps its own text and hold.
+- **Plan…** gives the same channel of each a day, such as **Tomorrow**, with a time if you like. It plans one language, or every language of that channel at once. Each keeps its own text, and stays on hold if it was.
 - **Mark sent** records at once that the same cell of each went out. The bar says which had empty fields, and **Undo** takes it back.
 - **Delete** puts them in the trash. **Undo** brings them back right away.
 
@@ -63,11 +63,11 @@ A type can have its entries written in more than one language. Turn on **Written
 For things that go somewhere, such as posts for a blog and social networks, turn on **Sent somewhere** where you change the type. Add the places it goes there, as channels, in the order you want to see them.
 
 - **Each entry shows where it goes:** a line for each channel, with a button that says how it stands: **To do**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
-- **The button opens a short menu** to plan it for today, tomorrow, the next Friday or Monday, or **Another day or time…**, to hold it, or to say it isn't going there. **Its own text and what went out…** is for text for that channel alone, when it should say something else than the entry, and shows each time it went.
+- **The button opens a short menu** to plan it for today, tomorrow, the next Friday or Monday, or **Another day or time…**, to hold it, or to say it isn't going there. **Text and what went out…** is for text for that channel alone, when it should say something other than the entry, and shows each time it went.
 - **The name of a language** plans all its channels at once. **All languages** shows every language against every channel.
 - **Mark sent** once you posted it. It happens at once, and keeps an exact copy of what went out, with its pictures, so you can always see what people saw. If fields were empty, the notice names them, beside **Undo**. **Correct** records afterwards when it really went, with a link and a note, and **Remove** takes it back later too.
 - **The button then says Sent 12 Dec,** or how many times it went. If the text changes after that, it says **Changed since sent**, so you know to post it again.
-- **Copy for posting,** beside the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
+- **Text to copy,** below the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
 - **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Reach for a cell to open the same menu. Switch the language above the list to see another one's.
 - **Find what is coming up** with **Filter**: choose a channel and a language, such as **LinkedIn, French**, then **is planned in the next 7 days**, or **is any of Due**. Save it as a view to have it a click away. **Sort** by a channel puts the soonest first, and **Group** by one puts together what is due, planned, sent and so on.
 - **What goes out** is every field marked **Shared**. Fields of a type that sends start shared, apart from email and phone. Turn it on for what other entries should bring along too, such as the name of a post's author, and off for anything private.
@@ -101,7 +101,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 - **Search** in the menu looks through everything you can see, also in notes.
 - **A list** can be filtered, sorted and grouped by any field, and you choose its columns. It shows a **Table** or **Cards**. A type that shows a picture in its lists starts as cards, and then each device keeps what you chose last. Space on a row or a card shows its card, and coming back to a list puts you where you were.
-- **Save as a new view** keeps that way of looking at it. Share it, and everyone who can see the type has it too.
+- **Save as a new view** keeps that way of looking at it. Make it **For everyone**, and everyone who can see the type has it too.
 - **Home** shows the lists you want to see first. Press **Arrange** to add, move or remove them. Yours is only for you.
 - **Preview an entry** by pointing at its name in **Recent changes** or moving to it with Tab. The name shows while the card loads. Press Escape to close the card or Enter to open the entry.
 

@@ -1,10 +1,12 @@
 // What one channel in one language says of its own, what it would post, and each time it went out. Planning and
 // marking it sent are in its short menu.
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { PlusIcon } from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Release } from '../../shared/sending.ts'
 import { isAbout, send } from '../api.ts'
+import { addPill } from '../entry/lines.tsx'
 import { Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
 import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
@@ -70,6 +72,16 @@ export function Details({ title, close, ...cell }: DetailsProps) {
   }
   useUnsaved(text !== undefined, async () => Boolean(await finish()))
   const conflict = isAbout(error, 'changed')
+  // Without text of its own there is no box, only its name to add, as on the page. Someone who can only write came
+  // here for the text, so it is open for them.
+  const [isAdding, setAdding] = useState(!cell.mayPlan)
+  const [isReached, setReached] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
+  const isOpen = isAdding || text !== undefined || Boolean(release.text) || Boolean(error)
+  // At once, before the dialog notices that the button which had the focus has gone.
+  useLayoutEffect(() => {
+    if (isReached) box.current?.focus()
+  }, [isReached])
   return (
     <Dialog
       open
@@ -86,10 +98,24 @@ export function Details({ title, close, ...cell }: DetailsProps) {
         <DialogHeader>
           <DialogTitle className="pe-8 leading-snug break-words">{title}</DialogTitle>
         </DialogHeader>
-        {mayWrite && (
+        {mayWrite && !isOpen && (
+          <button
+            type="button"
+            className={`${addPill} self-start`}
+            onClick={() => {
+              setAdding(true)
+              setReached(true)
+            }}
+          >
+            <PlusIcon aria-hidden className="size-3.5" />
+            {t('sending.text', { name: channelName(channel) })}
+          </button>
+        )}
+        {mayWrite && isOpen && (
           <Row>
             <FieldLabel htmlFor={id}>{t('sending.text', { name: channelName(channel) })}</FieldLabel>
             <Textarea
+              ref={box}
               id={id}
               lang={release.language}
               value={text ?? release.text ?? ''}

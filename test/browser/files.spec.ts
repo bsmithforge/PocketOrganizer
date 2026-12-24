@@ -177,10 +177,10 @@ test('a file that is refused says why, and one that did not arrive can be tried 
   const add = adder(page, 'Papers')
   await choose(page, pill(page, 'Papers'), { ...words('plan.svg'), mimeType: 'image/svg+xml' })
   await expect(page.getByText('This kind of file can run as a program or a script')).toBeVisible()
-  await button(page, 'Leave out plan.svg').click()
+  await button(page, 'Take out plan.svg').click()
   await choose(page, add, { ...words('nothing.txt'), buffer: Buffer.alloc(0) })
   await expect(page.getByText('This file is empty.')).toBeVisible()
-  await button(page, 'Leave out nothing.txt').click()
+  await button(page, 'Take out nothing.txt').click()
 
   await page.route('**/api/v1/files?name=*', route => route.abort())
   await choose(page, add, words('hay.txt'))
@@ -226,10 +226,10 @@ test('a file that is refused, empty or too large can only be left out', async ({
     { ...words('big.bin'), buffer: Buffer.alloc(26 * 1024 * 1024) },
   ]
   await choose(page, pill(page, 'Papers'), [svg, empty, large])
-  await expect(page.getByText('Up to 25 MB.').first()).toBeVisible()
+  await expect(page.getByText(/Up to 25 MB/).first()).toBeVisible()
   await expect(page.getByText('A file can have up to 25 MB.')).toBeVisible()
-  await expect(button(page, 'Leave out plan.svg')).toBeVisible()
-  await expect(button(page, 'Leave out nothing.txt')).toBeVisible()
+  await expect(button(page, 'Take out plan.svg')).toBeVisible()
+  await expect(button(page, 'Take out nothing.txt')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Try / })).toHaveCount(0)
 })
 
@@ -599,7 +599,7 @@ test('the focus stays when a file is taken out, left out or asked about', async 
   await expect(adder(page, 'Photo')).toBeFocused()
   await page.route('**/api/v1/files?name=*', route => route.abort())
   await choose(page, pill(page, 'Papers'), words('hay.txt'))
-  await button(page, 'Leave out hay.txt').click()
+  await button(page, 'Take out hay.txt').click()
   await expect(adder(page, 'Papers')).toBeFocused()
   await page.unroute('**/api/v1/files?name=*')
 

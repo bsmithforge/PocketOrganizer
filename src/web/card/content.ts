@@ -70,7 +70,7 @@ interface Context {
 export const daysAhead = 30
 
 /** What a card needs of an entry. Lists, search and the page all have it. */
-export type CardEntry = Carded & Partial<Pick<Entry, 'trashed' | 'translated'>>
+export type CardEntry = Carded & Partial<Pick<Entry, 'trashed' | 'translated' | 'language'>>
 
 export function cardOf(entry: CardEntry, type: EntryType, context: Context): Card {
   const shown = type.fields.filter(each => !each.hidden)
@@ -118,16 +118,21 @@ function nextOf(entry: CardEntry, type: EntryType, shown: Field[], context: Cont
     return !channels || (channel !== undefined && takes(channel, release.language))
   }
   // Something on hold is never due, and doesn't come next either.
-  const planned = (grid?.releases ?? [])
+  const going = (grid?.releases ?? [])
     .filter(each => grid!.channels.includes(each.channel) && each.going && each.planned && !each.hold && taken(each))
     .sort((a, b) => sooner(a.planned!, b.planned!))
+  // Plans and sends are those of the language shown. The first language still names another language that is
+  // planned and not written yet, so it isn't missed; another language speaks only for itself.
+  const shownIn = entry.language ?? type.language
+  const planned = going.filter(each => each.language === shownIn)
+  const named = shownIn === type.language ? going : planned
   const isDue = dueBy(zone, now)
   const send = (is: 'due' | 'planned') => (each: Release) =>
     ({ is, channel: each.channel, language: each.language, planned: each.planned! }) as const
 
   return [
     ...needed,
-    ...unwritten(type, planned, written).map(language => ({ is: 'unwritten', language }) as const),
+    ...unwritten(type, named, written).map(language => ({ is: 'unwritten', language }) as const),
     ...planned.filter(each => isDue(each.planned!)).map(send('due')),
     // The soonest is enough here. Where it goes shows the others.
     ...planned

@@ -121,14 +121,20 @@ const plannedCells = (db: Database, brand: string, types: string[], from: string
     .where('releases.planned_on', '>=', from)
     .where('releases.planned_on', '<=', to)
 
+/** An entry's name in the language of what is planned or sent, when it has one there, and otherwise in the first. */
+const titleThere = sql<string>`coalesce(nullif(${sql.ref('own.values')} ->> types.title_field, ''), ${sql.ref('main.values')} ->> types.title_field, '')`
+
 export async function plansIn(db: Database, brand: string, types: string[], from: string, to: string) {
   if (types.length === 0) return []
   return plannedCells(db, brand, types, from, to)
     .innerJoin('versions as main', join =>
       join.onRef('main.entry_id', '=', 'entries.id').on('main.language', '=', mainLanguage),
     )
+    .leftJoin('versions as own', join =>
+      join.onRef('own.entry_id', '=', 'entries.id').onRef('own.language', '=', 'releases.language'),
+    )
     .innerJoin('types', 'types.id', 'entries.type_id')
-    .select(sql<string>`coalesce(${sql.ref('main.values')} ->> types.title_field, '')`.as('title'))
+    .select(titleThere.as('title'))
     .execute()
 }
 
@@ -138,20 +144,24 @@ export async function allPlanned(db: Database, brand: string, types: string[]) {
   return plannedCells(db, brand, types, '0000-01-01', '9999-12-31').execute()
 }
 
-/** The names of some entries, in the language their type was written in first. */
-export async function titlesIn(db: Database, brand: string, entries: string[]) {
-  if (entries.length === 0) return new Map<string, string>()
+/** The names of some entries in some languages: in that language when they have one there, and otherwise in the first. */
+export async function titlesIn(db: Database, brand: string, wanted: { entry: string; language: string }[]) {
+  const named = new Map<string, string>()
+  const titleOf = (entry: string, language: string) =>
+    named.get(`${entry} ${language}`) || named.get(`${entry} ${mainLanguage}`) || ''
+  if (wanted.length === 0) return titleOf
   const rows = await db
-    .selectFrom('versions as main')
-    .innerJoin('entries', 'entries.id', 'main.entry_id')
+    .selectFrom('versions')
+    .innerJoin('entries', 'entries.id', 'versions.entry_id')
     .innerJoin('types', 'types.id', 'entries.type_id')
-    .select('entries.id')
-    .select(sql<string>`coalesce(${sql.ref('main.values')} ->> types.title_field, '')`.as('title'))
+    .select(['entries.id', 'versions.language'])
+    .select(sql<string>`coalesce(${sql.ref('versions.values')} ->> types.title_field, '')`.as('title'))
     .where('entries.brand_id', '=', brand)
-    .where('main.language', '=', mainLanguage)
-    .where('entries.id', 'in', entries)
+    .where('entries.id', 'in', [...new Set(wanted.map(each => each.entry))])
+    .where('versions.language', 'in', [...new Set([mainLanguage, ...wanted.map(each => each.language)])])
     .execute()
-  return new Map(rows.map(each => [each.id, each.title]))
+  for (const row of rows) named.set(`${row.id} ${row.language}`, row.title)
+  return titleOf
 }
 
 /** Everything that went out between two moments. Removed channels are left out. */
@@ -163,11 +173,14 @@ export async function sendsIn(db: Database, brand: string, types: string[], from
     .innerJoin('versions as main', join =>
       join.onRef('main.entry_id', '=', 'entries.id').on('main.language', '=', mainLanguage),
     )
+    .leftJoin('versions as own', join =>
+      join.onRef('own.entry_id', '=', 'entries.id').onRef('own.language', '=', 'sends.language'),
+    )
     .innerJoin('types', 'types.id', 'entries.type_id')
     .innerJoin('channels', 'channels.id', 'sends.channel_id')
     .select(['sends.id', 'sends.entry_id as entry', 'entries.type_id as type', 'sends.language'])
     .select(['sends.channel_id as channel', 'sends.at'])
-    .select(sql<string>`coalesce(${sql.ref('main.values')} ->> types.title_field, '')`.as('title'))
+    .select(titleThere.as('title'))
     .where('sends.brand_id', '=', brand)
     .where('entries.type_id', 'in', types)
     .where('entries.trashed_at', 'is', null)

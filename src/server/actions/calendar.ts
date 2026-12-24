@@ -21,7 +21,7 @@ import { listChannels } from '../data/sending.ts'
 import { listTypes, type StoredField, type StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import type { FieldInput } from './field-check.ts'
-import { codeOf, rowsOf } from './sending.ts'
+import { codeOf, keyOf, rowsOf } from './sending.ts'
 
 export interface DateInput {
   field: string
@@ -180,9 +180,15 @@ export async function toSendOf({ db }: Tools, person: Person, limit: number): Pr
       (a, b) => Number(!a.due) - Number(!b.due) || whenOf(a).localeCompare(whenOf(b)) || a.entry.localeCompare(b.entry),
     )
   const shown = items.slice(0, limit)
-  const titles = await titlesIn(db, person.brand.id, [...new Set(shown.map(each => each.entry))])
+  const typeOf = new Map(types.map(each => [each.id, each]))
+  const keyIn = (item: PlanItem) => keyOf(typeOf.get(item.type)!, item.language)
+  const titleOf = await titlesIn(
+    db,
+    person.brand.id,
+    shown.map(each => ({ entry: each.entry, language: keyIn(each) })),
+  )
   return {
-    items: shown.map(each => ({ ...each, title: titles.get(each.entry) ?? '' })),
+    items: shown.map(each => ({ ...each, title: titleOf(each.entry, keyIn(each)) })),
     more: Math.max(items.length - limit, 0),
   }
 }
