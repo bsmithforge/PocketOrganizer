@@ -360,6 +360,7 @@ A board is a saved view shown as **Board**. Its lanes are the options of one sin
 - The board uses the same card as every other screen. Choosing a card opens the same page, and filters and search still limit what shows.
 - A board works on a phone, in dark mode and with a screen reader. A wide board scrolls a lane at a time, and the keyboard moves between lanes.
 - A board stores nothing for its lanes, has no limit on how many a lane holds, and needs no special kind of field. Any type with a single choice field can have one.
+- Every board someone can see is gathered on the Boards page, as the calendar gathers dates, and any board can be a widget on the home screen. Both show only what that person can see.
 
 ### Calendar
 
@@ -467,9 +468,10 @@ With a single brand:
 1. **Home:** widgets you choose (see below)
 2. **List:** one type, with its views, filters and search, as a table, cards or a board. Each row starts like the entry's card, and types with Sending show the grid condensed into it
 3. **Calendar:** the one from the home screen, at its full size
-4. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
-5. **Activity:** who did what, for those who manage people or settings
-6. **Settings:** types, languages, channels, people, collections, look, API tokens, webhooks, import and export
+4. **Boards:** every board you can see, of every type, each at its full size. It shows in the menu once there is a board to see
+5. **Entry:** the thing itself, on one page to add it, read it and change it (see "Each thing is one thing" below)
+6. **Activity:** who did what, for those who manage people or settings
+7. **Settings:** types, languages, channels, people, collections, look, API tokens, webhooks, import and export
 
 Types are listed in the sidebar, each with its own icon. Someone who only tracks contacts never sees the words "channel" or "language".
 
@@ -481,6 +483,7 @@ The home screen is made of widgets. Each person arranges their own.
 |---|---|
 | **List** | The first few entries of a type or a saved view, such as "Animals not weighed this month" |
 | **Calendar** | A small month and what comes next. Opens to its full size |
+| **Board** | A saved board, small, with its lanes and the first cards in each. Opens to its full size |
 | **To send** | Planned releases, with those that are due at the top |
 | **Recent changes** | What was changed lately, and by whom |
 
@@ -1174,6 +1177,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
+| Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Licence | MIT |
 

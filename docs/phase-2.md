@@ -812,8 +812,9 @@ In this order:
 3. **Moving a card changes its lane field.** Dragging and the keyboard choose the next or previous lane. The save uses the entry's version marker, writes history and activity, and offers Undo in the same notice as the rest of the app.
 4. **The lanes are quiet when empty.** The option's name is the heading, and entries without one are in **Unassigned**. A card is in one lane only. There are no rules for one lane, no limits on how many it holds, and no special fields.
 5. **The board works everywhere the list does.** It respects access, hidden entries, sharing, dark mode, reduced motion, phone width and screen readers. A wide board scrolls by lane without using left or right in names or messages.
+6. **A Boards page and a widget, as the calendar has.** The Boards page in the menu gathers every board someone can see, of every type, and shows once there is one. A board can be a widget on the home screen, small, that opens to its full size. Neither has a card or a count of its own, and neither gives away what is hidden.
 
-**Done when** someone can make a board from a type that has a choice field, move entries between stages by pointer and keyboard, open the same entry from a card, and see the change in the entry's story. These journeys pass:
+**Done when** someone can make a board from a type that has a choice field, move entries between stages by pointer and keyboard, open the same entry from a card, and see the change in the entry's story, then find the board on the Boards page and put it on the home screen. These journeys pass:
 
 1. *You are taking three craft projects from an idea to finished. Make a board with Idea, Making and Done, then move each project to the stage it is in.*
 2. *You work at an animal sanctuary. On your phone, move Juniper from Needs care to Vet booked with the keyboard, then Undo it.*
@@ -957,3 +958,4 @@ On 23 December 2026, from the last pictures of steps 9 and 10:
 | What does the story show in another language? | Its own changes, and also changes to what every language shares, such as "Stage changed from Idea to Writing", and when the entry was added. Notes and sends were there already. What the first language changed of its own stays in its own story. Agreed by the maintainer |
 | What does a channel with no plan say? | "Not planned". "To do" read like a task. The API and themes still call it `to_do`. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | What is the setting called that sends a field along with its entry? | **Sent along**, and a field's note in the builder says "Sent along" or "Not sent along". "Not shared" beside "Varies by language" read as something about languages. Chosen by the assistant that made these fixes, and a suggestion until the maintainer agrees |
+| Where else do boards show? | On a Boards page in the menu, which gathers every board someone can see, of every type, and as a widget on the home screen that opens to its full size, as the calendar does. A board across several types was not chosen, because a board's lanes are the options of one field of one type. Agreed by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
