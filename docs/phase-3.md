@@ -152,6 +152,71 @@ A folder taken as it is, such as this project's `docs`, becomes a new type and i
 
 **Done when** a whole install's content goes into an empty one and comes out the same, after a preview, and unknown names, clashes and hidden content are each handled out loud.
 
+**The plan,** written on 25 December 2026. Whatever the spec and the Decided table don't already settle is marked as a suggestion, and waits for the maintainer. Until they answer, it is built as suggested, with each choice kept in one place, so that another answer is a small change.
+
+The parts, in order:
+
+1. A rough version of the screens, in the maintainer's documents under `rough-version-import`, tried by a tester with only a browser before any screen is built.
+2. Zips, read and written by the app's own code, while the rough version is tried.
+3. Export of a list or of everything, in the app's own shape.
+4. Import of that shape, through a preview, all of it or none of it, with Undo. Then everything goes into an empty place and comes out the same, on both engines.
+5. Folders as they are: TOML, suggested types, short names, Folder, languages by folder or by file name, links between files, links to headings, wikilinks and pictures.
+6. Writing those files back exactly, down to the rows, items and runs of words that didn't change.
+7. The screens, once the rough version is approved, then the journeys, the measurements, the docs and the screenshots.
+
+A focused security review follows parts 2 and 4, because they add archive handling, a storage path and new addresses. The full `/security-review` reads the whole step before it is merged.
+
+**What everything holds,** as the spec's layout has it, and only what the person making it can see, as the Decided table says:
+
+- `settings.md`: the place's time zone, its languages in order, and its channels.
+- `types/`: each type as the spec's "A type" writes it, with its saved views and the order of its board. Views name fields by their keys.
+- `content/`: each entry, as step 1 writes it.
+- `files/`: each file that the entries use, with its description, which an entry's file doesn't hold. Where the descriptions go is a suggestion: one `files.md` beside them.
+- `.pocketorganizer/export.json`: which file is which entry, and the version of each, so that a file brought back is compared with what was given out, as `_version` does for one file.
+
+It leaves out members, the history of each entry, the activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, which are keys, the place's look, and the values of fields that were removed, as the Decided table says. The backup is what moves all of it.
+
+**Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
+
+- Nothing in it is unpacked to disk. A path only becomes a name, a short name or a Folder, and a picture becomes an upload under an ID of its own.
+- A path that is absolute, or has `..`, a backslash or a control character, is refused.
+- A link, which a zip can hold as a file, is refused.
+- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and four times the zip's size in all.
+- A zip with more than 50,000 files, or more than 20 folders deep, is refused. A zip inside a zip is listed, not opened.
+- Two names that are the same after Unicode normalization and ignoring capitals are refused, and so are a file and a folder with one name.
+- An encrypted file is refused, with why. Zips over 4 GB, sizes written after a file, and names in encodings older than UTF-8 are read. Part 2 tests each against zips made by the tools people use.
+
+**From the browser,** files, a folder or a zip go to the server in one request, as a zip: the browser zips files and folders itself, keeping their paths. The server streams it into the data folder under a random name, counting the bytes as they arrive, not as the request says, up to a new setting, `MAX_IMPORT_MB`, 500 by default, as the Decided table says. It is removed an hour later, once it is brought in, and when the app starts. Reading pauses every 200 files so that the app stays quick for everyone else, one import is read at a time in each place, and reading stops after two minutes.
+
+**The addresses,** each with who may use it:
+
+- `GET /export`: anyone who is signed in. It gives everything they can see, or one list as they see it, by its view, filters and language.
+- `POST /imports`: anyone who is signed in, with a zip. It gives the preview, and keeps the zip for whoever sent it. What the preview offers then depends on what they may do: bringing entries into a type needs the right to change that type's entries, making a new type needs the right to change types, and adding a language or a channel needs the right to change settings. What they may not do is said, and nothing they can't see is named.
+- `GET /imports/:id/cards`: only whoever sent the zip. The cards of the preview, 50 at a time.
+- `POST /imports/:id/choices`: only whoever sent the zip. The preview again, after changing the suggested type, the names a type doesn't have, the past, the clashes, or what goes to the trash.
+- `POST /imports/:id`: only whoever sent the zip, with the marker of the preview they saw. It brings in all of it, or none of it if anything changed since.
+- `POST /imports/:id/undo`: only whoever brought it in, within 10 minutes, and only while nothing changed since, as for one file.
+
+**The screens,** as the rough version shows them. Where they sit is a suggestion:
+
+- Each list gets a "⋯" with "Download as files", which gives the list as it is shown, and "Bring in files…". Dropping files, a folder or a zip on a list brings them into its type. Someone who may only look gets Download alone.
+- New type offers "Bring in a folder…", for a folder that becomes a new type.
+- Settings has "Download everything" and "Bring in everything…", and says what stays here.
+- One page shows what bringing something in would do: the suggested type, with each field's name, kind and source to change; the languages to add; Ask about the past, once for each channel; then cards, with clashes first, then new, changed, missing, those that can't be read, each with its line and reason, the same, and what stays where it is. Its button says what it will do, such as "Add 2 animals and change 3".
+
+**Choices waiting for the maintainer,** each a suggestion, which is built while they wait and is shown to the maintainer with the step's results:
+
+1. An entry or a file from a zip keeps its ID unless anything in the install has it already. Then it gets a new one, and its card is the same either way, so that nothing hidden shows.
+2. Links between entries in an export are written as paths from one file to the other, such as `../people/jo-park.md`, which Markdown viewers and agents follow. One file downloaded alone keeps step 1's way.
+3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 3.
+4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
+5. Zips are read and written by the app's own code, as above, rather than with a package.
+6. The screens sit as above.
+
+**What is measured,** for each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
+
+**Speed:** the speed test exports 10,000 entries in two languages, previews 100 changes to them, and brings all of them into an empty place, counting queries for each batch of 500, which must be the same for 1,000 entries as for 10,000. The aims are under 10 seconds to export or preview and 30 to bring in, and it says the longest the app paused.
+
 ### 3. Collections in the app
 
 A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
@@ -239,3 +304,14 @@ On 25 December 2026, after step 1 was built:
 | How long can a saved file be taken back? | For 10 minutes, by whoever saved it, the last file for each entry, and only while nothing changed since. A restart forgets it. Decided by the maintainer |
 | What does a file with every language hold for a language with nothing written yet? | Its place, empty, so someone can see where to write it. Decided by the maintainer |
 | When does the Files setting show? | Only when the place has more than one language. Decided by the maintainer |
+
+On 25 December 2026, for step 2's plan:
+
+| Question | Decision |
+|---|---|
+| What does an export of everything hold? | The place's settings, which are its time zone, languages and channels, its types with their views and the order of their boards, the entries, and their files with their descriptions. It leaves out members, history, activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, the place's look, and the values of fields that were removed. The backup is what moves everything. Decided by the maintainer |
+| Who wrote a note or a send that is imported? | It keeps its writer's name, shown as "Alex Kim, from a file", and the history names whoever imported it. Bringing one file into an entry, as step 1 built it, stays as decided on 24 December until the maintainer says otherwise. Decided by the maintainer |
+| Does an export list the types it left out? | No. It says only that it holds what the person making it can see, so that it never reveals that hidden types exist. The spec said it listed them. Decided by the maintainer |
+| What happens to an entry whose file is missing from an export that's brought back? | It is offered for the trash, switched off at first, so that a zip of a few files changes nothing else. Decided by the maintainer |
+| Which time zone does an import of everything give a place? | The export's, when the place has no entries yet, and the preview says so. Otherwise the place keeps its own. Decided by the maintainer |
+| How large can an import be? | As large as a new setting, `MAX_IMPORT_MB`, allows: 500 MB by default. Decided by the maintainer |
