@@ -152,8 +152,9 @@ function Preview({
   const { t } = useTranslation()
   const id = useId()
   const [keep, setKeep] = useState<Record<string, 'file' | 'here'>>({})
-  const [unknown, setUnknown] = useState<Record<string, 'keep' | 'leave'>>(() =>
-    Object.fromEntries(preview.unknown.map(each => [each.name, 'keep'])),
+  // A Map, since a name the type doesn't know can be anything, such as "toString".
+  const [unknown, setUnknown] = useState<Map<string, 'keep' | 'leave'>>(
+    () => new Map(preview.unknown.map(each => [each.name, 'keep'])),
   )
   const save = useMutation({
     mutationFn: () =>
@@ -161,7 +162,7 @@ function Preview({
         file: text,
         marker: preview.marker,
         ...(Object.keys(keep).length ? { keep } : {}),
-        ...(preview.unknown.length ? { unknown } : {}),
+        ...(preview.unknown.length ? { unknown: Object.fromEntries(unknown) } : {}),
       }),
     onSuccess: onSaved,
   })
@@ -171,7 +172,7 @@ function Preview({
   const open = clashes.filter(each => !keep[each.part])
   const count =
     changes.filter(each => !each.clash || keep[each.part] === 'file').length +
-    preview.unknown.filter(each => unknown[each.name] === 'keep').length
+    preview.unknown.filter(each => unknown.get(each.name) === 'keep').length
   const close = (isOpen: boolean) => isOpen || onClose()
   const head = (title: string, about?: string) => (
     <DialogHeader className="flex-row items-start gap-3 pe-8">
@@ -331,8 +332,8 @@ function Preview({
                   <RadioGroup
                     aria-label={each.name}
                     className="sm:grid-cols-2"
-                    value={unknown[each.name]}
-                    onValueChange={value => setUnknown(all => ({ ...all, [each.name]: value as 'keep' | 'leave' }))}
+                    value={unknown.get(each.name)}
+                    onValueChange={value => setUnknown(all => new Map(all).set(each.name, value as 'keep' | 'leave'))}
                   >
                     {(['keep', 'leave'] as const).map(choice => (
                       <FieldLabel key={choice} htmlFor={`${id}-${each.name}-${choice}`}>

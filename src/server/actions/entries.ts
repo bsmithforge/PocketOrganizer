@@ -373,13 +373,24 @@ export async function changeOne(
   person: Person,
   id: string,
   { marker, asides = [], language, add = {}, remove = {}, ...input }: ChangeInput,
-  { adding = false }: { adding?: boolean } = {},
+  {
+    adding = false,
+    back,
+  }: {
+    adding?: boolean
+    /**
+     * Only for Undo, which puts back what was there exactly: the links each field had, by its ID, counted as there
+     * before, so that those this person can't see come back too. Never from a request.
+     */
+    back?: Record<string, string[]>
+  } = {},
 ) {
   const { entry, type, at } = await openToChange(db, person, id, marker, language)
   const isFirst = at.key === mainLanguage
   const lists = listsIn(type, entry, input.values, { add, remove })
   const values = { ...input.values, ...lists.values }
-  const { change, problems } = await checkValues(db, person, type, { ...input, values }, entry, at)
+  const before = back ? { ...entry, links: { ...entry.links, ...back } } : entry
+  const { change, problems } = await checkValues(db, person, type, { ...input, values }, before, at, back !== undefined)
   problems.unshift(...lists.problems)
   const newSession = startsSession(entry, person)
   const follows = entry.keyFollows && !newSession && input.key === undefined

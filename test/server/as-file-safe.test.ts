@@ -3,7 +3,7 @@
 import { expect, test } from 'vitest'
 import { bringBack, download, fullGoat, logOf, preview, withLine } from './as-file-tools.ts'
 import { onBothEngines } from './engines.ts'
-import { field, look, setField, setUp } from './history-tools.ts'
+import { field, look, make, setField, setUp } from './history-tools.ts'
 
 onBothEngines('an entry as a file', db => {
   test('without the copy, an item already here is kept, whoever the file says wrote it', async () => {
@@ -27,6 +27,21 @@ onBothEngines('an entry as a file', db => {
     expect((await bringBack(ed, goat.id, byHand)).status).toBe(200)
     const notes = (await logOf(keeper, goat.id)).filter(each => each.text === 'Written by hand')
     expect(notes).toHaveLength(1)
+  })
+
+  test('a name such as "toString" that the type does not know is asked about like any other', async () => {
+    const world = await setUp(db())
+    const { ed } = world
+    const goat = await make(ed, world.goats, { name: 'Juniper' })
+    const file = withLine(await download(ed, goat.id), 'toString', 'toString: Hay')
+    expect((await preview(ed, goat.id, file)).unknown.map(each => each.name)).toEqual(['toString'])
+    const unasked = await bringBack(ed, goat.id, file)
+    expect([unasked.status, unasked.json.errors.map((each: { field: string }) => each.field)]).toEqual([
+      400,
+      ['unknown.toString'],
+    ])
+    expect((await bringBack(ed, goat.id, file, { unknown: { toString: 'keep' } })).status).toBe(200)
+    expect((await look(ed, goat)).extra.map(each => [each.name, each.value])).toEqual([['toString', 'Hay']])
   })
 
   test('a field of its own that keeps every value is never renamed or taken out by a file', async () => {

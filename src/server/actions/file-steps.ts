@@ -2,6 +2,7 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import { Refused } from '../../shared/errors.ts'
+import { isEmpty } from '../../shared/fields/index.ts'
 import { notFound, type Person } from '../access.ts'
 import { type Database, save } from '../data/database.ts'
 import { findEntry } from '../data/entries.ts'
@@ -9,7 +10,7 @@ import { findItems } from '../data/log.ts'
 import { readReleases } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
-import { changeOne, languageIn, markerOf, openEntry } from './entries.ts'
+import { changeOne, languageIn, markerOf, openEntry, storedValue } from './entries.ts'
 import type { ExtraInput } from './entry-check.ts'
 import type { Step } from './file-compare.ts'
 import { nowOf, type Side } from './file-now.ts'
@@ -47,13 +48,21 @@ export async function takeSteps(
   type: StoredType,
   code: string,
   steps: Step[],
+  /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
+  exactly?: Record<string, string[]>,
 ): Promise<Made> {
   const { db } = tools
   // Values first, since the log and where it goes may need what they add.
   const { values, extra } = valuesIn(steps.map(each => [each, undefined] as const))
   if (Object.keys(values).length || extra.length) {
     const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, code)))!
-    await changeOne(db, person, id, { marker: markerOf(entry), values, extra, language: code })
+    await changeOne(
+      db,
+      person,
+      id,
+      { marker: markerOf(entry), values, extra, language: code },
+      exactly ? { back: exactly } : {},
+    )
   }
   const translations = new Map<string, ExtraInput[]>()
   for (const step of steps)
@@ -91,16 +100,24 @@ export async function takeSteps(
   return { added, sent }
 }
 
-/** The steps that take back those of one language, from what was there before them and what they made. */
-export function stepsBack(type: StoredType, { now }: Side, steps: Step[], made: Made): Step[] {
+/**
+ * The steps that take back those of one language, from what was there before them and what they made. Links and texts
+ * come back as they were kept, with what this person can't see in them, which Undo keeps on the server alone.
+ */
+export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[], made: Made) {
   const { state, items } = now
+  const { entry } = opened
   const back: Step[] = []
+  const exactly: Record<string, string[]> = {}
   let added = 0
   let sent = 0
   for (const step of steps)
     if ('value' in step) {
       const field = type.fields.find(each => each.key === step.value)!
-      back.push({ value: step.value, to: state.values[field.id] ?? null })
+      const isExact = field.kind === 'link' || field.kind === 'rich_text'
+      if (isExact) exactly[field.id] = entry.links[field.id] ?? []
+      const was = isExact ? storedValue(field, entry) : state.values[field.id]
+      back.push({ value: step.value, to: isEmpty(was) ? null : was })
     } else if ('translation' in step) {
       const old = state.extra.find(each => each.id === step.extra.id)
       if (old)
@@ -115,6 +132,8 @@ export function stepsBack(type: StoredType, { now }: Side, steps: Step[], made: 
         continue
       }
       const { remove } = step.extra
+      if (old.kind === 'link') exactly[old.id] = entry.links[old.id] ?? []
+      const value = old.kind === 'link' ? exactly[old.id] : (old.value ?? null)
       back.push({
         extra: {
           id: old.id,
@@ -122,7 +141,7 @@ export function stepsBack(type: StoredType, { now }: Side, steps: Step[], made: 
           kind: old.kind,
           unit: old.unit ?? '',
           running: old.running ?? false,
-          ...('value' in step.extra || remove ? { value: old.value ?? null } : {}),
+          ...('value' in step.extra || remove ? { value } : {}),
         },
       })
       if (remove)
@@ -165,7 +184,7 @@ export function stepsBack(type: StoredType, { now }: Side, steps: Step[], made: 
         input: Object.fromEntries(Object.keys(step.input).map(key => [key, was[key as keyof typeof was]])),
       })
     } else if ('sent' in step) back.push({ unsent: made.sent[sent++]! })
-  return back
+  return { steps: back, exactly }
 }
 
 // ---------------------------------------------------------------- Undo
@@ -175,8 +194,8 @@ export interface Undo {
   brand: string
   entry: string
   user: string
-  /** The steps that take each language back, in the order they are taken. */
-  sides: { code: string; steps: Step[] }[]
+  /** The steps that take each language back, in the order they are taken, and the links that come back exactly. */
+  sides: { code: string; steps: Step[]; exactly: Record<string, string[]> }[]
   /** What the entry was just after the save. */
   marker: string
   until: number
@@ -234,11 +253,11 @@ export async function takeBack(tools: Tools, person: Person, id: string, key: st
         code: 'changed',
         message: 'This changed since the file was saved, so it can’t be undone. Earlier versions has what it was.',
       })
-    for (const { code, steps } of undo.sides) {
+    for (const { code, steps, exactly } of undo.sides) {
       const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
       const markers = new Map((await findItems(db, person.brand.id, id, corrected)).map(each => [each.id, each.marker]))
       const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
-      await takeSteps(done, person, id, type, code, ready)
+      await takeSteps(done, person, id, type, code, ready, exactly)
     }
   })
   tools.undos.delete(key)

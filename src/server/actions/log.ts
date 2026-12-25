@@ -160,13 +160,27 @@ export async function showItems(
       ...(item.entry === entry.id ? {} : { from: seen.find(each => each.id === item.entry)! }),
     }
   }
-  // A value of a link field that leads only to what this person can't see says nothing to them, as in the history.
-  const isUnseen = (item: StoredItem) =>
-    fields.find(each => each.id === item.field && item.entry === entry.id)?.kind === 'link' &&
-    item.links.length > 0 &&
-    !item.links.some(id => seen.some(each => each.id === id))
-  return { items: items.filter(each => all || !isUnseen(each)).map(show), linked: seen, files }
+  return {
+    items: items.filter(each => all || !isUnseenItem(each, entry.id, fields, isSeen)).map(show),
+    linked: seen,
+    files,
+  }
 }
+
+/**
+ * Whether an item of the log is a value of a link field that leads only to what this person can't see. It says nothing
+ * to them, as in the history, so the log, the story and the entry's file all leave it out, with its remark.
+ */
+export const isUnseenItem = (
+  item: Pick<StoredItem, 'entry' | 'field' | 'links'>,
+  entry: string,
+  fields: Pick<Field, 'id' | 'kind'>[],
+  isSeen: (id: string) => boolean,
+) =>
+  item.entry === entry &&
+  fields.find(each => each.id === item.field)?.kind === 'link' &&
+  item.links.length > 0 &&
+  !item.links.some(isSeen)
 
 export interface SayingInput {
   /** A moment, or only a day. Now, if it is left out. */

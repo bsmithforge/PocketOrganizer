@@ -17,7 +17,7 @@ import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
 import { checkValues } from './entry-check.ts'
 import { type Compared, compare, mentionedIn, type Step } from './file-compare.ts'
 import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
-import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, valuesIn } from './file-steps.ts'
+import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
 
 /** The copy of a file with every language is kept under this, which no language has as its code. */
@@ -288,7 +288,8 @@ export async function saveFile(
     const unknown = choices.unknown ?? {}
     const named = reads[0]?.compared.unknown ?? []
     for (const each of named) {
-      const picked = unknown[each.name]
+      // A name such as "toString" is never one of the object's own.
+      const picked = Object.hasOwn(unknown, each.name) ? unknown[each.name] : undefined
       const field = `unknown.${each.name}`
       if (!picked)
         problems.push({ code: 'required', field, message: `Say whether to keep "${each.name}" on this entry.` })
@@ -310,12 +311,12 @@ export async function saveFile(
 
     const { type } = sides[0]!.opened
     // Undo takes back the last language first, each in the same order as saving.
-    const back: { code: string; steps: Step[] }[] = []
+    const back: Undo['sides'] = []
     for (const [i, side] of sides.entries()) {
       const steps = chosen[i]!
       if (!steps.length) continue
       const made: Made = await takeSteps(done, person, id, type, side.code, steps)
-      back.unshift({ code: side.code, steps: stepsBack(type, side, steps, made) })
+      back.unshift({ code: side.code, ...stepsBack(type, side, steps, made) })
     }
     const after = back.length
       ? await fingerprint(

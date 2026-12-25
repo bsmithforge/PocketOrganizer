@@ -19,7 +19,7 @@ import type { EntryState, Part } from '../markdown/form.ts'
 import { ownShape } from '../markdown/shape.ts'
 import { type Context, whenOut } from '../markdown/values.ts'
 import { openEntry, storedValue } from './entries.ts'
-import { fieldsOf } from './log.ts'
+import { fieldsOf, isUnseenItem } from './log.ts'
 import { gridFrom, keyOf, rowsOf } from './sending.ts'
 
 export type Opened = Awaited<ReturnType<typeof openEntry>>
@@ -102,7 +102,8 @@ export async function nowOf(db: Database, person: Person, { entry, type, at }: O
   const known = fieldsOf(type, entry)
   const log: EntryState['log'] = items.flatMap(item => {
     const field = item.field ? known.find(each => each.id === item.field) : undefined
-    if (item.field && !field) return []
+    // Left out of the file and of the copy, so a file never offers to take it out either.
+    if ((item.field && !field) || isUnseenItem(item, entry.id, known, id => names.has(id))) return []
     const value = field?.kind === 'link' ? visible(item.links) : field?.kind === 'file' ? item.files : item.value
     const inText = entriesIn(item.text)
     const said = (text: string) => (field ? text : words(text))
