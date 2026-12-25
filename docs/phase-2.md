@@ -344,7 +344,7 @@ Channels in the settings, the usual ones for each type, the grid on an entry, pl
 
 How it works:
 
-- **Channels are a list of the place,** in the settings, like languages. Each has a name that can be translated, may be limited to some languages, and takes formatted or plain text. The list only shows once a type has Sending, or there is a channel. A channel that is removed keeps everything, hidden, and can be brought back. Channels have no icon: their name is enough in a grid.
+- **Channels are a list of the place,** in the settings, like languages. Each has a name that can be translated, may be limited to some languages, and takes formatted or plain text. The list only shows once a type has Sending, or there is a channel. A channel that is removed keeps everything, hidden, and can be brought back. Channels have no icon: their name is enough in a grid. (Replaced on 25 December 2026: from step 3 of phase 4, a channel has an icon beside its name, never in its place.)
 - **A type with Sending has its usual channels,** in the order its grid shows them. Changing them needs the permission to change types, like the rest of a type.
 - **A channel added to a type is for entries added from then on,** with an offer to take in the earlier ones too. So 300 old posts don't all become "Not planned" on a new channel. The type remembers from when each channel counts, and the API says so.
 - **The grid** is on each entry of such a type: a row for each language, or one row without Languages, and a column for each channel. An entry also shows a channel it has anything for, even one the type no longer has. Another channel can be added to one entry from its grid. A cell for a language its channel doesn't take is left empty.

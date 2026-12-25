@@ -455,15 +455,15 @@ A channel can be marked **A website reads this from PocketOrganizer**. Then:
 
 ### Channels from a list
 
-Planned for step 3 of [phase 4](docs/phase-4.md), and waiting for the maintainer, with the questions in section 20.
+Planned for step 3 of [phase 4](docs/phase-4.md), as the maintainer decided on 25 December 2026.
 
 A channel can be chosen from a short list of places, such as LinkedIn, Bluesky or a newsletter, or be given any other name. The list only fills in a new channel. PocketOrganizer still connects to nothing, posts nothing and fetches nothing from those places.
 
-- **What the list decides.** Each place on it has a short key, such as `linkedin`, and suggests a name, an icon, whether it takes formatted text, and the longest text it takes. Nothing else. Each can still be changed, and no code treats one place differently from another.
-- **What a channel keeps.** Its name, its icon, the longest text it takes, and which place on the list it is, if any. One that isn't from the list simply has a name.
+- **What the list decides.** Each place on it has a short key, such as `linkedin`, and suggests a name, an icon, whether it takes formatted text, and its character limit. Nothing else. Each can still be changed, and no code treats one place differently from another.
+- **What a channel keeps.** Its name, its icon, its character limit, and which place on the list it is, if any. One that isn't from the list simply has a name.
 - **Its icon** is one of the app's own drawings, in one color, beside its name wherever channels are listed. The name is always written too, so the icon is never the only way to tell. Logos of other companies aren't used, because their owners' rules don't allow them here without permission.
 - **Several channels from one place,** such as two LinkedIn pages, are told apart by their names.
-- **The longest text** is counted where a channel's text is written and copied. Going past it is a warning, never a stop.
+- **The character limit** is counted where a channel's text is written and copied. Going past it is a warning, never a stop.
 - **Nothing is guessed.** A channel made before the list keeps what it had. The settings offer once to give those named exactly like a place on the list its icon, with Undo.
 - **Names of brands aren't translated.** Words such as Blog and Newsletter are, and whichever is chosen becomes the channel's one name.
 
@@ -1101,7 +1101,7 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | Table | Holds |
 |---|---|
 | `types` | Name, key, switches, open or private, field definitions (JSON), guidance |
-| `languages`, `channels` | The lists, and whether a website reads a channel. Once channels come from a list (section 8), also the place each is from, its icon and the longest text it takes |
+| `languages`, `channels` | The lists, and whether a website reads a channel. Once channels come from a list (section 8), also the place each is from, its icon and its character limit |
 | `entries` | Type, key, creator, values that don't vary by language (JSON), extra fields (JSON), deleted date |
 | `versions` | Entry, language, values that vary by language (JSON) |
 | `texts` | Formatted text, kept apart so that lists stay fast |
@@ -1203,6 +1203,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
+| Channels from a list (25 December 2026) | A channel can be chosen from a short list, such as LinkedIn or Newsletter, which fills in its name, an icon, its format and its character limit, in step 3 of phase 4. Channels have an icon beside their name, one of the app's own drawings, never a company's logo. Phase 2 had decided that channels have no icon |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | The clock of plans and sends (24 December 2026) | Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story. For someone whose own clock is another, they name the place's zone, such as "Paris time". The spec said "shown in your time zone" before, and the dialog of a channel showed both clocks without saying which |
 | Notices (24 December 2026) | A new notice takes the place of the one shown, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. A notice waited for the one shown before, so right after a plan, Undo took back the plan instead of the send |
@@ -1211,4 +1212,4 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 ### Open
 
-Channels from a list, in section 8, suggested on 25 December 2026. Its nine questions, each with what we suggest, are at the end of step 3 of [phase 4](docs/phase-4.md).
+Nothing at the moment.
