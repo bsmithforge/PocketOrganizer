@@ -178,8 +178,13 @@ export async function readLog(
 }
 
 export async function findItem(db: Database, brand: string, entry: string, id: string) {
-  const rows = await select(db, brand).where('log.entry_id', '=', entry).where('log.id', '=', id).execute()
-  return (await readItems(db, rows))[0]
+  return (await findItems(db, brand, entry, [id]))[0]
+}
+
+export async function findItems(db: Database, brand: string, entry: string, ids: string[]) {
+  if (!ids.length) return []
+  const rows = await select(db, brand).where('log.entry_id', '=', entry).where('log.id', 'in', ids).execute()
+  return readItems(db, rows)
 }
 
 /** The item that was added with this, if there is one. */
@@ -295,7 +300,12 @@ export async function changeItem(
 }
 
 /** Removes an item, or puts it back with nothing. */
-export async function setRemoved(db: Database, brand: string, id: string, by: string | undefined, on: string) {
+export const setRemoved = (db: Database, brand: string, id: string, by: string | undefined, on: string) =>
+  setAllRemoved(db, brand, [id], by, on)
+
+/** Removes items, or puts them back with nothing. */
+export async function setAllRemoved(db: Database, brand: string, ids: string[], by: string | undefined, on: string) {
+  if (!ids.length) return
   await db
     .updateTable('log')
     .set(({ eb }) => ({
@@ -304,7 +314,7 @@ export async function setRemoved(db: Database, brand: string, id: string, by: st
       marker: eb('marker', '+', 1),
     }))
     .where('brand_id', '=', brand)
-    .where('id', '=', id)
+    .where('id', 'in', ids)
     .execute()
 }
 
@@ -342,6 +352,18 @@ export async function clearRecords(db: Database, where: Where, field: string, ho
     files.map(each => each.file_id),
     how,
   )
+}
+
+/** The fields that an entry's log has records of, also in items that were taken out. */
+export async function fieldsWithRecords(db: Database, entry: string): Promise<Set<string>> {
+  const rows = await db
+    .selectFrom('log')
+    .select('field_id')
+    .distinct()
+    .where('entry_id', '=', entry)
+    .where('field_id', 'is not', null)
+    .execute()
+  return new Set(rows.map(each => each.field_id!))
 }
 
 /** Gives the records that one entry has for a field of its own to a field of its type. */

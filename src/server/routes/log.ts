@@ -37,7 +37,9 @@ const said = {
     .string()
     .max(mostInLog.text, 'can have up to 10,000 characters')
     .optional()
-    .describe('A note as Markdown, or a remark beside a value'),
+    .describe(
+      "A note as Markdown, or a remark beside a value. It gets back the links you weren't shown, around their words",
+    ),
   translations: translationsOf({ text: mostInLog.text }),
   links: z
     .array(z.string())

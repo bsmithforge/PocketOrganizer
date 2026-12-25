@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { levels } from '../../shared/access.ts'
 import type { ActivityItem } from '../../shared/activity.ts'
 import { subjects, told } from '../../shared/activity.ts'
+import type { FileCell, FileChange, FileItem, FilePreview, FileSaved, FileUnknown } from '../../shared/as-file.ts'
 import type { Look, Settings } from '../../shared/brand.ts'
 import type { CalendarItem, CalendarPage, ToSend } from '../../shared/calendar.ts'
 import type {
@@ -29,7 +30,7 @@ import type { Invitation, LinkPurpose, Member, NewLink, Session } from '../../sh
 import type { Channel, Copy, Grid, Post, Release, Send } from '../../shared/sending.ts'
 import type { Story, StoryItem } from '../../shared/story.ts'
 import type { Theme } from '../../shared/themes.ts'
-import type { Conversion, EntryType, Field } from '../../shared/types.ts'
+import { type Conversion, type EntryType, type Field, languageLayouts } from '../../shared/types.ts'
 import {
   type Board,
   displays,
@@ -62,7 +63,9 @@ const trace = named<Trace>()('Trace', z.strictObject({ at: time, by }))
 const value = z.unknown().describe('Depends on the kind of field')
 const values = z
   .record(z.string(), z.unknown())
-  .describe("Values by the key of their field. Empty ones are left out, and so are links to what you can't see")
+  .describe(
+    "Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words",
+  )
 
 /** A list, of which "next" says where it goes on. */
 export const listOf = <S extends z.ZodType>(item: S) =>
@@ -79,6 +82,7 @@ const problem = z
     least: z.number().optional(),
     most: z.number().optional(),
     minutes: z.number().optional().describe('How long to wait'),
+    line: z.number().int().optional().describe('The line of a file that it is about, counting from 1'),
   })
   .meta({ id: 'Problem' })
 export const problems = z.strictObject({ errors: z.array(problem) }).meta({ id: 'Problems' })
@@ -215,6 +219,12 @@ export const entryType = named<EntryType>()(
       .describe(
         'The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first',
       ),
+    languageFiles: z
+      .enum(languageLayouts)
+      .optional()
+      .describe(
+        'How its entries are written as files in several languages, when it is every language in one file, the first language first. Without it, one file for each language',
+      ),
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
@@ -278,6 +288,113 @@ const entryParts = {
   titleIn: text.optional().describe('The language its title is in, when it has none yet in the one it is shown in'),
 }
 export const entry = named<Entry>()('Entry', z.strictObject(entryParts))
+
+/** The parts every change that a file brings has, around what it was and what it becomes. */
+const changing = <S extends z.ZodType>(shape: S) => ({
+  part: text.describe('Stands for this change when choosing which side of a clash to keep'),
+  line: count.optional().describe('The line of the file it is on'),
+  was: shape.optional().describe('What it is here now. Missing for something the file adds'),
+  becomes: shape.optional().describe('What the file makes it. Missing for something the file takes away'),
+  clash: z
+    .boolean()
+    .optional()
+    .describe('Changed here too since the file was given out. Nothing is saved until someone chooses'),
+  language: text
+    .optional()
+    .describe("In a file with every language, the code of the language it changes, when it doesn't change every one"),
+})
+const fileItem = named<FileItem>()(
+  'FileItem',
+  z.strictObject({
+    at: when,
+    field: text.optional().describe('The key of its field, or the ID of a field of its own'),
+    value: value.optional(),
+    text,
+    links: z.array(id).describe('What its note links to'),
+  }),
+)
+const fileCell = named<FileCell>()(
+  'FileCell',
+  z.strictObject({
+    going: z.boolean(),
+    planned: when.nullable(),
+    hold: z.boolean(),
+    text: text.nullable().describe('The words for this channel, when they differ'),
+  }),
+)
+const fileChange = named<FileChange>()(
+  'FileChange',
+  z.discriminatedUnion('about', [
+    z.strictObject({
+      about: z.literal('value'),
+      field: text.describe('The key of the field'),
+      everyLanguage: z.boolean().optional().describe("It doesn't vary by language, so it changes every language"),
+      running: z.boolean().optional().describe('It keeps every value, so the new one is added to the log, for today'),
+      ...changing(value),
+    }),
+    z.strictObject({
+      about: z.literal('extra'),
+      name: text,
+      ...changing(extraField.omit({ id: true, last: true })),
+    }),
+    z.strictObject({ about: z.literal('log'), ...changing(fileItem) }),
+    z.strictObject({ about: z.literal('release'), channel: id, ...changing(fileCell) }),
+    z.strictObject({
+      about: z.literal('sent'),
+      channel: id,
+      ...changing(z.strictObject({ at: time, link: text.nullable(), note: text })),
+    }),
+  ]),
+)
+export const filePreview = named<FilePreview>()(
+  'FilePreview',
+  z.strictObject({
+    marker: text.describe('Send it back to save it. Refused if the entry changed in between'),
+    language: text
+      .optional()
+      .describe(
+        'The code of the language the file is in. Only for types with languages, unless it holds every language',
+      ),
+    otherLayout: z
+      .enum(languageLayouts)
+      .optional()
+      .describe(
+        'How the file holds its languages, when the type writes its files the other way. It is read all the same',
+      ),
+    known: z
+      .boolean()
+      .describe('Whether it was compared with the copy that was given out, so that changes made here since stay'),
+    downloaded: time.optional().describe('When that copy was given out'),
+    mistakes: z.array(problem).describe('Each keeps the whole file out'),
+    changes: z.array(fileChange),
+    unknown: z
+      .array(
+        named<FileUnknown>()(
+          'FileUnknown',
+          z.strictObject({
+            name: text,
+            line: count,
+            kind: kind.describe('Guessed from the value'),
+            value,
+          }),
+        ),
+      )
+      .describe("Names the type doesn't know. Say for each whether to keep it on this entry"),
+    notices: z.array(text).describe('What is worth saying once, such as a time that was written with an offset'),
+    linked: z.array(linked).describe('Everything the changes link to'),
+    files: z.array(fileInfo).describe('Every file in the changes'),
+  }),
+)
+export const fileSaved = named<FileSaved>()(
+  'FileSaved',
+  z.strictObject({
+    entry,
+    count: count.describe('How many changes were saved'),
+    undo: text
+      .optional()
+      .describe('Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed'),
+  }),
+)
 const groupValue = z.union([z.string(), z.number(), z.boolean(), z.null()])
 export const searchResult = named<SearchResult>()(
   'Found',
@@ -328,7 +445,7 @@ export const usedValue = z.strictObject({ value: text, name: text, entries: coun
 const said = {
   at: when,
   value: value.optional(),
-  text: text.describe('A note as Markdown, or a remark beside a value'),
+  text: text.describe("A note as Markdown, or a remark beside a value. A link to what you can't see is only its words"),
   translations: translations.optional(),
   links: z.array(id).describe("What a note links to, without what you can't see"),
 }

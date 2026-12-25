@@ -76,7 +76,9 @@ onBothEngines('what a cell keeps about its sends', db => {
     await mark(entry.id, 'en', blog.id, { at: '2026-12-10T10:00:00Z' })
     await mark(entry.id, 'en', blog.id, { at: '2026-12-11T10:00:00Z' })
     await mark(entry.id, 'en', social.id, { at: '2026-12-12T10:00:00Z' })
-    // The calendar and boards came after, so they go first.
+    // The calendar, boards, downloads and the files of several languages came after, so they go first.
+    await db().schema.alterTable('types').dropColumn('language_files').execute()
+    await db().schema.dropTable('downloads').execute()
     await db().schema.alterTable('types').dropColumn('lanes').execute()
     await db().schema.alterTable('entries').dropColumn('place').execute()
     await db().schema.dropIndex('sends_at').execute()
@@ -92,6 +94,8 @@ onBothEngines('what a cell keeps about its sends', db => {
         '0018-spelling',
         '0019-boards',
         '0020-names-in-one-language',
+        '0021-downloads',
+        '0022-language-files',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

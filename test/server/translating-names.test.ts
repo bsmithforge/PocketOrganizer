@@ -122,100 +122,104 @@ onBothEngines('the names of types, fields, choices, views and channels', db => {
   })
 })
 
-onBothEngines(
-  'names that were translated before they had one language',
-  db => {
-    test('stay in the database after the update and after saving, and are in no answer', async () => {
-      const { owner, pick, mood, glad, view, channel, entry } = await setUpPicks(db())
-      // As the version before kept them.
+onBothEngines('names that were translated before they had one language', db => {
+  test('stay in the database after the update and after saving, and are in no answer', async () => {
+    const { owner, pick, mood, glad, view, channel, entry } = await setUpPicks(db())
+    // As the version before kept them.
+    const { fields } = await db()
+      .selectFrom('types')
+      .select('fields')
+      .where('id', '=', pick.id)
+      .executeTakeFirstOrThrow()
+    const translated = readJson(fields).map(each =>
+      each.id === mood.id
+        ? {
+            ...each,
+            translations: { fr: { name: 'Humeur', help: 'Votre état' } },
+            options: each.options!.map(one => (one.id === glad.id ? { ...one, translations: fr('Joyeux') } : one)),
+          }
+        : each,
+    )
+    const type = { fr: { name: 'Choix', plural: 'Choix', guidance: 'Écrire' } }
+    await db()
+      .updateTable('types')
+      .set({ translations: JSON.stringify(type), fields: JSON.stringify(translated) })
+      .where('id', '=', pick.id)
+      .execute()
+    await db()
+      .updateTable('views')
+      .set({ translations: JSON.stringify(fr('Tableau')) })
+      .where('id', '=', view.id)
+      .execute()
+    const blog = JSON.stringify(fr('Blogue'))
+    await db().updateTable('channels').set({ translations: blog }).where('id', '=', channel.id).execute()
+    // The changes since then go, with what they made.
+    await db().schema.alterTable('types').dropColumn('language_files').execute()
+    await db().schema.dropTable('downloads').execute()
+    await db()
+      .withTables<{ kysely_migration: { name: string } }>()
+      .deleteFrom('kysely_migration')
+      .where('name', 'in', ['0020-names-in-one-language', '0021-downloads', '0022-language-files'])
+      .execute()
+
+    await update(db())
+    const kept = {
+      type: {
+        ...type,
+        fields: [
+          {
+            id: mood.id,
+            translations: { fr: { name: 'Humeur', help: 'Votre état' } },
+            options: [{ id: glad.id, translations: fr('Joyeux') }],
+          },
+        ],
+      },
+      view: fr('Tableau'),
+      channel: fr('Blogue'),
+    }
+    const stored = async () => {
+      const one = (table: 'types' | 'views' | 'channels', id: string) =>
+        db().selectFrom(table).select('translations').where('id', '=', id).executeTakeFirstOrThrow()
       const { fields } = await db()
         .selectFrom('types')
         .select('fields')
         .where('id', '=', pick.id)
         .executeTakeFirstOrThrow()
-      const translated = readJson(fields).map(each =>
-        each.id === mood.id
-          ? {
-              ...each,
-              translations: { fr: { name: 'Humeur', help: 'Votre état' } },
-              options: each.options!.map(one => (one.id === glad.id ? { ...one, translations: fr('Joyeux') } : one)),
-            }
-          : each,
-      )
-      const type = { fr: { name: 'Choix', plural: 'Choix', guidance: 'Écrire' } }
-      await db()
-        .updateTable('types')
-        .set({ translations: JSON.stringify(type), fields: JSON.stringify(translated) })
-        .where('id', '=', pick.id)
-        .execute()
-      await db()
-        .updateTable('views')
-        .set({ translations: JSON.stringify(fr('Tableau')) })
-        .where('id', '=', view.id)
-        .execute()
-      const blog = JSON.stringify(fr('Blogue'))
-      await db().updateTable('channels').set({ translations: blog }).where('id', '=', channel.id).execute()
-
-      await update(db())
-      const kept = {
-        type: {
-          ...type,
-          fields: [
-            {
-              id: mood.id,
-              translations: { fr: { name: 'Humeur', help: 'Votre état' } },
-              options: [{ id: glad.id, translations: fr('Joyeux') }],
-            },
-          ],
-        },
-        view: fr('Tableau'),
-        channel: fr('Blogue'),
+      expect(JSON.stringify(readJson(fields))).not.toContain('translations')
+      return {
+        type: readJson((await one('types', pick.id)).translations),
+        view: readJson((await one('views', view.id)).translations),
+        channel: readJson((await one('channels', channel.id)).translations),
       }
-      const stored = async () => {
-        const one = (table: 'types' | 'views' | 'channels', id: string) =>
-          db().selectFrom(table).select('translations').where('id', '=', id).executeTakeFirstOrThrow()
-        const { fields } = await db()
-          .selectFrom('types')
-          .select('fields')
-          .where('id', '=', pick.id)
-          .executeTakeFirstOrThrow()
-        expect(JSON.stringify(readJson(fields))).not.toContain('translations')
-        return {
-          type: readJson((await one('types', pick.id)).translations),
-          view: readJson((await one('views', view.id)).translations),
-          channel: readJson((await one('channels', channel.id)).translations),
-        }
-      }
-      expect(await stored()).toEqual(kept)
+    }
+    expect(await stored()).toEqual(kept)
 
-      const answers = async () => {
-        const grouped = encodeURIComponent(JSON.stringify({ group: { field: mood.id } }))
-        const paths = [
-          ...['/types', `/types/${pick.id}`, '/views', '/channels', `/entries/${entry.id}?language=fr`],
-          ...[`/entries?type=${pick.id}&language=fr&shape=${grouped}`, `/board?type=${pick.id}&language=fr`],
-          ...['/search?text=joyeux', '/search?text=humeur', `/entries/${entry.id}/story?language=fr`],
-        ]
-        const all = await Promise.all(paths.map(path => owner.ask('GET', path)))
-        expect(all.map(each => each.status)).toEqual(paths.map(() => 200))
-        return JSON.stringify(all.map(each => each.json))
-      }
-      const french = /Choix|Écrire|Humeur|Votre|Joyeux|Tableau|Blogue/
-      expect(await answers()).not.toMatch(french)
+    const answers = async () => {
+      const grouped = encodeURIComponent(JSON.stringify({ group: { field: mood.id } }))
+      const paths = [
+        ...['/types', `/types/${pick.id}`, '/views', '/channels', `/entries/${entry.id}?language=fr`],
+        ...[`/entries?type=${pick.id}&language=fr&shape=${grouped}`, `/board?type=${pick.id}&language=fr`],
+        ...['/search?text=joyeux', '/search?text=humeur', `/entries/${entry.id}/story?language=fr`],
+      ]
+      const all = await Promise.all(paths.map(path => owner.ask('GET', path)))
+      expect(all.map(each => each.status)).toEqual(paths.map(() => 200))
+      return JSON.stringify(all.map(each => each.json))
+    }
+    const french = /Choix|Écrire|Humeur|Votre|Joyeux|Tableau|Blogue/
+    expect(await answers()).not.toMatch(french)
 
-      // Saving each again keeps them.
-      const now = (await owner.ask('GET', `/types/${pick.id}`)).json
-      const saved = await owner.ask('PATCH', `/types/${pick.id}`, {
-        ...{ marker: now.marker, name: 'Choice', guidance: 'Write' },
-        fields: now.fields.map((each: Field) => (each.id === mood.id ? { ...each, help: 'How' } : each)),
-      })
-      expect(saved.status).toBe(200)
-      expect((await owner.ask('PATCH', `/views/${view.id}`, { marker: view.marker, name: 'Lanes' })).status).toBe(200)
-      const renamed = await owner.ask('PATCH', `/channels/${channel.id}`, { marker: channel.marker, name: 'Site' })
-      expect(renamed.status).toBe(200)
-      expect(await stored()).toEqual(kept)
-      expect(JSON.stringify([saved.json, renamed.json])).not.toMatch(french)
-      expect(await answers()).not.toMatch(french)
+    // Saving each again keeps them.
+    const now = (await owner.ask('GET', `/types/${pick.id}`)).json
+    const saved = await owner.ask('PATCH', `/types/${pick.id}`, {
+      ...{ marker: now.marker, name: 'Choice', guidance: 'Write' },
+      fields: now.fields.map((each: Field) => (each.id === mood.id ? { ...each, help: 'How' } : each)),
     })
-  },
-  '0019-boards',
-)
+    expect(saved.status).toBe(200)
+    expect((await owner.ask('PATCH', `/views/${view.id}`, { marker: view.marker, name: 'Lanes' })).status).toBe(200)
+    const renamed = await owner.ask('PATCH', `/channels/${channel.id}`, { marker: channel.marker, name: 'Site' })
+    expect(renamed.status).toBe(200)
+    expect(await stored()).toEqual(kept)
+    expect(JSON.stringify([saved.json, renamed.json])).not.toMatch(french)
+    expect(await answers()).not.toMatch(french)
+  })
+})

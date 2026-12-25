@@ -51,6 +51,8 @@ export interface Problem {
   least?: number
   most?: number
   minutes?: number
+  /** The line of a file that it is about. */
+  line?: number
 }
 
 /** Stops an action and tells the caller why. Carries every problem found, not only the first. */

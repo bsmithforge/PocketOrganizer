@@ -74,7 +74,7 @@ export default function CalendarWidget() {
       title={t('calendar.title')}
       action={
         <Link to="/calendar" search={{ month }} className="text-link hover:underline">
-          {t('calendar.open')}
+          {t('home.open')}
         </Link>
       }
     >

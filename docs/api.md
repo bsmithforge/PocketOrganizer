@@ -265,6 +265,7 @@ Adds a type.
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
+  - `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages: one file for each language, the default, or every language in one file, the first language first. Kept while it has no languages.
   - `fields`: a list of [FieldInput](#fieldinput).
 - **Gives:** [Type](#type) (201)
 
@@ -301,6 +302,7 @@ Changes a type. Send every field it should have, because one that is left out is
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
+  - `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages: one file for each language, the default, or every language in one file, the first language first. Kept while it has no languages.
   - `fields`: a list of [FieldInput](#fieldinput), optional.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
 - **Gives:** [Type](#type) (200)
@@ -435,7 +437,7 @@ Adds an entry. Sending the same "once" again doesn't add another.
 - **Takes:** an object
   - `type`: text. The ID of a type.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
-  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
+  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
   - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
 - **Gives:** [Entry](#entry) (201)
@@ -459,13 +461,13 @@ Changes an entry in one language. Only send the values that change, and null to 
 - **Takes:** an object
   - `marker`: text. From your copy of it, in the language you read it in. Refused if someone changed it since.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
-  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
+  - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
   - `place`: an object, optional. Where it goes on the boards of its type, such as when it moves to another lane. It makes no version.
     - `after`: text of up to 100 characters or null. The ID of another entry of its type, which it comes right after, or null to come first of all.
   - `asides`: a list of objects, optional. What someone gave up for what somebody else wrote. It only goes into the history.
     - `id`: a UUID.
-    - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see.
+    - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words.
     - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
 - **Gives:** [Entry](#entry) (200)
 
@@ -565,6 +567,46 @@ The entries that link to this one.
   - `items`: a list of [LinkBack](#linkback).
   - `next`: text or null. Ask again with this as "after" for the rest. Null at the end.
 
+#### `GET /entries/{id}/file`
+
+An entry as a Markdown file, in one language, as you can see it. A copy is kept for a while, so that changes made here since are known when it comes back.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+- **Gives:** the Markdown file (200)
+
+#### `POST /entries/{id}/file`
+
+Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here. For 10 minutes, the one who saved it can take it all back.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `file`: text. What the file says, as it is.
+  - `marker`: text. From the preview of this same file. Refused if the entry changed since.
+  - `keep`: an object with one of `"file"`, `"here"` under each name, optional. For each clash, by its part: keep what the file says, or what is here. Every clash needs one.
+  - `unknown`: an object with one of `"keep"`, `"leave"` under each name, optional. For each name the type doesn't know: keep it as a field of this entry's own, or leave it out.
+- **Gives:** [FileSaved](#filesaved) (200)
+
+#### `POST /entries/{id}/file/preview`
+
+What a Markdown file of this entry would change, or the mistakes that keep it out. Nothing is saved.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `file`: text. What the file says, as it is.
+- **Gives:** [FilePreview](#filepreview) (200)
+
+#### `POST /entries/{id}/file/undo`
+
+Takes back a Markdown file that you saved in this entry, all of it, if nothing changed since. Only for 10 minutes, and only the last one.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `undo`: text of up to 100 characters. What saving the file gave, to take it back.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+- **Gives:** [Entry](#entry) (200)
+
 #### `GET /entries/{id}/story`
 
 Its notes, readings, when it was added, edits, stage changes, sends and current plans, newest first. In another language, its edits are those of that language and of what every language shares.
@@ -599,7 +641,7 @@ Adds a note, or a value to a running field. Sending the same "once" again doesn'
   - `field`: text, optional. The key or the ID of a running field. Left out for a note.
   - `at`: text of up to 40 characters, optional. When it was so: a moment, or a day such as 2026-12-15. Now if left out.
   - `value`: anything, optional. For a running field.
-  - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value.
+  - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value. It gets back the links you weren't shown, around their words.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
   - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
@@ -614,7 +656,7 @@ Corrects something in the log. What it said before is kept.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
   - `at`: text of up to 40 characters, optional. When it was so: a moment, or a day such as 2026-12-15. Now if left out.
   - `value`: anything, optional. For a running field.
-  - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value.
+  - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value. It gets back the links you weren't shown, around their words.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
 - **Gives:** [LogItem](#logitem) (200)
@@ -1241,7 +1283,7 @@ Who did what, the newest first. Only about what you can see.
 - `type`: text. The ID of its type.
 - `key`: text. Its short name.
 - `title`: text.
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
 - `linked`: a list of [Linked](#linked). Everything its links point at.
 - `files`: a list of [File](#file). Every file in it.
 - `marker`: text. Send it back when changing this entry.
@@ -1360,6 +1402,80 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `translations`: [Translations](#translations).
 - `added`: [Trace](#trace).
 
+### FileCell
+
+- `going`: true or false.
+- `planned`: text or null.
+- `hold`: true or false.
+- `text`: text or null. The words for this channel, when they differ.
+
+### FileChange
+
+- Either:
+  - `about`: `"value"`.
+  - `field`: text. The key of the field.
+  - `everyLanguage`: true or false, optional. It doesn't vary by language, so it changes every language.
+  - `running`: true or false, optional. It keeps every value, so the new one is added to the log, for today.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: anything, optional. What it is here now. Missing for something the file adds.
+  - `becomes`: anything, optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+- Or:
+  - `about`: `"extra"`.
+  - `name`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: an object, optional. What it is here now. Missing for something the file adds.
+    - `name`: text.
+    - `kind`: [Kind](#kind).
+    - `unit`: text, optional.
+    - `running`: true or false, optional.
+    - `value`: anything, optional. Depends on the kind of field.
+    - `translations`: [Translations](#translations), optional.
+  - `becomes`: an object, optional. What the file makes it. Missing for something the file takes away.
+    - `name`: text.
+    - `kind`: [Kind](#kind).
+    - `unit`: text, optional.
+    - `running`: true or false, optional.
+    - `value`: anything, optional. Depends on the kind of field.
+    - `translations`: [Translations](#translations), optional.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+- Or:
+  - `about`: `"log"`.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: [FileItem](#fileitem), optional. What it is here now. Missing for something the file adds.
+  - `becomes`: [FileItem](#fileitem), optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+- Or:
+  - `about`: `"release"`.
+  - `channel`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: [FileCell](#filecell), optional. What it is here now. Missing for something the file adds.
+  - `becomes`: [FileCell](#filecell), optional. What the file makes it. Missing for something the file takes away.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+- Or:
+  - `about`: `"sent"`.
+  - `channel`: text.
+  - `part`: text. Stands for this change when choosing which side of a clash to keep.
+  - `line`: a whole number, optional. The line of the file it is on.
+  - `was`: an object, optional. What it is here now. Missing for something the file adds.
+    - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+    - `link`: text or null.
+    - `note`: text.
+  - `becomes`: an object, optional. What the file makes it. Missing for something the file takes away.
+    - `at`: text. A moment, such as 2026-12-15T19:30:12.000Z.
+    - `link`: text or null.
+    - `note`: text.
+  - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+
 ### FileDetails
 
 - `id`: text.
@@ -1383,6 +1499,41 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `canChange`: true or false.
 - `canDelete`: true or false.
 
+### FileItem
+
+- `at`: text. A moment, or only a day such as 2026-12-15.
+- `field`: text, optional. The key of its field, or the ID of a field of its own.
+- `value`: anything, optional. Depends on the kind of field.
+- `text`: text.
+- `links`: a list of text. What its note links to.
+
+### FilePreview
+
+- `marker`: text. Send it back to save it. Refused if the entry changed in between.
+- `language`: text, optional. The code of the language the file is in. Only for types with languages, unless it holds every language.
+- `otherLayout`: one of `"each_language"`, `"first_language_first"`, optional. How the file holds its languages, when the type writes its files the other way. It is read all the same.
+- `known`: true or false. Whether it was compared with the copy that was given out, so that changes made here since stay.
+- `downloaded`: text, optional. When that copy was given out.
+- `mistakes`: a list of [Problem](#problem). Each keeps the whole file out.
+- `changes`: a list of [FileChange](#filechange).
+- `unknown`: a list of [FileUnknown](#fileunknown). Names the type doesn't know. Say for each whether to keep it on this entry.
+- `notices`: a list of text. What is worth saying once, such as a time that was written with an offset.
+- `linked`: a list of [Linked](#linked). Everything the changes link to.
+- `files`: a list of [File](#file). Every file in the changes.
+
+### FileSaved
+
+- `entry`: [Entry](#entry).
+- `count`: a whole number. How many changes were saved.
+- `undo`: text, optional. Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed.
+
+### FileUnknown
+
+- `name`: text.
+- `line`: a whole number.
+- `kind`: [Kind](#kind). Guessed from the value.
+- `value`: anything. Depends on the kind of field.
+
 ### Found
 
 - `id`: text.
@@ -1394,7 +1545,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `text`: text.
   - `language`: text, optional. The code of the language, when the words are only in another one.
 - `card`: an object, optional. List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone.
-  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
   - `linked`: a list of [Linked](#linked). Everything its links point at.
   - `files`: a list of [File](#file). The files in its fields.
   - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
@@ -1477,7 +1628,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `type`: text. The ID of its type.
 - `key`: text. Its short name.
 - `title`: text.
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
 - `linked`: a list of [Linked](#linked). Everything its links point at.
 - `files`: a list of [File](#file). Every file in it.
 - `marker`: text. Send it back when changing this entry.
@@ -1507,14 +1658,14 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `field`: text, optional. Missing for a note.
 - `at`: text. A moment, or only a day such as 2026-12-15.
 - `value`: anything, optional. Depends on the kind of field.
-- `text`: text. A note as Markdown, or a remark beside a value.
+- `text`: text. A note as Markdown, or a remark beside a value. A link to what you can't see is only its words.
 - `translations`: [Translations](#translations), optional.
 - `links`: a list of text. What a note links to, without what you can't see.
 - `added`: [Trace](#trace).
 - `earlier`: a list of objects.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `value`: anything, optional. Depends on the kind of field.
-  - `text`: text. A note as Markdown, or a remark beside a value.
+  - `text`: text. A note as Markdown, or a remark beside a value. A link to what you can't see is only its words.
   - `translations`: [Translations](#translations), optional.
   - `links`: a list of text. What a note links to, without what you can't see.
   - `corrected`: [Trace](#trace).
@@ -1586,6 +1737,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `least`: a number, optional.
 - `most`: a number, optional.
 - `minutes`: a number, optional. How long to wait.
+- `line`: a whole number, optional. The line of a file that it is about, counting from 1.
 
 ### Problems
 
@@ -1809,6 +1961,7 @@ It is an object with an object with text under each name under each name.
   - `place`: text, optional. A field of short text that says where it is.
   - `yearly`: true or false. Whether it comes back on the same day every year.
 - `lanes`: text, optional. The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first.
+- `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages, when it is every language in one file, the first language first. Without it, one file for each language.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.
@@ -1823,13 +1976,13 @@ It is an object with an object with text under each name under each name.
 - `since`: text. When this person started, and "at" is when they stopped.
 - `from`: text, optional. When the version ended that this one brought back.
 - `changes`: a list of [Change](#change).
-- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
+- `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
 - `extra`: a list of [ExtraField](#extrafield).
 - `title`: text.
 - `linked`: a list of [Linked](#linked).
 - `files`: a list of [File](#file).
 - `was`: an object, optional. What it said before.
-  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
   - `extra`: a list of [ExtraField](#extrafield).
 - `type`: text.
 - `isNow`: true or false.

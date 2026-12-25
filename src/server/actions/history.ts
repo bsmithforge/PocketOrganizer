@@ -7,6 +7,7 @@ import type { Change, History, Version, VersionItem } from '../../shared/history
 import { plain } from '../../shared/keys.ts'
 import { same } from '../../shared/same.ts'
 import { entriesIn, filesIn as filesInText } from '../../shared/text/links.ts'
+import { onlyWords } from '../../shared/text/unseen.ts'
 import { type Field, type Kind, most } from '../../shared/types.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
@@ -27,7 +28,7 @@ import { placeOf } from '../data/values.ts'
 import type { JobKind } from '../jobs.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, linkValue, markerOf, oneEntry, openEntry, openToChange, partIn, saveChange } from './entries.ts'
-import { checkValues, type ExtraInput } from './entry-check.ts'
+import { checkValues, type ExtraInput, isIn } from './entry-check.ts'
 import { filesFor } from './files.ts'
 
 /** What an entry said, as its type would say it now. */
@@ -129,9 +130,13 @@ function knownOptions({ kind, options = [] }: Field, value: unknown) {
   return kind === 'choices' ? known : known[0]
 }
 
-/** Links to entries that this person can't see are left out. */
+/** Links to entries that this person can't see are left out, and in a text only their words stay. */
 const shownValue = (kind: Kind, value: unknown, seen: Named['seen']) =>
-  kind === 'link' ? linkValue(value as string[] | undefined, seen) : value
+  kind === 'link'
+    ? linkValue(value as string[] | undefined, seen)
+    : kind === 'rich_text' && typeof value === 'string'
+      ? onlyWords(value, isIn(seen))
+      : value
 
 interface Named {
   seen: Awaited<ReturnType<typeof nameEntries>>
@@ -363,7 +368,7 @@ export async function restoreVersion(
     for (const each of part.extra)
       if (!staying.includes(each) && isNewIn(now)(each)) extra.push({ id: each.id, remove: true })
 
-    const { change, problems } = await checkValues(db, person, whole, { values, extra }, before)
+    const { change, problems } = await checkValues(db, person, whole, { values, extra }, before, undefined, true)
     if (problems.length) throw new Refused(...(problems as [(typeof problems)[0]]))
     const writing = { ...change, key: entry.key, keyFollows: false }
     if (await saveChange(db, person, whole, entry, writing, { at, from: revision.at }))

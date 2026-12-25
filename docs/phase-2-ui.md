@@ -102,7 +102,7 @@ Writing a note starts as one line that grows. Enter adds the note, and Shift and
 
 ### The menu, Delete, and looking only
 
-The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. Download as a file joins it in phase 3, which brings it. Until then it isn't shown, because a part that does nothing yet stays out of sight. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
+The "⋯" menu has the earlier versions, the short name and Duplicate, then "Download as a file" and "Update from a file…", which came in phase 3, and last Delete. Someone who may only look gets the earlier versions, the short name and Download as a file. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
 Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written, and the notice shows those keys, also on a phone when a keyboard did the work. A new notice takes the place of the one shown, so that Undo is always about the last thing done.
 
@@ -136,7 +136,7 @@ The maintainer approved the rough version of boards on 24 December 2026. It is k
 - **Someone who may only look** sees the same board with nothing to pick up, and Space shows a card, as in a list. A card links to what they can see, and no count includes what they can't.
 - **A type with Languages** shows its board in the language of the list, as a table does. A type that is sent somewhere shows on each card where it is due, in its Next line, as everywhere.
 - **Make a board,** for a type without a single choice field, asks for the field's name, "Stage" at first, and its lanes, one at a time, then makes the field and the board as a view in one step, with Undo.
-- **The Boards page** shows one board at a time at its full size, with a tab for each. **On the home screen,** a board is as wide as the screen and shows 3 cards a lane and how many more there are. Trying to move a card there opens the full board with it picked up.
+- **The Boards page** shows one board at a time at its full size, with a tab for each. **On the home screen,** a board is as wide as the screen and shows 3 cards a lane and how many more there are. Its cards move as on the full board, and **Open** in its corner goes to the full board, as on the calendar, while its name is only a name. The keys show beside Open. A card dropped below the last card a lane shows comes right after it, and stays in sight. On a phone, the lanes keep their names, and the names of all the lanes show over the board's name only while a card is dragged, to take it. The keys of a card picked up show there too. This changed on 25 December 2026: until then, trying to move a card there opened the full board with it picked up.
 - **With less movement,** a card that is picked up stays straight, and the board jumps to a lane rather than gliding.
 
 ## When it is done

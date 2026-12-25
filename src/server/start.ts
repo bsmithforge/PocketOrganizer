@@ -44,6 +44,7 @@ export async function start(settings: Settings, webFolder: string) {
     files: folder.files,
     themes: folder.themes,
     openings: new Map(),
+    undos: new Map(),
     mostUpload: settings.mostUpload * 1024 * 1024,
   }
   const code = await prepareSetup(tools, settings.setupCode)

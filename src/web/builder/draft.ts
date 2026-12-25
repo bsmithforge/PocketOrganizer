@@ -7,6 +7,7 @@ import {
   type EntryType,
   type Field,
   type Kind,
+  type LanguageFiles,
   type Option,
   settingsOf,
   variesFirst,
@@ -31,6 +32,8 @@ export interface Draft {
   dates: CalendarDate[]
   /** The single choice field that gives its boards their lanes, when one was chosen. */
   lanes?: string
+  /** How its entries are written as files, when it isn't the Default, one file for each language. */
+  languageFiles?: LanguageFiles
   fields: Field[]
 }
 
@@ -102,11 +105,13 @@ export const draftOf = ({
   calendar,
   dates,
   lanes,
+  languageFiles,
   fields,
 }: EntryType): Draft => ({
   ...{ key, name, plural, icon, color, private: closed, guidance },
   ...{ languages, language, sending, channels, calendar, dates, fields },
   ...(lanes ? { lanes } : {}),
+  ...(languageFiles ? { languageFiles } : {}),
 })
 
 /** The field that gives the boards their lanes: the one chosen, or else the one shown as steps, or else the first. */
@@ -137,7 +142,7 @@ export function datesOf({ dates, fields }: Pick<Draft, 'dates' | 'fields'>): Cal
 }
 
 /** The form the API expects. Temporary IDs stay here, and options without a name were never meant. */
-export function toSend({ key, language, fields, channels, dates, lanes, ...draft }: Draft) {
+export function toSend({ key, language, fields, channels, dates, lanes, languageFiles, ...draft }: Draft) {
   // A field that isn't saved yet is known by its name.
   const named = (id: string) => (id.startsWith('new-') ? fields.find(each => each.id === id)!.name : id)
   // One that was removed, or is no longer a choice, stays the type's, and gives the lanes again once it is back.
@@ -154,6 +159,7 @@ export function toSend({ key, language, fields, channels, dates, lanes, ...draft
     })),
     ...(key.trim() ? { key: key.trim() } : {}),
     ...(language ? { language } : {}),
+    languageFiles: languageFiles ?? 'each_language',
     fields: fields.map(field => {
       const { id, key, kind, options, default: start, unit, running, ...rest } = field
       const value = defaultToSend(field, start)

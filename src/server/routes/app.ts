@@ -12,6 +12,7 @@ import { say } from '../problem.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
 import { activityRoutes } from './activity.ts'
+import { fileOfEntryRoutes } from './as-file.ts'
 import { boardRoutes } from './boards.ts'
 import { brandRoutes } from './brand.ts'
 import { calendarRoutes } from './calendar.ts'
@@ -67,6 +68,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
     .route('/', peopleRoutes(tools, proxies))
     .route('/', typeRoutes(tools))
     .route('/', entryRoutes(tools))
+    .route('/', fileOfEntryRoutes(tools))
     .route('/', logRoutes(tools))
     .route('/', viewRoutes(tools))
     .route('/', boardRoutes(tools))
@@ -90,6 +92,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
   // Before the others, because the last to finish has the last word.
   app.use('/api/v1/files/:id/content', lockFiles)
   app.use('/api/v1/logo/:id', lockFiles)
+  app.use('/api/v1/entries/:id/file', lockFiles)
   app.use('/themes/*', lockFiles)
   app.use(
     secureHeaders({

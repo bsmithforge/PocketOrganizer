@@ -4,7 +4,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { CheckIcon, PlusIcon, UsersIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Home, startingWidgets, type Widget } from '../../shared/home.ts'
@@ -24,7 +24,6 @@ import { Board } from './board.tsx'
 import { boardsOf, choicesOf, type SavedBoard } from './boards.ts'
 import { useBoard } from './lanes.ts'
 import { laneInput } from './make.tsx'
-import { forgetPick, pickFor } from './pick.ts'
 
 export function BoardsScreen() {
   const { t } = useTranslation()
@@ -84,9 +83,6 @@ function Name({ board: { type, view } }: { board: SavedBoard }) {
 function Shown({ board: { type, view } }: { board: SavedBoard }) {
   const { t } = useTranslation()
   const name = view.name
-  // What the home screen's board started, once.
-  const [pick] = useState(() => pickFor(view.id))
-  useEffect(forgetPick, [])
   const board = useBoard(type.id, view.shape, '', true, undefined)
   const parts = useParts(type)
   const total = board.board?.lanes.reduce((sum, lane) => sum + lane.entries, 0)
@@ -104,7 +100,6 @@ function Shown({ board: { type, view } }: { board: SavedBoard }) {
           onShowMore={board.showMore}
           choice={undefined}
           language={undefined}
-          arrival={pick && { pick, name }}
           head={
             <>
               <p role="status" className="me-auto text-sm text-muted-foreground">

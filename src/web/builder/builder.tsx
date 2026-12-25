@@ -145,7 +145,7 @@ export function Builder({
   ]
   const general = problems.filter(
     each =>
-      !['name', 'plural', 'key', 'guidance', 'language'].includes(each.field ?? '') &&
+      !['name', 'plural', 'key', 'guidance', 'language', 'languageFiles'].includes(each.field ?? '') &&
       !/^(fields\.\d+\.|channels|dates\.)/.test(each.field ?? ''),
   )
 
@@ -279,7 +279,13 @@ export function Builder({
 
       <Who type={saved} closed={draft.private} onChange={closed => change({ private: closed })} />
 
-      <TypeLanguages draft={draft} saved={saved} problems={about('language')} onChange={change} />
+      <TypeLanguages
+        draft={draft}
+        saved={saved}
+        problems={about('language')}
+        fileProblems={about('languageFiles')}
+        onChange={change}
+      />
 
       <TypeSending
         draft={draft}
