@@ -148,7 +148,7 @@ Targets to be checked in CI. They are not measurements.
 - Idle memory under 150 MB, comfortable on a 512 MB server
 - Image under 250 MB uncompressed
 - Ready to serve within 2 seconds of starting
-- The first page loads up to 300 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry. It was 290 KB until step 11 of phase 2, when a board can be on the home screen: its cards come with the first visit, and so does what lets one be picked up there to open the whole board
+- The first page loads up to 310 KB of scripts, compressed. Everything else loads when it is needed, and a theme doesn't count. It was 275 KB until the calendar: the words for every part, the calendar's among them, come with the first page, and so does the home screen. It was 285 KB until step 10 of phase 2, whose words come with them, and so does what lets a row grow into the page of its entry. It was 290 KB until step 11 of phase 2, when a board can be on the home screen: its cards come with the first visit. It was 300 KB until 25 December 2026, when cards move on the home screen's board: what moves them and saves the move comes with the first visit too
 
 ## 4. Concepts
 
@@ -1185,8 +1185,9 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | A file that fits no field | A picture or a file dropped on an entry that no empty field takes becomes a field of that entry only. It was planned to become a note. Agreed on 23 December 2026 |
 | An entry in the trash | The same page, with Restore at the top. It was planned to be faded too. Agreed on 23 December 2026 |
 | Markdown in several languages | A type with Languages chooses one file for each language or one file with every language, as a setting of the type. Decided on 23 December 2026 |
-| Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
+| Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget, where its cards move as on the full board, with Open in its corner to go to the full board, as the calendar has. Decided on 23 December 2026, and its cards move there since 25 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
+| Cards on the home screen's board (25 December 2026) | Move there by pointer, finger and keyboard, as on the full board, with Undo, and Open in the widget's corner goes to the full board. Until then, trying to move one opened the full board with it picked up |
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |

@@ -99,7 +99,7 @@ Choose **Board** above a list, and its entries stand in lanes, one for each opti
 - **A board with a sort of its own** follows it. A card goes where the sort puts it, and **Sort** says **As arranged** when there is none.
 - **By keyboard,** Space picks a card up. Left and Right choose its lane, Up and Down its spot, Space drops it and Escape puts it back. Shift and an arrow move it at once.
 - **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot. The notice stays when you open the card, and Undo there shows on its page at once.
-- **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Trying to move a card there opens the whole board with it picked up.
+- **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Its cards move there the same way, and **Open** in its corner goes to the whole board. It shows 3 cards a lane, and a card you drop below them stays in sight. On a phone, the names of the lanes show above it while you drag a card, so that you can drop it in a lane out of sight.
 
 ## Notes, and values that change
 
