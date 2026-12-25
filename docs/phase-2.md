@@ -1,6 +1,6 @@
 # Phase 2 plan: dates, sending and the working interface
 
-**Started 17 December 2026.** Phase 1 is finished. Steps 1 to 11 are done, and step 12 finishes the phase.
+**Started 17 December 2026, and finished 24 December 2026.** Every step is done. [Phase 3](phase-3.md) comes next.
 
 This turns the parts of [SPEC.md](../SPEC.md) about languages, sending and dates into steps we can build. Like [phase 1](phase-1.md), it says what comes first, in what order, and how we know each part is finished.
 
@@ -900,7 +900,7 @@ Left for later:
 - **Places that grow long.** A card's place grows by a character about every sixth time a card is put right after the same one. Nothing shortens places yet, which only matters after hundreds of moves into one spot.
 - **Names for themes** for the form of Make a board and the Boards page's tabs. Until then a theme reaches them through the parts they are made of, such as `panel` and `chip`.
 
-### 12. Finish
+### 12. Finish (done)
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
@@ -1232,3 +1232,4 @@ On 24 December 2026:
 | Does every new notice take the place of the one shown? | Yes, not only a move on a board, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. Right after a plan, Mark sent's notice waited up to eight seconds, and Undo meanwhile took back the plan. This replaces the row above about a move. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
 | How tall should a post be on a phone? | About 1,500 px, rather than half of the 1,900 px it was, because half would cut its values short or hide some. It measured 1,486 px. The browser test still fails past 1,650 px. Decided by the maintainer |
 | Are steps 9 and 10 done? | Yes, as they are. A line that understands a name and a choice, such as "Monstera, living room", is left for later. Decided by the maintainer |
+| Are step 12 and phase 2 done? | Yes, as they are, though point 9 of the final check took 11 clicks rather than under ten. The testers' suggestions stay suggestions, for a round of polish after the phase. Decided by the maintainer |
