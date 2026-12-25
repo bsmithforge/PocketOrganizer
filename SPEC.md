@@ -292,7 +292,7 @@ Running notes and fields appear together in the entry's story, newest first, and
 
 Any entry can have fields of its own, without changing the type. **Add…**, after its fields, takes a name that the type doesn't have, then a kind, guessed from the first value, and whether it runs. One person can have "Shirt size" and nobody else needs it.
 
-- If the same extra field turns up on several entries, PocketOrganizer offers to add it to the whole type and moves the values across, with everything in their logs. Entries that count in another unit keep their own, because 5 kg isn't 5 lb.
+- If the same extra field turns up on several entries, PocketOrganizer offers to add it to the whole type and moves the values across, with everything in their logs. Entries that count in another unit keep their own, because 5 kg isn't 5 lb. Text that was translated comes along in each language, and the field then varies by language.
 - Extra fields can be searched and filtered like any other.
 - They are never given to a website. Adding the field to the type makes that possible.
 
