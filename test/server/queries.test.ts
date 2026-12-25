@@ -1,33 +1,15 @@
 // How many queries the main requests need. A request that asks the database once for each entry
 // gets slower with every entry added, so the number must not depend on how much there is.
 
-import { DatabaseSync } from 'node:sqlite'
 import { expect, test } from 'vitest'
 import { connect, update } from '../../src/server/data/database.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
 import type { Entry } from '../../src/shared/entries.ts'
 import type { History } from '../../src/shared/history.ts'
 import { setUpInstall } from './browser.ts'
+import { Counting } from './counting.ts'
 import { upload } from './file-tools.ts'
 import { longAgo } from './history-tools.ts'
-
-/** A database that writes down every query it is asked. */
-class Counting extends DatabaseSync {
-  asked: string[] = []
-  override prepare(sql: string) {
-    const statement = super.prepare(sql)
-    for (const how of ['all', 'run', 'get', 'iterate'] as const) {
-      const original = statement[how].bind(statement) as (...values: never[]) => unknown
-      Object.assign(statement, {
-        [how]: (...values: never[]) => {
-          this.asked.push(sql)
-          return original(...values)
-        },
-      })
-    }
-    return statement
-  }
-}
 
 /** What each request may take. Measured, and a little more, so that small changes don't break it. */
 const most: Record<string, number> = {
@@ -44,6 +26,8 @@ const most: Record<string, number> = {
   'GET /entries/:id/history/:version': 18,
   'GET /entries/:id/story': 20,
   'PATCH /entries/:id': 24,
+  'GET /entries/:id/file': 19,
+  'POST /entries/:id/file/preview': 19,
   'GET /home': 7,
   'GET /recent': 8,
   'GET /brand': 5,
@@ -113,6 +97,9 @@ test('are as few for many entries as for few', async () => {
     await count('GET /entries/:id/history', 'GET', `/entries/${first}/history`)
     await count('GET /entries/:id/history/:version', 'GET', `/entries/${first}/history/${items.at(-2)!.id}`)
     await count('GET /entries/:id/story', 'GET', `/entries/${first}/story`)
+    await count('GET /entries/:id/file', 'GET', `/entries/${first}/file`)
+    const { text: file } = await owner.ask('GET', `/entries/${first}/file`)
+    await count('POST /entries/:id/file/preview', 'POST', `/entries/${first}/file/preview`, { file })
     const { marker } = (await owner.ask('GET', `/entries/${first}`)).json as Entry
     await count('PATCH /entries/:id', 'PATCH', `/entries/${first}`, {
       marker,

@@ -1,6 +1,7 @@
 // Formatted text: what it keeps, and the entries it links to.
 
 import { expect, test } from 'vitest'
+import type { Database } from '../../src/server/data/database.ts'
 import { newId } from '../../src/server/data/ids.ts'
 import { startingAccess } from '../../src/shared/access.ts'
 import type { Entry } from '../../src/shared/entries.ts'
@@ -45,6 +46,9 @@ const linkedFrom = async (who: Browser, { id }: { id: string }) =>
 const backs = async (who: Browser, target: { id: string }) =>
   (await linkedFrom(who, target)).map(each => [each.id, ...each.fields])
 const to = (...targets: { id: string }[]) => targets.map(each => `[x](entry:${each.id})`).join(' ')
+/** A text as it is kept, whoever may see what it links to. */
+const kept = async (db: Database, { id }: { id: string }) =>
+  (await db.selectFrom('texts').select('text').where('entry_id', '=', id).executeTakeFirst())?.text
 
 onBothEngines('links in formatted text', db => {
   test('are shown on what they lead to, until the link, the text or the field is gone', async () => {
@@ -64,10 +68,11 @@ onBothEngines('links in formatted text', db => {
     expect(entry.linked.map(each => each.title).sort()).toEqual(['Harbour', 'Quay'])
     expect(await look(owner, entry)).toEqual(entry)
 
-    // Something unknown, or the entry itself, is only text. The save works, and the text stays as it was.
+    // Something unknown, or the entry itself, is only words. The save works, and the text stays as it was.
     const odd = `${to({ id: nothing }, entry)} [dock](entry:${dock!.id})`
     const saved = await edit(owner, entry, { story: odd })
-    expect(saved.values.story).toBe(odd)
+    expect(saved.values.story).toBe(`x x [dock](entry:${dock!.id})`)
+    expect(await kept(db(), entry)).toBe(odd)
     expect(saved.linked.map(each => each.title)).toEqual(['Dock'])
     expect(await backs(owner, harbour!)).toEqual([])
     expect(await backs(owner, entry)).toEqual([])
@@ -78,7 +83,8 @@ onBothEngines('links in formatted text', db => {
     const other = await edit(owner, saved, { size: 3 })
     expect(await backs(owner, dock!)).toEqual([[entry.id, 'Story']])
     expect(half(other)).toEqual([half(saved)[0] + 1, half(saved)[1]])
-    const more = await edit(owner, other, { story: `${odd} ${to(harbour!)}` })
+    const more = await edit(owner, other, { story: `${other.values.story} ${to(harbour!)}` })
+    expect(await kept(db(), entry)).toBe(`${odd} ${to(harbour!)}`)
     expect(half(more)).toEqual([half(other)[0], half(other)[1] + 1])
     expect(await backs(owner, harbour!)).toEqual([[entry.id, 'Story']])
 
@@ -143,9 +149,11 @@ onBothEngines('links in formatted text', db => {
     await owner.ask('DELETE', `/entries/${harbour.id}`)
     expect((await look(owner, entry)).linked).toMatchObject([{ title: 'Harbour', trashed: true }])
     expect((await owner.ask('POST', `/entries/${harbour.id}/delete-for-good`)).status).toBe(204)
+    // It leads nowhere, so it is only words, but it is kept.
     const left = await look(owner, entry)
-    expect([left.values.story, left.linked]).toEqual([text, []])
-    expect((await edit(owner, left, { name: 'Maps' })).values.story).toBe(text)
+    expect([left.values.story, left.linked]).toEqual(['Near x', []])
+    expect((await edit(owner, left, { name: 'Maps' })).values.story).toBe('Near x')
+    expect(await kept(db(), entry)).toBe(text)
   })
 
   test('never show anything that someone has no access to, and keep what they could not see', async () => {
@@ -171,10 +179,20 @@ onBothEngines('links in formatted text', db => {
     expect((await jo.ask('GET', `/entries/${hush!.id}/linked-from`)).status).toBe(404)
     expect(JSON.stringify([seen.linked, await linkedFrom(jo, harbour)])).not.toMatch(/Hush|Plan/)
 
+    // They are given only the words of a link to what they can't see.
+    expect(seen.values.story).toBe(`${to(harbour)} x one`)
+    expect(JSON.stringify(seen)).not.toContain(hush!.id)
+    // Saved again, a link they weren't shown goes back around its words, where those still are.
+    const moved = await edit(jo, seen, { story: `Now ${to(harbour)}, x and one more` })
+    expect(moved.values.story).toBe(`Now ${to(harbour)}, x and one more`)
+    expect(await kept(db(), entry)).toBe(`Now ${to(harbour)}, ${to(hush!)} and one more`)
+    expect(await backs(owner, hush!)).toEqual([[entry.id, 'Story']])
+
     // What they write about it is only text, but what someone else linked stays as long as the link does.
     const words = `Changed: ${to(harbour, hush!, whisper!)}`
-    const saved = await edit(jo, seen, { story: words })
-    expect(saved.values.story).toBe(words)
+    const saved = await edit(jo, moved, { story: words })
+    expect(saved.values.story).toBe(`Changed: ${to(harbour)} x x`)
+    expect(await kept(db(), entry)).toBe(words)
     expect(await backs(owner, hush!)).toEqual([[entry.id, 'Story']])
     expect(await backs(owner, whisper!)).toEqual([])
     expect((await look(owner, entry)).linked.map(each => each.title).sort()).toEqual(['Harbour', 'Hush'])

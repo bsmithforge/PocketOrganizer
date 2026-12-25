@@ -1,6 +1,7 @@
 // Throwing things at an entry: a picture, a file or a web address dropped or pasted on its page goes where it fits.
 // When more than one field fits, it asks which. When none does, it gets a field of this entry's own. Either way the
-// notice says where it went, with Undo, once it is there: a file shows how far it got until then.
+// notice says where it went, with Undo, once it is there: a file shows how far it got until then. One Markdown file
+// dropped by itself is the entry as a file, and shows what it would change instead.
 
 import { Popover } from '@base-ui/react/popover'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -11,6 +12,7 @@ import { shownAs } from '../../shared/files.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { current, type ExtraPart, extrasOf, newId } from '../entry/draft.ts'
 import type { FormState } from '../entry/fields.tsx'
+import { isMarkdown } from '../entry/from-file.tsx'
 import { UploadList } from '../files/field.tsx'
 import { filesFrom, useMayUpload, useUploads } from '../files/upload.ts'
 import { notify } from '../parts/notice.tsx'
@@ -37,10 +39,27 @@ const takesItself = (target: EventTarget | null) =>
   target instanceof Element &&
   Boolean(target.closest('input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]'))
 
-export function Catch({ type, form }: { type: EntryType; form: FormState }) {
+/** Whether what is dragged is one Markdown file, as far as a browser says before it is dropped. */
+const isOneMarkdown = (data: DataTransfer | null) => {
+  const files = [...(data?.items ?? [])].filter(each => each.kind === 'file')
+  return files.length === 1 && /markdown/.test(files[0]!.type)
+}
+
+export function Catch({
+  type,
+  form,
+  onFile,
+}: {
+  type: EntryType
+  form: FormState
+  /** Shows what a Markdown file would change. */
+  onFile?: ((file: File) => void) | undefined
+}) {
   const { t } = useTranslation()
   const mayUpload = useMayUpload()
-  const [isOver, setOver] = useState(false)
+  const [isOver, setOver] = useState<'thrown' | 'file'>()
+  const fileTo = useRef(onFile)
+  const takesFiles = onFile !== undefined
   const [asking, setAsking] = useState<{ thrown: Thrown; places: Place[]; at: At }>()
   const latest = useRef(form)
   // What changed since this was last drawn, because several files can arrive before that.
@@ -48,6 +67,7 @@ export function Catch({ type, form }: { type: EntryType; form: FormState }) {
   useLayoutEffect(() => {
     latest.current = form
     now.current = {}
+    fileTo.current = onFile
   })
   const valueIn = (part: string) => (part in now.current ? now.current[part] : current(latest.current.draft, part))
   const set = (part: string, value: unknown) => {
@@ -155,20 +175,24 @@ export function Catch({ type, form }: { type: EntryType; form: FormState }) {
     let left: number | undefined
     const carries = (data: DataTransfer | null) =>
       !fromHere &&
-      Boolean(data && ((mayUpload && data.types.includes('Files')) || data.types.includes('text/uri-list')))
+      Boolean(
+        data && (((mayUpload || takesFiles) && data.types.includes('Files')) || data.types.includes('text/uri-list')),
+      )
     const over = (event: DragEvent) => {
       if (event.defaultPrevented || takesItself(event.target) || !carries(event.dataTransfer)) return
       event.preventDefault()
-      setOver(true)
+      setOver(takesFiles && isOneMarkdown(event.dataTransfer) ? 'file' : 'thrown')
       // Dragging over goes on all the time, so a moment without it means that it left.
       clearTimeout(left)
-      left = window.setTimeout(() => setOver(false), 200)
+      left = window.setTimeout(() => setOver(undefined), 200)
     }
     const drop = (event: DragEvent) => {
-      setOver(false)
+      setOver(undefined)
       if (event.defaultPrevented || takesItself(event.target) || !carries(event.dataTransfer)) return
       event.preventDefault()
-      const files = mayUpload ? filesFrom(event.dataTransfer) : []
+      const all = filesFrom(event.dataTransfer)
+      if (fileTo.current && all.length === 1 && isMarkdown(all[0]!)) return fileTo.current(all[0]!)
+      const files = mayUpload ? all : []
       const address = (event.dataTransfer?.getData('text/uri-list') ?? '').split(/\r?\n/).find(each => !/^#/.test(each))
       const url = addressIn(address ?? '')
       const at = { x: event.clientX, y: event.clientY }
@@ -201,7 +225,7 @@ export function Catch({ type, form }: { type: EntryType; form: FormState }) {
       clearTimeout(left)
       for (const [name, listener] of listening) document.removeEventListener(name, listener as EventListener)
     }
-  }, [mayUpload])
+  }, [mayUpload, takesFiles])
 
   const at = asking?.at
   return (
@@ -212,7 +236,14 @@ export function Catch({ type, form }: { type: EntryType; form: FormState }) {
             data-slot="drop-area"
             className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-2xl border-2 border-dashed border-ring bg-background/60"
           >
-            <p className="rounded-full bg-card px-4 py-2 text-sm font-medium shadow-md">{t('thrown.drop')}</p>
+            {isOver === 'file' ? (
+              <p className="flex flex-col items-center gap-1 rounded-2xl bg-card px-5 py-3 text-center text-sm shadow-md">
+                <span className="font-medium">{t('fromFile.drop')}</span>
+                <span className="text-muted-foreground">{t('fromFile.dropHint')}</span>
+              </p>
+            ) : (
+              <p className="rounded-full bg-card px-4 py-2 text-sm font-medium shadow-md">{t('thrown.drop')}</p>
+            )}
           </div>,
           document.body,
         )}

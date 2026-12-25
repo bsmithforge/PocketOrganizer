@@ -3,13 +3,14 @@
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Problem } from '../../shared/errors.ts'
-import type { EntryType } from '../../shared/types.ts'
-import { FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
+import { type EntryType, type LanguageFiles, languageLayouts } from '../../shared/types.ts'
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { problemText } from '../parts/form.tsx'
+import { RadioGroup, RadioGroupItem } from '../parts/radio-group.tsx'
 import { Select } from '../parts/select.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { AddLanguage } from '../settings/languages.tsx'
-import { formatList, languageName } from '../text/format.ts'
+import { formatList, inSentence, languageName } from '../text/format.ts'
 import type { Draft } from './draft.ts'
 import { BuilderSection } from './section.tsx'
 
@@ -17,12 +18,15 @@ export function TypeLanguages({
   draft,
   saved,
   problems,
+  fileProblems,
   onChange,
 }: {
   draft: Draft
   /** The type as it was last saved, if it is there already. */
   saved: EntryType | undefined
   problems: Problem[]
+  /** About how its entries are written as files. */
+  fileProblems: Problem[]
   onChange: (change: Partial<Draft>) => void
 }) {
   const { t } = useTranslation()
@@ -44,7 +48,7 @@ export function TypeLanguages({
         onChange: languages => onChange({ languages }),
         hint: t('type.languagesHint'),
       }}
-      needs={problems.length > 0}
+      needs={problems.length + fileProblems.length > 0}
       narrow
     >
       {isKept && <p className="text-sm text-muted-foreground">{t('type.languagesKeptHint', kept)}</p>}
@@ -75,6 +79,46 @@ export function TypeLanguages({
           </p>
           <AddLanguage />
         </div>
+      )}
+      {draft.languages && languages.length > 1 && (
+        <section aria-labelledby={`${id}-files`} className="flex flex-col gap-2">
+          <h3 id={`${id}-files`} className="text-sm font-medium">
+            {t('type.files')}
+          </h3>
+          <p id={`${id}-files-hint`} className="text-sm text-muted-foreground">
+            {draft.name.trim() ? t('type.filesHint', { name: inSentence(draft.name.trim()) }) : t('type.filesHintNew')}
+          </p>
+          <RadioGroup
+            aria-labelledby={`${id}-files`}
+            aria-describedby={`${id}-files-hint`}
+            className="sm:grid-cols-2"
+            value={draft.languageFiles ?? 'each_language'}
+            onValueChange={chosen =>
+              onChange({ languageFiles: chosen === 'each_language' ? undefined : (chosen as LanguageFiles) })
+            }
+          >
+            {languageLayouts.map(each => {
+              const name = each === 'each_language' ? 'eachLanguage' : 'together'
+              return (
+                <FieldLabel key={each} htmlFor={`${id}-${each}`} className="bg-card">
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <span>
+                        {t(`type.${name}`)}
+                        {each === 'each_language' && (
+                          <span className="font-normal text-muted-foreground"> · {t('type.filesDefault')}</span>
+                        )}
+                      </span>
+                      <FieldDescription>{t(`type.${name}Hint`, { language: languageName(first) })}</FieldDescription>
+                    </FieldContent>
+                    <RadioGroupItem id={`${id}-${each}`} value={each} />
+                  </Field>
+                </FieldLabel>
+              )
+            })}
+          </RadioGroup>
+          <FieldError errors={fileProblems.map(each => ({ message: problemText(t, each) }))} />
+        </section>
       )}
     </BuilderSection>
   )

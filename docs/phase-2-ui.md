@@ -102,7 +102,7 @@ Writing a note starts as one line that grows. Enter adds the note, and Shift and
 
 ### The menu, Delete, and looking only
 
-The "⋯" menu has the earlier versions, the short name, Duplicate and Delete. Download as a file joins it in phase 3, which brings it. Until then it isn't shown, because a part that does nothing yet stays out of sight. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
+The "⋯" menu has the earlier versions, the short name and Duplicate, then "Download as a file" and "Update from a file…", which came in phase 3, and last Delete. Someone who may only look gets the earlier versions, the short name and Download as a file. Delete moves the entry to the trash at once and goes back to the list. The notice names the entry, says if anything links to it, and offers Undo.
 
 Undo is one notice for the whole app, reached by keyboard as easily as the button that did the work. It is a dark pill near the bottom of the page. It stays eight seconds, and longer while it has the focus or the pointer. Ctrl or Cmd and Z undo, unless the focus is in something being written, and the notice shows those keys, also on a phone when a keyboard did the work. A new notice takes the place of the one shown, so that Undo is always about the last thing done.
 

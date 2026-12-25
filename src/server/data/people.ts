@@ -122,8 +122,9 @@ export async function changeMember(db: Database, brand: string, user: string, ac
   return numUpdatedRows > 0n
 }
 
-/** Ends someone's access. Their account stays, so their name remains on their work. */
+/** Ends someone's access. Their account stays, so their name remains on their work, but the files they were given go. */
 export async function removeMember(db: Database, brand: string, user: string) {
+  await db.deleteFrom('downloads').where('brand_id', '=', brand).where('user_id', '=', user).execute()
   await db.deleteFrom('members').where('brand_id', '=', brand).where('user_id', '=', user).execute()
 }
 

@@ -8,6 +8,7 @@ import { checkTranslations, mergeTranslations, type Translations } from '../../s
 import { type Field, most } from '../../shared/types.ts'
 import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
+import { forgetCopies } from '../data/as-file.ts'
 import { type Database, save } from '../data/database.ts'
 import { forget, nameEntries, readMany } from '../data/entries.ts'
 import {
@@ -216,6 +217,7 @@ export async function deleteFile({ db, files }: Tools, person: Person, id: strin
     if (!file.canDelete)
       throw new Refused({ code: 'file_in_use', message: "This is used in something that you can't change." })
     await giveUpFile(db, id)
+    await forgetCopies(db, { naming: id })
     await record(db, { action: 'file_deleted', brand: person.brand.id, user: person.id, subject: id })
   })
   await removeUnused(db, files)

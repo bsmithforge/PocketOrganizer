@@ -1,16 +1,18 @@
 // The log of an entry: adding notes and values, and correcting them without losing what they said.
 
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { checkMoment, isDay, momentAt } from '../../shared/fields/date.ts'
+import { checkMoment, isDay, localTime, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { startValue } from '../../shared/fields/start.ts'
 import { type Log, type LogItem, mostInLog, type Said } from '../../shared/log.ts'
 import { same } from '../../shared/same.ts'
 import { entriesIn, filesIn } from '../../shared/text/links.ts'
+import { onlyWords, withUnseen } from '../../shared/text/unseen.ts'
 import { checkTranslations, isTranslated, mergeTranslations, type Translations } from '../../shared/translations.ts'
 import type { Field } from '../../shared/types.ts'
 import { levelFor, needs, notFound, type Person } from '../access.ts'
-import { type Action, record } from '../data/activity.ts'
+import { type Action, type Activity, record, recordAll } from '../data/activity.ts'
+import { forgetCopies } from '../data/as-file.ts'
 import { save } from '../data/database.ts'
 import { changeEntry, forget, nameEntries, type StoredEntry, touchEntry } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
@@ -19,6 +21,7 @@ import {
   changeItem,
   deleteItem,
   findItem,
+  findItems,
   findOnce,
   newestOf,
   nothing,
@@ -26,6 +29,7 @@ import {
   type Saying,
   type StoredEarlier,
   type StoredItem,
+  setAllRemoved,
   setRemoved,
 } from '../data/log.ts'
 import { namesOf } from '../data/parts.ts'
@@ -33,14 +37,14 @@ import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
 import { linkValue, openEntry, seenTypes, startsSession } from './entries.ts'
-import { checkLinks, checkOne, linksInText } from './entry-check.ts'
+import { checkLinks, checkOne, isIn, linksInText, seenAmong } from './entry-check.ts'
 import { checkFiles, filesInText, removeUnused } from './files.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 
 type Db = Tools['db']
 
 /** A field of the type, or one that only this entry has. The API calls the first kind by its key. */
-const fieldsOf = ({ fields }: StoredType, { extra }: StoredEntry): (Field & { called: string })[] => [
+export const fieldsOf = ({ fields }: StoredType, { extra }: StoredEntry): (Field & { called: string })[] => [
   ...fields.filter(each => !each.hidden).map(each => ({ ...each, called: each.key })),
   ...extra.map(each => ({
     ...{ key: '', title: false, help: '', required: false, inList: false, hidden: false, many: true },
@@ -103,6 +107,7 @@ export async function showItems(
   ])
   const known = await nameEntries(db, person.brand.id, [...new Set(ids)])
   const seen = known.filter(each => levelFor(person, each.type) !== 'none')
+  const isSeen = isIn(seen)
   const correctors = [...new Set(items.flatMap(each => each.earlier.map(one => one.by)))]
   const names = new Map((await namesOf(db, correctors)).map(each => [each.id, each.name]))
   const fields = fieldsOf(type, entry)
@@ -130,11 +135,13 @@ export async function showItems(
       )
       const there = has.filter(id => files.some(each => each.id === id))
       const said = field?.kind === 'link' ? to : field?.kind === 'file' ? (there.length ? there : undefined) : value
+      // A note is formatted, and a remark beside a value is only words already.
+      const words = (text: string) => (field ? text : onlyWords(text, isSeen))
       return {
         at: day ?? at,
         ...(said === undefined ? {} : { value: said }),
-        text,
-        ...(translations ? { translations } : {}),
+        text: words(text),
+        ...(translations ? { translations: inEach(translations, words) } : {}),
         links: field ? [] : (to ?? []),
       }
     }
@@ -153,13 +160,27 @@ export async function showItems(
       ...(item.entry === entry.id ? {} : { from: seen.find(each => each.id === item.entry)! }),
     }
   }
-  // A value of a link field that leads only to what this person can't see says nothing to them, as in the history.
-  const isUnseen = (item: StoredItem) =>
-    fields.find(each => each.id === item.field && item.entry === entry.id)?.kind === 'link' &&
-    item.links.length > 0 &&
-    !item.links.some(id => seen.some(each => each.id === id))
-  return { items: items.filter(each => all || !isUnseen(each)).map(show), linked: seen, files }
+  return {
+    items: items.filter(each => all || !isUnseenItem(each, entry.id, fields, isSeen)).map(show),
+    linked: seen,
+    files,
+  }
 }
+
+/**
+ * Whether an item of the log is a value of a link field that leads only to what this person can't see. It says nothing
+ * to them, as in the history, so the log, the story and the entry's file all leave it out, with its remark.
+ */
+export const isUnseenItem = (
+  item: Pick<StoredItem, 'entry' | 'field' | 'links'>,
+  entry: string,
+  fields: Pick<Field, 'id' | 'kind'>[],
+  isSeen: (id: string) => boolean,
+) =>
+  item.entry === entry &&
+  fields.find(each => each.id === item.field)?.kind === 'link' &&
+  item.links.length > 0 &&
+  !item.links.some(isSeen)
 
 export interface SayingInput {
   /** A moment, or only a day. Now, if it is left out. */
@@ -205,6 +226,7 @@ const note = (db: Db, person: Person, action: Action, { id, type }: StoredEntry,
   record(db, { action, brand: person.brand.id, user: person.id, subject: id, details: { type, item } })
 
 const changed = () => new Refused({ code: 'changed', message: 'This has changed since you opened it.' })
+const oneValue = (field: Field) => `"${field.name}" has only one value. Change it in the entry itself.`
 
 export const addToLog = (
   tools: Tools,
@@ -217,12 +239,7 @@ export const addToLog = (
     const earlier = once && (await findOnce(db, person.brand.id, id, once))
     if (earlier) return earlier
     const field = name === undefined ? undefined : findField(type, entry, name)
-    if (field && !field.running)
-      throw new Refused({
-        code: 'invalid_value',
-        field: 'field',
-        message: `"${field.name}" has only one value. Change it in the entry itself.`,
-      })
+    if (field && !field.running) throw new Refused({ code: 'invalid_value', field: 'field', message: oneValue(field) })
     if (field && !('value' in input))
       throw new Refused({ code: 'required', field: 'value', message: 'What is its value? Send null if it is empty.' })
     const start: Saying = { at: now, day: null, text: '', links: [], files: [] }
@@ -271,6 +288,82 @@ export const removeItem = (tools: Tools, person: Person, id: string, itemId: str
     return itemId
   })
 
+/** What a file changes in one entry's log, done at once: each checked as it would be alone, then written together. */
+export interface LogChanges {
+  add: (SayingInput & { field?: string | undefined })[]
+  correct: { id: string; marker: number; input: SayingInput }[]
+  remove: string[]
+  /** Items to put back, as Undo does. */
+  restore?: string[] | undefined
+}
+
+/** Returns the IDs of the items it added, in order. */
+export async function changeLogAtOnce(
+  { db }: Tools,
+  person: Person,
+  id: string,
+  { add, correct, remove, restore = [] }: LogChanges,
+): Promise<string[]> {
+  if (!add.length && !correct.length && !remove.length && !restore.length) return []
+  return save(db, async db => {
+    const { entry, type, now } = await open(db, person, id)
+    const brand = person.brand.id
+    const found = await findItems(db, brand, id, [...correct.map(each => each.id), ...remove, ...restore])
+    const touched = new Map<string, Field>()
+    const told: Activity[] = []
+    const tell = (action: Action, item: string) =>
+      told.push({ action, brand, user: person.id, subject: id, details: { type: entry.type, item } })
+    const fields = fieldsOf(type, entry)
+    const itemOf = (itemId: string, removed = false) => {
+      const item = found.find(each => each.id === itemId)
+      const field = fields.find(each => each.id === item?.field)
+      if (!item || Boolean(item.removed) !== removed || (item.field && !field)) throw notFound()
+      if (field) touched.set(field.id, field)
+      return { item, field }
+    }
+
+    for (const itemId of remove) itemOf(itemId)
+    await setAllRemoved(db, brand, remove, person.id, now)
+    for (const itemId of remove) tell('log_removed', itemId)
+    for (const itemId of restore) itemOf(itemId, true)
+    await setAllRemoved(db, brand, restore, undefined, now)
+    for (const itemId of restore) tell('log_restored', itemId)
+
+    for (const { id: itemId, marker, input } of correct) {
+      const { item, field } = itemOf(itemId)
+      if (item.marker !== marker) throw changed()
+      const { at, day, value, text, translations, links, files } = item
+      const before: Saying = {
+        ...{ at, day, text, links, files },
+        ...(value === undefined ? {} : { value }),
+        ...(translations ? { translations } : {}),
+      }
+      const after = await check(db, person, { entry, field, now }, input, before)
+      if (same(after, before)) continue
+      const all: StoredEarlier[] = [{ ...before, by: person.id, on: now }, ...item.earlier]
+      if (!(await changeItem(db, brand, item, field?.kind, after, all))) throw changed()
+      tell('log_corrected', itemId)
+    }
+
+    const items = []
+    for (const { field: name, ...input } of add) {
+      const field = name === undefined ? undefined : findField(type, entry, name)
+      if (field && !field.running)
+        throw new Refused({ code: 'invalid_value', field: 'field', message: oneValue(field) })
+      if (field) touched.set(field.id, field)
+      const start: Saying = { at: now, day: null, text: '', links: [], files: [] }
+      const said = await check(db, person, { entry, field, now }, input, start)
+      items.push({ ...said, entry: id, field, by: person.id, on: now })
+    }
+    const added = await addItems(db, brand, items)
+    for (const made of added) tell('log_added', made)
+
+    for (const field of touched.values()) await showNewest(db, person, type, entry, field)
+    await recordAll(db, told)
+    return added
+  })
+}
+
 export async function deleteItemForGood(tools: Tools, person: Person, id: string, itemId: string) {
   needs(person, 'purge')
   await save(tools.db, async db => {
@@ -278,6 +371,7 @@ export async function deleteItemForGood(tools: Tools, person: Person, id: string
     const { item } = await find(db, person, type, entry, itemId)
     if (!item.removed) throw new Refused({ code: 'not_in_trash', message: 'Remove this from the log first.' })
     await deleteItem(db, person.brand.id, itemId)
+    await forgetCopies(db, { entry: id })
     await note(db, person, 'log_deleted', entry, itemId)
   })
   await removeUnused(tools.db, tools.files)
@@ -293,7 +387,7 @@ async function find(db: Db, person: Person, type: StoredType, entry: StoredEntry
 }
 
 /** Turns what someone sends into what is stored. Whatever they leave out stays as it was. */
-async function check(
+export async function check(
   db: Db,
   person: Person,
   { entry, field, now }: { entry: StoredEntry; field: Field | undefined; now: string },
@@ -306,14 +400,31 @@ async function check(
   const next = { ...before }
   // A note can have formatting. A remark beside a value is plain text.
   const kind = field ? 'long_text' : 'rich_text'
-  const text =
-    input.text === undefined ? before.text : ((rules[kind].check(input.text, {} as Field, zone) as string) ?? '')
+  const tidy = (text: string) => (rules[kind].check(text, {} as Field, zone) as string | undefined) ?? ''
+  // Links to what this person wasn't shown go back where their words still are.
+  const texts = [before.text, ...Object.values(before.translations ?? {}).map(each => each.text ?? '')]
+  const isSeen = !field && texts.some(each => each.includes('entry:')) && (await seenAmong(db, person, before.links))
+  const back = (had: string | undefined, text: string, mayKeep?: (id: string) => boolean) =>
+    isSeen && had ? withUnseen(had, text, isSeen, mayKeep) : text
+  const text = input.text === undefined ? before.text : back(before.text, tidy(input.text))
   next.text = text
 
   if (input.at !== undefined && input.at !== (before.day ?? before.at)) {
     const at = momentOf(input.at, zone, now)
-    if (at) Object.assign(next, at)
-    else wrong('invalid_value', 'at', 'The date must be a day, or a moment with its offset, that has been already.')
+    // Said in the place's time, which is how a file writes it too.
+    if (at === 'later')
+      wrong(
+        'invalid_value',
+        'at',
+        `A note can’t be later than now, which is ${localTime(now, zone).slice(0, 16)} in ${zone}.`,
+      )
+    else if (at) Object.assign(next, at)
+    else
+      wrong(
+        'invalid_value',
+        'at',
+        'The date must be a day, such as 2026-12-15, or a moment with its offset, such as 2026-12-15T09:30:00+01:00.',
+      )
   }
   const toEntries = async (given: unknown, at: string, to: Pick<Field, 'name' | 'to' | 'many'>) => {
     next.links = await checkLinks(db, person, to, given, { had: before.links, self: entry.id }, message =>
@@ -351,16 +462,31 @@ async function check(
     next.links = isSame ? before.links : links
   }
   if (!field && text !== before.text) next.files = await filesInText(db, person, text)
-  if (input.translations) next.translations = translate(input.translations, next, kind, person)
+  if (input.translations) next.translations = translate(input.translations, next, tidy, back, person)
   return next
 }
 
+/** Each part of each translation, changed in the same way. */
+const inEach = (translations: Translations, change: (text: string) => string): Translations =>
+  Object.fromEntries(
+    Object.entries(translations).map(([code, parts]) => [
+      code,
+      Object.fromEntries(Object.entries(parts).map(([part, text]) => [part, change(text)])),
+    ]),
+  )
+
 /** A translation says the same as the note, so it can link only to what the note does. */
-function translate(sent: Translations, next: Saying, kind: 'long_text' | 'rich_text', person: Person) {
+function translate(
+  sent: Translations,
+  next: Saying,
+  tidy: (text: string) => string,
+  back: (had: string | undefined, text: string, mayKeep: (id: string) => boolean) => string,
+  person: Person,
+) {
   const problems = checkTranslations(sent, person.brand.languages, 'translations')
-  const tidy = Object.fromEntries(
+  const tidied = Object.fromEntries(
     Object.entries(sent).map(([code, { text = '' }]) => {
-      const said = (rules[kind].check(text, {} as Field, person.brand.timeZone) as string | undefined) ?? ''
+      const said = back(next.translations?.[code]?.text, tidy(text), id => next.links.includes(id))
       const strange = [
         ...entriesIn(said).filter(each => !next.links.includes(each)),
         ...filesIn(said).filter(each => !next.files.includes(each)),
@@ -375,23 +501,26 @@ function translate(sent: Translations, next: Saying, kind: 'long_text' | 'rich_t
     }),
   )
   if (problems.length) throw new Refused(...(problems as [Problem]))
-  const translations = mergeTranslations(next.translations, tidy)
+  const translations = mergeTranslations(next.translations, tidied)
   if (isTranslated(translations)) return translations
   return undefined
 }
 
 /** The log says what has been, so nothing in it can be later than now. Today means now as well. */
-function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' | 'day'> | undefined {
+/** When a note was, or "later" for a time that hasn't come yet. */
+function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' | 'day'> | 'later' | undefined {
   if (isDay(given)) {
     // Where the day begins first, it may be tomorrow already.
     const latest = startValue({ kind: 'date', default: 'now' }, 'Pacific/Kiritimati', new Date(now)) as string
     const today = startValue({ kind: 'date', default: 'now' }, zone, new Date(now)) as string
-    if (given < '1000' || given > latest) return undefined
+    if (given < '1000') return undefined
+    if (given > latest) return 'later'
     return given >= today ? { at: now, day: null } : { at: momentAt(`${given} 12:00`, zone), day: given }
   }
   const at = checkMoment(given, zone)?.at
+  if (!at || at < '1000') return undefined
   // Clocks are never quite the same.
-  if (!at || at < '1000' || Date.parse(at) > Date.parse(now) + 5 * 60_000) return undefined
+  if (Date.parse(at) > Date.parse(now) + 5 * 60_000) return 'later'
   return { at: at < now ? at : now, day: null }
 }
 

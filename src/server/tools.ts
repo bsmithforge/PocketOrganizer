@@ -1,3 +1,4 @@
+import type { Undos } from './actions/file-steps.ts'
 import type { Openings } from './actions/openings.ts'
 import type { Database } from './data/database.ts'
 import type { Sessions } from './data/sign-in.ts'
@@ -13,6 +14,8 @@ export interface Tools {
   files: Storage
   themes: Themes
   openings: Openings
+  /** Undo of each file that was saved a moment ago. */
+  undos: Undos
   /** The most that one file can have, in bytes. */
   mostUpload: number
 }

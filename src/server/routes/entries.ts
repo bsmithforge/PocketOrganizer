@@ -44,7 +44,9 @@ const extra = z
 const values = z
   .record(z.string(), z.unknown())
   .default({})
-  .describe("Values by the key of their field. A link keeps what it points at that you can't see")
+  .describe(
+    "Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words",
+  )
 const extras = z.array(extra).default([]).describe('Fields that only this one has')
 const entryMarker = z
   .string()

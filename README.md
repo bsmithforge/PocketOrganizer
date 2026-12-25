@@ -47,13 +47,13 @@ It is designed around a few simple ideas:
 | Invite people and set access per type | Change choices, dates and switches in lists | Use it by keyboard, on a phone and in dark mode |
 | Turn on translations, channels and dates only where needed | Plan and record sends, with an exact copy of what went out | Back up and restore the database and uploaded files |
 
-The current build also includes a home screen, saved views, boards whose cards move between lanes by pointer, finger or keyboard, a light calendar, bulk changes for up to 100 entries, duplicate entries, file uploads and a documented read/write API. See the [user guide](docs/guide.md) for the screen-by-screen tour.
+The current build also includes a home screen, saved views, boards whose cards move between lanes by pointer, finger or keyboard, a light calendar, bulk changes for up to 100 entries, duplicate entries, file uploads, an entry downloaded as a Markdown file and brought back with a preview of what it changes, and a documented read/write API. See the [user guide](docs/guide.md) for the screen-by-screen tour.
 
 ## What is still being built
 
 The roadmap is deliberately clear about what is not ready yet:
 
-- **Markdown in and out**: export and import entries with a preview of what will change.
+- **Markdown in and out**: export and import many entries, a whole type or a folder, with a preview of what will change.
 - **Collections**: manage a type or view as a tidy folder of Markdown files, including a guide for AI agents.
 - **Local edition**: run the same app in its own window, without hosting a server, or keep a folder on your computer in step with a server.
 - **Connections**: calendar links, API tokens, website channels and signed webhooks.

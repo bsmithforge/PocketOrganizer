@@ -15,6 +15,7 @@ import {
 } from '../../shared/types.ts'
 import { needs, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
+import { forgetCopies } from '../data/as-file.ts'
 import { save } from '../data/database.ts'
 import { addConversion, forgetField } from '../data/history.ts'
 import { newId } from '../data/ids.ts'
@@ -228,6 +229,7 @@ export async function deleteField(
       })
     await clearField(db, typeId, field, 'for good')
     await clearRecords(db, { type: typeId }, fieldId, 'for good')
+    await forgetCopies(db, { type: typeId })
     await forgetField(db, typeId, fieldId)
     // Its boards go back to the default lanes of the type.
     const { lanes, ...rest } = type

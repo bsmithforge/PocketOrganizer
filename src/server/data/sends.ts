@@ -65,6 +65,10 @@ export const readSends = async (db: Database, entry: string, language: string, c
       .execute(),
   )
 
+/** Every send of an entry, in all its cells, the newest first. */
+export const sendsOfEntry = async (db: Database, entry: string) =>
+  readAll(db, await all(db).where('sends.entry_id', '=', entry).execute())
+
 export async function findSend(db: Database, brand: string, id: string): Promise<StoredSend | undefined> {
   const rows = await all(db).where('sends.brand_id', '=', brand).where('sends.id', '=', id).execute()
   return (await readAll(db, rows))[0]
