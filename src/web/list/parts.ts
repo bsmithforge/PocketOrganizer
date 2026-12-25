@@ -24,7 +24,7 @@ import { between, useDates } from '../card/line.ts'
 import { useWords } from '../entry/words.ts'
 import { useLanguages, useMe } from '../screens/shell.tsx'
 import { labelText } from '../sending/label.ts'
-import { channelName, useChannels } from '../sending/read.ts'
+import { useChannels } from '../sending/read.ts'
 import { formatDate, formatWhen, languageName } from '../text/format.ts'
 
 export type Named = Part & {
@@ -61,7 +61,7 @@ export function useParts(type: EntryType, withExtras = true): Named[] {
     if (isFact(part.ref)) return { ...part, name: t(`list.${part.ref.replace('entry:', '') as 'added'}`) }
     const cell = cellOf(part.ref)
     if (cell) {
-      const channel = channelName(usual.find(each => each.id === cell.channel)!)
+      const channel = usual.find(each => each.id === cell.channel)!.name
       const name =
         rows.length > 1 ? t('sending.cellTitle', { channel, language: languageName(cell.language) }) : channel
       const options = part.options!.map(each => ({ ...each, name: t(`sending.states.${each.id as 'due'}`) as string }))

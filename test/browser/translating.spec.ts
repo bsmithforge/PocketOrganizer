@@ -151,7 +151,7 @@ test('each French value is on the same line as its English one', async ({ page }
     expect(Math.abs(english! - french!), `${english} and ${french}`).toBeLessThan(1.5)
 })
 
-test('setup names stay canonical while content uses French', async ({ page }) => {
+test('steps have the same names in French, and choosing one there works for every language', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const type = await sheep(page, [
     { name: 'Name', kind: 'text', title: true, perLanguage: true },
@@ -164,7 +164,6 @@ test('setup names stay canonical while content uses French', async ({ page }) =>
   await page.getByRole('link', { name: 'Change this type' }).click()
   await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(0)
 
-  // Setup names stay canonical, and choosing a value works for every language.
   await page.goto(`/entries/${id}?language=fr`)
   await expect(steps(page, 'Stage').getByRole('button', { name: 'Finished' })).toBeVisible()
   await expect(steps(page, 'Stage').getByRole('button', { name: 'Idea' })).toBeVisible()

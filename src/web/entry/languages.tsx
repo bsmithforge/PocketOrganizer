@@ -12,12 +12,6 @@ export { useLanguages }
 
 import { languageName } from '../text/format.ts'
 
-/** The languages that entry notes and file descriptions can be translated into. */
-export function useOtherLanguages() {
-  const { languages, language } = useMe()
-  return languages.filter(each => each !== language)
-}
-
 /** How a tab of a language looks, above an entry or a list. */
 export const languageTab =
   '-mb-px rounded-t-md border-transparent border-b-2 px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:border-primary aria-[current=page]:font-medium aria-[current=page]:text-foreground'
@@ -32,6 +26,12 @@ export function useEntryIn(id: string | undefined, type: Pick<EntryType, 'langua
     // It shares its key with the screen of the entry, which must never open on an old copy. The longest time wins.
     gcTime: 0,
   }).data
+}
+
+/** The languages that notes and files can be translated into. They are written in the default one. */
+export function useOtherLanguages() {
+  const { languages, language } = useMe()
+  return languages.filter(each => each !== language)
 }
 
 export function LanguageTabs({

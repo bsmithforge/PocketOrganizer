@@ -5,10 +5,10 @@ import { daysFrom } from '../../shared/calendar.ts'
 import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { type Grid, today } from '../../shared/sending.ts'
-import type { EntryType, Field } from '../../shared/types.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { hereZone } from '../calendar/days.ts'
 import { useMe } from '../screens/shell.tsx'
-import { channelName, useChannels } from '../sending/read.ts'
+import { useChannels } from '../sending/read.ts'
 import { formatClock, languageName, locale } from '../text/format.ts'
 import { type Card, type CardEntry, cardOf, type Next } from './content.ts'
 import { useLine } from './line.ts'
@@ -48,12 +48,11 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
   const zone = hereZone()
   const card = cardOf(entry, type, { zone: timeZone, here: zone, grid, channels, listed: !whole })
   const now = today(timeZone)
-  const name = (field: Field) => field.name
 
   const say = (next: Next) => {
     switch (next.is) {
       case 'needed':
-        return t('card.needed', { name: name(next.field) })
+        return t('card.needed', { name: next.field.name })
       case 'unwritten':
         return t('card.unwritten', { language: languageName(next.language) })
       case 'date': {
@@ -67,13 +66,13 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
           return t('card.underWay', { when: day ? at(day, until.at) : formatClock(until.at!) })
         }
         if (next.days > 1)
-          return t('card.dateIn', { name: name(next.field), count: next.days, day: dayIn(next.day, today(zone)) })
-        return at(t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: name(next.field) }), next.at)
+          return t('card.dateIn', { name: next.field.name, count: next.days, day: dayIn(next.day, today(zone)) })
+        return at(t(next.days ? 'card.dateTomorrow' : 'card.dateToday', { name: next.field.name }), next.at)
       }
     }
     const channel = channels?.find(each => each.id === next.channel)
     // Only plans in the language it is shown in come next, so the channel's name is enough.
-    const where = channel ? channelName(channel) : ''
+    const where = channel?.name ?? ''
     if (next.is === 'due') return t('card.due', { where })
     const { day, at } = next.planned
     const days = daysFrom(now, day)

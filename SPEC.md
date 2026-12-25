@@ -196,6 +196,7 @@ These are the templates' starting points. Any type can use any mix, and switches
 
 - **Turning one on** applies to new entries, with an offer to apply it to existing ones. Languages need no offer: existing text already is the version in the language the type was first written in, which is your default language unless you say otherwise, and the other languages start empty.
 - **Turning one off** hides the feature and keeps its data. While Sending is off, nothing of that type is announced as due or given to a website.
+- **A language changes what entries say,** not what things are called. An entry's title and fields that vary, the text of its extra fields, its notes and remarks, and its text for a channel can be written in each language, and so can the name and description of a file. Types, fields, choices, views and channels have one name, the same in every language.
 
 ### Who can see a type
 
@@ -212,7 +213,7 @@ A single choice can have an order, so it works as a stage: idea, started, finish
 Each field has a label, a key used in files and the API, optional help text, and these settings:
 
 - **Required.** An entry can always be saved unfinished. Missing fields are pointed out on the entry's Next line, and again when something is marked sent, but never stop it
-- **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, like a name, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
+- **Varies by language.** Only for types with Languages. Title and body do. An extra field that holds text is translated beside its value instead, and other extra fields are the same in every language. Date and category usually don't, so they are entered once
 - **Shared.** Whether it goes out with what is sent, and whether a website may receive it. On at first for types with Sending, except email and phone. Off for all others. Something sent that links to a type with nothing shared, such as a post's author, brings it along only as "a private entry". Asking which of its fields to share comes in phase 3, with websites
 - **Running.** New values are added with a date, and the old ones stay (section 6)
 - **Default value**
@@ -571,7 +572,7 @@ Deleted entries go to a trash for 30 days, including those deleted through the A
 
 ### Building types
 
-Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the page of an entry can be tried out at any time before saving. Switches are lines that say how they stand, and open when chosen. Names of setup parts stay in the interface language; entry text, notes and file descriptions can be translated.
+Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the page of an entry can be tried out at any time before saving. Switches are lines that say how they stand, such as "English and French", and open when chosen.
 
 ### Everywhere
 
@@ -688,6 +689,7 @@ We had outgrown the old setup...
 - With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
 - `type`, `id`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false".
+- A field is named by its key and a choice by its name, the same in the file of every language.
 - The exact copies kept with each send are in the backup archive, not in these files.
 
 The log and extra fields are kept with the entry. This one belongs to a type someone made for a sanctuary. For types with Languages, they go in the same file as the fields that don't vary.
@@ -1066,7 +1068,7 @@ The first account is also the install administrator, who can add brands, set up 
 
 These can be set in settings or by environment variables. Each brand has its own look. A custom domain per brand comes after version 1.
 
-The interface text goes through a translation layer from the start. Version 1 ships in English, with French as the first translation to follow. User-defined setup names stay in one language; translations are for content inside entries, notes and files.
+The interface text goes through a translation layer from the start. Version 1 ships in English, with French as the first translation to follow.
 
 ## 18. Data model
 
@@ -1109,7 +1111,6 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | `collection_files` | Collection, entry, language, path, fingerprint, and the marker it last matched |
 | `collection_clashes` | File, entry, both versions and the one they started from, and how it was settled |
 | `activity` | Which person or token did what, when |
-| `setup_translation_archive` | Retired translations of setup names, kept for recovery while the pre-release schema settles |
 
 For a type without Languages, `main` is stored in place of the language.
 
@@ -1121,7 +1122,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 1: keep track of anything.** The detailed plan is in [docs/phase-1.md](docs/phase-1.md). Two of the riskiest parts are already measured: failed saves undo everything, and filtering by any field is fast. It starts by proving the third, that imported content survives the editor. Then container, a simple backup command, setup, sign-in, people and permissions, types, entries, running notes and fields, extra fields, links, the editor, uploads, history, and saved views. Ends with a check: starting from Blank, people can define several unrelated types, such as songs, craft projects and animals, in a few minutes each. Works as a single brand, with brands and languages already in the database and tests.
 
-**Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, content translations, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
+**Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages and translations, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
 **Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
 
@@ -1149,7 +1150,8 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Filtering, sorting, grouping | By any field, at any time, saved as views. Nothing to set up |
 | Home screen | Widgets that each person arranges: lists of their things, a light calendar and more |
 | Calendar | A light one, as a widget that opens to a full month. Dates can also go to your own calendar app, one way |
-| Translations | Entry text, notes, file names and descriptions, and other content can have them. Type, field, option, view and channel names are setup labels in one language |
+| Translations (25 December 2026) | Only of what entries, notes and files say, as section 5 says. Types, fields, choices, views and channels have one name. Until then their names could be translated too, which put a list of names in each language in the type builder and in the dialogs of views and channels. Decided by the maintainer |
+| Names translated before (25 December 2026) | Kept in the database, and never read or shown. Types, views and channels keep theirs where they were, in a column that nothing writes any more. An update moves those of fields and choices into their type's, because saving a type writes its fields again. Nothing more is needed: what nothing reads can't be shown, and what nothing writes can't be lost. Copies of what was sent keep the names they went out with. Chosen by the assistant, as the maintainer left the corrections to it |
 | Missing required fields | A warning when something is marked as sent, not a stop |
 | Backend | Our own, built into the app. No dependency on a backend platform |
 | Language and framework | Node.js with React. Not Next.js |

@@ -8,7 +8,7 @@ import { PeekLink } from '../card/peek.tsx'
 import { lead, line } from '../home/frame.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { channelName, useChannels } from '../sending/read.ts'
+import { useChannels } from '../sending/read.ts'
 import { formatClock, formatDay, formatShortDay, languageName, zoneName } from '../text/format.ts'
 import { hereZone, spanOf } from './days.ts'
 
@@ -25,7 +25,7 @@ export function useWords() {
       : formatClock(at)
   const where = (channel: string, language: string) => {
     const found = channels.find(each => each.id === channel)
-    const name = found ? channelName(found) : ''
+    const name = found?.name ?? ''
     return languages.length > 1 ? t('sending.cellTitle', { channel: name, language: languageName(language) }) : name
   }
   return (item: CalendarItem, day?: string) => {

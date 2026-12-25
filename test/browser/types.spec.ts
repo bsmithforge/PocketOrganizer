@@ -344,7 +344,6 @@ test('the builder keeps each switch to one line that says how it stands', async 
     }),
   )
   expect(new Set(ends).size, `ends at ${ends.join(', ')}`).toBe(1)
-  await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(0)
 
   // A field says only what is not as usual for it: here, which are shared with what is sent.
   const notes = page.locator('[data-field]')

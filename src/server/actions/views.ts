@@ -12,7 +12,7 @@ import * as stored from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { seenTypes } from './entries.ts'
 import { checkShape } from './find.ts'
-import { findType } from './types.ts'
+import { findType, isLanes } from './types.ts'
 
 interface NewView {
   type: string
@@ -41,11 +41,7 @@ const mentioned = (type: StoredType, { conditions }: Shape) =>
  * field is back. Only what is kept falls back: a field that someone sends is checked.
  */
 function lanesThere(type: StoredType, shape: Shape): Shape {
-  if (
-    shape.lanes === undefined ||
-    type.fields.some(each => each.id === shape.lanes && each.kind === 'choice' && !each.hidden)
-  )
-    return shape
+  if (shape.lanes === undefined || isLanes(type.fields, shape.lanes)) return shape
   const { lanes: _, ...rest } = shape
   return rest
 }

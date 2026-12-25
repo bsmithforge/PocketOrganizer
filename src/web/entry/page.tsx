@@ -57,10 +57,9 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isFirst = !language || language === type.language
-  const shown = type
-  const fields = shown.fields
+  const fields = type.fields
   const title = fields.find(each => each.title)!
-  const steps = stepsField(shown)
+  const steps = stepsField(type)
   const main = mainText(fields)
   const texts = fields.filter(
     each => !each.hidden && (each.kind === 'long_text' || (each.kind === 'rich_text' && each.id !== main?.id)),
@@ -155,7 +154,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
       {trashed && entry && <InTrash type={type} entry={entry} />}
       <article {...panel('box', '@container flex flex-col gap-7 px-5 py-6 sm:px-9 sm:py-9')} data-entry>
         <Face
-          type={shown}
+          type={type}
           entry={{
             values: Object.fromEntries(type.fields.map(each => [each.key, shownValue(each)])),
             linked: form.linked,
@@ -188,10 +187,10 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
             )
           }
         />
-        {canWrite && !trashed && <Catch type={shown} form={form} />}
+        {canWrite && !trashed && <Catch type={type} form={form} />}
         {isFirst ? (
           <Lines
-            type={shown}
+            type={type}
             form={form}
             canWrite={canWrite}
             entry={entry}
@@ -208,7 +207,6 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
               <Pairs
                 entry={entry}
                 type={type}
-                shown={shown}
                 language={language!}
                 form={form}
                 canWrite={canWrite && !trashed}
@@ -220,7 +218,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
         {type.sending && entry && !trashed && (
           <div data-slot="where-it-goes">
             <Suspense>
-              <SendGrid type={shown} entry={entry} reach={reaching} {...(saving ? { before } : {})} />
+              <SendGrid type={type} entry={entry} reach={reaching} {...(saving ? { before } : {})} />
             </Suspense>
           </div>
         )}

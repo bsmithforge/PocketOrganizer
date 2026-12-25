@@ -68,7 +68,7 @@ export const extraKinds = [
 
 /**
  * Whether a field of an entry's own has its value in each language. It belongs to that one entry, so it
- * is translated like a name, beside the original. Other kinds are the same in every language.
+ * is translated beside the original, as a note or a file is. Other kinds are the same in every language.
  */
 export const isTranslatable = ({ kind, running }: Pick<ExtraField, 'kind' | 'running'>) =>
   !running && (kind === 'text' || kind === 'long_text')

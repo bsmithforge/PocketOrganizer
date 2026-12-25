@@ -18,7 +18,6 @@ import { notify } from '../parts/notice.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { Formatted } from '../write/formatted.tsx'
-import { channelName } from './read.ts'
 
 import { type Cell, cellPath, refresh, sendsKey } from './work.ts'
 
@@ -159,7 +158,7 @@ export function CopyForPosting(cell: Action) {
               )}
             </div>
             {!post.formatted && (
-              <p className="text-muted-foreground">{t('sending.copyPlain', { name: channelName(cell.channel) })}</p>
+              <p className="text-muted-foreground">{t('sending.copyPlain', { name: cell.channel.name })}</p>
             )}
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="outline" size="sm" disabled={copy.isPending} onClick={() => copy.mutate()}>
@@ -296,7 +295,7 @@ function WentOut({ cell, send }: { cell: Cell; send: Send }) {
       ))}
       {copy.text && (
         <div className="flex flex-col gap-1">
-          <dt className="text-muted-foreground">{t('sending.text', { name: channelName(cell.channel) })}</dt>
+          <dt className="text-muted-foreground">{t('sending.text', { name: cell.channel.name })}</dt>
           <dd className="break-words whitespace-pre-wrap">{copy.text}</dd>
         </div>
       )}

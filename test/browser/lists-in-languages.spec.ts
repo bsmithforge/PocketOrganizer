@@ -18,7 +18,7 @@ const views = (page: Page) => page.getByRole('navigation', { name: 'Views' })
 /** The names in a list, from top to bottom. */
 const names = (page: Page) => page.getByRole('table').getByRole('cell').getByRole('link')
 
-/** Songs written in English first, with content that can also be written in French. */
+/** Songs written in English first, and in French too. */
 async function addSongs(page: Page) {
   const type = await addType(page, {
     name: 'Song',
@@ -111,7 +111,9 @@ test('a type without languages shows no tabs', async ({ page }) => {
   await expect(tabs(page)).toHaveCount(0)
 })
 
-test('the French list keeps setup names, and falls back to English titles', async ({ page }) => {
+test('the French list has the same names for the type, its fields and choices, and falls back to English titles', async ({
+  page,
+}) => {
   const type = await addSongs(page)
   const tide = await addEntry(page, type, { name: 'Tide', stage: 'Idea' })
   const salt = await addEntry(page, type, { name: 'Salt', stage: 'Finished' })
@@ -195,7 +197,7 @@ test('search finds words that are only in French, and opens the entry in French'
   await expect(page.getByRole('textbox', { name: /^Lyrics/ })).toHaveValue('Une lanterne dans la baie')
 })
 
-test('a view keeps one name in every language list', async ({ page }) => {
+test('a view has the same name in the French list', async ({ page }) => {
   const type = await addSongs(page)
   await addEntry(page, type, { name: 'Tide' })
   const view = await page.request.post('/api/v1/views', {

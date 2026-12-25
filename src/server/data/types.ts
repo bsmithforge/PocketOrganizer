@@ -13,15 +13,6 @@ export interface StoredType extends Omit<EntryType, 'fields' | 'level' | 'entrie
   fields: StoredField[]
 }
 
-type LegacyOption = { id: string; name: string; hidden: boolean; translations?: unknown }
-type LegacyField = Omit<StoredField, 'options'> & { translations?: unknown; options?: LegacyOption[] }
-
-const withoutSetupTranslations = (fields: LegacyField[]): StoredField[] =>
-  fields.map(({ translations: _fieldTranslations, options, ...field }) => ({
-    ...field,
-    ...(options ? { options: options.map(({ translations: _optionTranslations, ...option }) => option) } : {}),
-  }))
-
 /** Every type in a brand, with only what decides who can see it. */
 export async function typesIn(db: Database, brand: string): Promise<Openness[]> {
   const rows = await db
@@ -51,7 +42,7 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
     channels: readJson(each.channels),
     calendar: each.calendar === 1,
     dates: readJson(each.dates),
-    fields: withoutSetupTranslations(readJson(each.fields)),
+    fields: readJson(each.fields),
   }))
 }
 

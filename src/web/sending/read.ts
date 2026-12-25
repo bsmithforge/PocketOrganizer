@@ -14,7 +14,5 @@ export const useChannels = (enabled = true) =>
     enabled,
   })
 
-export const channelName = (channel: Channel) => channel.name
-
 /** Where an entry goes. Its page and its card read it the same way. */
 export const gridKey = (entry: string) => ['releases', entry]

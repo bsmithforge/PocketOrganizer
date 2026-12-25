@@ -44,7 +44,7 @@ onBothEngines('search in other languages', db => {
     expect(by(cherry.id)!.text).toContain('deutsch')
   })
 
-  test('finds entries by the canonical name of an option', async () => {
+  test('finds entries by the name of an option', async () => {
     const { found, apple, banana, cherry } = await setUp(db())
     expect(ids(await found('happy'))).toEqual([apple.id, banana.id].sort())
     expect(ids(await found('happy banana'))).toEqual([banana.id])

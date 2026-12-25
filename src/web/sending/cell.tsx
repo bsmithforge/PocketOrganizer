@@ -14,7 +14,6 @@ import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useUnsaved } from '../unsaved.ts'
-import { channelName } from './read.ts'
 import { CopyForPosting, SendList } from './sends.tsx'
 import { type Cell as Address, cellPath, refresh } from './work.ts'
 
@@ -109,12 +108,12 @@ export function Details({ title, close, ...cell }: DetailsProps) {
             }}
           >
             <PlusIcon aria-hidden className="size-3.5" />
-            {t('sending.text', { name: channelName(channel) })}
+            {t('sending.text', { name: channel.name })}
           </button>
         )}
         {mayWrite && isOpen && (
           <Row>
-            <FieldLabel htmlFor={id}>{t('sending.text', { name: channelName(channel) })}</FieldLabel>
+            <FieldLabel htmlFor={id}>{t('sending.text', { name: channel.name })}</FieldLabel>
             <Textarea
               ref={box}
               id={id}

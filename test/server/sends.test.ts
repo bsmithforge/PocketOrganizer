@@ -155,7 +155,6 @@ onBothEngines('marking a cell as sent', db => {
     expect(done.status).toBe(201)
     expect(done.json.missing).toEqual([{ id: expect.any(String), name: 'Code' }])
     expect((await sends(entry.id, 'en', blog.id))[0]!.missing).toHaveLength(1)
-    // Field names are part of the interface, so they stay canonical in every content language.
     await write(entry.id, { code: 'C' })
     expect((await sendOf(owner, entry.id, 'en', blog.id)).json.missing).toEqual([])
   })
@@ -174,7 +173,7 @@ onBothEngines('marking a cell as sent', db => {
 })
 
 onBothEngines('the copy of a send', db => {
-  test('has the shared fields that have something, named canonically and with the options used', async () => {
+  test('has the shared fields that have something, by their one name and with the options used', async () => {
     const { make, write, blog, mark, option, setField, article } = await setUp(db())
     const entry = await make({ name: 'Hi', code: 'C', note: 'secret', mail: 'a@b.co', mood: option('Happy') })
     await write(entry.id, { name: 'Salut', code: 'CF', summary: 'Court' }, 'fr')

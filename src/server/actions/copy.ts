@@ -59,7 +59,7 @@ export const missingIn = (type: StoredType, entry: Held): Missing[] =>
     .filter(each => each.required && !each.hidden && isEmpty(storedValue(each, entry)))
     .map(each => ({ id: each.id, name: each.name }))
 
-/** A field as it went out, named canonically, with only the options it used. */
+/** A field as it went out, with only the options it used. */
 function copied(field: StoredField, value: unknown): CopiedField {
   const used = new Set([value].flat())
   return {
