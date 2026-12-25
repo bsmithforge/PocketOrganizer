@@ -34,6 +34,7 @@ export function toolsFor(db: Database, address = ''): Tools {
     files: folderStorage(places(folder)),
     themes: folderThemes(places(folder).themes),
     openings: new Map(),
+    undos: new Map(),
     mostUpload: 1024 * 1024,
   }
   folders.set(tools, folder)

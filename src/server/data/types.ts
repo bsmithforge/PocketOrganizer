@@ -1,7 +1,7 @@
 // Types, and the fields each one has.
 
 import type { Openness } from '../../shared/access.ts'
-import type { EntryType, Field } from '../../shared/types.ts'
+import type { EntryType, Field, LanguageFiles } from '../../shared/types.ts'
 import type { Database } from './database.ts'
 import { newId } from './ids.ts'
 import { readJson } from './tables.ts'
@@ -28,14 +28,15 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   const rows = await db
     .selectFrom('types')
     .select(['id', 'key', 'name', 'plural', 'icon', 'color', 'private', 'fields', 'guidance', 'languages', 'language'])
-    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'lanes', 'marker'])
+    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'lanes', 'language_files', 'marker'])
     .where('brand_id', '=', brand)
     .$if(id !== undefined, query => query.where('id', '=', id!))
     .orderBy('id')
     .execute()
-  return rows.map(({ lanes, ...each }) => ({
+  return rows.map(({ lanes, language_files, ...each }) => ({
     ...each,
     ...(lanes ? { lanes } : {}),
+    ...(language_files ? { languageFiles: language_files as LanguageFiles } : {}),
     private: each.private === 1,
     languages: each.languages === 1,
     sending: each.sending === 1,
@@ -78,12 +79,18 @@ export const hasEntries = async (db: Database, type: string) =>
 
 const titleOf = (fields: StoredField[]) => fields.find(each => each.title)!.id
 
-export async function addType(db: Database, brand: string, type: Omit<StoredType, 'id' | 'marker'>, madeBy: string) {
+export async function addType(
+  db: Database,
+  brand: string,
+  { languageFiles, ...type }: Omit<StoredType, 'id' | 'marker'>,
+  madeBy: string,
+) {
   const id = newId()
   await db
     .insertInto('types')
     .values({
       ...type,
+      language_files: languageFiles === 'first_language_first' ? languageFiles : null,
       id,
       brand_id: brand,
       private: type.private ? 1 : 0,
@@ -106,11 +113,16 @@ export async function addType(db: Database, brand: string, type: Omit<StoredType
 }
 
 /** Returns false when someone else changed the type first. */
-export async function changeType(db: Database, brand: string, { id, marker, fields, ...type }: StoredType) {
+export async function changeType(
+  db: Database,
+  brand: string,
+  { id, marker, fields, languageFiles, ...type }: StoredType,
+) {
   const { numUpdatedRows } = await db
     .updateTable('types')
     .set({
       ...type,
+      language_files: languageFiles === 'first_language_first' ? languageFiles : null,
       private: type.private ? 1 : 0,
       languages: type.languages ? 1 : 0,
       sending: type.sending ? 1 : 0,

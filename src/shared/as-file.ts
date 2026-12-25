@@ -1,9 +1,9 @@
 // What the API says about an entry as a file, for the server and the interface alike.
 
-import type { ExtraField, Linked } from './entries.ts'
+import type { Entry, ExtraField, Linked } from './entries.ts'
 import type { Problem } from './errors.ts'
 import type { FileInfo } from './files.ts'
-import type { Kind } from './types.ts'
+import type { Kind, LanguageFiles } from './types.ts'
 
 /** An item of the log as a file brings it, with the key of its field, or the ID of one of the entry's own. */
 export interface FileItem {
@@ -33,6 +33,8 @@ interface Changing<T> {
   becomes?: T
   /** Changed in the app too, since the file was given out. Nothing is saved until someone chooses. */
   clash?: boolean
+  /** In a file with every language, the code of the language it changes, when it doesn't change every one. */
+  language?: string
 }
 
 /** One thing a file would change. Values are as the API gives them, with IDs for options, entries and files. */
@@ -64,10 +66,14 @@ export interface FileUnknown {
 export interface FilePreview {
   /** Send it back to save, so that nothing is saved if the entry changed in between. */
   marker: string
-  /** The code of the language the file is in, for a type with languages. */
+  /** The code of the language the file is in, for a type with languages, unless it holds every language. */
   language?: string
+  /** How the file holds its languages, when the type writes its files the other way. It is read all the same. */
+  otherLayout?: LanguageFiles
   /** Whether it was compared with the copy of the file that was given out, so that changes made since stay. */
   known: boolean
+  /** When that copy was given out. */
+  downloaded?: string
   /** Each refuses the whole file. */
   mistakes: Problem[]
   changes: FileChange[]
@@ -86,4 +92,13 @@ export interface FileChoices {
   keep?: Record<string, 'file' | 'here'>
   /** For each name the type doesn't know: keep it as a field of this entry's own, or leave it out. */
   unknown?: Record<string, 'keep' | 'leave'>
+}
+
+/** What saving a file did. */
+export interface FileSaved {
+  entry: Entry
+  /** How many changes were saved. */
+  count: number
+  /** Takes it all back, for a while, if nothing changed since. Missing when nothing changed. */
+  undo?: string
 }

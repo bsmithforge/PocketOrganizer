@@ -666,27 +666,56 @@ The page of an entry (section 9) and its file say the same. Whatever someone can
 ---
 type: blog-post
 id: 01KCH8Z5W3
+key: why-we-moved
 language: en
 title: Why we moved
 category: Behind the scenes
 author: person/sam-lee
 date: 2026-12-15
 releases:
-  blog:
+  Blog:
     sent:
-      - at: 2026-12-15T09:00:00-05:00
-        link: https://example.com/why-we-moved
-  linkedin:
-    planned: 2026-12-16T12:00:00-05:00
+      - { at: 2026-12-15 09:00, by: Sam Lee, link: https://example.com/why-we-moved }
+  LinkedIn:
+    planned: 2026-12-16 12:00
     hold: true
-    text: |
-      We finally moved. Here is what we learned.
+    text: We finally moved. Here is what we learned.
+_version: 3f9a1c07
 ---
 
 We had outgrown the old setup...
 ```
 
 - A type with Languages says how its entries are written: one file for each language, the Default, or every language in one file, with the first language first and each other one after it. Downloading an entry written one file for each language gives the language being read, such as `why-we-moved.fr.md`.
+- With every language in one file, the top holds the first language as in a file of its own. Each other language follows under its code, with only the fields that differ in it and its `releases`. Its text comes after the first one's, below a line that names it:
+
+  ```markdown
+  ---
+  type: blog-post
+  id: 01KCH8Z5W3
+  key: why-we-moved
+  language: en
+  title: Why we moved
+  category: Behind the scenes
+  releases:
+    Blog:
+      planned: 2026-12-16 09:00
+  fr:
+    title: Pourquoi nous avons déménagé
+    releases:
+      Blog:
+        planned: 2026-12-17 09:00
+  _version: 9b40c2e1
+  ---
+
+  We had outgrown the old setup...
+
+  <!-- language: fr -->
+
+  Notre ancien local était devenu trop petit...
+  ```
+
+  A language the file leaves out stays as it is. A type can only keep every language in one file while none of its fields is named like a language, such as `fr`.
 - With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
 - `type`, `id`, `key`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it. Channels are written under `releases` by their names.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false". From phase 3, step 2, front matter in TOML, between `+++` lines, is read too.
@@ -702,18 +731,24 @@ The log and extra fields are kept with the entry. This one belongs to a type som
 ---
 type: animal
 id: 01KCH9C2T7
+key: juniper
 name: Juniper
 species: Goat
 arrived: 2026-09-28
 weight: 13.1
+photo: files/01KCH9F0A2/juniper.jpg
+friends: [animal/marigold, animal/pip]
 extra:
   - { name: Favorite treat, kind: text, value: Apples }
 log:
   - { at: 2026-12-01, by: Alex, field: weight, value: 13.1 }
-  - { at: 2026-11-12, by: Jo, text: Limping on the left front leg. Vet booked. }
+  - { at: 2026-11-12 08:30, by: Jo, text: Limping on the left front leg. Vet booked. }
   - { at: 2026-11-01, by: Alex, field: weight, value: 12.4 }
+_version: 5d1e2a90
 ---
 ```
+
+A link is written as the type's short name and the entry's, and a file as where the app keeps it. A link to an entry someone can't see is left out of their file, and kept when the file comes back.
 
 ### A type
 
@@ -751,7 +786,7 @@ Matching uses `id` first, then type, key and language. Unknown names are never d
 
 ### Exporting
 
-One entry, a view or everything, as a file or zip. One entry is downloaded with "Download as a file" in the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry, or chosen with "Update from a file…", shows what it would change before anything is saved, like any import. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
+One entry, a view or everything, as a file or zip. One entry is downloaded with "Download as a file" in the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry, or chosen with "Update from a file…", shows what it would change before anything is saved, like any import. Once it is saved, Undo takes all of it back, until something else changes the entry. Someone who may only look can download an entry, but not update it from a file. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
 
 ### Working with AI agents
 

@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { levels } from '../../shared/access.ts'
 import type { ActivityItem } from '../../shared/activity.ts'
 import { subjects, told } from '../../shared/activity.ts'
-import type { FileCell, FileChange, FileItem, FilePreview, FileUnknown } from '../../shared/as-file.ts'
+import type { FileCell, FileChange, FileItem, FilePreview, FileSaved, FileUnknown } from '../../shared/as-file.ts'
 import type { Look, Settings } from '../../shared/brand.ts'
 import type { CalendarItem, CalendarPage, ToSend } from '../../shared/calendar.ts'
 import type {
@@ -30,7 +30,7 @@ import type { Invitation, LinkPurpose, Member, NewLink, Session } from '../../sh
 import type { Channel, Copy, Grid, Post, Release, Send } from '../../shared/sending.ts'
 import type { Story, StoryItem } from '../../shared/story.ts'
 import type { Theme } from '../../shared/themes.ts'
-import type { Conversion, EntryType, Field } from '../../shared/types.ts'
+import { type Conversion, type EntryType, type Field, languageLayouts } from '../../shared/types.ts'
 import {
   type Board,
   displays,
@@ -224,6 +224,12 @@ export const entryType = named<EntryType>()(
       .describe(
         'The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first',
       ),
+    languageFiles: z
+      .enum(languageLayouts)
+      .optional()
+      .describe(
+        'How its entries are written as files in several languages, when it is every language in one file, the first language first. Without it, one file for each language',
+      ),
     marker,
     level: z.enum(levels).describe('What you may do with its entries'),
     entries: count.describe('Apart from those in the trash'),
@@ -298,6 +304,9 @@ const changing = <S extends z.ZodType>(shape: S) => ({
     .boolean()
     .optional()
     .describe('Changed here too since the file was given out. Nothing is saved until someone chooses'),
+  language: text
+    .optional()
+    .describe("In a file with every language, the code of the language it changes, when it doesn't change every one"),
 })
 const fileItem = named<FileItem>()(
   'FileItem',
@@ -346,10 +355,21 @@ export const filePreview = named<FilePreview>()(
   'FilePreview',
   z.strictObject({
     marker: text.describe('Send it back to save it. Refused if the entry changed in between'),
-    language: text.optional().describe('The code of the language the file is in. Only for types with languages'),
+    language: text
+      .optional()
+      .describe(
+        'The code of the language the file is in. Only for types with languages, unless it holds every language',
+      ),
+    otherLayout: z
+      .enum(languageLayouts)
+      .optional()
+      .describe(
+        'How the file holds its languages, when the type writes its files the other way. It is read all the same',
+      ),
     known: z
       .boolean()
       .describe('Whether it was compared with the copy that was given out, so that changes made here since stay'),
+    downloaded: time.optional().describe('When that copy was given out'),
     mistakes: z.array(problem).describe('Each keeps the whole file out'),
     changes: z.array(fileChange),
     unknown: z
@@ -368,6 +388,16 @@ export const filePreview = named<FilePreview>()(
     notices: z.array(text).describe('What is worth saying once, such as a time that was written with an offset'),
     linked: z.array(linked).describe('Everything the changes link to'),
     files: z.array(fileInfo).describe('Every file in the changes'),
+  }),
+)
+export const fileSaved = named<FileSaved>()(
+  'FileSaved',
+  z.strictObject({
+    entry,
+    count: count.describe('How many changes were saved'),
+    undo: text
+      .optional()
+      .describe('Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed'),
   }),
 )
 const groupValue = z.union([z.string(), z.number(), z.boolean(), z.null()])

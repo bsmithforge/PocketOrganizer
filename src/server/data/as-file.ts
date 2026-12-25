@@ -91,16 +91,16 @@ export async function keepDownload(db: Database, given: Download) {
 export async function findDownload(
   db: Database,
   { entry, language, user, version }: Pick<Download, 'entry' | 'language' | 'user' | 'version'>,
-): Promise<{ file: string; state: unknown } | undefined> {
+): Promise<{ file: string; state: unknown; madeAt: string } | undefined> {
   const row = await db
     .selectFrom('downloads')
-    .select(['file', 'state'])
+    .select(['file', 'state', 'made_at'])
     .where('entry_id', '=', entry)
     .where('language', '=', language)
     .where('user_id', '=', user)
     .where('version', '=', version)
     .executeTakeFirst()
-  return row && { file: row.file, state: readJson(row.state) }
+  return row && { file: row.file, state: readJson(row.state), madeAt: row.made_at }
 }
 
 /** Takes out the copies that hold what is deleted for good: of an entry, of every entry of a type, or naming a file. */

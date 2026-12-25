@@ -25,6 +25,7 @@ import { current, extrasOf, unsaved } from './draft.ts'
 import { CopyNote } from './duplicate.tsx'
 import { Face } from './face.tsx'
 import type { FormState } from './fields.tsx'
+import { useFromFile } from './from-file.tsx'
 import { LanguageSwitch, typeIn, useEntryIn } from './languages.tsx'
 import { focusBack } from './line.tsx'
 import { inLines, Lines } from './lines.tsx'
@@ -78,6 +79,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
     enabled: Boolean(type.sending && entry && !trashed),
   })
   const before = saving ? saving.saver.finish : async () => true
+  const fromFile = useFromFile({ entry, type: shown, language, before, onChanged })
   const shownValue = (field: Field) => (field.running ? form.newest(field.id).value : current(form.draft, field.id))
   const name = String(current(form.draft, title.id) ?? '') || (entry?.title ?? '')
   const isBare =
@@ -146,6 +148,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
                 // In the trash it only leads to its versions and its short name.
                 canWrite={canWrite && !trashed}
                 before={before}
+                onUpdate={fromFile.choose}
               />
             )}
           </div>
@@ -189,7 +192,8 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
             )
           }
         />
-        {canWrite && !trashed && <Catch type={shown} form={form} />}
+        {canWrite && !trashed && <Catch type={shown} form={form} {...(entry ? { onFile: fromFile.open } : {})} />}
+        {canWrite && !trashed && fromFile.dialog}
         {isFirst ? (
           <Lines
             type={shown}

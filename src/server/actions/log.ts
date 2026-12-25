@@ -266,23 +266,31 @@ export interface LogChanges {
   add: (SayingInput & { field?: string | undefined })[]
   correct: { id: string; marker: number; input: SayingInput }[]
   remove: string[]
+  /** Items to put back, as Undo does. */
+  restore?: string[] | undefined
 }
 
-export async function changeLogAtOnce({ db }: Tools, person: Person, id: string, { add, correct, remove }: LogChanges) {
-  if (!add.length && !correct.length && !remove.length) return
-  await save(db, async db => {
+/** Returns the IDs of the items it added, in order. */
+export async function changeLogAtOnce(
+  { db }: Tools,
+  person: Person,
+  id: string,
+  { add, correct, remove, restore = [] }: LogChanges,
+): Promise<string[]> {
+  if (!add.length && !correct.length && !remove.length && !restore.length) return []
+  return save(db, async db => {
     const { entry, type, now } = await open(db, person, id)
     const brand = person.brand.id
-    const found = await findItems(db, brand, id, [...correct.map(each => each.id), ...remove])
+    const found = await findItems(db, brand, id, [...correct.map(each => each.id), ...remove, ...restore])
     const touched = new Map<string, Field>()
     const told: Activity[] = []
     const tell = (action: Action, item: string) =>
       told.push({ action, brand, user: person.id, subject: id, details: { type: entry.type, item } })
     const fields = fieldsOf(type, entry)
-    const itemOf = (itemId: string) => {
+    const itemOf = (itemId: string, removed = false) => {
       const item = found.find(each => each.id === itemId)
       const field = fields.find(each => each.id === item?.field)
-      if (!item || item.removed || (item.field && !field)) throw notFound()
+      if (!item || Boolean(item.removed) !== removed || (item.field && !field)) throw notFound()
       if (field) touched.set(field.id, field)
       return { item, field }
     }
@@ -290,6 +298,9 @@ export async function changeLogAtOnce({ db }: Tools, person: Person, id: string,
     for (const itemId of remove) itemOf(itemId)
     await setAllRemoved(db, brand, remove, person.id, now)
     for (const itemId of remove) tell('log_removed', itemId)
+    for (const itemId of restore) itemOf(itemId, true)
+    await setAllRemoved(db, brand, restore, undefined, now)
+    for (const itemId of restore) tell('log_restored', itemId)
 
     for (const { id: itemId, marker, input } of correct) {
       const { item, field } = itemOf(itemId)
@@ -317,10 +328,12 @@ export async function changeLogAtOnce({ db }: Tools, person: Person, id: string,
       const said = await check(db, person, { entry, field, now }, input, start)
       items.push({ ...said, entry: id, field, by: person.id, on: now })
     }
-    for (const made of await addItems(db, brand, items)) tell('log_added', made)
+    const added = await addItems(db, brand, items)
+    for (const made of added) tell('log_added', made)
 
     for (const field of touched.values()) await showNewest(db, person, type, entry, field)
     await recordAll(db, told)
+    return added
   })
 }
 

@@ -127,6 +127,8 @@ export interface Tables {
     dates: ColumnType<string | CalendarDate[], string | undefined, string>
     /** The single choice field whose options are the lanes of its boards, unless a board chose another. */
     lanes: ColumnType<string | null, string | null | undefined, string | null>
+    /** How its entries are written as files, when it isn't one file for each language. */
+    language_files: ColumnType<string | null, string | null | undefined, string | null>
     marker: number
     created_by: string
     created_at: string

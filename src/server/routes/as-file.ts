@@ -2,10 +2,10 @@
 
 import { Hono } from 'hono'
 import { z } from 'zod'
-import { downloadEntry, previewFile, saveFile } from '../actions/as-file.ts'
+import { downloadEntry, previewFile, saveFile, undoFile } from '../actions/as-file.ts'
 import type { Tools } from '../tools.ts'
 import { about } from './about.ts'
-import { entry, filePreview } from './answers.ts'
+import { entry, filePreview, fileSaved } from './answers.ts'
 import { language } from './entries.ts'
 import { disposition } from './files.ts'
 import { readBody, readQuery } from './input.ts'
@@ -26,6 +26,10 @@ const saveShape = z.strictObject({
     .record(z.string(), z.enum(['keep', 'leave']))
     .optional()
     .describe("For each name the type doesn't know: keep it as a field of this entry's own, or leave it out"),
+})
+const undoShape = z.strictObject({
+  undo: z.string().max(100).describe('What saving the file gave, to take it back'),
+  language,
 })
 
 export function fileOfEntryRoutes(tools: Tools) {
@@ -61,12 +65,24 @@ export function fileOfEntryRoutes(tools: Tools) {
       '/entries/:id/file',
       about(
         'edit',
-        'Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here.',
-        { body: saveShape, gives: entry },
+        'Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here. For 10 minutes, the one who saved it can take it all back.',
+        { body: saveShape, gives: fileSaved },
       ),
       async c => {
         const { file, ...choices } = await readBody(c, saveShape)
         return c.json(await saveFile(tools, c.get('person'), c.req.param('id'), file, choices))
+      },
+    )
+    .post(
+      '/entries/:id/file/undo',
+      about(
+        'edit',
+        'Takes back a Markdown file that you saved in this entry, all of it, if nothing changed since. Only for 10 minutes, and only the last one.',
+        { body: undoShape, gives: entry },
+      ),
+      async c => {
+        const { undo, language } = await readBody(c, undoShape)
+        return c.json(await undoFile(tools, c.get('person'), c.req.param('id'), undo, language))
       },
     )
 }

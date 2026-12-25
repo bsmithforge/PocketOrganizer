@@ -1,216 +1,83 @@
 // An entry as a file: giving it out, and seeing and then saving what a file brought back would change.
 
 import { createHash } from 'node:crypto'
-import type { FileChoices, FilePreview } from '../../shared/as-file.ts'
-import type { Entry } from '../../shared/entries.ts'
+import type { FileChange, FileChoices, FilePreview, FileSaved } from '../../shared/as-file.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { localTime } from '../../shared/fields/date.ts'
-import { isEmpty } from '../../shared/fields/index.ts'
-import { takes } from '../../shared/sending.ts'
-import { entriesIn } from '../../shared/text/links.ts'
-import { onlyWords } from '../../shared/text/unseen.ts'
 import { levelFor, type Person } from '../access.ts'
 import { entriesNamed, findDownload, keepDownload } from '../data/as-file.ts'
 import { type Database, save } from '../data/database.ts'
-import { findEntry, nameEntries, type StoredEntry } from '../data/entries.ts'
+import { nameEntries } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
-import { type InLanguage, mainLanguage } from '../data/languages.ts'
-import { readLog } from '../data/log.ts'
-import { listChannels, readReleases } from '../data/sending.ts'
-import { sendsOfEntry } from '../data/sends.ts'
-import type { StoredType } from '../data/types.ts'
-import { type EntryState, type Part, readEntry, writeEntry } from '../markdown/form.ts'
+import { mainLanguage } from '../data/languages.ts'
+import { type EntryState, type FileParts, readEntry, writeEntry } from '../markdown/form.ts'
 import { ownShape, versionOf } from '../markdown/shape.ts'
-import { type Context, whenOut } from '../markdown/values.ts'
+import type { Context } from '../markdown/values.ts'
 import type { Tools } from '../tools.ts'
-import { type Asked, changeOne, markerOf, oneEntry, openEntry, storedValue } from './entries.ts'
-import { checkValues, type ExtraInput } from './entry-check.ts'
-import { compare, mentionedIn, type Step } from './file-compare.ts'
+import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
+import { checkValues } from './entry-check.ts'
+import { type Compared, compare, mentionedIn, type Step } from './file-compare.ts'
+import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
+import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
-import { changeLogAtOnce, fieldsOf } from './log.ts'
-import { changeRelease, gridFrom, keyOf, rowsOf } from './sending.ts'
-import { markSent } from './sends.ts'
 
-type Opened = Awaited<ReturnType<typeof openEntry>>
+/** The copy of a file with every language is kept under this, which no language has as its code. */
+const everyCode = '*'
 
-const codeOf = (type: StoredType, at: InLanguage) => (at.key === mainLanguage ? type.language : at.key)
-
-/** Everything a file of an entry holds for this person, in one language, as the app keeps it now. */
-async function nowOf(db: Database, person: Person, { entry, type, at }: Opened) {
-  const brand = person.brand.id
-  const zone = person.brand.timeZone
-  const code = codeOf(type, at)
-  const holdsShared = at.key === mainLanguage
-  const fields = type.fields.filter(each => !each.hidden && (holdsShared || each.perLanguage))
-  const items = holdsShared
-    ? (
-        await readLog(db, brand, entry.id, {
-          only: undefined,
-          hidden: type.fields.filter(each => each.hidden).map(each => each.id),
-          seen: [],
-          removed: false,
-          after: undefined,
-          limit: 100_000,
-        })
-      ).filter(each => each.entry === entry.id)
-    : []
-  const sending = type.sending && rowsOf(person, type).includes(code)
-  const channels = sending ? await listChannels(db, brand) : []
-  const releases = sending ? await readReleases(db, entry.id) : []
-  const sends = sending ? await sendsOfEntry(db, entry.id) : []
-
-  // What may be named: only the entries this person can see.
-  const pointedAt = [
-    ...Object.values(entry.links).flat(),
-    ...items.flatMap(each => each.links),
-    ...Object.values(entry.texts).flatMap(entriesIn),
-  ]
-  const named = await entriesNamed(db, brand, { ids: [...new Set(pointedAt)], names: [] })
-  const names = new Map(named.filter(each => levelFor(person, each.type) !== 'none').map(each => [each.id, each.name]))
-  const visible = (ids: string[] = []) => ids.filter(id => names.has(id))
-  const fileIds = [...Object.values(entry.files).flat(), ...items.flatMap(each => each.files)]
-  const files = new Map((await describeFiles(db, fileIds)).map(each => [each.id, each.name]))
-
-  // A link in a text to what they can't see is only its words, as on the page.
-  const words = (text: string) => onlyWords(text, id => names.has(id))
-  const values: EntryState['values'] = {}
-  for (const field of type.fields.filter(each => !each.hidden)) {
-    const stored = storedValue(field, entry)
-    const value =
-      field.kind === 'link'
-        ? visible(stored as string[] | undefined)
-        : field.kind === 'rich_text' && typeof stored === 'string'
-          ? words(stored)
-          : stored
-    if (!isEmpty(value)) values[field.id] = value
-  }
-  const extra: EntryState['extra'] = holdsShared
-    ? entry.extra.map(each => {
-        const value =
-          each.kind === 'link'
-            ? visible(entry.links[each.id])
-            : each.kind === 'file'
-              ? entry.files[each.id]
-              : each.value
-        const translations = Object.fromEntries(
-          Object.entries(each.translations ?? {}).flatMap(([language, parts]) =>
-            parts.value ? [[language, parts.value]] : [],
-          ),
-        )
-        return {
-          id: each.id,
-          name: each.name,
-          kind: each.kind,
-          ...(each.unit ? { unit: each.unit } : {}),
-          ...(each.running ? { running: true } : {}),
-          ...(isEmpty(value) ? {} : { value }),
-          ...(Object.keys(translations).length ? { translations } : {}),
-        }
-      })
-    : []
-  const known = fieldsOf(type, entry)
-  const log: EntryState['log'] = items.flatMap(item => {
-    const field = item.field ? known.find(each => each.id === item.field) : undefined
-    if (item.field && !field) return []
-    const value = field?.kind === 'link' ? visible(item.links) : field?.kind === 'file' ? item.files : item.value
-    const inText = entriesIn(item.text)
-    const said = (text: string) => (field ? text : words(text))
-    const translations = Object.fromEntries(
-      Object.entries(item.translations ?? {}).flatMap(([language, parts]) =>
-        parts.text ? [[language, said(parts.text)]] : [],
-      ),
-    )
-    return [
-      {
-        id: item.id,
-        marker: item.marker,
-        at: whenOut(item.at, item.day, zone),
-        by: item.added.by.name,
-        ...(field ? { field: field.id } : {}),
-        ...(isEmpty(value) ? {} : { value }),
-        text: said(item.text),
-        links: field ? [] : visible(item.links).filter(id => !inText.includes(id)),
-        ...(Object.keys(translations).length ? { translations } : {}),
-      },
-    ]
-  })
-  const key = keyOf(type, code)
-  const grid = sending ? gridFrom(type, rowsOf(person, type), channels, entry.added.at, releases) : undefined
-  const cells: EntryState['cells'] = (grid?.channels ?? []).flatMap(channel => {
-    const where = channels.find(each => each.id === channel)!
-    if (!takes(where, code)) return []
-    const release = grid!.releases.find(each => each.channel === channel && each.language === code)
-    return [
-      {
-        channel,
-        going: release?.going ?? true,
-        planned: release?.planned
-          ? release.planned.at
-            ? localTime(release.planned.at, zone)
-            : release.planned.day
-          : null,
-        hold: release?.hold ?? false,
-        text: release?.text ?? null,
-        marker: release?.marker ?? 0,
-        sent: sends
-          .filter(each => each.language === key && each.channel === channel)
-          .map(each => ({
-            id: each.id,
-            at: localTime(each.at, zone),
-            by: each.added.by.name,
-            link: each.link,
-            note: each.note,
-          })),
-      },
-    ]
-  })
-  const context: Context = { zone, code, first: type.language, names, ids: new Map(), files }
-  const part: Part = {
-    shape: ownShape,
-    type: { key: type.key, languages: type.languages, fields: type.fields },
-    entry: { id: entry.id, key: entry.key },
-    fields,
-    holdsShared,
-    channels,
-    context,
-  }
-  const state: EntryState = { values, extra, log, cells }
-  return { part, state, items, channels }
-}
-
-const nameOfFile = (type: StoredType, entry: StoredEntry, code: string) =>
-  type.languages ? `${entry.key}.${code}.md` : `${entry.key}.md`
-
-/** An entry as a file, in one language, as this person can see it. A copy is kept, to know it again when it comes back. */
+/** An entry as a file, as this person can see it. A copy is kept, to know it again when it comes back. */
 export async function downloadEntry({ db }: Pick<Tools, 'db'>, person: Person, id: string, asked?: Asked) {
   return save(db, async db => {
     const opened = await openEntry(db, person, id, 'view', asked)
+    const { type, entry } = opened
+    const keep = async (language: string, file: string, version: string, state: unknown) => {
+      await keepDownload(db, { brand: person.brand.id, entry: id, language, user: person.id, version, file, state })
+      return file
+    }
+    if (layoutOf(type, person) === 'first_language_first') {
+      // Every language, whichever is being read.
+      const first = opened.at.key === mainLanguage ? opened : await openEntry(db, person, id, 'view')
+      const [main, ...others] = await everyLanguageOf(db, person, first, 'view')
+      const groups = others.map(each => ({ part: each.now.part, state: each.now.state }))
+      const version = versionOf(writeEntry(main!.now.part, main!.now.state, { groups }))
+      const file = writeEntry(main!.now.part, main!.now.state, { version, groups })
+      // What each language held, also those with nothing yet, to know what changed in each.
+      const state = Object.fromEntries([main!, ...others].map(each => [each.code, each.now.state]))
+      return { name: `${entry.key}.md`, file: await keep(everyCode, file, version, state) }
+    }
     const { part, state } = await nowOf(db, person, opened)
     const version = versionOf(writeEntry(part, state))
-    const file = writeEntry(part, state, { version })
-    const language = opened.at.key
-    await keepDownload(db, { brand: person.brand.id, entry: id, language, user: person.id, version, file, state })
-    return { name: nameOfFile(opened.type, opened.entry, codeOf(opened.type, opened.at)), file }
+    const file = await keep(opened.at.key, writeEntry(part, state, { version }), version, state)
+    return { name: type.languages ? `${entry.key}.${codeOf(type, opened.at)}.md` : `${entry.key}.md`, file }
   })
 }
+
+/** One language of what a file would change: from the file, compared with the entry and the copy given out. */
+interface Read {
+  side: Side
+  compared: Compared
+}
+
+const noParts = (): FileParts => ({ said: {}, fields: new Map(), unknown: [], problems: [] })
 
 /** What a file would change in an entry, worked out the same way for the preview and for saving it. */
 async function readBack(db: Database, person: Person, id: string, file: string) {
   const first = await openEntry(db, person, id, 'edit')
   const { type } = first
-  const parts = readEntry(file, { shape: ownShape, type })
+  const others = othersOf(type, person)
+  const parts = readEntry(file, { shape: ownShape, type }, others)
   const mistakes: Problem[] = [...parts.problems]
   const wrong = (line: number | undefined, field: string, message: string) =>
     mistakes.push({ code: 'invalid_value', ...(line ? { line } : {}), field, message })
-  const { said } = parts
+  const { said, groups } = parts
   let code = type.language
   if (type.languages && !said.language && !mistakes.length)
     mistakes.push({
       code: 'required',
       line: 2,
       field: 'language',
-      message: 'Say which language it is in, such as "language: fr".',
+      message: `Say which language it is in, such as "language: ${groups ? type.language : (others[0] ?? type.language)}".`,
     })
+  else if (groups && said.language && said.language.text !== type.language)
+    wrong(said.language.line, 'language', 'This file writes its languages in two ways at once.')
   else if (type.languages && said.language) {
     if (person.brand.languages.includes(said.language.text)) code = said.language.text
     else wrong(said.language.line, 'language', `There is no language "${said.language.text}" here.`)
@@ -234,25 +101,44 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
       title ? `This is the file of "${title}", not of "${first.entry.title}".` : 'This is the file of another entry.',
     )
   }
-  const now = await nowOf(db, person, opened)
+  // Each language the file holds, the first first. A language it leaves out stays as it is.
+  const sides: Side[] = groups
+    ? (await everyLanguageOf(db, person, first, 'edit')).filter(
+        each => each.code === type.language || groups.has(each.code),
+      )
+    : [{ code, opened, now: await nowOf(db, person, opened) }]
   const copy =
     said.version && !mistakes.length
-      ? await findDownload(db, { entry: id, language: opened.at.key, user: person.id, version: said.version.text })
+      ? await findDownload(db, {
+          entry: id,
+          language: groups ? everyCode : opened.at.key,
+          user: person.id,
+          version: said.version.text,
+        })
       : undefined
   // Saving needs everything to be as it was when the file was looked at, also the copy it was compared with.
   const marker = createHash('sha256')
-    .update(JSON.stringify([markerOf(opened.entry), now.state, copy ? said.version!.text : null]))
+    .update(
+      JSON.stringify([
+        sides.map(each => [markerOf(each.opened.entry), each.now.state]),
+        copy ? said.version!.text : null,
+      ]),
+    )
     .digest('hex')
     .slice(0, 16)
-  const answer = { opened, now, marker, code, mistakes }
-  if (mistakes.length) return { ...answer, compared: undefined }
+  const answer = { sides, marker, mistakes, together: groups !== undefined, downloaded: copy?.madeAt }
+  if (mistakes.length) return { ...answer, reads: [] as Read[], notices: [] as string[] }
 
-  const base = copy && {
-    state: copy.state as EntryState,
-    parts: readEntry(copy.file, { shape: ownShape, type }),
+  const baseParts = copy && readEntry(copy.file, { shape: ownShape, type }, others)
+  const baseOf = (side: Side, i: number) => {
+    if (!copy || !baseParts) return undefined
+    if (!groups) return { state: copy.state as EntryState, parts: baseParts }
+    const state = (copy.state as Record<string, EntryState>)[side.code]
+    return state && { state, parts: i === 0 ? baseParts : (baseParts.groups?.get(side.code) ?? noParts()) }
   }
+  const fileOf = (side: Side, i: number) => (i === 0 ? parts : groups!.get(side.code)!)
   // Each entry the file names, looked up at once. What this person can't see is as if it weren't there.
-  const asked = mentionedIn(parts, type)
+  const asked = [...new Set([parts, ...(groups?.values() ?? [])].flatMap(each => mentionedIn(each, type)))]
   const found = await entriesNamed(db, person.brand.id, {
     ids: asked.filter(each => !each.includes('/')),
     names: asked.filter(each => each.includes('/')),
@@ -263,57 +149,61 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
       ids.set(each.id, each.id)
       ids.set(each.name, each.id)
     }
-  const context: Context = { ...now.part.context, ids }
-  const compared = await compare(db, {
-    person,
-    type,
-    entry: opened.entry,
-    part: { ...now.part, context },
-    now: now.state,
-    items: now.items,
-    channels: now.channels,
-    file: parts,
-    base,
-    context,
-  })
-  if (!base)
-    compared.notices.unshift(
+  const notices = new Set<string>()
+  if (!copy)
+    notices.add(
       said.version
         ? "The copy this file was made from isn't kept any more, so every difference counts as a change."
         : "This file doesn't say which copy it was made from, so every difference counts as a change.",
     )
-  mistakes.push(...compared.mistakes)
+  const reads: Read[] = []
+  for (const [i, side] of sides.entries()) {
+    const context: Context = { ...side.now.part.context, ids }
+    const compared = await compare(db, {
+      person,
+      type,
+      entry: side.opened.entry,
+      part: { ...side.now.part, context },
+      now: side.now.state,
+      items: side.now.items,
+      channels: side.now.channels,
+      file: fileOf(side, i),
+      base: baseOf(side, i),
+      context,
+    })
+    for (const each of compared.notices) notices.add(each)
+    mistakes.push(...compared.mistakes)
+    // In a file with every language, each change says its language when it is only that language's.
+    if (groups)
+      for (const { change } of compared.planned) {
+        const own =
+          i > 0 ||
+          change.about === 'release' ||
+          change.about === 'sent' ||
+          (change.about === 'value' && type.fields.some(each => each.key === change.field && each.perLanguage))
+        if (i > 0) change.part = `${side.code}:${change.part}`
+        if (own) change.language = side.code
+      }
 
-  // The same checks as a change made on the page, before anything is saved, so that each mistake can name its line.
-  const { values, extra, lines } = valuesIn(
-    compared.planned.flatMap(each => each.steps.map(step => [step, each.change.line] as const)),
-  )
-  if (Object.keys(values).length || extra.length) {
-    const { problems } = await checkValues(db, person, type, { values, extra }, opened.entry, opened.at)
-    for (const each of problems) {
-      const [, part, at] = /^(values|extra)\.([^.]+)/.exec(each.field ?? '') ?? []
-      const line = part === 'values' ? lines.values[at!] : part === 'extra' ? lines.extra[Number(at)] : undefined
-      mistakes.push({ ...each, ...(line ? { line } : {}) })
+    // The same checks as a change made on the page, before anything is saved, so that each mistake can name its line.
+    const { values, extra, lines } = valuesIn(
+      compared.planned.flatMap(each => each.steps.map(step => [step, each.change.line] as const)),
+    )
+    if (Object.keys(values).length || extra.length) {
+      const { problems } = await checkValues(db, person, type, { values, extra }, side.opened.entry, side.opened.at)
+      for (const each of problems) {
+        const [, part, at] = /^(values|extra)\.([^.]+)/.exec(each.field ?? '') ?? []
+        const line = part === 'values' ? lines.values[at!] : part === 'extra' ? lines.extra[Number(at)] : undefined
+        mistakes.push({ ...each, ...(line ? { line } : {}) })
+      }
     }
+    reads.push({ side, compared })
   }
-  return { ...answer, compared: { ...compared, base } }
+  return { ...answer, reads, notices: [...notices] }
 }
 
-/** The values and fields of its own that saving changes, and the line each is on. */
-function valuesIn(steps: (readonly [Step, number | undefined])[]) {
-  const values: Record<string, unknown> = {}
-  const extra: ExtraInput[] = []
-  const lines = { values: {} as Record<string, number | undefined>, extra: [] as (number | undefined)[] }
-  for (const [step, line] of steps)
-    if ('value' in step) {
-      values[step.value] = step.to
-      lines.values[step.value] = line
-    } else if ('extra' in step && !('translation' in step)) {
-      extra.push(step.extra)
-      lines.extra.push(line)
-    }
-  return { values, extra, lines }
-}
+/** Every change of every language a file holds. */
+const changesIn = (reads: Read[]): FileChange[] => reads.flatMap(each => each.compared.planned.map(one => one.change))
 
 /** What a file dropped on an entry's page would change. Nothing is saved. */
 export async function previewFile(
@@ -323,8 +213,9 @@ export async function previewFile(
   file: string,
 ): Promise<FilePreview> {
   return save(db, async db => {
-    const { marker, code, mistakes, compared, opened } = await readBack(db, person, id, file)
-    const changes = mistakes.length ? [] : (compared?.planned.map(each => each.change) ?? [])
+    const { marker, mistakes, reads, notices, sides, together, downloaded } = await readBack(db, person, id, file)
+    const { type } = sides[0]!.opened
+    const changes = mistakes.length ? [] : changesIn(reads)
     const pointed = [
       ...new Set(
         changes.flatMap(each => {
@@ -339,111 +230,110 @@ export async function previewFile(
       each => levelFor(person, each.type) !== 'none',
     )
     const files = await describeFiles(db, await filesFor(db, person, pointed))
+    const layout = together ? 'first_language_first' : 'each_language'
     return {
       marker,
-      ...(opened.type.languages ? { language: code } : {}),
-      known: compared?.base !== undefined,
+      ...(type.languages && !together ? { language: sides[0]!.code } : {}),
+      ...(type.languages && layout !== layoutOf(type, person) ? { otherLayout: layout } : {}),
+      known: downloaded !== undefined,
+      ...(downloaded ? { downloaded } : {}),
       mistakes,
       changes,
-      unknown: mistakes.length ? [] : (compared?.unknown ?? []).map(({ extra: _, ...each }) => each),
-      notices: compared?.notices ?? [],
+      unknown: mistakes.length ? [] : (reads[0]?.compared.unknown ?? []).map(({ extra: _, ...each }) => each),
+      notices: mistakes.length ? [] : notices,
       linked,
       files,
     }
   })
 }
 
-/** Saves what a file brings, as someone chose after looking at it, all of it or none of it. */
+/** Saves what a file brings, as someone chose after looking at it, all of it or none of it. It can be undone. */
 export async function saveFile(
   tools: Tools,
   person: Person,
   id: string,
   file: string,
   choices: FileChoices,
-): Promise<Entry> {
-  return save(tools.db, async db => {
+): Promise<FileSaved> {
+  const { entry, count, back, after } = await save(tools.db, async db => {
     const done = { ...tools, db }
-    const { marker, mistakes, compared, opened, code } = await readBack(db, person, id, file)
+    const { marker, mistakes, reads, sides } = await readBack(db, person, id, file)
     if (mistakes.length) throw new Refused(...(mistakes as [Problem]))
     if (choices.marker !== marker)
       throw new Refused({ code: 'changed', message: 'This changed since the file was looked at. Drop it again.' })
     const problems: Problem[] = []
     const keep = choices.keep ?? {}
-    const steps: Step[] = []
-    for (const { change, steps: each } of compared!.planned) {
-      const chosen = keep[change.part]
-      if (change.clash && !chosen)
-        problems.push({
-          code: 'required',
-          field: `keep.${change.part}`,
-          message: 'Choose which to keep: the file, or what is here.',
-        })
-      if (!change.clash || chosen === 'file') steps.push(...each)
-    }
+    const chosen = reads.map(() => [] as Step[])
+    const clashes = new Set<string>()
+    let count = 0
+    for (const [i, { compared }] of reads.entries())
+      for (const { change, steps } of compared.planned) {
+        const picked = keep[change.part]
+        if (change.clash) clashes.add(change.part)
+        if (change.clash && !picked)
+          problems.push({
+            code: 'required',
+            field: `keep.${change.part}`,
+            message: 'Choose which to keep: the file, or what is here.',
+          })
+        if (!change.clash || picked === 'file') {
+          chosen[i]!.push(...steps)
+          count++
+        }
+      }
     for (const part of Object.keys(keep))
-      if (!compared!.planned.some(each => each.change.part === part && each.change.clash))
+      if (!clashes.has(part))
         problems.push({ code: 'unknown_name', field: `keep.${part}`, message: 'There is no such clash.' })
     const unknown = choices.unknown ?? {}
-    for (const each of compared!.unknown) {
-      const chosen = unknown[each.name]
+    const named = reads[0]?.compared.unknown ?? []
+    for (const each of named) {
+      const picked = unknown[each.name]
       const field = `unknown.${each.name}`
-      if (!chosen)
+      if (!picked)
         problems.push({ code: 'required', field, message: `Say whether to keep "${each.name}" on this entry.` })
-      else if (chosen === 'keep' && !each.extra)
+      else if (picked === 'keep' && !each.extra)
         problems.push({
           code: 'invalid_value',
           field,
           message: `"${each.name}" holds names of its own, so it can't be a field.`,
         })
-      else if (chosen === 'keep') steps.push({ extra: each.extra! })
+      else if (picked === 'keep') {
+        chosen[0]!.push({ extra: each.extra! })
+        count++
+      }
     }
     for (const name of Object.keys(unknown))
-      if (!compared!.unknown.some(each => each.name === name))
+      if (!named.some(each => each.name === name))
         problems.push({ code: 'unknown_name', field: `unknown.${name}`, message: `The file has no "${name}" to keep.` })
     if (problems.length) throw new Refused(...(problems as [Problem]))
 
-    // Values first, since the log and where it goes may need what they add.
-    const { values, extra } = valuesIn(steps.map(each => [each, undefined] as const))
-    if (Object.keys(values).length || extra.length) {
-      const entry = (await findEntry(db, person.brand.id, id, opened.at))!
-      await changeOne(db, person, id, { marker: markerOf(entry), values, extra, language: code })
+    const { type } = sides[0]!.opened
+    // Undo takes back the last language first, each in the same order as saving.
+    const back: { code: string; steps: Step[] }[] = []
+    for (const [i, side] of sides.entries()) {
+      const steps = chosen[i]!
+      if (!steps.length) continue
+      const made: Made = await takeSteps(done, person, id, type, side.code, steps)
+      back.unshift({ code: side.code, steps: stepsBack(type, side, steps, made) })
     }
-    const translations = new Map<string, ExtraInput[]>()
-    for (const step of steps)
-      if ('translation' in step)
-        translations.set(step.translation, [...(translations.get(step.translation) ?? []), step.extra])
-    for (const [language, inputs] of translations) {
-      const at = { key: language, varies: opened.type.fields.filter(each => each.perLanguage).map(each => each.id) }
-      const entry = (await findEntry(db, person.brand.id, id, at))!
-      await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
-    }
-    await changeLogAtOnce(done, person, id, {
-      remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
-      correct: steps.flatMap(each =>
-        'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
-      ),
-      add: steps.flatMap(each => ('add' in each ? [each.add] : [])),
-    })
-    // Where it goes is read once before the plans change, and once before what was sent, whatever the file holds.
-    const markersOf = async () => {
-      const here = (await readReleases(db, id)).filter(each => each.language === keyOf(opened.type, code))
-      return (channel: string) => here.find(each => each.channel === channel)?.marker ?? 0
-    }
-    const cells = steps.flatMap(each => ('cell' in each ? [each] : []))
-    const sent = steps.flatMap(each => ('sent' in each ? [each] : []))
-    if (cells.length) {
-      const cellMarker = await markersOf()
-      for (const step of cells)
-        await changeRelease(done, person, id, code, step.cell, { marker: cellMarker(step.cell), ...step.input })
-    }
-    let markerOfCell = sent.length ? await markersOf() : undefined
-    const marked = new Set<string>()
-    for (const { sent: channel, at, link, note } of sent) {
-      // A second send in the same channel needs the marker that the first one left.
-      if (marked.has(channel)) markerOfCell = await markersOf()
-      marked.add(channel)
-      await markSent(done, person, id, code, channel, { marker: markerOfCell!(channel), at, link, note, anyway: true })
-    }
-    return oneEntry({ db }, person, id, opened.type.languages ? code : undefined)
+    const after = back.length
+      ? await fingerprint(
+          db,
+          person,
+          id,
+          back.map(each => each.code),
+        )
+      : undefined
+    const entry = await oneEntry({ db }, person, id, type.languages ? sides[0]!.code : undefined)
+    return { entry, count, back, after }
   })
+  if (!after) return { entry, count }
+  const undo = keepUndo(tools.undos, { brand: person.brand.id, entry: id, user: person.id, sides: back, marker: after })
+  return { entry, count, undo }
+}
+
+/** Takes back a file this person saved in an entry a moment ago, unless anything changed since. */
+export async function undoFile(tools: Tools, person: Person, id: string, undo: string, asked?: Asked) {
+  await takeBack(tools, person, id, undo)
+  return oneEntry(tools, person, id, asked)
 }

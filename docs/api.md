@@ -266,6 +266,7 @@ Adds a type.
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
+  - `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages: one file for each language, the default, or every language in one file, the first language first. Kept while it has no languages.
   - `fields`: a list of [FieldInput](#fieldinput).
 - **Gives:** [Type](#type) (201)
 
@@ -303,6 +304,7 @@ Changes a type. Send every field it should have, because one that is left out is
     - `place`: text or null, optional. A field of short text that says where it is.
     - `yearly`: true or false, optional. Whether it comes back on the same day every year, such as a birthday.
   - `lanes`: text of up to 200 characters or null, optional. The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first.
+  - `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages: one file for each language, the default, or every language in one file, the first language first. Kept while it has no languages.
   - `fields`: a list of [FieldInput](#fieldinput), optional.
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
 - **Gives:** [Type](#type) (200)
@@ -578,7 +580,7 @@ An entry as a Markdown file, in one language, as you can see it. A copy is kept 
 
 #### `POST /entries/{id}/file`
 
-Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here.
+Saves what a Markdown file of this entry changes, all of it or none of it, the same way as changes made here. For 10 minutes, the one who saved it can take it all back.
 
 - **For:** Those who may change entries of that type.
 - **Takes:** an object
@@ -586,7 +588,7 @@ Saves what a Markdown file of this entry changes, all of it or none of it, the s
   - `marker`: text. From the preview of this same file. Refused if the entry changed since.
   - `keep`: an object with one of `"file"`, `"here"` under each name, optional. For each clash, by its part: keep what the file says, or what is here. Every clash needs one.
   - `unknown`: an object with one of `"keep"`, `"leave"` under each name, optional. For each name the type doesn't know: keep it as a field of this entry's own, or leave it out.
-- **Gives:** [Entry](#entry) (200)
+- **Gives:** [FileSaved](#filesaved) (200)
 
 #### `POST /entries/{id}/file/preview`
 
@@ -596,6 +598,16 @@ What a Markdown file of this entry would change, or the mistakes that keep it ou
 - **Takes:** an object
   - `file`: text. What the file says, as it is.
 - **Gives:** [FilePreview](#filepreview) (200)
+
+#### `POST /entries/{id}/file/undo`
+
+Takes back a Markdown file that you saved in this entry, all of it, if nothing changed since. Only for 10 minutes, and only the last one.
+
+- **For:** Those who may change entries of that type.
+- **Takes:** an object
+  - `undo`: text of up to 100 characters. What saving the file gave, to take it back.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+- **Gives:** [Entry](#entry) (200)
 
 #### `GET /entries/{id}/story`
 
@@ -1420,6 +1432,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `was`: anything, optional. What it is here now. Missing for something the file adds.
   - `becomes`: anything, optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
 - Or:
   - `about`: `"extra"`.
   - `name`: text.
@@ -1440,6 +1453,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `value`: anything, optional. Depends on the kind of field.
     - `translations`: [Translations](#translations), optional.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
 - Or:
   - `about`: `"log"`.
   - `part`: text. Stands for this change when choosing which side of a clash to keep.
@@ -1447,6 +1461,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `was`: [FileItem](#fileitem), optional. What it is here now. Missing for something the file adds.
   - `becomes`: [FileItem](#fileitem), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
 - Or:
   - `about`: `"release"`.
   - `channel`: text.
@@ -1455,6 +1470,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `was`: [FileCell](#filecell), optional. What it is here now. Missing for something the file adds.
   - `becomes`: [FileCell](#filecell), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
 - Or:
   - `about`: `"sent"`.
   - `channel`: text.
@@ -1469,6 +1485,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `link`: text or null.
     - `note`: text.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
+  - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
 
 ### FileDetails
 
@@ -1505,14 +1522,22 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 ### FilePreview
 
 - `marker`: text. Send it back to save it. Refused if the entry changed in between.
-- `language`: text, optional. The code of the language the file is in. Only for types with languages.
+- `language`: text, optional. The code of the language the file is in. Only for types with languages, unless it holds every language.
+- `otherLayout`: one of `"each_language"`, `"first_language_first"`, optional. How the file holds its languages, when the type writes its files the other way. It is read all the same.
 - `known`: true or false. Whether it was compared with the copy that was given out, so that changes made here since stay.
+- `downloaded`: text, optional. When that copy was given out.
 - `mistakes`: a list of [Problem](#problem). Each keeps the whole file out.
 - `changes`: a list of [FileChange](#filechange).
 - `unknown`: a list of [FileUnknown](#fileunknown). Names the type doesn't know. Say for each whether to keep it on this entry.
 - `notices`: a list of text. What is worth saying once, such as a time that was written with an offset.
 - `linked`: a list of [Linked](#linked). Everything the changes link to.
 - `files`: a list of [File](#file). Every file in the changes.
+
+### FileSaved
+
+- `entry`: [Entry](#entry).
+- `count`: a whole number. How many changes were saved.
+- `undo`: text, optional. Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed.
 
 ### FileUnknown
 
@@ -1949,6 +1974,7 @@ It is an object with an object with text under each name under each name.
   - `place`: text, optional. A field of short text that says where it is.
   - `yearly`: true or false. Whether it comes back on the same day every year.
 - `lanes`: text, optional. The single choice field whose options are the lanes of its boards, unless a board chose another. Without one, the field that shows as steps, or else the first.
+- `languageFiles`: one of `"each_language"`, `"first_language_first"`, optional. How its entries are written as files in several languages, when it is every language in one file, the first language first. Without it, one file for each language.
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `level`: one of `"none"`, `"view"`, `"edit"`. What you may do with its entries.
 - `entries`: a whole number. Apart from those in the trash.

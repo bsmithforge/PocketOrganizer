@@ -99,6 +99,10 @@ export const settingsOf: Record<Kind, readonly Setting[]> = {
 export const canConvert = (from: Kind, to: Kind) =>
   from !== to && ![from, to].some(each => ['link', 'file'].includes(each))
 
+/** How a type with languages writes its entries as files. The first is the default. */
+export const languageLayouts = ['each_language', 'first_language_first'] as const
+export type LanguageFiles = (typeof languageLayouts)[number]
+
 /** Long texts would fill the log, and they have a history of their own. */
 export const canRun = (kind: Kind) => kind !== 'long_text' && kind !== 'rich_text'
 
@@ -141,6 +145,8 @@ export interface EntryType {
    * Without one, they are the field that shows as steps, or else the first.
    */
   lanes?: string
+  /** How its entries are written as files in several languages, when it isn't one file for each. Kept without languages. */
+  languageFiles?: LanguageFiles
   marker: number
   /** What you may do with its entries. */
   level: Level

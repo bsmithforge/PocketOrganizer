@@ -48,6 +48,9 @@ export type Step =
   | { remove: string }
   | { cell: string; input: { going?: boolean; planned?: string | null; hold?: boolean; text?: string | null } }
   | { sent: string; at: string; link: string | null; note: string }
+  /** Only Undo puts an item back, and takes out what was marked sent. */
+  | { restore: string }
+  | { unsent: string }
 
 export interface Planned {
   change: FileChange

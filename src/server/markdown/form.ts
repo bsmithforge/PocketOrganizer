@@ -115,19 +115,84 @@ function itemOut(part: Part, state: EntryState, item: ItemState): Names {
   ])
 }
 
-/** Writes one file of an entry. One given out by itself ends its fields with its version. See versionOf. */
-export function writeEntry(part: Part, state: EntryState, { version }: { version?: string } = {}): string {
-  const { shape, type, entry, context } = part
+/** One language after the first, in a file with every language. */
+export interface Group {
+  part: Part
+  state: EntryState
+}
+
+/** The line before the text of each language after the first, which a Markdown viewer doesn't show. */
+export const textOf = (code: string) => `<!-- language: ${code} -->`
+
+/** The fields a part holds, apart from the one below the top, and where it goes. */
+function fieldsOut(part: Part, state: EntryState): [string, Out | undefined][] {
+  const { shape, context } = part
   const text = textField(shape, part.fields)
+  const pairs: [string, Out | undefined][] = []
+  for (const field of part.fields)
+    if (field !== text) pairs.push([nameOf(shape, field), valueOut(field, state.values[field.id], context)])
+  return pairs
+}
+
+function releasesOut(part: Part, state: EntryState): Out | undefined {
+  const cells = state.cells.filter(each => !isUntouched(each))
+  if (!cells.length) return undefined
+  return names(
+    cells.map(cell => [
+      part.channels.find(each => each.id === cell.channel)?.name ?? cell.channel,
+      names([
+        ['going', cell.going ? undefined : false],
+        ['planned', cell.planned ?? undefined],
+        ['hold', cell.hold || undefined],
+        ['text', cell.text ?? undefined],
+        [
+          'sent',
+          cell.sent.length
+            ? cell.sent.map(each =>
+                names([
+                  ['at', each.at],
+                  ['by', each.by],
+                  ['link', each.link ?? undefined],
+                  ['note', each.note || undefined],
+                ]),
+              )
+            : undefined,
+        ],
+      ]),
+    ]),
+  )
+}
+
+const textBelow = (part: Part, state: EntryState) => {
+  const text = textField(part.shape, part.fields)
+  return text ? String(valueOut(text, state.values[text.id], part.context) ?? '') : ''
+}
+
+/** Whether a language after the first has anything to write in a file with every language. */
+export const hasAny = ({ part, state }: Group) =>
+  fieldsOut(part, state).some(([, value]) => value !== undefined) ||
+  releasesOut(part, state) !== undefined ||
+  textBelow(part, state) !== ''
+
+/**
+ * Writes one file of an entry. One given out by itself ends its fields with its version. See versionOf. With groups,
+ * it holds every language: the first as in a file of its own, then what differs in each other one, by its code, and
+ * the text of each after the text of the first.
+ */
+export function writeEntry(
+  part: Part,
+  state: EntryState,
+  { version, groups = [] }: { version?: string | undefined; groups?: Group[] } = {},
+): string {
+  const { shape, type, entry, context } = part
   const said = shape.names
   const pairs: [string, Out | undefined][] = [
     ...(said.type ? [[said.type, type.key] as [string, Out]] : []),
     ...(said.id ? [[said.id, entry.id] as [string, Out]] : []),
     ...(said.key && part.holdsShared ? [[said.key, entry.key] as [string, Out]] : []),
     ...(said.language && type.languages ? [[said.language, context.code] as [string, Out]] : []),
+    ...fieldsOut(part, state),
   ]
-  for (const field of part.fields)
-    if (field !== text) pairs.push([nameOf(shape, field), valueOut(field, state.values[field.id], context)])
   if (said.extra && part.holdsShared && state.extra.length)
     pairs.push([
       said.extra,
@@ -142,41 +207,28 @@ export function writeEntry(part: Part, state: EntryState, { version }: { version
         ]),
       ),
     ])
-  const cells = state.cells.filter(each => !isUntouched(each))
-  if (said.releases && cells.length)
-    pairs.push([
-      said.releases,
-      names(
-        cells.map(cell => [
-          part.channels.find(each => each.id === cell.channel)?.name ?? cell.channel,
-          names([
-            ['going', cell.going ? undefined : false],
-            ['planned', cell.planned ?? undefined],
-            ['hold', cell.hold || undefined],
-            ['text', cell.text ?? undefined],
-            [
-              'sent',
-              cell.sent.length
-                ? cell.sent.map(each =>
-                    names([
-                      ['at', each.at],
-                      ['by', each.by],
-                      ['link', each.link ?? undefined],
-                      ['note', each.note || undefined],
-                    ]),
-                  )
-                : undefined,
-            ],
-          ]),
-        ]),
-      ),
-    ])
+  if (said.releases) pairs.push([said.releases, releasesOut(part, state)])
   if (said.log && part.holdsShared && state.log.length)
     pairs.push([said.log, state.log.map(each => itemOut(part, state, each))])
-  const below = text ? String(valueOut(text, state.values[text.id], context) ?? '') : ''
-  const file = (top: Names) => `---\n${writeTop(top)}---\n${below ? `\n${below}\n` : ''}`
-  const top = names(pairs)
-  return version && said.version ? file(names([...top.pairs, [said.version, version]])) : file(top)
+  const written = groups.filter(hasAny)
+  for (const group of written)
+    pairs.push([
+      group.part.context.code,
+      names([
+        ...fieldsOut(group.part, group.state),
+        ...(said.releases ? [[said.releases, releasesOut(group.part, group.state)] as [string, Out | undefined]] : []),
+      ]),
+    ])
+  if (version && said.version) pairs.push([said.version, version])
+  const texts = [
+    textBelow(part, state),
+    ...written.flatMap(group => {
+      const below = textBelow(group.part, group.state)
+      return below ? [`${textOf(group.part.context.code)}\n\n${below}`] : []
+    }),
+  ].filter(Boolean)
+  const below = texts.join('\n\n')
+  return `---\n${writeTop(names(pairs))}---\n${below ? `\n${below}\n` : ''}`
 }
 
 // ---------------------------------------------------------------- reading
@@ -193,6 +245,11 @@ export interface FileParts {
   unknown: Pair[]
   /** The lines of the file that each name is on, for the mistakes the app's own checks find. */
   problems: Problem[]
+  /**
+   * In a file with every language, what each language after the first says, by its code. Their mistakes are with
+   * those of the whole file.
+   */
+  groups?: Map<string, FileParts>
 }
 
 const wrong = (line: number, message: string, field?: string): Problem => ({
@@ -204,9 +261,16 @@ const wrong = (line: number, message: string, field?: string): Problem => ({
 
 /**
  * Reads a file into parts, without yet knowing what each value means. Nothing in it has to be at its top: a shape
- * without names for the entry's ID and type takes the file as it is.
+ * without names for the entry's ID and type takes the file as it is. For a type with languages, a name at the top that
+ * is the code of another language holds what differs in it, as does the text after a line such as
+ * "<!-- language: fr -->". See writeEntry.
  */
-export function readEntry(given: string, part: Pick<Part, 'shape' | 'type'>): FileParts {
+export function readEntry(
+  given: string,
+  part: Pick<Part, 'shape' | 'type'>,
+  /** The codes of the languages after the first, for a type with languages. */
+  others: string[] = [],
+): FileParts {
   const parts: FileParts = { said: {}, fields: new Map(), unknown: [], problems: [] }
   if (new TextEncoder().encode(given).length > mostInFile)
     return { ...parts, problems: [{ code: 'too_large', most: 1, message: 'A file can be up to 1 MB.' }] }
@@ -216,36 +280,100 @@ export function readEntry(given: string, part: Pick<Part, 'shape' | 'type'>): Fi
   const read = top ? readTop(inside, 2) : { top: { is: 'names', line: 1, pairs: [] } as Node, problems: [] }
   if (read.problems.length || !read.top) return { ...parts, problems: read.problems }
   const { shape } = part
+  const fields = part.type.fields.filter(each => !each.hidden)
+  const codes = part.type.languages ? others : []
   const reserved = new Map(Object.entries(shape.names).map(([what, name]) => [name, what]))
+  const groups = new Map<string, FileParts>()
+  const groupOf = (code: string) => {
+    if (!groups.has(code)) groups.set(code, { said: {}, fields: new Map(), unknown: [], problems: [] })
+    return groups.get(code)!
+  }
+  const fieldIn = (into: FileParts, field: Field, pair: Pair) => {
+    if (into.fields.has(field.id)) parts.problems.push(wrong(pair.line, `"${field.name}" is there twice.`, pair.name))
+    else into.fields.set(field.id, pair.node)
+  }
   for (const pair of read.top.is === 'names' ? read.top.pairs : []) {
     const what = reserved.get(pair.name)
+    // Shared fields are written in the file of the first language, but are taken from any.
+    const field = what ? undefined : fieldNamed(shape, fields, pair.name)
     if (what === 'extra' || what === 'log' || what === 'releases') parts[what] = pair.node
     else if (what) {
       const value = wordIn(pair.node)
       if (value === undefined) parts.problems.push(wrong(pair.line, `"${pair.name}" needs a value.`, pair.name))
       else parts.said[what as keyof FileParts['said']] = { text: value, line: pair.line }
-    } else {
-      // Shared fields are written in the file of the first language, but are taken from any.
-      const field = fieldNamed(
-        shape,
-        part.type.fields.filter(each => !each.hidden),
-        pair.name,
+    } else if (field) fieldIn(parts, field, pair)
+    else if (!codes.includes(pair.name)) parts.unknown.push(pair)
+    else if (pair.node.is !== 'names' || groups.has(pair.name))
+      parts.problems.push(
+        wrong(
+          pair.line,
+          groups.has(pair.name)
+            ? `"${pair.name}" is there twice.`
+            : `"${pair.name}" holds the fields that differ in that language, each by its name.`,
+          pair.name,
+        ),
       )
-      if (!field) parts.unknown.push(pair)
-      else if (parts.fields.has(field.id))
-        parts.problems.push(wrong(pair.line, `"${field.name}" is there twice.`, pair.name))
-      else parts.fields.set(field.id, pair.node)
+    else {
+      const group = groupOf(pair.name)
+      for (const each of pair.node.pairs) {
+        const inGroup = reserved.get(each.name)
+        const own = inGroup ? undefined : fieldNamed(shape, fields, each.name)
+        const at = `${pair.name}.${each.name}`
+        if (inGroup === 'releases') group.releases = each.node
+        else if (inGroup)
+          parts.problems.push(wrong(each.line, `"${each.name}" is written once, above "${pair.name}".`, at))
+        else if (own?.perLanguage) fieldIn(group, own, each)
+        else
+          parts.problems.push(
+            wrong(
+              each.line,
+              own
+                ? `"${own.name}" is the same in every language, so it is written once, above "${pair.name}".`
+                : `There is no field "${each.name}" that differs by language.`,
+              at,
+            ),
+          )
+      }
     }
   }
-  const lead = /^(?:[ \t]*\n)*/.exec(below)![0].length
-  const body = below.slice(lead).replace(/\s+$/, '')
-  const line = lineOf(file, file.length - below.length + lead)
+
+  // The text of each language follows the line that names it. What comes before the first is the first language's.
   const text = textField(shape, part.type.fields)
-  if (body && !text) parts.problems.push(wrong(line, 'The text below the fields has no field to go in.'))
-  else if (body && text && parts.fields.has(text.id))
-    parts.problems.push(wrong(line, `"${text.name}" is there twice: at the top and below it.`))
-  else if (body && text) parts.fields.set(text.id, { is: 'value', line, value: body, written: body, quoted: true })
-  return parts
+  const start = file.length - below.length
+  const marks = codes.length ? [...below.matchAll(/^<!--[ \t]*language:[ \t]*([^\s>]+)[ \t]*-->[ \t]*$/gm)] : []
+  const pieces = [
+    { code: undefined as string | undefined, from: 0, to: marks[0]?.index ?? below.length, line: 0 },
+    ...marks.map((mark, i) => ({
+      code: mark[1]!,
+      from: mark.index + mark[0].length,
+      to: marks[i + 1]?.index ?? below.length,
+      line: lineOf(file, start + mark.index),
+    })),
+  ]
+  const told = new Set<string>()
+  for (const { code, from, to, line: marked } of pieces) {
+    const piece = below.slice(from, to)
+    const lead = /^(?:[ \t]*\n)*/.exec(piece)![0].length
+    const body = piece.slice(lead).replace(/\s+$/, '')
+    const line = lineOf(file, start + from + lead)
+    if (code !== undefined && (!codes.includes(code) || told.has(code))) {
+      const message = told.has(code)
+        ? `The text in "${code}" is there twice.`
+        : `There is no other language "${code}" here.`
+      parts.problems.push(wrong(marked, message))
+      continue
+    }
+    if (code !== undefined) told.add(code)
+    const into = code === undefined ? parts : groupOf(code)
+    if (!body) continue
+    if (!text) parts.problems.push(wrong(line, 'The text below the fields has no field to go in.'))
+    else if (code !== undefined && !text.perLanguage)
+      parts.problems.push(wrong(line, `"${text.name}" is the same in every language, so it is written once.`))
+    else if (into.fields.has(text.id))
+      parts.problems.push(wrong(line, `"${text.name}" is there twice: at the top and below it.`))
+    else into.fields.set(text.id, { is: 'value', line, value: body, written: body, quoted: true })
+  }
+  return groups.size ? { ...parts, groups } : parts
 }
 
 const lineOf = (file: string, offset: number) => file.slice(0, offset).split('\n').length

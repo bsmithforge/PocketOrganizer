@@ -28,7 +28,7 @@ Each entry is one page that grows as you add to it. At the top is its face: its 
 - **Links** connect entries, such as a song to the people who wrote it. Type a name to find one, or choose **New person: Ada** to add someone who isn't there yet. The other entry shows the link too, under *Linked from*.
 - **A picture, a file or a web address** can be dropped or pasted on the page. It goes to the field it fits, and asks which when more than one does.
 - **In longer texts,** type `/` to add a heading, a list, a picture or a table.
-- **The "⋯" menu** has the earlier versions, the short name, **Duplicate** and **Delete**. A copy has the same fields in every language, but none of the notes, earlier versions or sends, and it starts again at the first of its steps.
+- **The "⋯" menu** has the earlier versions, the short name, **Duplicate**, **Download as a file**, **Update from a file…** and **Delete**. A copy has the same fields in every language, but none of the notes, earlier versions or sends, and it starts again at the first of its steps.
 - **In a list,** a choice, a date or a switch can be changed where it shows, without opening the entry.
 
 A new entry that you leave without a name is simply gone if nothing was written in it. If something was, you are asked first.
@@ -57,6 +57,7 @@ A type can have its entries written in more than one language. Turn on **Written
 - **A list can be shown in another language** too, with the languages above it. It then shows, sorts and filters by what each entry says there. An entry without a title there yet is called by its first one, and the list says which language that is.
 - **To find what still needs translating,** filter a list by **Written in**, as in "Written in is none of French".
 - **Search looks through every language.** When the words are only in another language, the result says so, and opens the entry in it.
+- **Files** says how an entry in several languages goes out as a file, under **Written in several languages** where you change the type: **One file for each language**, the Default, or **Every language in one file**, with the first language first and what differs in each other one after it.
 
 ## Send things out
 
@@ -109,6 +110,19 @@ A field can also remember. Turn on **Keep every value** in its settings, for a w
 
 The story also says when the entry was added and changed, and where it was sent or planned. Changes on the same day are one line. The buttons above it show only notes, the values of one field, where it went or the changes.
 
+## An entry as a file
+
+Any entry can go out as a Markdown file, to read or change in any text editor, or to give to an AI assistant, and come back.
+
+- **Download as a file,** in the "⋯" menu of the entry, gives the language you are reading. The top of the file holds the fields, the notes and the fields of its own, and the text is below.
+- **To bring it back,** drop the file on the entry's page, or choose **Update from a file…** in the "⋯" menu. You see what it would change first, and nothing is saved until you choose. **Undo** in the notice takes all of it back.
+- **If the entry changed here too** since the file was downloaded, both are shown, and you choose which to keep. The other goes into the earlier versions.
+- **A name the type doesn't know** can be kept as a field of this entry's own, or left out. It is never dropped without asking.
+- **A file with mistakes** isn't used. Each mistake is named, with its line, so you can fix the file and drop it again.
+- **Notes and sends that a file adds** are added by you. A file can add to what was sent, but not change what is there.
+- **A link to an entry you can't see** isn't in your file, and stays when the file comes back.
+- **Someone who may only look** can download an entry, but not update it from a file.
+
 ## Find things again
 
 - **Search** in the menu looks through everything you can see, also in notes.
@@ -119,7 +133,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 ## Nothing is lost by accident
 
-- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. Ctrl or Cmd and Z does the same, unless you are writing.
+- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, removing a field of one entry, or saving what a file changes. Ctrl or Cmd and Z does the same, unless you are writing.
 - **Leaving with something not saved yet** asks first.
 - **Deleted entries** wait in the trash for 30 days, and open on the same page, with **Restore** at the top.
 - **See earlier versions** on an entry shows what changed and who changed it, and goes back to any of them.

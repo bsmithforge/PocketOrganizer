@@ -1,0 +1,245 @@
+// Saving what a file brings, one step after another, and taking all of it back again with Undo.
+
+import { createHash, randomUUID } from 'node:crypto'
+import { Refused } from '../../shared/errors.ts'
+import { notFound, type Person } from '../access.ts'
+import { type Database, save } from '../data/database.ts'
+import { findEntry } from '../data/entries.ts'
+import { findItems } from '../data/log.ts'
+import { readReleases } from '../data/sending.ts'
+import type { StoredType } from '../data/types.ts'
+import type { Tools } from '../tools.ts'
+import { changeOne, languageIn, markerOf, openEntry } from './entries.ts'
+import type { ExtraInput } from './entry-check.ts'
+import type { Step } from './file-compare.ts'
+import { nowOf, type Side } from './file-now.ts'
+import { changeLogAtOnce } from './log.ts'
+import { changeRelease, keyOf } from './sending.ts'
+import { markSent, removeSend } from './sends.ts'
+
+/** The values and fields of its own that steps change, and the line each is on. */
+export function valuesIn(steps: (readonly [Step, number | undefined])[]) {
+  const values: Record<string, unknown> = {}
+  const extra: ExtraInput[] = []
+  const lines = { values: {} as Record<string, number | undefined>, extra: [] as (number | undefined)[] }
+  for (const [step, line] of steps)
+    if ('value' in step) {
+      values[step.value] = step.to
+      lines.values[step.value] = line
+    } else if ('extra' in step && !('translation' in step)) {
+      extra.push(step.extra)
+      lines.extra.push(line)
+    }
+  return { values, extra, lines }
+}
+
+/** What the steps made that wasn't there before: the items they added to the log, and the sends, in order. */
+export interface Made {
+  added: string[]
+  sent: string[]
+}
+
+/** Takes the steps of one language, through the same actions as changes made on the page. */
+export async function takeSteps(
+  tools: Tools,
+  person: Person,
+  id: string,
+  type: StoredType,
+  code: string,
+  steps: Step[],
+): Promise<Made> {
+  const { db } = tools
+  // Values first, since the log and where it goes may need what they add.
+  const { values, extra } = valuesIn(steps.map(each => [each, undefined] as const))
+  if (Object.keys(values).length || extra.length) {
+    const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, code)))!
+    await changeOne(db, person, id, { marker: markerOf(entry), values, extra, language: code })
+  }
+  const translations = new Map<string, ExtraInput[]>()
+  for (const step of steps)
+    if ('translation' in step)
+      translations.set(step.translation, [...(translations.get(step.translation) ?? []), step.extra])
+  for (const [language, inputs] of translations) {
+    const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, language)))!
+    await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
+  }
+  const added = await changeLogAtOnce(tools, person, id, {
+    remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
+    restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
+    correct: steps.flatMap(each =>
+      'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
+    ),
+    add: steps.flatMap(each => ('add' in each ? [each.add] : [])),
+  })
+  // Where it goes is read again before each change, since each one moves the marker of its cell.
+  const markersOf = async () => {
+    const here = (await readReleases(db, id)).filter(each => each.language === keyOf(type, code))
+    return (channel: string) => here.find(each => each.channel === channel)?.marker ?? 0
+  }
+  for (const each of steps.filter(each => 'unsent' in each)) await removeSend(tools, person, each.unsent)
+  const cells = steps.flatMap(each => ('cell' in each ? [each] : []))
+  if (cells.length) {
+    const cellMarker = await markersOf()
+    for (const step of cells)
+      await changeRelease(tools, person, id, code, step.cell, { marker: cellMarker(step.cell), ...step.input })
+  }
+  const sent: string[] = []
+  for (const { sent: channel, at, link, note } of steps.flatMap(each => ('sent' in each ? [each] : []))) {
+    const marker = (await markersOf())(channel)
+    sent.push((await markSent(tools, person, id, code, channel, { marker, at, link, note, anyway: true })).id)
+  }
+  return { added, sent }
+}
+
+/** The steps that take back those of one language, from what was there before them and what they made. */
+export function stepsBack(type: StoredType, { now }: Side, steps: Step[], made: Made): Step[] {
+  const { state, items } = now
+  const back: Step[] = []
+  let added = 0
+  let sent = 0
+  for (const step of steps)
+    if ('value' in step) {
+      const field = type.fields.find(each => each.key === step.value)!
+      back.push({ value: step.value, to: state.values[field.id] ?? null })
+    } else if ('translation' in step) {
+      const old = state.extra.find(each => each.id === step.extra.id)
+      if (old)
+        back.push({
+          translation: step.translation,
+          extra: { id: old.id, value: old.translations?.[step.translation] ?? '' },
+        })
+    } else if ('extra' in step) {
+      const old = state.extra.find(each => each.id === step.extra.id)
+      if (!old) {
+        back.push({ extra: { id: step.extra.id, remove: true } })
+        continue
+      }
+      const { remove } = step.extra
+      back.push({
+        extra: {
+          id: old.id,
+          name: old.name,
+          kind: old.kind,
+          unit: old.unit ?? '',
+          running: old.running ?? false,
+          ...('value' in step.extra || remove ? { value: old.value ?? null } : {}),
+        },
+      })
+      if (remove)
+        for (const [code, value] of Object.entries(old.translations ?? {}))
+          back.push({ translation: code, extra: { id: old.id, value } })
+    } else if ('add' in step) back.push({ remove: made.added[added++]! })
+    else if ('correct' in step) {
+      const there = state.log.find(each => each.id === step.correct)!
+      const stored = items.find(each => each.id === step.correct)!
+      const { input } = step
+      const codes = new Set([...Object.keys(there.translations ?? {}), ...Object.keys(input.translations ?? {})])
+      back.push({
+        correct: step.correct,
+        marker: 0,
+        input: {
+          ...('at' in input ? { at: stored.day ?? stored.at } : {}),
+          ...('value' in input ? { value: there.value ?? null } : {}),
+          ...('text' in input ? { text: there.text } : {}),
+          ...('links' in input ? { links: there.links } : {}),
+          ...('translations' in input
+            ? {
+                translations: Object.fromEntries(
+                  [...codes].map(code => [code, { text: there.translations?.[code] ?? '' }]),
+                ),
+              }
+            : {}),
+        },
+      })
+    } else if ('remove' in step) back.push({ restore: step.remove })
+    else if ('cell' in step) {
+      const cell = state.cells.find(each => each.channel === step.cell)
+      const was = {
+        going: cell?.going ?? true,
+        planned: cell?.planned ?? null,
+        hold: cell?.hold ?? false,
+        text: cell?.text ?? null,
+      }
+      back.push({
+        cell: step.cell,
+        input: Object.fromEntries(Object.keys(step.input).map(key => [key, was[key as keyof typeof was]])),
+      })
+    } else if ('sent' in step) back.push({ unsent: made.sent[sent++]! })
+  return back
+}
+
+// ---------------------------------------------------------------- Undo
+
+/** Undo of a file that was saved, for whoever saved it, as long as nothing changed since. */
+export interface Undo {
+  brand: string
+  entry: string
+  user: string
+  /** The steps that take each language back, in the order they are taken. */
+  sides: { code: string; steps: Step[] }[]
+  /** What the entry was just after the save. */
+  marker: string
+  until: number
+}
+/** Only kept in memory, because the notice that offers it is gone in seconds. */
+export type Undos = Map<string, Undo>
+
+const lasts = 10 * 60_000
+const mostKept = 500
+
+/** What these languages of an entry hold, in short, to see whether anything changed. */
+export async function fingerprint(db: Database, person: Person, id: string, codes: string[]) {
+  const all = []
+  for (const code of codes) {
+    const opened = await openEntry(db, person, id, 'edit', code)
+    all.push([markerOf(opened.entry), (await nowOf(db, person, opened)).state])
+  }
+  return createHash('sha256').update(JSON.stringify(all)).digest('hex').slice(0, 16)
+}
+
+/** Keeps an Undo, and forgets those that are too old or too many. Gives what to ask for it by. */
+export function keepUndo(undos: Undos, undo: Omit<Undo, 'until'>) {
+  const now = Date.now()
+  for (const [key, each] of undos)
+    if (each.until < now || (each.entry === undo.entry && each.user === undo.user)) undos.delete(key)
+  while (undos.size >= mostKept) undos.delete(undos.keys().next().value!)
+  const key = randomUUID()
+  undos.set(key, { ...undo, until: now + lasts })
+  return key
+}
+
+/** Takes back a file that this person saved, unless anything changed since. */
+export async function takeBack(tools: Tools, person: Person, id: string, key: string) {
+  await save(tools.db, async db => {
+    const done = { ...tools, db }
+    const { type } = await openEntry(db, person, id, 'edit')
+    const undo = tools.undos.get(key)
+    if (
+      !undo ||
+      undo.brand !== person.brand.id ||
+      undo.user !== person.id ||
+      undo.entry !== id ||
+      undo.until < Date.now()
+    )
+      throw notFound()
+    if (
+      (await fingerprint(
+        db,
+        person,
+        id,
+        undo.sides.map(each => each.code),
+      )) !== undo.marker
+    )
+      throw new Refused({
+        code: 'changed',
+        message: 'This changed since the file was saved, so it can’t be undone. Earlier versions has what it was.',
+      })
+    for (const { code, steps } of undo.sides) {
+      const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
+      const markers = new Map((await findItems(db, person.brand.id, id, corrected)).map(each => [each.id, each.marker]))
+      const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
+      await takeSteps(done, person, id, type, code, ready)
+    }
+  })
+  tools.undos.delete(key)
+}

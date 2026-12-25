@@ -1,8 +1,9 @@
-// The "⋯" menu of an entry: what is rarely needed. Earlier versions, its short name, a copy, and the trash.
+// The "⋯" menu of an entry: what is rarely needed. The entry as a file, earlier versions, its short name, a copy, and
+// the trash.
 
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { CopyIcon, EllipsisIcon, HistoryIcon, LinkIcon, Trash2Icon } from 'lucide-react'
+import { CopyIcon, DownloadIcon, EllipsisIcon, FileUpIcon, HistoryIcon, LinkIcon, Trash2Icon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Entry, LinkBack } from '../../shared/entries.ts'
@@ -35,6 +36,7 @@ export function More({
   form,
   canWrite,
   before,
+  onUpdate,
 }: {
   entry: Entry
   /** What it is called now, also before that was saved. */
@@ -45,6 +47,8 @@ export function More({
   canWrite: boolean
   /** Saves what was written first, so that a copy has it and nothing is lost. */
   before: () => Promise<boolean>
+  /** Chooses a file to update it from. */
+  onUpdate?: (() => void) | undefined
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -77,6 +81,16 @@ export function More({
     },
   })
   const isBusy = copy.isPending || remove.isPending
+  /** The file holds what was just written too. */
+  const download = async () => {
+    if (!(await before())) return
+    const link = document.createElement('a')
+    link.href = `/api/v1/entries/${entry.id}/file${language ? `?language=${encodeURIComponent(language)}` : ''}`
+    link.download = ''
+    document.body.append(link)
+    link.click()
+    link.remove()
+  }
   return (
     <>
       <DropdownMenu>
@@ -105,11 +119,24 @@ export function More({
             </span>
           </DropdownMenuItem>
           {canWrite && (
+            <DropdownMenuItem onClick={() => copy.mutate()}>
+              <CopyIcon />
+              {t('entry.duplicate')}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={download}>
+            <DownloadIcon />
+            {t('entry.download')}
+          </DropdownMenuItem>
+          {canWrite && onUpdate && (
+            <DropdownMenuItem onClick={onUpdate}>
+              <FileUpIcon />
+              {t('entry.update')}
+            </DropdownMenuItem>
+          )}
+          {canWrite && (
             <>
-              <DropdownMenuItem onClick={() => copy.mutate()}>
-                <CopyIcon />
-                {t('entry.duplicate')}
-              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onClick={() => remove.mutate()}>
                 <Trash2Icon />

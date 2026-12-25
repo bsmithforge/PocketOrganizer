@@ -92,6 +92,7 @@ const addresses: Record<string, object | null> = {
   'GET /entries/:id/file': null,
   'POST /entries/:id/file/preview': { file: '---\nname: Other\n---\n' },
   'POST /entries/:id/file': { file: '---\nname: Other\n---\n', marker: 'x' },
+  'POST /entries/:id/file/undo': { undo: 'x' },
   'GET /entries/:id/history': null,
   'GET /entries/:id/history/:version': null,
   'POST /entries/:id/history/:version/restore': { marker: '1-1' },

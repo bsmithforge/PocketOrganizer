@@ -71,11 +71,12 @@ test('bringing a file back takes as many queries for 30 notes as for 3', async (
   expect(addedMany).toEqual({ ...addedFew, changes: 30 })
   expect(removedMany).toEqual({ ...removedFew, changes: 30 })
   expect(correctedMany.preview).toBe(correctedFew.preview)
-  // Measured, and a little more, so that small changes don't break it.
+  // Measured, and a little more, so that small changes don't break it. Saving reads the entry once more at the end,
+  // so that Undo can tell whether anything changed since.
   expect([addedFew.preview, addedFew.save, removedFew.save]).toEqual([
     expect.toBeOneOf([14, 15, 16]),
-    expect.toBeOneOf([33, 34, 35, 36]),
-    expect.toBeOneOf([36, 37, 38, 39]),
+    expect.toBeOneOf([41, 42, 43, 44]),
+    expect.toBeOneOf([44, 45, 46, 47]),
   ])
   const each = (correctedMany.save - correctedFew.save) / 27
   expect(each, 'queries for each corrected note').toBeLessThanOrEqual(5)

@@ -112,7 +112,7 @@ onBothEngines('an entry as a file', db => {
     ])
     const saved = await bringBack(ed, goat.id, changed)
     expect([saved.status, saved.codes]).toEqual([200, []])
-    expect(saved.json.values).toMatchObject({ weight: 5, status: option(goats, 'Status', 'Calm') })
+    expect(saved.json.entry.values).toMatchObject({ weight: 5, status: option(goats, 'Status', 'Calm') })
 
     const [newest] = (await history(keeper, goat)).items
     expect(newest).toMatchObject({ kind: 'changed', by: { name: 'Ed' } })

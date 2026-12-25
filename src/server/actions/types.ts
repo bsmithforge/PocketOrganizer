@@ -5,7 +5,7 @@ import { type Problem, Refused } from '../../shared/errors.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import type { TypeChannel } from '../../shared/sending.ts'
 import { checkTranslations, mergeTranslations, type Translations } from '../../shared/translations.ts'
-import type { EntryType } from '../../shared/types.ts'
+import type { EntryType, LanguageFiles } from '../../shared/types.ts'
 import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
 import { save } from '../data/database.ts'
@@ -50,6 +50,7 @@ export interface TypeInput {
   dates?: DateInput[] | undefined
   /** The single choice field that gives its boards their lanes, or null for the default. */
   lanes?: string | null | undefined
+  languageFiles?: LanguageFiles | undefined
   fields: FieldInput[]
 }
 
@@ -122,6 +123,24 @@ function checkLanes(
   if (field?.kind === 'choice' && !field.hidden) return { lanes: field.id, problems: [] }
   const message = 'The lanes of a board are the options of a single choice field.'
   return { lanes: undefined, problems: [{ code: 'invalid_value', field: 'lanes', message }] }
+}
+
+/**
+ * Every language in one file names a group for each language after the first, so no field may be called like one.
+ * The Default, one file for each language, isn't kept.
+ */
+function checkLanguageFiles(
+  given: LanguageFiles | undefined,
+  fields: StoredField[],
+  had: LanguageFiles | undefined,
+  codes: string[],
+): { languageFiles?: 'first_language_first'; problems: Problem[] } {
+  const chosen = given ?? had
+  if (chosen !== 'first_language_first') return { problems: [] }
+  const clash = fields.find(each => !each.hidden && codes.some(code => code.toLowerCase() === each.key))
+  if (!clash) return { languageFiles: chosen, problems: [] }
+  const message = `"${clash.name}" is called like a language, so every language can't be in one file.`
+  return { problems: [{ code: 'invalid_value', field: 'languageFiles', message }] }
 }
 
 export const circumstances = (db: Db, person: Person, type?: StoredType, sending = type?.sending ?? false) => ({
@@ -226,6 +245,7 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
     const channels = await checkChannels(db, person, input.channels)
     const dated = checkDates(input.dates, input.fields, fields)
     const laned = checkLanes(input.lanes, input.fields, fields, undefined)
+    const layout = checkLanguageFiles(input.languageFiles, fields, undefined, person.brand.languages)
     refuse([
       ...checkNames(person, input, others),
       ...language,
@@ -234,13 +254,15 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       ...problems,
       ...dated.problems,
       ...laned.problems,
+      ...layout.problems,
     ])
     const taken = others.map(each => each.key)
     const key = input.key ?? freeKey(makeKey(input.name, '-').replace(/^[\d-]+/, '') || 'type', taken, '-')
-    const { lanes: _, ...rest } = input
+    const { lanes: _, languageFiles: _files, ...rest } = input
     const type = {
       ...rest,
       ...(laned.lanes ? { lanes: laned.lanes } : {}),
+      ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
       languages: input.languages ?? false,
       language: input.language ?? person.brand.language,
       translations: mergeTranslations({}, input.translations),
@@ -280,6 +302,7 @@ export async function editType(
     const channels = await checkChannels(db, person, change.channels, before)
     const dated = checkDates(change.dates, change.fields, fields, before.dates)
     const laned = checkLanes(change.lanes, change.fields, fields, before.lanes)
+    const layout = checkLanguageFiles(change.languageFiles, fields, before.languageFiles, person.brand.languages)
     refuse([
       ...checkNames(person, change, others),
       ...language,
@@ -288,14 +311,20 @@ export async function editType(
       ...checked.problems,
       ...dated.problems,
       ...laned.problems,
+      ...layout.problems,
     ])
-    const { lanes: _, ...given } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
+    const {
+      lanes: _,
+      languageFiles: _files,
+      ...given
+    } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
     const translations = mergeTranslations(before.translations, change.translations)
-    const { lanes: _had, ...kept } = before
+    const { lanes: _had, languageFiles: _hadFiles, ...kept } = before
     const after: StoredType = {
       ...kept,
       ...given,
       ...(laned.lanes ? { lanes: laned.lanes } : {}),
+      ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
       fields,
       translations,
       channels: channels.channels,
@@ -309,7 +338,11 @@ export async function editType(
       if (old && field.running && !old.running) await startRunning(db, person.brand.id, id, field)
     }
     const now = await keepAccess(db, person, after)
-    const changed = [...Object.keys(given), ...(change.lanes === undefined ? [] : ['lanes'])]
+    const changed = [
+      ...Object.keys(given),
+      ...(change.lanes === undefined ? [] : ['lanes']),
+      ...(change.languageFiles === undefined ? [] : ['languageFiles']),
+    ]
     await record(db, {
       action: 'type_changed',
       brand: person.brand.id,

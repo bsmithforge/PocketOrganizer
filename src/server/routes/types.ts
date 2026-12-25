@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { mostDates } from '../../shared/calendar.ts'
 import { colors, isIcon } from '../../shared/looks.ts'
 import { mostChannels } from '../../shared/sending.ts'
-import { most } from '../../shared/types.ts'
+import { languageLayouts, most } from '../../shared/types.ts'
 import { adoptField } from '../actions/adopt.ts'
 import { convertField, deleteField } from '../actions/fields.ts'
 import { deleteType, editType, makeType, oneType, visibleTypes } from '../actions/types.ts'
@@ -117,6 +117,12 @@ const typeShape = z.strictObject({
     .optional()
     .describe(
       'The single choice field whose options are the lanes of its boards, by its ID or key, or its name if it is new. Null goes back to the field that shows as steps, or else the first',
+    ),
+  languageFiles: z
+    .enum(languageLayouts)
+    .optional()
+    .describe(
+      'How its entries are written as files in several languages: one file for each language, the default, or every language in one file, the first language first. Kept while it has no languages',
     ),
   fields: z.array(field).min(1).max(most.fields),
 })
