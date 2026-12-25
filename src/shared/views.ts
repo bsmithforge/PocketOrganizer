@@ -5,7 +5,6 @@ import { isDay } from './fields/date.ts'
 import { isEmpty, rules } from './fields/index.ts'
 import { plain } from './keys.ts'
 import type { Shape, Test } from './shape.ts'
-import type { Translations } from './translations.ts'
 import type { EntryType, Field, Kind } from './types.ts'
 
 export * from './shape.ts'
@@ -189,8 +188,6 @@ export interface View {
   shared: boolean
   /** Entries that its conditions mention and that you can't see are called "other". */
   shape: Shape
-  /** Its name in other languages. */
-  translations: Translations
   marker: number
   by: { id: string; name: string }
   /** Whether you may change or delete it. */

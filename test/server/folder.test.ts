@@ -183,6 +183,7 @@ describe('backups', () => {
     await opened.db.schema.alterTable('entries').dropColumn('place').execute()
     for (const table of ['send_files', 'sends', 'releases', 'channels'])
       await opened.db.schema.dropTable(table).execute()
+    await opened.db.schema.dropTable('setup_translation_archive').execute()
     for (const column of ['sending', 'channels', 'calendar', 'dates'])
       await opened.db.schema.alterTable('types').dropColumn(column).execute()
     for (const table of ['types', 'views', 'files', 'log'])
@@ -209,6 +210,7 @@ describe('backups', () => {
       '0017-calendar',
       '0018-spelling',
       '0019-boards',
+      '0020-setup-translation-archive',
     ]
     await migration.where('name', 'in', ended).execute()
     const backup = await makeBackup(folder)

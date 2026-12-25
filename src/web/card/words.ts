@@ -5,7 +5,6 @@ import { daysFrom } from '../../shared/calendar.ts'
 import { pictureOf, summaryOf } from '../../shared/cards.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { type Grid, today } from '../../shared/sending.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { hereZone } from '../calendar/days.ts'
 import { useMe } from '../screens/shell.tsx'
@@ -49,8 +48,7 @@ export function useCard(entry: Of, type: EntryType, { whole = false, grid = entr
   const zone = hereZone()
   const card = cardOf(entry, type, { zone: timeZone, here: zone, grid, channels, listed: !whole })
   const now = today(timeZone)
-  const here = entry.language ?? type.language
-  const name = (field: Field) => translated(field, 'name', here)
+  const name = (field: Field) => field.name
 
   const say = (next: Next) => {
     switch (next.is) {

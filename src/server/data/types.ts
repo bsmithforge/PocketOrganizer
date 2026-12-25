@@ -13,6 +13,15 @@ export interface StoredType extends Omit<EntryType, 'fields' | 'level' | 'entrie
   fields: StoredField[]
 }
 
+type LegacyOption = { id: string; name: string; hidden: boolean; translations?: unknown }
+type LegacyField = Omit<StoredField, 'options'> & { translations?: unknown; options?: LegacyOption[] }
+
+const withoutSetupTranslations = (fields: LegacyField[]): StoredField[] =>
+  fields.map(({ translations: _fieldTranslations, options, ...field }) => ({
+    ...field,
+    ...(options ? { options: options.map(({ translations: _optionTranslations, ...option }) => option) } : {}),
+  }))
+
 /** Every type in a brand, with only what decides who can see it. */
 export async function typesIn(db: Database, brand: string): Promise<Openness[]> {
   const rows = await db
@@ -28,7 +37,7 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   const rows = await db
     .selectFrom('types')
     .select(['id', 'key', 'name', 'plural', 'icon', 'color', 'private', 'fields', 'guidance', 'languages', 'language'])
-    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'lanes', 'marker'])
+    .select(['sending', 'channels', 'calendar', 'dates', 'lanes', 'marker'])
     .where('brand_id', '=', brand)
     .$if(id !== undefined, query => query.where('id', '=', id!))
     .orderBy('id')
@@ -42,8 +51,7 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
     channels: readJson(each.channels),
     calendar: each.calendar === 1,
     dates: readJson(each.dates),
-    fields: readJson(each.fields),
-    translations: readJson(each.translations),
+    fields: withoutSetupTranslations(readJson(each.fields)),
   }))
 }
 
@@ -93,7 +101,6 @@ export async function addType(db: Database, brand: string, type: Omit<StoredType
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
       lanes: type.lanes ?? null,
-      translations: JSON.stringify(type.translations),
       // A type can link to itself before it has an ID.
       fields: JSON.stringify(type.fields).replaceAll('"self"', JSON.stringify(id)),
       title_field: titleOf(type.fields),
@@ -118,7 +125,6 @@ export async function changeType(db: Database, brand: string, { id, marker, fiel
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
       lanes: type.lanes ?? null,
-      translations: JSON.stringify(type.translations),
       fields: JSON.stringify(fields),
       title_field: titleOf(fields),
       marker: marker + 1,

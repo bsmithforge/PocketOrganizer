@@ -20,7 +20,6 @@ const draft = (fields: Draft['fields']): Draft => ({
   guidance: '',
   languages: false,
   language: '',
-  translations: {},
   sending: false,
   channels: [],
   calendar: false,

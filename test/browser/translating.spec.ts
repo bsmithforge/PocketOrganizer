@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { line, reach } from './lines.ts'
-import { addEntry, addType, openAsOwner, openSection, removeTypes } from './people.ts'
+import { addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.beforeEach(async ({ page }) => {
   await openAsOwner(page)
@@ -18,7 +18,6 @@ const tabs = (page: Page) => page.getByRole('navigation', { name: 'Languages' })
 
 // The title at the top says Dolly too, so look only below it.
 const english = (page: Page) => page.locator('article').getByText('Dolly', { exact: true })
-const stageName = (page: Page) => page.getByRole('textbox', { name: 'Stage in French', exact: true })
 
 const sheep = (page: Page, fields: object[], name = 'Sheep') =>
   addType(page, { name, plural: name, languages: true, language: 'en', fields })
@@ -152,7 +151,7 @@ test('each French value is on the same line as its English one', async ({ page }
     expect(Math.abs(english! - french!), `${english} and ${french}`).toBeLessThan(1.5)
 })
 
-test('names in other languages are saved in the builder and shown on the entry', async ({ page }) => {
+test('setup names stay canonical while content uses French', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const type = await sheep(page, [
     { name: 'Name', kind: 'text', title: true, perLanguage: true },
@@ -163,35 +162,18 @@ test('names in other languages are saved in the builder and shown on the entry',
 
   await page.goto('/t/sheep')
   await page.getByRole('link', { name: 'Change this type' }).click()
-  await expect(page.getByRole('heading', { name: /^In other languages/ })).toBeVisible()
-  await openSection(page, 'In other languages')
-  await page.getByLabel('One of them in French').fill('Mouton')
-  await stageName(page).fill('Étape')
-  await page.getByLabel('Finished, an option of Stage in French').fill('Terminé')
-  await button(page, 'Save').click()
-  await expect(button(page, 'Save')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(0)
 
-  // The steps on the face are in French, and choosing one works for every language.
+  // Setup names stay canonical, and choosing a value works for every language.
   await page.goto(`/entries/${id}?language=fr`)
-  await expect(steps(page, 'Étape').getByRole('button', { name: 'Terminé' })).toBeVisible()
-  await expect(steps(page, 'Étape').getByRole('button', { name: 'Idea' })).toBeVisible()
-  await steps(page, 'Étape').getByRole('button', { name: 'Terminé' }).click()
-  await expect(steps(page, 'Étape').getByRole('button', { name: 'Terminé' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(steps(page, 'Stage').getByRole('button', { name: 'Finished' })).toBeVisible()
+  await expect(steps(page, 'Stage').getByRole('button', { name: 'Idea' })).toBeVisible()
+  await steps(page, 'Stage').getByRole('button', { name: 'Finished' }).click()
+  await expect(steps(page, 'Stage').getByRole('button', { name: 'Finished' })).toHaveAttribute('aria-pressed', 'true')
   await saved(page)
   // English is untouched.
   await page.goto(`/entries/${id}`)
   await expect(steps(page, 'Stage').getByRole('button', { name: 'Finished' })).toHaveAttribute('aria-pressed', 'true')
-
-  // Clearing one takes it away, and the original shows again.
-  await page.goto('/t/sheep')
-  await page.getByRole('link', { name: 'Change this type' }).click()
-  await openSection(page, 'In other languages')
-  await stageName(page).fill('')
-  await button(page, 'Save').click()
-  await expect(button(page, 'Save')).toHaveCount(0)
-  await page.goto(`/entries/${id}?language=fr`)
-  await expect(steps(page, 'Stage').getByRole('button', { name: 'Terminé' })).toBeVisible()
-  await expect(steps(page, 'Étape')).toHaveCount(0)
 })
 
 test('on a phone each pair stacks, with French first', async ({ page }) => {

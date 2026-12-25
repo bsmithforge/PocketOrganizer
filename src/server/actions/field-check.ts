@@ -5,7 +5,6 @@ import { findOption } from '../../shared/fields/choice.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import { sharedFirst } from '../../shared/sending.ts'
-import { checkTranslations, isTranslated, mergeTranslations, type Translations } from '../../shared/translations.ts'
 import { canRun, type Field, type Kind, type Option, settingsOf, variesFirst } from '../../shared/types.ts'
 import { newId } from '../data/ids.ts'
 import type { StoredField } from '../data/types.ts'
@@ -24,11 +23,8 @@ export interface FieldInput {
   running?: boolean | undefined
   perLanguage?: boolean | undefined
   shared?: boolean | undefined
-  translations?: Translations | undefined
   default?: unknown
-  options?:
-    | { id?: string | undefined; name: string; hidden: boolean; translations?: Translations | undefined }[]
-    | undefined
+  options?: { id?: string | undefined; name: string; hidden: boolean }[] | undefined
   unit?: string | undefined
   to?: string[] | undefined
   many?: boolean | undefined
@@ -45,8 +41,6 @@ export interface Circumstances {
   /** The options of a field that entries use. They are never dropped, only hidden. */
   usedOptions(field: StoredField): Promise<Set<string>>
   zone: string
-  /** Those of the place, which translations can be in. */
-  languages: string[]
   /** Whether the type sends, which new fields start shared for. */
   sending: boolean
 }
@@ -94,10 +88,6 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
     if (!input.hidden && seen.names.has(plain(input.name)))
       wrong('already_exists', `${at}.name`, 'Another field has this name.')
     if (!input.hidden) seen.names.add(plain(input.name))
-    for (const problem of checkTranslations(input.translations, around.languages, `${at}.translations`))
-      wrong(problem.code, problem.field!, problem.message)
-    const translations = mergeTranslations(old?.translations, input.translations)
-
     const field: StoredField = {
       id: old?.id ?? newId(),
       key,
@@ -117,7 +107,6 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
       perLanguage:
         input.title || (!input.running && (input.perLanguage ?? old?.perLanguage ?? variesFirst(input.kind))),
       shared: input.shared ?? old?.shared ?? sharedFirst(input.kind, around.sending),
-      ...(isTranslated(translations) ? { translations } : {}),
     }
     for (const setting of ['options', 'unit', 'to', 'many', 'default'] as const) {
       if (input[setting] === undefined) continue
@@ -151,7 +140,7 @@ async function checkOptions(
   const sent = input.options ?? before
   const names = new Set<string>()
   const ids = new Set<string>()
-  const options: Option[] = sent.map(({ id, name, hidden, translations }, i) => {
+  const options: Option[] = sent.map(({ id, name, hidden }, i) => {
     if (id !== undefined && (!before.some(each => each.id === id) || ids.has(id)))
       wrong('invalid_value', `${at}.options.${i}.id`, 'There is no such option, or it is listed twice.')
     if (!hidden && names.has(plain(name)))
@@ -162,10 +151,7 @@ async function checkOptions(
     )
     const known = id ?? again?.id ?? newId()
     ids.add(known)
-    for (const problem of checkTranslations(translations, around.languages, `${at}.options.${i}.translations`))
-      wrong(problem.code, problem.field!, problem.message)
-    const translated = mergeTranslations(before.find(each => each.id === known)?.translations, translations)
-    return { id: known, name, hidden, ...(isTranslated(translated) ? { translations: translated } : {}) }
+    return { id: known, name, hidden }
   })
   // One that was brought back may also have been sent as hidden.
   const kept = options.filter((each, i) => options.findIndex(one => one.id === each.id) === i)

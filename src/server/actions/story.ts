@@ -10,7 +10,6 @@ import {
   type StoryItem,
   type StoryKind,
 } from '../../shared/story.ts'
-import { translated } from '../../shared/translations.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import { inMain, mainLanguage } from '../data/languages.ts'
@@ -131,7 +130,7 @@ async function versionsOf(db: Database, person: Person, opened: Opened) {
 async function sending(
   db: Database,
   person: Person,
-  { type, entry, at }: Opened,
+  { type, entry }: Opened,
   show: (kind: StoryKind) => boolean,
   add: (event: Event, at?: string) => void,
   after: LogPlace | undefined,
@@ -147,7 +146,7 @@ async function sending(
     }))
     .filter(each => each.channels.length)
   if (!rows.length) return
-  const name = (id: string) => translated(channels.find(each => each.id === id)!, 'name', codeOf(type, at.key))
+  const name = (id: string) => channels.find(each => each.id === id)!.name
   if (show('send')) {
     const sends = await storySends(db, brand, entry.id, rows, after, limit)
     for (const each of sends)

@@ -57,6 +57,7 @@ onBothEngines('an install from before channels', db => {
     await db().schema.dropTable('channels').execute()
     await db().schema.alterTable('types').dropColumn('sending').execute()
     await db().schema.alterTable('types').dropColumn('channels').execute()
+    await db().schema.dropTable('setup_translation_archive').execute()
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
@@ -67,6 +68,7 @@ onBothEngines('an install from before channels', db => {
         '0017-calendar',
         '0018-spelling',
         '0019-boards',
+        '0020-setup-translation-archive',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

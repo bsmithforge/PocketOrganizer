@@ -571,7 +571,7 @@ Deleted entries go to a trash for 30 days, including those deleted through the A
 
 ### Building types
 
-Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the page of an entry can be tried out at any time before saving. Switches and translations of names are lines that say how they stand, such as "Names in French: 4 of 13", and open when chosen.
+Adding a field is picking a kind from a menu and naming it. Fields are dragged into order, and the page of an entry can be tried out at any time before saving. Switches are lines that say how they stand, and open when chosen. Names of setup parts stay in the interface language; entry text, notes and file descriptions can be translated.
 
 ### Everywhere
 
@@ -1066,7 +1066,7 @@ The first account is also the install administrator, who can add brands, set up 
 
 These can be set in settings or by environment variables. Each brand has its own look. A custom domain per brand comes after version 1.
 
-The interface text goes through a translation layer from the start. Version 1 ships in English, with French as the first translation to follow.
+The interface text goes through a translation layer from the start. Version 1 ships in English, with French as the first translation to follow. User-defined setup names stay in one language; translations are for content inside entries, notes and files.
 
 ## 18. Data model
 
@@ -1109,6 +1109,7 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | `collection_files` | Collection, entry, language, path, fingerprint, and the marker it last matched |
 | `collection_clashes` | File, entry, both versions and the one they started from, and how it was settled |
 | `activity` | Which person or token did what, when |
+| `setup_translation_archive` | Retired translations of setup names, kept for recovery while the pre-release schema settles |
 
 For a type without Languages, `main` is stored in place of the language.
 
@@ -1120,7 +1121,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 1: keep track of anything.** The detailed plan is in [docs/phase-1.md](docs/phase-1.md). Two of the riskiest parts are already measured: failed saves undo everything, and filtering by any field is fast. It starts by proving the third, that imported content survives the editor. Then container, a simple backup command, setup, sign-in, people and permissions, types, entries, running notes and fields, extra fields, links, the editor, uploads, history, and saved views. Ends with a check: starting from Blank, people can define several unrelated types, such as songs, craft projects and animals, in a few minutes each. Works as a single brand, with brands and languages already in the database and tests.
 
-**Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
+**Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, content translations, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
 **Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
 
@@ -1148,7 +1149,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Filtering, sorting, grouping | By any field, at any time, saved as views. Nothing to set up |
 | Home screen | Widgets that each person arranges: lists of their things, a light calendar and more |
 | Calendar | A light one, as a widget that opens to a full month. Dates can also go to your own calendar app, one way |
-| Translations | Any text can have them: fields, notes, files, and the names of types, fields and options |
+| Translations | Entry text, notes, file names and descriptions, and other content can have them. Type, field, option, view and channel names are setup labels in one language |
 | Missing required fields | A warning when something is marked as sent, not a stop |
 | Backend | Our own, built into the app. No dependency on a backend platform |
 | Language and framework | Node.js with React. Not Next.js |

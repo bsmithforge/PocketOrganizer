@@ -1233,3 +1233,11 @@ On 24 December 2026:
 | How tall should a post be on a phone? | About 1,500 px, rather than half of the 1,900 px it was, because half would cut its values short or hide some. It measured 1,486 px. The browser test still fails past 1,650 px. Decided by the maintainer |
 | Are steps 9 and 10 done? | Yes, as they are. A line that understands a name and a choice, such as "Monstera, living room", is left for later. Decided by the maintainer |
 | Are step 12 and phase 2 done? | Yes, as they are, though point 9 of the final check took 11 clicks rather than under ten. The testers' suggestions stay suggestions, for a round of polish after the phase. Decided by the maintainer |
+
+After phase 2, on 24 December 2026, this pre-release cleanup superseded the earlier choice that every user-defined name could be translated:
+
+| Question | Decision |
+|---|---|
+| Which text needs translations? | Entry text, notes, file names and descriptions, extra-field text values and channel-specific release text. Type names, field names and help, choice options, saved views (including boards) and channel names are setup labels in one language |
+| What happens to the old setup translations? | A migration copies non-empty values to `setup_translation_archive`, then the API and interface stop exposing or accepting them. The old columns stay for this pre-release cleanup until a later physical removal |
+| What do sends keep? | Existing copies stay exact, including old translated setup labels. New copies use canonical setup names and the entry content for their language |

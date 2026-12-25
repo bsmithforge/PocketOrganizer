@@ -4,8 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Entry } from '../../shared/entries.ts'
-import { translated } from '../../shared/translations.ts'
-import type { EntryType, Field } from '../../shared/types.ts'
+import type { EntryType } from '../../shared/types.ts'
 import { ask } from '../api.ts'
 import { useLanguages, useMe } from '../screens/shell.tsx'
 
@@ -13,27 +12,11 @@ export { useLanguages }
 
 import { languageName } from '../text/format.ts'
 
-/** A field with its name, help and options in a language, where someone translated them. */
-export const fieldIn = (field: Field, code: string | undefined): Field =>
-  code === undefined
-    ? field
-    : {
-        ...field,
-        name: translated(field, 'name', code),
-        help: translated(field, 'help', code),
-        ...(field.options
-          ? { options: field.options.map(each => ({ ...each, name: translated(each, 'name', code) })) }
-          : {}),
-      }
-
-/** A type with its names, and those of its fields and options, in a language. */
-export const typeIn = (type: EntryType, code: string): EntryType => ({
-  ...type,
-  name: translated(type, 'name', code),
-  plural: translated(type, 'plural', code),
-  guidance: translated(type, 'guidance', code),
-  fields: type.fields.map(each => fieldIn(each, code)),
-})
+/** The languages that entry notes and file descriptions can be translated into. */
+export function useOtherLanguages() {
+  const { languages, language } = useMe()
+  return languages.filter(each => each !== language)
+}
 
 /** How a tab of a language looks, above an entry or a list. */
 export const languageTab =
@@ -49,12 +32,6 @@ export function useEntryIn(id: string | undefined, type: Pick<EntryType, 'langua
     // It shares its key with the screen of the entry, which must never open on an old copy. The longest time wins.
     gcTime: 0,
   }).data
-}
-
-/** The languages that names, notes and files can be translated into. They are written in the default one. */
-export function useOtherLanguages() {
-  const { languages, language } = useMe()
-  return languages.filter(each => each !== language)
 }
 
 export function LanguageTabs({

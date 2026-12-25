@@ -78,6 +78,13 @@ export interface Tables {
     /** Goes up with each change of the settings, apart from the logo. */
     marker: Generated<number>
   }
+  /** Setup translations retired from the live API, kept for recovery during the pre-release cleanup. */
+  setup_translation_archive: {
+    brand_id: string
+    path: string
+    translations: Translated
+    archived_at: string
+  }
   members: {
     brand_id: string
     user_id: string

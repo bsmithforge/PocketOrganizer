@@ -1,6 +1,5 @@
 // Saved views.
 
-import type { Translations } from '../../shared/translations.ts'
 import type { Shape } from '../../shared/views.ts'
 import type { Database } from './database.ts'
 import { newId } from './ids.ts'
@@ -12,7 +11,6 @@ export interface StoredView {
   name: string
   shared: boolean
   shape: Shape
-  translations: Translations
   marker: number
   by: { id: string; name: string }
 }
@@ -27,17 +25,7 @@ export async function listViews(
   const rows = await db
     .selectFrom('views')
     .innerJoin('users', 'users.id', 'views.user_id')
-    .select([
-      'views.id',
-      'type_id',
-      'views.name',
-      'shared',
-      'shape',
-      'translations',
-      'marker',
-      'user_id',
-      'users.name as by',
-    ])
+    .select(['views.id', 'type_id', 'views.name', 'shared', 'shape', 'marker', 'user_id', 'users.name as by'])
     .where('brand_id', '=', brand)
     .where('type_id', 'in', types)
     .where(({ or, eb }) => or([eb('user_id', '=', person), eb('shared', '=', 1)]))
@@ -50,18 +38,16 @@ export async function listViews(
     name: each.name,
     shared: each.shared === 1,
     shape: readJson(each.shape),
-    translations: readJson(each.translations),
     marker: each.marker,
     by: { id: each.user_id, name: each.by },
   }))
 }
 
-type Content = Pick<StoredView, 'name' | 'shared' | 'shape' | 'translations'>
-const columns = ({ name, shared, shape, translations }: Content) => ({
+type Content = Pick<StoredView, 'name' | 'shared' | 'shape'>
+const columns = ({ name, shared, shape }: Content) => ({
   name,
   shared: shared ? 1 : 0,
   shape: JSON.stringify(shape),
-  translations: JSON.stringify(translations),
 })
 
 export async function addView(db: Database, brand: string, person: string, type: string, view: Content) {

@@ -3,7 +3,6 @@
 
 import type { TFunction } from 'i18next'
 import { endsBefore, isMoment, isWhen, type When } from '../../shared/fields/date.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { formatBrief, formatSpan, zoneName } from '../text/format.ts'
 
@@ -15,8 +14,6 @@ interface How {
   zone: string
   /** This year, which goes without saying too. */
   year: string
-  /** The language its names are read in. */
-  language?: string | undefined
 }
 
 /**
@@ -24,7 +21,7 @@ interface How {
  * A start that has an end is when the entry is, so it needs no name. Any other date says what it is: "Deadline Dec 24".
  */
 export function datesSaid(type: Typed, values: Record<string, unknown>, shown: string[], how: How) {
-  const { t, zone, year, language } = how
+  const { t, zone, year } = how
   const fieldOf = (id: string | undefined) =>
     type.fields.find(each => each.id === id && (each.kind === 'date' || each.kind === 'date_time'))
   const whenOf = (id: string | undefined) => {
@@ -61,7 +58,7 @@ export function datesSaid(type: Typed, values: Record<string, unknown>, shown: s
       const end = shown.includes(pair.end!) ? whenOf(pair.end) : undefined
       said.set(id, end ? span(value, end) : brief(value))
     } else if (pair && shown.includes(pair.field) && whenOf(pair.field)) said.set(id, '')
-    else said.set(id, t('card.named', { name: translated(fieldOf(id)!, 'name', language), when: brief(value) }))
+    else said.set(id, t('card.named', { name: fieldOf(id)!.name, when: brief(value) }))
   }
   return said
 }

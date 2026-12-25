@@ -54,18 +54,18 @@ export async function reprint(db: Database, type: StoredType, of: { entries: str
 }
 
 /** The required fields that are empty in this language. */
-export const missingIn = (type: StoredType, entry: Held, code: string): Missing[] =>
+export const missingIn = (type: StoredType, entry: Held): Missing[] =>
   type.fields
     .filter(each => each.required && !each.hidden && isEmpty(storedValue(each, entry)))
-    .map(each => ({ id: each.id, name: translated(each, 'name', code) }))
+    .map(each => ({ id: each.id, name: each.name }))
 
-/** A field as it went out, named as it was in that language, with only the options it used. */
-function copied(field: StoredField, value: unknown, code: string): CopiedField {
+/** A field as it went out, named canonically, with only the options it used. */
+function copied(field: StoredField, value: unknown): CopiedField {
   const used = new Set([value].flat())
   return {
     id: field.id,
     key: field.key,
-    name: translated(field, 'name', code),
+    name: field.name,
     kind: field.kind,
     ...(field.unit ? { unit: field.unit } : {}),
     ...(field.many === undefined ? {} : { many: field.many }),
@@ -73,7 +73,7 @@ function copied(field: StoredField, value: unknown, code: string): CopiedField {
       ? {
           options: field.options
             .filter(each => used.has(each.id))
-            .map(each => ({ id: each.id, name: translated(each, 'name', code), hidden: false })),
+            .map(each => ({ id: each.id, name: each.name, hidden: false })),
         }
       : {}),
     value,
@@ -128,7 +128,7 @@ async function linkedIn(db: Database, person: Person, ids: string[], code: strin
       id,
       type: type.id,
       ...(title?.shared ? { title: entry.title } : {}),
-      fields: shared.map(({ field, value }) => copied(field, value, code)),
+      fields: shared.map(({ field, value }) => copied(field, value)),
     }
   })
   return { linked, files }
@@ -150,7 +150,7 @@ export async function copyOf(
   const { linked, files: theirs } = await linkedIn(db, person, links, code)
   const described = await describeFiles(db, [...new Set([...filesOf(entry, shared), ...theirs])])
   const copy: Copy = {
-    fields: shared.map(({ field, value }) => copied(field, value, code)),
+    fields: shared.map(({ field, value }) => copied(field, value)),
     ...(text ? { text } : {}),
     linked,
     files: described.map(({ translations, added: _, ...file }) => ({

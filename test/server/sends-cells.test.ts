@@ -83,10 +83,17 @@ onBothEngines('what a cell keeps about its sends', db => {
     for (const column of ['calendar', 'dates']) await db().schema.alterTable('types').dropColumn(column).execute()
     for (const column of ['sent_times', 'sent_last', 'sent_print', 'print'])
       await db().schema.alterTable('releases').dropColumn(column).execute()
+    await db().schema.dropTable('setup_translation_archive').execute()
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0016-sent-cells', '0017-calendar', '0018-spelling', '0019-boards'])
+      .where('name', 'in', [
+        '0016-sent-cells',
+        '0017-calendar',
+        '0018-spelling',
+        '0019-boards',
+        '0020-setup-translation-archive',
+      ])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())

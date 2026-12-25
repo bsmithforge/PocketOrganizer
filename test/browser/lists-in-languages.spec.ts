@@ -18,27 +18,22 @@ const views = (page: Page) => page.getByRole('navigation', { name: 'Views' })
 /** The names in a list, from top to bottom. */
 const names = (page: Page) => page.getByRole('table').getByRole('cell').getByRole('link')
 
-/** Songs written in English first, with French names for the type, a field and its options. */
+/** Songs written in English first, with content that can also be written in French. */
 async function addSongs(page: Page) {
   const type = await addType(page, {
     name: 'Song',
     plural: 'Songs',
     languages: true,
     language: 'en',
-    translations: { fr: { name: 'Chanson', plural: 'Chansons' } },
     fields: [
-      { name: 'Name', kind: 'text', title: true, perLanguage: true, translations: { fr: { name: 'Titre' } } },
+      { name: 'Name', kind: 'text', title: true, perLanguage: true },
       {
         name: 'Stage',
         kind: 'choice',
         inList: true,
-        translations: { fr: { name: 'Étape' } },
-        options: [
-          { name: 'Idea', translations: { fr: { name: 'Idée' } } },
-          { name: 'Finished', translations: { fr: { name: 'Terminé' } } },
-        ],
+        options: [{ name: 'Idea' }, { name: 'Finished' }],
       },
-      { name: 'Lyrics', kind: 'long_text', perLanguage: true, translations: { fr: { name: 'Paroles' } } },
+      { name: 'Lyrics', kind: 'long_text', perLanguage: true },
     ],
   })
   return type
@@ -85,9 +80,9 @@ test('a list has tabs for its languages, and keeps its view, filter and search',
   await page.goto('/t/song?language=fr')
   await button(page, 'Filter').click()
   const first = page.getByRole('group', { name: 'Condition 1' })
-  await first.getByLabel('Field').selectOption('Titre')
+  await first.getByLabel('Field').selectOption('Name')
   await first.getByLabel('How to compare').selectOption('contains')
-  await first.getByLabel(/^What Titre/).fill('Sal')
+  await first.getByLabel(/^What Name/).fill('Sal')
   await expect(names(page)).toHaveCount(1)
   await tabs(page).getByRole('link', { name: 'English' }).click()
   await expect(page).not.toHaveURL(/language/)
@@ -116,7 +111,7 @@ test('a type without languages shows no tabs', async ({ page }) => {
   await expect(tabs(page)).toHaveCount(0)
 })
 
-test('the French list uses French names, and falls back to English titles', async ({ page }) => {
+test('the French list keeps setup names, and falls back to English titles', async ({ page }) => {
   const type = await addSongs(page)
   const tide = await addEntry(page, type, { name: 'Tide', stage: 'Idea' })
   const salt = await addEntry(page, type, { name: 'Salt', stage: 'Finished' })
@@ -127,12 +122,11 @@ test('the French list uses French names, and falls back to English titles', asyn
   await expect(page.getByRole('heading', { name: 'Songs' })).toBeVisible()
 
   await tabs(page).getByRole('link', { name: 'French' }).click()
-  await expect(page.getByRole('columnheader', { name: 'Étape' })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'Stage' })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Chansons' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Songs' })).toBeVisible()
   const table = page.getByRole('table')
-  await expect(table.getByRole('row', { name: /Marée/ })).toContainText('Idée')
-  await expect(table.getByRole('row', { name: /Salt/ })).toContainText('Terminé')
+  await expect(table.getByRole('row', { name: /Marée/ })).toContainText('Idea')
+  await expect(table.getByRole('row', { name: /Salt/ })).toContainText('Finished')
 
   // Only the one without French says where its title comes from.
   await expect(table.getByRole('row', { name: /Marée/ })).not.toContainText('in English')
@@ -198,14 +192,14 @@ test('search finds words that are only in French, and opens the entry in French'
   await page.getByRole('searchbox').fill('lanterne')
   await page.getByRole('link', { name: /Tide/ }).click()
   await expect(page).toHaveURL(new RegExp(`/entries/${tide.id}\\?language=fr`))
-  await expect(page.getByRole('textbox', { name: /^Paroles/ })).toHaveValue('Une lanterne dans la baie')
+  await expect(page.getByRole('textbox', { name: /^Lyrics/ })).toHaveValue('Une lanterne dans la baie')
 })
 
-test('a view with a French name has it in the French list', async ({ page }) => {
+test('a view keeps one name in every language list', async ({ page }) => {
   const type = await addSongs(page)
   await addEntry(page, type, { name: 'Tide' })
   const view = await page.request.post('/api/v1/views', {
-    data: { type: type.id, name: 'Ideas', translations: { fr: { name: 'Idées' } } },
+    data: { type: type.id, name: 'Ideas' },
   })
   expect(view.status(), await view.text()).toBe(201)
   const { id } = await view.json()
@@ -215,7 +209,6 @@ test('a view with a French name has it in the French list', async ({ page }) => 
   await expect(page.getByRole('table', { name: 'Ideas' })).toBeVisible()
 
   await tabs(page).getByRole('link', { name: 'French' }).click()
-  await expect(views(page).getByRole('link', { name: 'Idées' })).toHaveAttribute('aria-current', 'page')
-  await expect(views(page).getByRole('link', { name: 'Ideas' })).toHaveCount(0)
-  await expect(page.getByRole('table', { name: 'Idées' })).toBeVisible()
+  await expect(views(page).getByRole('link', { name: 'Ideas' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('table', { name: 'Ideas' })).toBeVisible()
 })

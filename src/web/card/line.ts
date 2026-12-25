@@ -14,8 +14,8 @@ export const between = '\u00a0· '
 export function useDates() {
   const { t } = useTranslation()
   const { timeZone } = useMe()
-  return (type: Typed, values: Record<string, unknown>, shown: string[], language?: string) =>
-    datesSaid(type, values, shown, { t, zone: timeZone, year: String(new Date().getFullYear()), language })
+  return (type: Typed, values: Record<string, unknown>, shown: string[], _language?: string) =>
+    datesSaid(type, values, shown, { t, zone: timeZone, year: String(new Date().getFullYear()) })
 }
 
 /** The values of a summary, joined. */

@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { Entry, Linked } from '../../shared/entries.ts'
 import { canPlan } from '../../shared/sending.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { type Display, displays, emptyShape, type Shape } from '../../shared/views.ts'
 import { isAbout, useTypes } from '../api.ts'
@@ -26,7 +25,7 @@ import { Board } from '../board/board.tsx'
 import { choicesOf, laneFieldOf } from '../board/boards.ts'
 import { useBoard } from '../board/lanes.ts'
 import { MakeBoard } from '../board/make.tsx'
-import { typeIn, useLanguages } from '../entry/languages.tsx'
+import { useLanguages } from '../entry/languages.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from '../entry/trash.tsx'
 import { AddEntryLine } from '../list/add.tsx'
 import { ColumnPanel, GroupPanel, LanePanel, SortPanel } from '../list/arrange.tsx'
@@ -104,7 +103,7 @@ function Shown({ type }: { type: EntryType }) {
         replace
       />
     )
-  return <Entries type={language ? typeIn(type, language) : type} language={language} />
+  return <Entries type={type} language={language} />
 }
 
 function Entries({ type, language }: { type: EntryType; language: string | undefined }) {
@@ -342,7 +341,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
                 onSort={sort => reshape({ sort })}
                 items={entries.items}
                 groups={entries.groups}
-                label={view ? translated(view, 'name', language) : type.plural}
+                label={view ? view.name : type.plural}
                 language={language}
               />
             )

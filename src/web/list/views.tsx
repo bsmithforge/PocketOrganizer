@@ -6,17 +6,14 @@ import { UsersIcon } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { List } from '../../shared/people.ts'
-import { type Translations, translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { Shape, View } from '../../shared/views.ts'
 import { ask, queries, send } from '../api.ts'
-import { useOtherLanguages } from '../entry/languages.tsx'
 import { Sure } from '../entry/trash.tsx'
 import { Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
 import { Form, ProblemText, TextField } from '../parts/form.tsx'
 import { SwitchRow } from '../parts/switch-row.tsx'
-import { languageName } from '../text/format.ts'
 
 export function useViews(type: string) {
   const { data, error } = useQuery({
@@ -59,7 +56,7 @@ export function ViewTabs({ type, views, language }: { type: EntryType; views: Vi
           {...tab}
           title={view.shared ? t('views.sharedBy', { name: view.by.name }) : undefined}
         >
-          <span className="max-w-48 truncate">{translated(view, 'name', language)}</span>
+          <span className="max-w-48 truncate">{view.name}</span>
           {view.shared && (
             <>
               <UsersIcon aria-hidden className="size-3.5" />
@@ -177,10 +174,9 @@ function ViewDialog({
   trigger: string
   title: string
   submit: string
-  onSend: (input: { name: string; shared: boolean; translations: Translations }) => Promise<unknown>
+  onSend: (input: { name: string; shared: boolean }) => Promise<unknown>
 }) {
   const { t } = useTranslation()
-  const others = useOtherLanguages()
   const [open, setOpen] = useState(false)
   // Once it is saved, the place to go on from is its tab.
   const saved = useRef(false)
@@ -206,26 +202,13 @@ function ViewDialog({
         <Form
           fields={['name']}
           submit={submit}
-          onSend={async ({ name = '', ...rest }) => {
-            // An empty one is sent too, because that is how a translation is taken away.
-            const translations = Object.fromEntries(others.map(code => [code, { name: rest[`name.${code}`] ?? '' }]))
-            await onSend({ name, shared, translations })
+          onSend={async ({ name = '' }) => {
+            await onSend({ name, shared })
             saved.current = true
             setOpen(false)
           }}
         >
           <TextField name="name" label={t('views.name')} defaultValue={view?.name} maxLength={100} autoComplete="off" />
-          {others.map(code => (
-            <TextField
-              key={code}
-              name={`name.${code}`}
-              label={t('names.in', { name: t('views.name'), language: languageName(code) })}
-              defaultValue={view?.translations[code]?.name}
-              lang={code}
-              maxLength={100}
-              autoComplete="off"
-            />
-          ))}
           {canShare && (
             <SwitchRow
               label={t('views.share')}

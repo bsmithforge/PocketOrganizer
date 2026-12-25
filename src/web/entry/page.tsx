@@ -9,7 +9,6 @@ import { can } from '../../shared/access.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { Grid } from '../../shared/sending.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { ask, queries } from '../api.ts'
 import { type Next, stepsField } from '../card/content.ts'
@@ -25,7 +24,7 @@ import { current, extrasOf, unsaved } from './draft.ts'
 import { CopyNote } from './duplicate.tsx'
 import { Face } from './face.tsx'
 import type { FormState } from './fields.tsx'
-import { LanguageSwitch, typeIn, useEntryIn } from './languages.tsx'
+import { LanguageSwitch, useEntryIn } from './languages.tsx'
 import { focusBack } from './line.tsx'
 import { inLines, Lines } from './lines.tsx'
 import { More } from './menu.tsx'
@@ -58,7 +57,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isFirst = !language || language === type.language
-  const shown = isFirst ? type : typeIn(type, language)
+  const shown = type
   const fields = shown.fields
   const title = fields.find(each => each.title)!
   const steps = stepsField(shown)
@@ -82,7 +81,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
   const name = String(current(form.draft, title.id) ?? '') || (entry?.title ?? '')
   const isBare =
     fields.every(each => each.title || isEmpty(shownValue(each))) && extrasOf(form.draft).every(([, value]) => !value)
-  const advice = isBare ? translated(type, 'guidance', language) : undefined
+  const advice = isBare ? type.guidance : undefined
 
   const reach = (field: Field) => {
     if (field.kind === 'long_text' || field.kind === 'rich_text') {

@@ -44,12 +44,11 @@ onBothEngines('search in other languages', db => {
     expect(by(cherry.id)!.text).toContain('deutsch')
   })
 
-  test('finds entries by the translated name of an option', async () => {
+  test('finds entries by the canonical name of an option', async () => {
     const { found, apple, banana, cherry } = await setUp(db())
-    expect(ids(await found('heureux'))).toEqual([apple.id, banana.id].sort())
     expect(ids(await found('happy'))).toEqual([apple.id, banana.id].sort())
-    expect(ids(await found('heureux banana'))).toEqual([banana.id])
-    expect(ids(await found('heureux cherry'))).toEqual([])
+    expect(ids(await found('happy banana'))).toEqual([banana.id])
+    expect(ids(await found('happy cherry'))).toEqual([])
     expect(cherry.id).toBeDefined()
   })
 
@@ -57,11 +56,11 @@ onBothEngines('search in other languages', db => {
     const { owner, found, write, apple, banana, cherry, sad } = await setUp(db())
     // Apple is Happy in English and Sad in French. Cherry is only Sad in German.
     await write(cherry.id, 'de', { mood: sad.id })
-    expect(ids(await found('triste'))).toEqual([apple.id, cherry.id].sort())
-    expect(ids(await found('triste apple'))).toEqual([apple.id])
+    expect(ids(await found('sad'))).toEqual([apple.id, cherry.id].sort())
+    expect(ids(await found('sad apple'))).toEqual([apple.id])
     expect(banana.id).toBeDefined()
     expect((await owner.ask('PUT', '/languages', { languages: ['en', 'fr'], language: 'en' })).status).toBe(200)
-    expect(ids(await found('triste'))).toEqual([apple.id])
+    expect(ids(await found('sad'))).toEqual([apple.id])
   })
 
   test('finds a translation of a note', async () => {
