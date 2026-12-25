@@ -411,18 +411,14 @@ onBothEngines('lists', db => {
       `${s2.id} B`,
       'null D',
     ])
-    // The order would otherwise tell what the hidden ones are called.
-    expect(groups((await list(al, type, group)).items)).toEqual([
-      `${harbour.id} B`,
-      'other A',
-      'other B',
-      'other C',
-      'null D',
-    ])
+    // Links to what someone can't see are empty to them, as they show, so that no order or filter tells.
+    expect(groups((await list(al, type, group)).items)).toEqual([`${harbour.id} B`, 'null A', 'null C', 'null D'])
     expect(await sorted(owner, type, { field }, { field: 'name', down: true })).toBe('C A B D')
-    expect(await sorted(al, type, { field }, { field: 'name', down: true })).toBe('B C A D')
+    expect(await sorted(al, type, { field }, { field: 'name', down: true })).toBe('B D C A')
     expect(JSON.stringify(await list(al, type, group))).not.toMatch(/AAA|ZZZ/)
-    expect(await where(al, type, field, 'empty')).toBe('D')
+    expect(await where(al, type, field, 'empty')).toBe('A C D')
+    expect(await where(al, type, field, 'not_empty')).toBe('B')
+    expect(await where(owner, type, field, 'empty')).toBe('D')
 
     // The same for something hidden as for something that doesn't exist.
     const codes = async (value: string[]) =>

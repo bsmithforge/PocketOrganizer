@@ -46,7 +46,7 @@ Each one is changed as if on its own. If someone changed one after the list was 
 
 ## In several languages
 
-A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it.
+A type can have its entries written in more than one language. Turn on **Written in several languages** where you change the type, and add a language there. Each entry then shows its languages at the top: pick one, and write in it. Turned off again, the other languages are hidden, and what was written in them is kept for when it is turned on.
 
 - **What varies by language** is set for each field: **Varies by language**. Long texts and the name do. A date or a number is usually the same in all of them. While you write another language, what they share is one sentence, with a link to change it in the first.
 - **Each language keeps its own earlier versions.** What all languages share is kept with the language the type is written in first. The story of another language shows its own changes and those of what they share.
@@ -65,7 +65,7 @@ For things that go somewhere, such as posts for a blog and social networks, turn
 - **Each entry shows where it goes:** a line for each channel, with a button that says how it stands: **Not planned**, **No text yet**, **Planned 16 Dec**, **Due since 16 Dec**, or **Not going**. Something **on hold** never goes out, whatever its plan says.
 - **The button opens a short menu** to plan it for today, tomorrow, the next Friday or Monday, or **Another day or time…**, to hold it, or to say it isn't going there. **Text and what went out…** is for text for that channel alone, when it should say something other than the entry, and shows each time it went.
 - **The name of a language** plans all its channels at once. **All languages** shows every language against every channel.
-- **Mark sent** once you posted it. It happens at once, and keeps an exact copy of what went out, with its pictures, so you can always see what people saw. If fields were empty, the notice names them, beside **Undo**. **Correct** records afterwards when it really went, with a link and a note, and **Remove** takes it back later too.
+- **Mark sent** once you posted it. It happens at once, and keeps an exact copy of what went out, with its pictures, so you can always see what people saw. If fields were empty, the notice names them, beside **Undo**. **Correct** records afterwards when it really went, with a link and a note, and **Remove** takes it back later too. Plans and sends go by the clock where your place is, and when yours is another, they say so, such as **Paris time**.
 - **The button then says Sent 12 Dec,** or how many times it went. If the text changes after that, it says **Changed since sent**, so you know to post it again.
 - **Text to copy,** below the channel's own text, copies the text for that channel, with its formatting where the channel takes it, ready to paste.
 - **The list shows it too:** a column for each channel, saying what that cell says in the language the list is shown in. Reach for a cell to open the same menu. Switch the language above the list to see another one's.
@@ -98,7 +98,7 @@ Choose **Board** above a list, and its entries stand in lanes, one for each opti
 - **The order is everyone's.** Where you put a card is where everyone sees it, on every board of that type. New entries come first. A board's filters only leave cards out.
 - **A board with a sort of its own** follows it. A card goes where the sort puts it, and **Sort** says **As arranged** when there is none.
 - **By keyboard,** Space picks a card up. Left and Right choose its lane, Up and Down its spot, Space drops it and Escape puts it back. Shift and an arrow move it at once.
-- **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot.
+- **Undo** in the notice, or Ctrl or Cmd and Z, puts the card you moved last back in its lane and its spot. The notice stays when you open the card, and Undo there shows on its page at once.
 - **Boards** in the menu gathers every board you can see, once there is one, and **Add to home** puts one on your home screen. Trying to move a card there opens the whole board with it picked up.
 
 ## Notes, and values that change
@@ -119,7 +119,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 ## Nothing is lost by accident
 
-- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. Ctrl or Cmd and Z does the same, unless you are writing.
+- **Undo** is in the notice at the bottom of the screen, after deleting, marking sent, planning several channels at once, or removing a field of one entry. It always takes back the last of these you did, and Ctrl or Cmd and Z does the same, unless you are writing.
 - **Leaving with something not saved yet** asks first.
 - **Deleted entries** wait in the trash for 30 days, and open on the same page, with **Restore** at the top.
 - **See earlier versions** on an entry shows what changed and who changed it, and goes back to any of them.
@@ -130,7 +130,7 @@ The story also says when the entry was added and changed, and where it was sent 
 
 Under **Members**, press **Invite someone** and send them the link. You choose what they can do:
 
-- **What they see:** for all types, or type by type. Anything they can't see is never mentioned to them.
+- **What they see:** for all types, or type by type. Anything they can't see is never mentioned to them. A link to it shows nothing, as if the field were empty, and stays when they change the entry.
 - **What else they may do:** change types, delete for good, manage members, or change the settings.
 
 A type can be **private**. Then only Owners and the people you pick know about it.

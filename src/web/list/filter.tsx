@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { List } from '../../shared/people.ts'
-import type { Kind } from '../../shared/types.ts'
+import { canFill, type Kind } from '../../shared/types.ts'
 import { type Condition, mostOf, needsValue, type Shape, type Test, testsOf } from '../../shared/views.ts'
 import { ask } from '../api.ts'
 import { newId, same } from '../entry/draft.ts'
@@ -34,6 +34,8 @@ interface Props {
 
 const rowsOf = (conditions: Condition[]): Row[] => conditions.map(each => ({ ...each, id: newId() }))
 const blank = (): Row => ({ id: newId(), field: '', is: 'contains' })
+/** Only the conditions, because the rest of the list's shape, such as how it shows, isn't this panel's to compare. */
+const filterOf = ({ match, conditions }: Filter): Filter => ({ match, conditions })
 
 export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: Props) {
   const { t } = useTranslation()
@@ -41,7 +43,7 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
   const [match, setMatch] = useState(value.match)
   const complete = (rows: Row[]) =>
     rows.filter(each => isComplete(parts, each)).map(({ id: _, ...condition }) => condition as Condition)
-  const sent = useRef<Filter>(value)
+  const sent = useRef<Filter>(filterOf(value))
   const { later, forget } = useLater<Filter>(next => {
     if (same(next, sent.current)) return
     sent.current = next
@@ -49,8 +51,8 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
   })
   // Going back, or to another view, brings other conditions than the ones that came from here.
   useEffect(() => {
-    if (same(value, sent.current)) return
-    sent.current = value
+    if (same(filterOf(value), sent.current)) return
+    sent.current = filterOf(value)
     forget()
     setRows(value.conditions.length ? rowsOf(value.conditions) : [blank()])
     setMatch(value.match)
@@ -61,6 +63,12 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
     // Broken ones stay until someone takes them out, so that the list doesn't quietly show more.
     const broken = now.filter(each => each.field && !findPart(parts, each.field))
     later({ match: how, conditions: [...complete(now), ...broken.map(({ id: _, ...each }) => each)] })
+  }
+  // A row without a field yet is where the next condition goes, so adding another waits for it. Alone, it stays.
+  const isWaiting = rows.some(each => !each.field)
+  const remove = (row: Row) => {
+    const left = rows.filter(each => each.id !== row.id)
+    change(left.length ? left : [blank()])
   }
   return (
     <div className="flex flex-col gap-3">
@@ -85,10 +93,10 @@ export function FilterPanel({ type, parts, value, onChange, linked, onPicked }: 
           linked={linked}
           onPicked={onPicked}
           onChange={next => change(rows.map(each => (each.id === row.id ? next : each)))}
-          onRemove={() => change(rows.filter(each => each.id !== row.id))}
+          onRemove={rows.length > 1 || row.field ? () => remove(row) : undefined}
         />
       ))}
-      {rows.length < mostOf.conditions && (
+      {rows.length < mostOf.conditions && !isWaiting && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setRows([...rows, blank()])}>
           <PlusIcon data-icon="inline-start" />
           {t('list.addCondition')}
@@ -140,7 +148,7 @@ function Line({
   row: Row
   number: number
   onChange: (row: Row) => void
-  onRemove: () => void
+  onRemove: (() => void) | undefined
 }) {
   const { t } = useTranslation()
   const part = findPart(parts, row.field)
@@ -165,10 +173,11 @@ function Line({
     <div
       role="group"
       aria-label={t('list.condition', { number })}
-      className="flex flex-wrap items-start gap-2 max-sm:border-b max-sm:pb-3 max-sm:last:border-0"
+      className="flex flex-wrap items-start gap-2 max-sm:border-b max-sm:pb-3 max-sm:last:border-0 max-sm:last:pb-0"
     >
       <PartSelect
-        parts={parts.filter(each => testsOf[each.kind].length > 0)}
+        // A link to nothing they can see is empty everywhere for them, unless a saved view already asks about it.
+        parts={parts.filter(each => testsOf[each.kind].length > 0 && (canFill(each) || each.ref === row.field))}
         value={row.field}
         onChange={choose}
         label={t('list.field')}
@@ -203,15 +212,17 @@ function Line({
           />
         )}
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="text-muted-foreground"
-        aria-label={t('list.removeCondition', { number })}
-        onClick={onRemove}
-      >
-        <XIcon />
-      </Button>
+      {onRemove && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground"
+          aria-label={t('list.removeCondition', { number })}
+          onClick={onRemove}
+        >
+          <XIcon />
+        </Button>
+      )}
     </div>
   )
 }

@@ -312,19 +312,20 @@ onBothEngines('who can open a file', db => {
     for (const each of [sam, keeper, peek, vaultOnly]) expect(await opens(world, each, file)).toBe(true)
     await closedTo(world, [ed, vi, boss, docsOnly, none], file)
     expect((await info(world, vaultOnly, file)).json.canChange).toBe(false)
+    const before = (await info(world, vaultOnly, file)).json
 
     // Using it somewhere else as well lets that other place see it, and tells everyone else nothing more.
     const there = await makeEntry(sam, world.docs, { photos: [file] })
     expect(await opens(world, ed, file)).toBe(true)
     const seen = (await info(world, ed, file)).json
     expect(seen.uses).toEqual([expect.objectContaining({ id: there.id, fields: ['Photos'], inNotes: false })])
-    expect(seen).toMatchObject({ entries: 1, elsewhere: true })
+    expect(seen.entries).toBe(1)
     const whole = (await info(world, sam, file)).json
-    expect(whole).toMatchObject({ entries: 2, elsewhere: false })
+    expect(whole.entries).toBe(2)
     expect(whole.uses.map(each => each.id).sort()).toEqual([entry.id, there.id].sort())
-    // The one who sees only the vault is told of the vault.
-    expect((await info(world, vaultOnly, file)).json.uses.map(each => each.id)).toEqual([entry.id])
-    expect((await info(world, vaultOnly, file)).json.elsewhere).toBe(true)
+    // The one who sees only the vault is told of the vault, exactly as before anything else used it.
+    expect((await info(world, vaultOnly, file)).json).toEqual(before)
+    expect(JSON.stringify(seen)).not.toContain(entry.id)
   })
 
   test('in the trash only by those who can bring it back', async () => {
@@ -403,7 +404,7 @@ onBothEngines('who can open a file', db => {
     for (const each of [ed, peek]) expect(await opens(world, each, file)).toBe(true)
     await closedTo(world, [sam, vi, keeper], file)
     const lone = (await info(world, peek, file)).json
-    expect(lone).toMatchObject({ uses: [], entries: 0, elsewhere: false, canChange: true })
+    expect(lone).toMatchObject({ uses: [], entries: 0, canChange: true })
 
     // Where it is put back, everyone sees it again. The next to take it out has it then.
     const third = await makeEntry(peek, world.docs, { name: 'Three', photos: [file] })
@@ -427,7 +428,7 @@ onBothEngines('who can open a file', db => {
     await closedTo(world, [vi, none], file)
     expect((await row(db(), file))?.remove_at).toBeNull()
     const found = (await info(world, peek, file)).json
-    expect(found).toMatchObject({ entries: 1, elsewhere: false, canChange: true })
+    expect(found).toMatchObject({ entries: 1, canChange: true })
     expect(found.uses).toMatchObject([{ id: entry.id, fields: [], inNotes: false, isPast: true }])
 
     // Once the entry has it again, everyone who sees the entry can open it.
@@ -1587,7 +1588,7 @@ onBothEngines('files and what goes wrong', db => {
 })
 
 onBothEngines('where a file is used', db => {
-  test('is told to each person, naming only what they can see, and saying that there is more', async () => {
+  test('is told to each person, naming and counting only what they can see', async () => {
     const world = await setUp(db())
     const { sam, ed, vi, keeper } = world
     const file = await put(world, keeper, 'a.png', sample.png())
@@ -1605,20 +1606,18 @@ onBothEngines('where a file is used', db => {
 
     const uses = async (who: Browser) => {
       const { json } = await info(world, who, file)
-      return { names: json.uses.map(each => each.title).sort(), entries: json.entries, elsewhere: json.elsewhere }
+      return { names: json.uses.map(each => each.title).sort(), entries: json.entries }
     }
-    expect(await uses(vi)).toEqual({ names: ['Mentioned', 'Shown'], entries: 2, elsewhere: true })
+    expect(await uses(vi)).toEqual({ names: ['Mentioned', 'Shown'], entries: 2 })
     // Those who can bring things back also see the trash and what was removed, but not what is hidden.
-    expect(await uses(ed)).toEqual({ names: ['Binned', 'Mentioned', 'Removed', 'Shown'], entries: 4, elsewhere: true })
+    expect(await uses(ed)).toEqual({ names: ['Binned', 'Mentioned', 'Removed', 'Shown'], entries: 4 })
     expect(await uses(keeper)).toEqual({
       names: ['Binned', 'Mentioned', 'Removed', 'Secret', 'Shown'],
       entries: 5,
-      elsewhere: true,
     })
     expect(await uses(sam)).toEqual({
       names: ['Binned', 'Mentioned', 'Removed', 'Secret', 'Shown'],
       entries: 5,
-      elsewhere: true,
     })
     // Each is told how it uses the file.
     const mine = (await info(world, ed, file)).json.uses
@@ -1643,7 +1642,6 @@ onBothEngines('where a file is used', db => {
     expect(json.entries).toBe(55)
     expect(json.uses).toHaveLength(50)
     expect(new Set(json.uses.map(each => each.id)).size).toBe(50)
-    expect(json.elsewhere).toBe(false)
   })
 
   test('is not used by a text once the text is empty, and then goes after the time', async () => {

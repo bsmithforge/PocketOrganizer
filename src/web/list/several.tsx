@@ -10,7 +10,7 @@ import { type Linked, type ListedEntry, mostAtOnce, type Outcome } from '../../s
 import type { Problem } from '../../shared/errors.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import { canPlan } from '../../shared/sending.ts'
-import type { EntryType, Field } from '../../shared/types.ts'
+import { canFill, type EntryType, type Field } from '../../shared/types.ts'
 import { queries, send } from '../api.ts'
 import { Duplicate } from '../entry/duplicate.tsx'
 import { ValueInput } from '../entry/input.tsx'
@@ -297,7 +297,7 @@ function Reason({ type, problems }: { type: EntryType; problems: Problem[] }) {
 
 /** Fields that can be changed for several at once: not their names, nor what they write at length. */
 const canChange = (field: Field) =>
-  !field.hidden && !field.title && !field.running && !['rich_text', 'file'].includes(field.kind)
+  !field.hidden && !field.title && !field.running && !['rich_text', 'file'].includes(field.kind) && canFill(field)
 const holdsList = (field: Field) => ['tags', 'choices'].includes(field.kind) || (field.kind === 'link' && field.many)
 
 type Way = 'add' | 'remove' | 'set' | 'empty'

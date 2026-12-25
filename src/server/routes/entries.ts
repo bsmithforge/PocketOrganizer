@@ -41,7 +41,10 @@ const extra = z
     remove: z.boolean().optional().describe('Takes the field away'),
   })
   .meta({ id: 'ExtraFieldInput' })
-const values = z.record(z.string(), z.unknown()).default({}).describe('Values by the key of their field')
+const values = z
+  .record(z.string(), z.unknown())
+  .default({})
+  .describe("Values by the key of their field. A link keeps what it points at that you can't see")
 const extras = z.array(extra).default([]).describe('Fields that only this one has')
 const entryMarker = z
   .string()

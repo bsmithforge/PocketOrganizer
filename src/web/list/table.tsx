@@ -73,7 +73,7 @@ export function EntryList({ choice, type, parts, shape, onSort, items, groups, l
         <ul
           aria-label={label}
           onKeyDown={peekOnSpace}
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2 max-sm:gap-2"
         >
           {sections.map(({ value, items }) => (
             <Fragment key={JSON.stringify(value ?? null)}>
@@ -342,7 +342,6 @@ function useGroupName(parts: Named[], { group }: Shape, cell: ReturnType<typeof 
       case 'tags':
         return String(value)
       case 'link':
-        if (value === 'other') return t('entry.hidden')
         return first.linked.find(each => each.id === value)?.title || t('entry.untitled')
       default:
         // Entries of one group can differ in capitals and accents. The first one gives it its name.

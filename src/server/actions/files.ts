@@ -160,8 +160,6 @@ export async function oneFile({ db }: Pick<Tools, 'db'>, person: Person, id: str
     ...file,
     uses,
     entries: ids.length,
-    // That an entry had it once is no secret to those who see the entry.
-    elsewhere: all.some(each => !seen.includes(each) && !(each.past && levelFor(person, each.type) !== 'none')),
     canChange: !all.length || seen.some(each => levelFor(person, each.type) === 'edit'),
     canDelete: can(person.access, 'purge') && mayEdit,
   }

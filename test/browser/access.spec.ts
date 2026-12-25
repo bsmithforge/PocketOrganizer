@@ -1,22 +1,9 @@
 // Can everyone use it: with a screen reader, by keyboard and on a small phone.
 
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { expect, type Page, test } from '@playwright/test'
+import { faults } from './faults.ts'
 import { line } from './lines.ts'
 import { addEntry, addType, invite, openAsOwner, owner, removeOthers, removeTypes } from './people.ts'
-
-/** The little of axe that is used. */
-interface Axe {
-  run(
-    context: Document,
-    options: object,
-  ): Promise<{ violations: { id: string; help: string; nodes: { target: unknown[] }[] }[] }>
-}
-
-const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
-/** What WCAG 2.2 level AA asks for. The "best-practice" rules are left out on purpose, because they are advice, not the standard. */
-const rules = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
@@ -52,21 +39,6 @@ async function someThings(page: Page) {
   await addEntry(page, song, { name: 'Harbour lights', tempo: 110 })
   const { id } = await addEntry(page, song, { name: 'Tide', tempo: 90, stage: 'Idea' })
   return { song, id }
-}
-
-/** Everything that axe finds, as short lines that say where to look. */
-async function faults(page: Page) {
-  // Menus and dialogs fade in, and half way they would look too pale.
-  await page.evaluate(() => Promise.all(document.getAnimations().map(each => each.finished.catch(() => undefined))))
-  // Not as a script tag, which the page's security rules refuse.
-  await page.evaluate(axe)
-  const found = await page.evaluate(
-    async tags =>
-      (await (window as unknown as { axe: Axe }).axe.run(document, { runOnly: { type: 'tag', values: tags } }))
-        .violations,
-    rules,
-  )
-  return found.map(each => `${each.id}: ${each.nodes[0]?.target.join(' ')} (${each.help})`)
 }
 
 const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
@@ -226,10 +198,13 @@ test('each new screen says its title once, and typing a title says nothing', asy
 
 test('nothing scrolls sideways at 320 pixels, which is also 1280 at 400% zoom', async ({ page }) => {
   const { song, id } = await someThings(page)
+  const view = { type: song.id, name: 'Stages', shared: true, shape: { display: 'board' } }
+  const board = (await (await page.request.post('/api/v1/views', { data: view })).json()).id
   await page.setViewportSize({ width: 320, height: 640 })
   const places = [
     '/',
     `/t/${song.key}`,
+    `/boards?board=${board}`,
     `/entries/${id}`,
     `/entries/${id}/history`,
     '/types/new?from=blank',

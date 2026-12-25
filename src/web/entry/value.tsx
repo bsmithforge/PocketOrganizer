@@ -1,7 +1,6 @@
 // Shows what was written in a field, for reading.
 
 import { useSearch } from '@tanstack/react-router'
-import { LockIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Linked } from '../../shared/entries.ts'
 import { useTypes } from '../api.ts'
@@ -16,7 +15,18 @@ const chip = {
   className: 'inline-block max-w-full rounded-md bg-secondary px-2 py-0.5 text-sm break-words',
 }
 
-export function Value({ field, value, linked = [] }: { field: Kindly; value: unknown; linked?: Linked[] }) {
+export function Value({
+  field,
+  value,
+  linked = [],
+  unnamed,
+}: {
+  field: Kindly
+  value: unknown
+  linked?: Linked[]
+  /** What a link says when what it points at isn't among those linked. Otherwise it shows nothing. */
+  unnamed?: string
+}) {
   const words = useWords()
   const text = words(field, value, linked)
   const link = 'text-link underline underline-offset-4 break-words'
@@ -45,7 +55,7 @@ export function Value({ field, value, linked = [] }: { field: Kindly; value: unk
       return (
         <span className="flex flex-col items-start gap-1">
           {((value ?? []) as string[]).map(id => (
-            <LinkedName key={id} id={id} linked={linked} />
+            <LinkedName key={id} id={id} linked={linked} unnamed={unnamed} />
           ))}
         </span>
       )
@@ -77,20 +87,14 @@ export function Value({ field, value, linked = [] }: { field: Kindly; value: unk
   }
 }
 
-/** Something that is linked to, which leads there. What someone can't see is only mentioned. */
-export function LinkedName({ id, linked }: { id: string; linked: Linked[] }) {
+/** Something that is linked to, which leads there. What someone can't see shows nothing. */
+export function LinkedName({ id, linked, unnamed }: { id: string; linked: Linked[]; unnamed?: string | undefined }) {
   const { t } = useTranslation()
   const { language } = useSearch({ strict: false })
   const { data: types = [] } = useTypes()
   const found = linked.find(each => each.id === id)
   const type = types.find(each => each.id === found?.type)
-  if (!found)
-    return (
-      <span className="flex items-center gap-2 text-muted-foreground">
-        <LockIcon aria-hidden className="size-4" />
-        {t('entry.hidden')}
-      </span>
-    )
+  if (!found) return unnamed ? <span className="text-muted-foreground">{unnamed}</span> : null
   return (
     <span className="flex min-w-0 max-w-full items-center gap-2">
       {type && <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded" />}

@@ -72,6 +72,14 @@ export const onFileDeleted = (heard: (id: string) => void) => {
 }
 export const sayFileDeleted = (id: string) => window.dispatchEvent(new CustomEvent('file-deleted', { detail: id }))
 
+/** Tells the page of an entry that a list or a board saved it, such as with Undo after that page was opened. */
+export const onEntrySaved = (heard: (id: string) => void) => {
+  const listen = (event: Event) => heard((event as CustomEvent<string>).detail)
+  window.addEventListener('entry-saved', listen)
+  return () => window.removeEventListener('entry-saved', listen)
+}
+export const sayEntrySaved = (id: string) => window.dispatchEvent(new CustomEvent('entry-saved', { detail: id }))
+
 /** What is known about a file. It is gone when someone deleted it, or when this person can't open it. */
 export function useFile(id: string) {
   const { data, error } = useQuery({

@@ -166,6 +166,53 @@ test('undo right after marking sent brings back the label and the planned day', 
   await expect(cell(page, label)).toBeVisible()
 })
 
+test('a new notice takes the place of the one shown, so Undo takes back the send, not the plan before it', async ({
+  page,
+}) => {
+  const blog = await addChannel(page, { name: 'Blog' })
+  const news = await addChannel(page, { name: 'Newsletter' })
+  const posts = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    channels: [{ id: blog.id }, { id: news.id }],
+    fields: [{ ...name, shared: true }],
+  })
+  /** Its plan and whether it was sent, on the blog and then the newsletter. */
+  const state = async (entry: string) => {
+    const { releases } = await read(page, `/entries/${entry}/releases`)
+    return [blog, news].map(({ id }) => {
+      const each = releases.find((one: { channel: string }) => one.channel === id)
+      return [each.planned?.day ?? null, Boolean(each.sent)]
+    })
+  }
+  const shown = page.locator('[data-slot=notice]')
+  for (const how of ['button', 'keys']) {
+    const entry = await addEntry(page, posts, { name: `Tide, undone by ${how}` })
+    await page.goto(`/entries/${entry.id}`)
+    await button(page, 'Plan every channel').click()
+    await page.getByRole('menuitem', { name: /^Tomorrow/ }).click()
+    await expect(shown).toContainText('Planned')
+    await pick(page, /^Blog: Planned/, 'Mark sent')
+    // At once, though the plan's notice had only just come.
+    await expect(shown).toContainText('Recorded as sent', { timeout: 1500 })
+    await expect(shown).toHaveCount(1)
+    expect(await state(entry.id)).toEqual([
+      [null, true],
+      [day(1), false],
+    ])
+    if (how === 'button') await notice(page).getByRole('button', { name: 'Undo' }).click()
+    else await page.keyboard.press('ControlOrMeta+z')
+    await expect(cell(page, /^Blog: Planned/)).toBeVisible()
+    await expect(shown).toHaveCount(0)
+    // The send is gone and its plan is back. The plan of the other stays.
+    expect(await state(entry.id)).toEqual([
+      [day(1), false],
+      [day(1), false],
+    ])
+  }
+})
+
 test('labels: sent, sent twice, and changed since sent only after a shared field changes', async ({ page }) => {
   const { posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
@@ -218,6 +265,34 @@ test('a send is corrected with another time, a link and a note, then removed', a
   await expect(sendItems(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(cell(page, 'Blog: Not planned')).toBeVisible()
+})
+
+test("every time in the dialog goes by the place's clock, which is named for someone elsewhere", async ({
+  page,
+  browser,
+}) => {
+  const { blog, posts } = await setUp(page)
+  const entry = await addEntry(page, posts, { name: 'Tide' })
+  await markSent(page, entry.id)
+  const [sent] = (await read(page, `/entries/${entry.id}/releases/en/${blog.id}/sends`)).items
+  const paris = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
+  const at = paris.format(new Date(sent.at))
+
+  const state = await page.context().storageState()
+  for (const [timezoneId, said] of [
+    ['America/Halifax', `${at} (Paris time)`],
+    ['Europe/Paris', at],
+  ] as const) {
+    const context = await browser.newContext({ storageState: state, timezoneId, locale: 'en-US' })
+    const reader = await context.newPage()
+    await openCell(reader, entry.id, /^Blog: Sent/)
+    const dialog = dialogOf(reader)
+    await expect(dialog.getByText(`Last changed by Sam Lee, ${said}`)).toBeVisible()
+    await expect(sendItems(reader).first()).toContainText(`${said} recorded by Sam Lee`)
+    await button(sendItems(reader).first(), 'Correct').click()
+    await expect(dialog.getByText('Paris time', { exact: true })).toHaveCount(timezoneId === 'Europe/Paris' ? 0 : 1)
+    await context.close()
+  }
 })
 
 test.describe('copy for posting', () => {

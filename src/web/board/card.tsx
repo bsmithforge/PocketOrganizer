@@ -93,6 +93,7 @@ export function BoardCard({
         picture={card.picture}
         next={card.said[0]}
         describedBy={describedBy}
+        loose
       />
     </div>
   )

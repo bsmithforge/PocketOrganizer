@@ -399,16 +399,21 @@ onBothEngines('the log', db => {
     expect(await said(jo, sam)).toEqual(['Owes me a photo', 'Both were there'])
     expect((await look(jo, sam)).lastNote!.count).toBe(2)
     const seen = await logOf(jo, meeting)
-    expect(seen.items[0]!.links).toEqual([sam.id, kim.id, 'other'])
+    expect(seen.items[0]!.links).toEqual([sam.id, kim.id])
     expect(JSON.stringify(seen)).not.toContain(secret.id)
     expect((await jo.ask('GET', `/entries/${secret.id}/log`)).status).toBe(404)
     expect(await tryTo(jo, meeting, { text: 'x', links: [secret.id] })).toEqual(['invalid_value links'])
+    expect(await tryTo(jo, meeting, { text: 'x', links: ['other'] })).toEqual(['invalid_value links'])
     // Saving what they see keeps the rest.
-    const { json } = await correct(jo, meeting, seen.items[0]!, { text: 'All were there', links: [sam.id, 'other'] })
-    expect(json.links).toEqual([sam.id, 'other'])
+    const { json } = await correct(jo, meeting, seen.items[0]!, { text: 'All were there', links: [sam.id] })
+    expect(json.links).toEqual([sam.id])
     const now = (await logOf(owner, meeting)).items[0]!
     expect(now.links).toEqual([sam.id, secret.id])
     expect(now.earlier[0]!.links).toEqual(links)
+    const emptied = (await correct(jo, meeting, now, { links: [] })).json
+    expect(emptied.links).toEqual([])
+    expect((await logOf(owner, meeting)).items[0]!.links).toEqual([secret.id])
+    await correct(jo, meeting, emptied, { links: [sam.id] })
     expect(await said(owner, kim)).toEqual([])
     expect(await tryTo(owner, sam, { text: 'x', links: [sam.id] })).toEqual(['invalid_value links'])
     // It is changed where it was written.
@@ -427,7 +432,7 @@ onBothEngines('the log', db => {
     // What was deleted for good is gone from the notes too, also from what they said before.
     await owner.ask('DELETE', `/entries/${kim.id}`)
     await owner.ask('POST', `/entries/${kim.id}/delete-for-good`)
-    expect((await logOf(owner, meeting)).items[0]!.earlier[0]!.links).toEqual([sam.id, secret.id])
+    expect((await logOf(owner, meeting)).items[0]!.earlier.at(-1)!.links).toEqual([sam.id, secret.id])
     await owner.ask('DELETE', `/entries/${meeting.id}`)
     await owner.ask('POST', `/entries/${meeting.id}/delete-for-good`)
     const left = await db().selectFrom('log').select('text').orderBy('id').execute()

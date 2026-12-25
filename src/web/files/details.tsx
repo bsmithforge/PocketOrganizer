@@ -52,7 +52,7 @@ export function FileDetails({ id, open, onOpen }: { id: string; open: boolean; o
 
 function About({ file, onGone }: { file: Known; onGone: () => void }) {
   const { t } = useTranslation()
-  const { id, name, type, description, uses, entries, elsewhere, canChange, canDelete } = file
+  const { id, name, type, description, uses, entries, canChange, canDelete } = file
   const content = contentOf(id)
   const shown = shownAs(type)
   const others = useOtherLanguages()
@@ -128,7 +128,7 @@ function About({ file, onGone }: { file: Known; onGone: () => void }) {
           </ul>
         )}
         {entries > uses.length && <p>{t('files.more', { count: entries - uses.length })}</p>}
-        {elsewhere ? <p>{t('files.elsewhere')}</p> : !entries && <p>{t('files.notUsed')}</p>}
+        {!entries && <p>{t('files.notUsed')}</p>}
       </section>
       <div className="flex flex-wrap items-center gap-2">
         {shown !== 'other' && (

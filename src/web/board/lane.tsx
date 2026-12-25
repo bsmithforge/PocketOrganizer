@@ -50,7 +50,7 @@ export function LaneBox({
         {children}
       </ul>
       {lane.next && (
-        <Button variant="ghost" size="sm" className="self-start" disabled={loading} onClick={onShowMore}>
+        <Button variant="outline" size="sm" className="self-start" disabled={loading} onClick={onShowMore}>
           {t('showMore')}
         </Button>
       )}

@@ -156,7 +156,7 @@ export function LanguageList() {
               {!isDefault && (
                 <span className="flex gap-1">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
                     disabled={change.isPending}
                     onClick={() =>
@@ -167,7 +167,7 @@ export function LanguageList() {
                   </Button>
                   {written.length === 0 && (
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       data-remove
                       disabled={change.isPending}

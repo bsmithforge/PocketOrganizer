@@ -8,6 +8,7 @@ import { localTime, momentAt } from '../../shared/fields/date.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { cellOf } from '../../shared/views.ts'
 import { send } from '../api.ts'
+import { PlaceZone } from '../entry/day-time.tsx'
 import { Button } from '../parts/button.tsx'
 import {
   Dialog,
@@ -244,15 +245,18 @@ export function SentDialog({ type, parts, language, chosen, finalFocus, onDone }
           <Where id={`${id}-where`} label={t('several.where')} cell={cell} />
           <Row className="w-auto">
             <FieldLabel htmlFor={`${id}-when`}>{t('sending.when')}</FieldLabel>
-            <Input
-              id={`${id}-when`}
-              type="datetime-local"
-              className="w-auto"
-              value={when}
-              max={inputTime(new Date().toISOString(), timeZone)}
-              aria-describedby={`${id}-when-hint`}
-              onChange={({ target }) => setWhen(target.value)}
-            />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Input
+                id={`${id}-when`}
+                type="datetime-local"
+                className="w-auto"
+                value={when}
+                max={inputTime(new Date().toISOString(), timeZone)}
+                aria-describedby={`${id}-when-hint`}
+                onChange={({ target }) => setWhen(target.value)}
+              />
+              <PlaceZone />
+            </div>
             <FieldDescription id={`${id}-when-hint`}>{t('sending.whenHint')}</FieldDescription>
           </Row>
           <Row>

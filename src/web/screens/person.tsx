@@ -146,7 +146,7 @@ function PasswordHelp({ member: { id, name, passwordLink } }: { member: Member }
           </Button>
         )}
         {passwordLink && (
-          <Button variant="ghost" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+          <Button variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
             {t('person.cancelLink')}
           </Button>
         )}

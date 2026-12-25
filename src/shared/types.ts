@@ -102,6 +102,10 @@ export const canConvert = (from: Kind, to: Kind) =>
 /** Long texts would fill the log, and they have a history of their own. */
 export const canRun = (kind: Kind) => kind !== 'long_text' && kind !== 'rich_text'
 
+/** Whether someone can give a field a value: not a link that only points at types they can't see. */
+export const canFill = ({ kind, to = [] }: { kind: string; to?: string[] | undefined }) =>
+  kind !== 'link' || !to.length || to.some(each => each !== 'other')
+
 export interface EntryType {
   id: string
   /** Its name in addresses, files and the API. */

@@ -142,9 +142,6 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
   const isOn = (column: Column) => sql<SqlBool>`coalesce(cast(${inside(column).json} as text), '') = 'true'`
   const wordsFrom = (column: Column) =>
     sql`words where words.entry_id = entries.id and words.language = ${wordsLanguage(column)} and words.field_id = ${column.key}`
-  const linksFrom = (column: Column) =>
-    sql`links where links.from_id = entries.id and links.language = ${keyOf(column)}
-      and links.field_id = ${column.place === 'extra' ? inside(column).text : column.key}`
   const filesIn = (column: Column) =>
     sql`file_uses where file_uses.entry_id = entries.id and file_uses.language = ${keyOf(column)}
       and file_uses.field_id = ${column.place === 'extra' ? inside(column).text : column.key}`
@@ -163,6 +160,11 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
     ? sql`left join versions as here on here.entry_id = entries.id and here.language = ${here}`
     : sql``
   const isSeen = seen.length ? sql<SqlBool>`target.type_id in (${listOf(seen)})` : sql<SqlBool>`1 = 0`
+  /** A link to something this person can't see is empty to them, as it shows. */
+  const linksFrom = (column: Column) =>
+    sql`links inner join entries as target on target.id = links.to_id
+      where links.from_id = entries.id and links.language = ${keyOf(column)}
+      and links.field_id = ${column.place === 'extra' ? inside(column).text : column.key} and ${isSeen}`
 
   /** The cells of grids that were asked about, each found once for all entries. */
   const cells: Column[] = []
@@ -423,13 +425,9 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
       case 'rich_text':
         return text(sql`(select substr(words.text, 1, 200) from ${wordsFrom(column)})`)
       case 'link': {
-        // By what the first one is called that this person can see. Any others say only that they exist.
+        // By the name of the first one that this person can see. With none, it counts as empty.
         const title = sql.ref(`first${i}.title`)
-        const some = sql`exists (select 1 from ${linksFrom(column)})`
-        return [
-          { by: sql`case when ${title} is not null then 0 when ${some} then 1 else 2 end`, down: false },
-          inText(title, down),
-        ]
+        return [{ by: yes(sql`${title} is null`), down: false }, inText(title, down)]
       }
       default:
         return text(short(column))
@@ -510,17 +508,12 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
       }
       case 'link': {
         const all = sql`select distinct links.from_id as entry_id, links.field_id as field_id,
-            case when ${isSeen} then links.to_id else 'other' end as value,
-            case when ${isSeen} then ${targetTitle} else '' end as title
-          from ${targets} where links.brand_id = ${brand} and links.language = ${keyOf(column)}`
+            links.to_id as value, ${targetTitle} as title
+          from ${targets} where links.brand_id = ${brand} and links.language = ${keyOf(column)} and ${isSeen}`
         const part = sql.ref('parts.value')
         return {
           value: part,
-          steps: [
-            { by: sql`case when ${part} is null then 2 when ${part} = 'other' then 1 else 0 end`, down: false },
-            inText(sql`parts.title`, down),
-            inText(part, down),
-          ],
+          steps: [last(sql`${part} is null`), inText(sql`parts.title`, down), inText(part, down)],
           join: sql`left join (${all}) as parts on parts.entry_id = entries.id and parts.field_id = ${place === 'extra' ? value : key}`,
         }
       }

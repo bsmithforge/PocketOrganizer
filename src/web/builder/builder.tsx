@@ -280,7 +280,7 @@ export function Builder({
 
       <Who type={saved} closed={draft.private} onChange={closed => change({ private: closed })} />
 
-      <TypeLanguages draft={draft} problems={about('language')} onChange={change} />
+      <TypeLanguages draft={draft} saved={saved} problems={about('language')} onChange={change} />
 
       <TypeSending
         draft={draft}

@@ -11,8 +11,30 @@ import { hereZone } from '../calendar/days.ts'
 import { Button } from '../parts/button.tsx'
 import { Input } from '../parts/input.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { zoneName } from '../text/format.ts'
+import { formatMoment, zoneName } from '../text/format.ts'
 import type { InputAttributes, InputProps } from './input.tsx'
+
+/**
+ * The place's clock, which plans and sends go by, so that one moment reads the same everywhere in them. Where this
+ * browser's clock is another, its zone is named, as "Paris time".
+ */
+export function usePlaceClock() {
+  const { t } = useTranslation()
+  const { timeZone } = useMe()
+  const place = zoneName(timeZone)
+  const named = hereZone() === timeZone ? undefined : t('entry.zoneTime', { place })
+  const format = (at: string) => {
+    const text = formatMoment({ at, zone: timeZone }, timeZone)
+    return named ? t('card.inZone', { when: text, place }) : text
+  }
+  return { named, format }
+}
+
+/** The zone that a time typed beside it is in, where it isn't this browser's. */
+export function PlaceZone() {
+  const { named } = usePlaceClock()
+  return named ? <span className="text-sm text-muted-foreground">{named}</span> : null
+}
 
 /** Where something ends begins where it starts, so that nobody types the same day twice. */
 function useStartsFrom({ value, startsFrom, onChange }: InputProps) {
@@ -147,6 +169,7 @@ export function DayTime({ value, onChange, onChosen, attributes, name, labels, z
           />
           {/* The zone and the button that takes the time off wrap together, so the button is never alone on a phone. */}
           <span className="inline-flex max-w-full items-center gap-1.5">
+            {moment && zoneless && <PlaceZone />}
             {moment && !zoneless && (
               <span data-slot="zone" className="relative inline-flex max-w-full">
                 <select

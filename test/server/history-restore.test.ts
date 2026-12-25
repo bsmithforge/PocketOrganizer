@@ -215,7 +215,7 @@ onBothEngines('going back to a version', db => {
   test('brings back links to what someone can not see, and options that were removed', async () => {
     const world = await setUp(db())
     const { sam, keeper, ed, goats, vault } = world
-    const gold = await make(sam, vault, { name: 'Gold' })
+    const [gold, silver] = [await make(sam, vault, { name: 'Gold' }), await make(sam, vault, { name: 'Silver' })]
     const friend = await make(sam, goats, { name: 'Friend' })
     const values = {
       ...{ friends: [gold.id, friend.id], home: gold.id, status: 'wild', colors: ['Black', 'White'] },
@@ -223,7 +223,12 @@ onBothEngines('going back to a version', db => {
     }
     const entry = await make(sam, goats, values, { extra: [{ name: 'Mates', kind: 'link', value: [gold.id] }] })
     const extra = [{ id: entry.extra[0]!.id, remove: true }]
-    await edit(keeper, entry, { friends: null, home: null, status: 'calm', colors: ['Brown'], body: null }, { extra })
+    await edit(
+      keeper,
+      entry,
+      { friends: [silver.id], home: null, status: 'calm', colors: ['Brown'], body: null },
+      { extra },
+    )
     // Another goat still uses them, so they are hidden and not dropped.
     await make(sam, goats, { name: 'Two', status: 'wild', colors: ['Black', 'White'] })
     const left = (name: string, gone: string[]) => ({
@@ -233,10 +238,13 @@ onBothEngines('going back to a version', db => {
     await setField(world, goats, 'Colors', left('Colors', ['Black']))
 
     const back = await restore(ed, entry, 1)
-    expect(back.values).toMatchObject({ friends: ['other', friend.id], home: ['other'] })
+    expect(back.values.friends).toEqual([friend.id])
+    expect(back.values).not.toHaveProperty('home')
     expect(back.values.status).toBe(option(goats, 'Status', 'Wild'))
     expect(back.values.colors).toEqual([option(goats, 'Colors', 'Black'), option(goats, 'Colors', 'White')])
-    expect(back.extra[0]).toMatchObject({ name: 'Mates', value: ['other'] })
+    expect(back.extra[0]).toMatchObject({ name: 'Mates' })
+    expect(back.extra[0]).not.toHaveProperty('value')
+    // Going back is exact, also for what Ed can't see: Silver came after.
     const seen = await look(keeper, entry)
     expect(seen.values).toMatchObject({ friends: [gold.id, friend.id], home: [gold.id] })
     const links = (await keeper.ask('GET', `/entries/${gold.id}/linked-from`)).json.items

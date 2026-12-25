@@ -450,7 +450,7 @@ A channel can be marked **A website reads this from PocketOrganizer**. Then:
 - A cell exists before its text does, so a missing French version shows as work to do.
 - Adding a channel later affects new entries only, with an offer to apply it to existing ones. A language that is added is there for every entry at once, with its text still to be written.
 - **Text to copy** copies the channel's text, as formatted or plain text depending on the channel.
-- Times are stored in UTC and shown in your time zone.
+- Times are stored in UTC. Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story, and they name its zone, such as "Paris time", for someone whose own clock is another.
 
 ## 9. Interface
 
@@ -530,7 +530,7 @@ These hold for every screen, and every step of the plan is checked against them.
 - **The fewest steps.** What people do often is a click or two where it shows, not a dialog. A dialog is for what takes thought. What can be done to one row of a list can be done to several at once.
 - **Out of the way until it is needed.** What is rarely used is in a "⋯" menu, and nothing red shows before someone asks to delete. Something with many parts starts closed, with a line that sums it up. Optional parts stay out of sight (principle 3), and once they are used, they show only where they matter.
 - **Few words.** A hint is for what can't be seen any other way. A button that needs one gets a better name instead.
-- **Undo rather than asking.** What can be taken back is done at once, with Undo in a short notice that the keyboard reaches as easily as the button that did it. Only what can't be taken back asks first, such as deleting for good.
+- **Undo rather than asking.** What can be taken back is done at once, with Undo in a short notice that the keyboard reaches as easily as the button that did it. A new notice takes the place of the one shown, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. Only what can't be taken back asks first, such as deleting for good.
 - **It saves as it goes,** in dialogs too. Only the log has an Add button, because a note says that something happened.
 - **It moves like one thing.** What opens grows out of what was chosen, and closes back into it. Movement is short, and stays still for those who ask their device for less of it.
 - **Checked by trying it.** Each part has a few journeys: who someone is, what they want and what they have, without saying where to click. Someone who hasn't seen the code tries each one, a person or an AI assistant with only a browser. A journey passes, passes with friction, or fails. Friction is fixed, or written down with why it stays.
@@ -1049,7 +1049,7 @@ Each is on or off for each person. These are the starting points:
 - **Nobody can give what they don't have.** An Admin without access to Contacts can't give it to themselves or anyone else. Only an Owner, or someone who already has it, can.
 - **Nobody can change someone who has more than they do.**
 - **The same permissions apply everywhere:** lists, search, counts, views, calendar links, collections, history, the activity log, exports, webhooks and the API.
-- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see its shared fields, or "Private entry" if it has none.
+- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history, notes and the values a running field had treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. What goes out when an entry is sent still follows its Shared fields.
 
 In version 1, access is per type, not per field. To let Editors choose a post's author without seeing phone numbers, keep public profiles and private contacts as two types and link them.
 
@@ -1120,7 +1120,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 1: keep track of anything.** The detailed plan is in [docs/phase-1.md](docs/phase-1.md). Two of the riskiest parts are already measured: failed saves undo everything, and filtering by any field is fast. It starts by proving the third, that imported content survives the editor. Then container, a simple backup command, setup, sign-in, people and permissions, types, entries, running notes and fields, extra fields, links, the editor, uploads, history, and saved views. Ends with a check: starting from Blank, people can define several unrelated types, such as songs, craft projects and animals, in a few minutes each. Works as a single brand, with brands and languages already in the database and tests.
 
-**Phase 2: dates, sending, and each entry as one thing.** The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
+**Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages, translations for any text, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
 **Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
 
@@ -1185,7 +1185,11 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Boards in the menu and on the home screen | A Boards page in the menu gathers every board someone can see, of every type, and a board can be a home widget that opens to its full size, as the calendar does. Decided on 23 December 2026 |
 | A channel with no plan | Says "Not planned". It said "To do", which reads like a task. Decided on 23 December 2026 |
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
+| Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
+| The clock of plans and sends (24 December 2026) | Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story. For someone whose own clock is another, they name the place's zone, such as "Paris time". The spec said "shown in your time zone" before, and the dialog of a channel showed both clocks without saying which |
+| Notices (24 December 2026) | A new notice takes the place of the one shown, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. A notice waited for the one shown before, so right after a plan, Undo took back the plan instead of the send |
+| A file's details (24 December 2026) | Name only the entries someone can see that use it, and count only those. They said "It is also used somewhere you can't see", which reveals that something hidden exists. Everyone who uses a file sees a change to its name or description, as its details say |
 | License | MIT |
 
 ### Open

@@ -114,7 +114,7 @@ export function useMoves(board: Board) {
 
   /**
    * Tells what was moved, with Undo. Moves of one card while its notice shows are one, back to where it started. A
-   * move of another card takes the notice's place, so that Undo is always about the last one.
+   * move of another card takes the notice's place, as any notice does, so that Undo is always about the last one.
    */
   function tell(id: string) {
     const move = latest.current.get(id)
@@ -131,7 +131,6 @@ export function useMoves(board: Board) {
     notify({
       key,
       keepFocus: true,
-      now: true,
       text: t(first.lane === move.lane ? 'board.movedIn' : 'board.moved', words),
       undo: () => moveTo(latest.current.get(id)?.entry ?? move.entry, first, undefined, { undo: true }),
       afterUndo: () => {
@@ -185,7 +184,7 @@ export function useMoves(board: Board) {
       setMoves(rest)
       firsts.current.delete(id)
       noticed = id
-      notify({ key, keepFocus: true, now: true, text: t('board.notMoved', { title: title(entry) }) })
+      notify({ key, keepFocus: true, text: t('board.notMoved', { title: title(entry) }) })
       void refreshLists()
       return false
     }

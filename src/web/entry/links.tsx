@@ -55,8 +55,7 @@ export function Links({
       {value.length > 0 && (
         <ul {...panel('list', 'rounded-lg')}>
           {value.map(id => {
-            const name =
-              id === 'other' ? t('entry.hidden') : linked.find(each => each.id === id)?.title || t('entry.untitled')
+            const name = linked.find(each => each.id === id)?.title || t('entry.untitled')
             return (
               <li key={id} className="flex items-center justify-between gap-2 py-1 ps-2.5 pe-1 text-sm">
                 <LinkedName id={id} linked={linked} />
@@ -198,8 +197,8 @@ function Picker({
           .filter(type => !items.some(each => each.type === type.id && plain(each.title) === plain(title)))
           .map(add => ({ add, title }))
       : []
-  // "Nothing found" would be wrong when there may be something that this person just can't see.
-  if (!types.length) return <p className="text-sm text-muted-foreground">{t('entry.linkNotAllowed')}</p>
+  // Only types this person can't see: there is nothing to offer, and saying why would tell them those exist.
+  if (!types.length) return null
   return (
     <Combobox.Root
       items={[...items, ...toAdd]}

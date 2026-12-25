@@ -220,8 +220,15 @@ test('a member never sees what a link to a hidden type is called, in search or i
   await expect(al.getByText('Nothing you can see has all of these words.')).toBeVisible()
   await expect(al.locator('body')).not.toContainText('Quietcode')
 
+  // The link shows nothing, as an empty field does, on its page and in its list.
   await al.goto(`/entries/${note.id}`)
-  await expect(al.getByText("Something you can't see")).toBeVisible()
+  await expect(al.getByRole('heading', { name: 'Plain note', level: 1 })).toBeVisible()
+  await expect(al.locator('[data-slot=field-line]')).toHaveCount(0)
+  await expect(al.getByRole('main')).not.toContainText('About')
+  await al.goto('/t/note')
+  await expect(al.getByRole('link', { name: 'Plain note' })).toBeVisible()
+  await expect(al.getByRole('main')).not.toContainText("can't see")
+  await al.goto(`/entries/${note.id}`)
   await al.mouse.move(100, 100)
   await al.waitForTimeout(800)
   await expect(al.locator('body')).not.toContainText('Quietcode')

@@ -114,7 +114,7 @@ export function ViewActions({
         />
       )}
       {changed && (
-        <Button variant="ghost" size="sm" onClick={onReset}>
+        <Button variant="outline" size="sm" onClick={onReset}>
           {t('views.reset')}
         </Button>
       )}

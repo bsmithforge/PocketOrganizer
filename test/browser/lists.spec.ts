@@ -49,8 +49,12 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await expect(names(page)).toHaveText(['Salt', 'Moon', 'Élan', 'Tide'])
   await expect(fits(page)).toHaveText('4 entries')
 
+  // It starts with the one thing to choose: a field.
   await button(page, 'Filter').click()
   const first = page.getByRole('group', { name: 'Condition 1' })
+  await expect(first.getByRole('combobox')).toHaveCount(1)
+  await expect(button(page, 'Remove condition 1')).toHaveCount(0)
+  await expect(button(page, 'Add a condition')).toHaveCount(0)
   await first.getByLabel('Field').selectOption('Stage')
   await first.getByLabel('Idea').check()
   await expect(names(page)).toHaveText(['Salt', 'Moon', 'Tide'])
@@ -133,6 +137,8 @@ test('a list is filtered, and kept as a view that others share', async ({ page, 
   await expect(al.getByLabel('Field')).toHaveText(/Something that was removed/)
   await button(al, 'Remove condition 1').click()
   await expect(names(al)).toHaveCount(4)
+  await expect(al.getByLabel('Field')).toHaveValue('')
+  await expect(button(al, 'Add a condition')).toHaveCount(0)
 })
 
 test('a list is sorted, grouped, and shows the columns that were chosen', async ({ page }) => {
@@ -179,6 +185,25 @@ test('a list is sorted, grouped, and shows the columns that were chosen', async 
   await button(page, 'Undo changes').click()
   await expect(groups(page)).toHaveCount(0)
   await expect(page.getByRole('columnheader')).toHaveText(['', 'Name', 'Stage', 'Tempo', 'Last changed'])
+})
+
+test('a condition stays while someone takes their time over it', async ({ page }) => {
+  await addSongs(page)
+  await page.goto('/t/song')
+  await button(page, 'Filter').click()
+  const condition = page.getByRole('group', { name: 'Condition 1' })
+  await condition.getByLabel('Field').selectOption('Stage')
+  // Longer than the list waits for more before it asks again, as when someone looks for the option they want.
+  await page.waitForTimeout(600)
+  await condition.getByLabel('Idea').check()
+  await expect(names(page)).toHaveText(['Salt', 'Moon', 'Tide'])
+  await expect(condition.getByLabel('Field')).toHaveValue(/.+/)
+  await condition.getByLabel('How to compare').selectOption('is empty')
+  await page.waitForTimeout(600)
+  await expect(names(page)).toHaveCount(0)
+  await condition.getByLabel('How to compare').selectOption('is filled in')
+  await expect(names(page)).toHaveCount(4)
+  await expect(button(page, 'Filter 1')).toBeVisible()
 })
 
 test('a filter follows links, tags, and fields that only one entry has', async ({ page }) => {

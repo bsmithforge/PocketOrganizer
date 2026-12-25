@@ -34,10 +34,12 @@ export function useWords() {
       case 'tags':
         return list.join(', ')
       case 'link':
+        // What someone can't see isn't among those linked, and says nothing.
         return list
-          .map(id =>
-            id === 'other' ? t('entry.hidden') : linked.find(each => each.id === id)?.title || t('entry.untitled'),
-          )
+          .flatMap(id => {
+            const found = linked.find(each => each.id === id)
+            return found ? [found.title || t('entry.untitled')] : []
+          })
           .join(', ')
       default:
         return String(value)

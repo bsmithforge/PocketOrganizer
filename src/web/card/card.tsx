@@ -30,7 +30,7 @@ const sizes = {
   small: ['size-5 rounded-[5px]', '[&_svg]:size-3! text-sm'],
   row: ['size-10 rounded-[10px]', '[&_svg]:size-5! text-2xl'],
   peek: ['size-13 rounded-xl', '[&_svg]:size-6! text-3xl'],
-  tile: ['aspect-[3/2] w-full', '[&_svg]:size-8! text-4xl'],
+  tile: ['aspect-[3/2] w-full', '[&_svg]:size-[30px]! text-4xl'],
   face: [
     'size-[104px] rounded-[20px] max-sm:size-[72px] max-sm:rounded-2xl',
     '[&_svg]:size-11! max-sm:[&_svg]:size-8! text-5xl max-sm:text-4xl',
@@ -132,15 +132,22 @@ export function CardRow({
   children,
   end,
   describedBy,
+  loose,
   ...shown
-}: Shown & { children?: ReactNode; end?: ReactNode; describedBy?: string | undefined }) {
+}: Shown & {
+  children?: ReactNode
+  end?: ReactNode
+  describedBy?: string | undefined
+  /** Without an empty line when it has nothing to say, where it isn't one of a column of rows, as on a board. */
+  loose?: boolean
+}) {
   return (
     <div data-card="row" className="relative flex min-w-0 flex-1 items-center gap-3">
       <CardPicture {...shown} size="row" />
       <span className="flex min-w-0 flex-1 flex-col">
         <Title {...shown} describedBy={describedBy} className="font-medium" />
         {/* What comes next takes the place of a line with nothing to say. */}
-        {(shown.line || !shown.next) && <Line line={shown.line} className="text-[13px]" />}
+        {(shown.line || (!shown.next && !loose)) && <Line line={shown.line} className="text-[13px]" />}
         {shown.next && <Next next={shown.next} className="text-[12.5px]" />}
         {children}
       </span>
@@ -156,7 +163,7 @@ export function CardTile({ corner, ...shown }: Shown & { corner?: ReactNode }) {
       data-card="tile"
       {...panel(
         'tile',
-        'relative flex h-full flex-col overflow-hidden p-0 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring',
+        'relative flex h-full flex-col overflow-hidden rounded-[11px] p-0 has-checked:border-primary has-checked:bg-primary/5 has-focus-visible:ring-2 has-focus-visible:ring-ring',
       )}
     >
       <CardPicture {...shown} size="tile" />

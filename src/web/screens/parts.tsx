@@ -162,7 +162,7 @@ export default function Parts() {
             </li>
           ))}
         </ul>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,156px),1fr))] gap-2.5 max-sm:grid-cols-2 max-sm:gap-2">
           {cards.map(card => (
             <li key={card.id}>
               <CardTile {...card} />

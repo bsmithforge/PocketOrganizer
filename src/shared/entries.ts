@@ -109,7 +109,7 @@ export interface Entry {
   key: string
   title: string
   values: Values
-  /** Everything its links point at. Entries you can't see are only counted, under "other". */
+  /** Everything its links point at. Entries you can't see are left out, here and in its values. */
   linked: Linked[]
   /** Every file in it, also those in its text. */
   files: FileInfo[]

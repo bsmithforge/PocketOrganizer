@@ -8,6 +8,7 @@ import { localTime, momentAt } from '../../shared/fields/date.ts'
 import type { List } from '../../shared/people.ts'
 import type { Post, Release, Send } from '../../shared/sending.ts'
 import { ask, isAbout, send } from '../api.ts'
+import { PlaceZone, usePlaceClock } from '../entry/day-time.tsx'
 import { Value } from '../entry/value.tsx'
 import { Button } from '../parts/button.tsx'
 import { FieldError, FieldLabel, Field as Row } from '../parts/field.tsx'
@@ -16,7 +17,6 @@ import { Input } from '../parts/input.tsx'
 import { notify } from '../parts/notice.tsx'
 import { Textarea } from '../parts/textarea.tsx'
 import { useMe } from '../screens/shell.tsx'
-import { formatMoment, formatTime } from '../text/format.ts'
 import { Formatted } from '../write/formatted.tsx'
 import { channelName } from './read.ts'
 
@@ -35,9 +35,6 @@ const copiedVersions = new Map<string, string>()
 /** What the time inputs of a browser take. */
 const inputTime = (at: string, zone: string) => localTime(at, zone).slice(0, 16).replace(' ', 'T')
 
-/** As the clocks of the place show it, like the times that are typed in, and those of plans. */
-const formatAt = (at: string, zone: string) => formatMoment({ at, zone }, zone)
-
 const saveFirst = new Error()
 const changedPost = new Error()
 
@@ -53,7 +50,8 @@ async function ready(cell: Action) {
  */
 export function useMarkSent(cell: Action) {
   const { t } = useTranslation()
-  const { timeZone, person } = useMe()
+  const { person } = useMe()
+  const clock = usePlaceClock()
   const key = person.id + cellPath(cell)
   const mark = useMutation({
     mutationFn: async () => {
@@ -70,7 +68,7 @@ export function useMarkSent(cell: Action) {
       cell.close?.()
       await refresh(cell.entry)
       const missing = done.missing.map(each => each.name).join(', ')
-      const said = t('sending.markedSent', { when: formatAt(done.at, timeZone) })
+      const said = t('sending.markedSent', { when: clock.format(done.at) })
       notify({
         text: missing ? `${said} ${t('sending.wasMissing', { names: missing })}` : said,
         undo: async () => {
@@ -209,7 +207,7 @@ export function SendList({ mayPlan, ...cell }: Cell & { mayPlan: boolean }) {
 
 function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPlan: boolean }) {
   const { t } = useTranslation()
-  const { timeZone } = useMe()
+  const clock = usePlaceClock()
   const [correcting, setCorrecting] = useState(false)
   const [removing, setRemoving] = useState(false)
   const remove = useMutation({
@@ -220,7 +218,7 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
   return (
     <li data-slot="send" className="flex flex-col items-start gap-1.5 text-sm">
       <p>
-        <span className="font-medium">{formatAt(sent.at, timeZone)}</span>{' '}
+        <span className="font-medium">{clock.format(sent.at)}</span>{' '}
         <span className="text-muted-foreground">{t('sending.recordedBy', { name: sent.added.by.name })}</span>
       </p>
       {sent.link && (
@@ -241,7 +239,7 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
       )}
       {wasCorrected && (
         <p className="text-muted-foreground">
-          {t('sending.corrected', { name: sent.changed.by.name, when: formatTime(sent.changed.at) })}
+          {t('sending.corrected', { name: sent.changed.by.name, when: clock.format(sent.changed.at) })}
         </p>
       )}
       <details className="w-full">
@@ -266,10 +264,10 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" size="sm" onClick={() => setCorrecting(true)}>
+            <Button variant="outline" size="sm" onClick={() => setCorrecting(true)}>
               {t('sending.correct')}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setRemoving(true)}>
+            <Button variant="outline" size="sm" onClick={() => setRemoving(true)}>
               {t('sending.remove')}
             </Button>
           </div>
@@ -282,7 +280,7 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
 function WentOut({ cell, send }: { cell: Cell; send: Send }) {
   const { t } = useTranslation()
   const { copy } = send
-  // What linked entries were called then. One that shared nothing is only mentioned.
+  // What linked entries were called then. One that shared nothing went out as a private entry.
   const linked: Linked[] = copy.linked.flatMap(each =>
     each.title === undefined ? [] : [{ id: each.id, type: each.type ?? '', title: each.title, trashed: false }],
   )
@@ -292,7 +290,7 @@ function WentOut({ cell, send }: { cell: Cell; send: Send }) {
         <div key={field.id} className="flex flex-col gap-1">
           <dt className="break-words text-muted-foreground">{field.name}</dt>
           <dd>
-            <Value field={field} value={field.value} linked={linked} />
+            <Value field={field} value={field.value} linked={linked} unnamed={t('sending.wentPrivate')} />
           </dd>
         </div>
       ))}
@@ -338,13 +336,16 @@ function Correct({ send: sent, entry, onDone }: { send: Send; entry: string; onD
     >
       <Row className="w-auto">
         <FieldLabel htmlFor={`${id}-when`}>{t('sending.when')}</FieldLabel>
-        <Input
-          id={`${id}-when`}
-          type="datetime-local"
-          className="w-auto"
-          value={when}
-          onChange={({ target }) => setWhen(target.value)}
-        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Input
+            id={`${id}-when`}
+            type="datetime-local"
+            className="w-auto"
+            value={when}
+            onChange={({ target }) => setWhen(target.value)}
+          />
+          <PlaceZone />
+        </div>
       </Row>
       <Row>
         <FieldLabel htmlFor={`${id}-link`}>{t('sending.link')}</FieldLabel>
