@@ -260,8 +260,10 @@ onBothEngines('going back to a version', db => {
     expect(await linkedFrom()).toMatchObject([{ fields: ['Body'] }])
     await edit(keeper, entry, { body: null })
     expect(await linkedFrom()).toEqual([])
-    expect((await restore(ed, entry, 1)).values.body).toBe(entry.values.body)
+    // Ed is given only its words, and the link comes back all the same.
+    expect((await restore(ed, entry, 1)).values.body).toBe('x')
     expect(await linkedFrom()).toMatchObject([{ fields: ['Body'] }])
+    expect((await look(keeper, entry)).values.body).toBe(entry.values.body)
   })
 
   test('leaves out what is gone, and goes by what the type is like now', async () => {

@@ -3,7 +3,9 @@
 import { Refused } from '../../shared/errors.ts'
 import { checkMoment } from '../../shared/fields/date.ts'
 import { url } from '../../shared/fields/text.ts'
-import { canPlan, type Post, type Release, type Send } from '../../shared/sending.ts'
+import { type CopiedField, canPlan, type Post, type Release, type Send } from '../../shared/sending.ts'
+import { entriesIn } from '../../shared/text/links.ts'
+import { onlyWords } from '../../shared/text/unseen.ts'
 import type { Field } from '../../shared/types.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
@@ -13,6 +15,7 @@ import { readReleases, writeRelease } from '../data/sending.ts'
 import * as sends from '../data/sends.ts'
 import type { Tools } from '../tools.ts'
 import { copyOf, fingerprintOf, missingIn, postOf } from './copy.ts'
+import { seenAmong } from './entry-check.ts'
 import { atOf, codeOf, mayNotPlan, type OpenGrid, openCell, openGrid } from './sending.ts'
 
 export interface SendInput {
@@ -58,28 +61,36 @@ function linkOf(given: string | null | undefined) {
   return address
 }
 
-/** A send as this person sees it: with the code of its language, and no type they can't see. */
-function shown(
-  person: Person,
-  grid: OpenGrid,
-  { entry: _, fingerprint: __, cleared: ___, ...send }: sends.StoredSend,
-): Send {
-  return {
+/**
+ * Sends as this person sees them: with the code of their language, no type they can't see, and in a text only the
+ * words of a link to what they can't see.
+ */
+async function shown(db: Database, person: Person, grid: OpenGrid, all: sends.StoredSend[]): Promise<Send[]> {
+  const texts = (fields: CopiedField[]) =>
+    fields.flatMap(each => (each.kind === 'rich_text' ? [each.value as string] : []))
+  const named = all.flatMap(({ copy }) => [...texts(copy.fields), ...copy.linked.flatMap(each => texts(each.fields))])
+  const isSeen = await seenAmong(db, person, named.flatMap(entriesIn))
+  const words = (fields: CopiedField[]) =>
+    fields.map(each => (each.kind === 'rich_text' ? { ...each, value: onlyWords(each.value as string, isSeen) } : each))
+  return all.map(({ entry: _, fingerprint: __, cleared: ___, ...send }) => ({
     ...send,
     language: codeOf(grid.type, send.language),
     copy: {
       ...send.copy,
-      linked: send.copy.linked.map(({ type, ...each }) =>
-        type && levelFor(person, type) !== 'none' ? { ...each, type } : each,
-      ),
+      fields: words(send.copy.fields),
+      linked: send.copy.linked.map(({ type, fields, ...each }) => ({
+        ...each,
+        ...(type && levelFor(person, type) !== 'none' ? { type } : {}),
+        fields: words(fields),
+      })),
     },
-  }
+  }))
 }
 
 export async function sendsOf({ db }: Tools, person: Person, id: string, language: string, channel: string) {
   const grid = await openGrid(db, person, id)
   const { key } = await openCell(db, person, grid, language, channel)
-  return (await sends.readSends(db, id, key, channel)).map(each => shown(person, grid, each))
+  return shown(db, person, grid, await sends.readSends(db, id, key, channel))
 }
 
 export async function markSent(
@@ -136,7 +147,7 @@ export async function markSent(
       person.id,
     )
     await noted(db, person, 'sent', grid, language, channel)
-    return shown(person, grid, (await sends.findSend(db, person.brand.id, added))!)
+    return (await shown(db, person, grid, [(await sends.findSend(db, person.brand.id, added))!]))[0]!
   })
 }
 
@@ -168,7 +179,7 @@ export async function correctSend(
     }
     if (!(await sends.changeSend(db, send, after, person.id))) throw changed()
     await noted(db, person, 'send_changed', grid, language, send.channel)
-    return shown(person, grid, (await sends.findSend(db, person.brand.id, id))!)
+    return (await shown(db, person, grid, [(await sends.findSend(db, person.brand.id, id))!]))[0]!
   })
 }
 
@@ -204,7 +215,17 @@ export async function postFor(
   const grid = await openGrid(db, person, id)
   const cell = await openCell(db, person, grid, language, channel)
   const entry = (await heldIn(db, id, [atOf(grid.type, cell.key)])).get(cell.key)!
-  return postOf(grid.type, entry, cell.release.text, cell.channel.formatted)
+  const post = postOf(grid.type, entry, cell.release.text, cell.channel.formatted)
+  const formatted = post.parts.filter(each => each.markdown)
+  const isSeen = await seenAmong(
+    db,
+    person,
+    formatted.flatMap(each => entriesIn(each.text)),
+  )
+  return {
+    ...post,
+    parts: post.parts.map(each => (each.markdown ? { ...each, text: onlyWords(each.text, isSeen) } : each)),
+  }
 }
 
 const noted = (

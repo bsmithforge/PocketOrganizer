@@ -243,12 +243,16 @@ export async function compareLog(
   // one, whoever the file says wrote it. Each counts once.
   const used = new Set([...taken].map(i => against[i]!.id))
   for (const each of base?.state.log ?? []) used.add(each.id)
+  const twins = new Set<string>()
   for (const item of read) {
     const i = matched.get(item)
     if (i === undefined) {
       const twin = now.log.find(each => !used.has(each.id) && same(content(each), content(item.state)))
-      if (twin) used.add(twin.id)
-      else addItem(item, false)
+      if (!twin) addItem(item, false)
+      else {
+        used.add(twin.id)
+        twins.add(twin.id)
+      }
       continue
     }
     const was = against[i]!
@@ -265,7 +269,7 @@ export async function compareLog(
     } else if (!same(content(was), content(item.state))) correctItem(item, was, false)
   }
   for (const [i, was] of against.entries()) {
-    if (taken.has(i)) continue
+    if (taken.has(i) || twins.has(was.id)) continue
     const there = byId.get(was.id)
     if (!there) continue
     removeItem(there, base !== undefined && !same(content(was), content(there)))

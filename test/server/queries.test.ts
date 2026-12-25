@@ -1,33 +1,15 @@
 // How many queries the main requests need. A request that asks the database once for each entry
 // gets slower with every entry added, so the number must not depend on how much there is.
 
-import { DatabaseSync } from 'node:sqlite'
 import { expect, test } from 'vitest'
 import { connect, update } from '../../src/server/data/database.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
 import type { Entry } from '../../src/shared/entries.ts'
 import type { History } from '../../src/shared/history.ts'
 import { setUpInstall } from './browser.ts'
+import { Counting } from './counting.ts'
 import { upload } from './file-tools.ts'
 import { longAgo } from './history-tools.ts'
-
-/** A database that writes down every query it is asked. */
-class Counting extends DatabaseSync {
-  asked: string[] = []
-  override prepare(sql: string) {
-    const statement = super.prepare(sql)
-    for (const how of ['all', 'run', 'get', 'iterate'] as const) {
-      const original = statement[how].bind(statement) as (...values: never[]) => unknown
-      Object.assign(statement, {
-        [how]: (...values: never[]) => {
-          this.asked.push(sql)
-          return original(...values)
-        },
-      })
-    }
-    return statement
-  }
-}
 
 /** What each request may take. Measured, and a little more, so that small changes don't break it. */
 const most: Record<string, number> = {

@@ -8,6 +8,7 @@ import { localTime } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import { takes } from '../../shared/sending.ts'
 import { entriesIn } from '../../shared/text/links.ts'
+import { onlyWords } from '../../shared/text/unseen.ts'
 import { levelFor, type Person } from '../access.ts'
 import { entriesNamed, findDownload, keepDownload } from '../data/as-file.ts'
 import { type Database, save } from '../data/database.ts'
@@ -26,7 +27,7 @@ import { type Asked, changeOne, markerOf, oneEntry, openEntry, storedValue } fro
 import { checkValues, type ExtraInput } from './entry-check.ts'
 import { compare, mentionedIn, type Step } from './file-compare.ts'
 import { filesFor } from './files.ts'
-import { addToLog, correctItem, fieldsOf, removeItem } from './log.ts'
+import { changeLogAtOnce, fieldsOf } from './log.ts'
 import { changeRelease, gridFrom, keyOf, rowsOf } from './sending.ts'
 import { markSent } from './sends.ts'
 
@@ -70,10 +71,17 @@ async function nowOf(db: Database, person: Person, { entry, type, at }: Opened) 
   const fileIds = [...Object.values(entry.files).flat(), ...items.flatMap(each => each.files)]
   const files = new Map((await describeFiles(db, fileIds)).map(each => [each.id, each.name]))
 
+  // A link in a text to what they can't see is only its words, as on the page.
+  const words = (text: string) => onlyWords(text, id => names.has(id))
   const values: EntryState['values'] = {}
   for (const field of type.fields.filter(each => !each.hidden)) {
     const stored = storedValue(field, entry)
-    const value = field.kind === 'link' ? visible(stored as string[] | undefined) : stored
+    const value =
+      field.kind === 'link'
+        ? visible(stored as string[] | undefined)
+        : field.kind === 'rich_text' && typeof stored === 'string'
+          ? words(stored)
+          : stored
     if (!isEmpty(value)) values[field.id] = value
   }
   const extra: EntryState['extra'] = holdsShared
@@ -106,9 +114,10 @@ async function nowOf(db: Database, person: Person, { entry, type, at }: Opened) 
     if (item.field && !field) return []
     const value = field?.kind === 'link' ? visible(item.links) : field?.kind === 'file' ? item.files : item.value
     const inText = entriesIn(item.text)
+    const said = (text: string) => (field ? text : words(text))
     const translations = Object.fromEntries(
       Object.entries(item.translations ?? {}).flatMap(([language, parts]) =>
-        parts.text ? [[language, parts.text]] : [],
+        parts.text ? [[language, said(parts.text)]] : [],
       ),
     )
     return [
@@ -119,7 +128,7 @@ async function nowOf(db: Database, person: Person, { entry, type, at }: Opened) 
         by: item.added.by.name,
         ...(field ? { field: field.id } : {}),
         ...(isEmpty(value) ? {} : { value }),
-        text: item.text,
+        text: said(item.text),
         links: field ? [] : visible(item.links).filter(id => !inText.includes(id)),
         ...(Object.keys(translations).length ? { translations } : {}),
       },
@@ -226,16 +235,18 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
     )
   }
   const now = await nowOf(db, person, opened)
+  const copy =
+    said.version && !mistakes.length
+      ? await findDownload(db, { entry: id, language: opened.at.key, user: person.id, version: said.version.text })
+      : undefined
+  // Saving needs everything to be as it was when the file was looked at, also the copy it was compared with.
   const marker = createHash('sha256')
-    .update(JSON.stringify([markerOf(opened.entry), now.state]))
+    .update(JSON.stringify([markerOf(opened.entry), now.state, copy ? said.version!.text : null]))
     .digest('hex')
     .slice(0, 16)
   const answer = { opened, now, marker, code, mistakes }
   if (mistakes.length) return { ...answer, compared: undefined }
 
-  const copy = said.version
-    ? await findDownload(db, { entry: id, language: opened.at.key, user: person.id, version: said.version.text })
-    : undefined
   const base = copy && {
     state: copy.state as EntryState,
     parts: readEntry(copy.file, { shape: ownShape, type }),
@@ -406,26 +417,33 @@ export async function saveFile(
       const entry = (await findEntry(db, person.brand.id, id, at))!
       await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
     }
-    for (const step of steps) {
-      if ('remove' in step) await removeItem(done, person, id, step.remove, true)
-      if ('correct' in step) await correctItem(done, person, id, step.correct, { marker: step.marker, ...step.input })
-      if ('add' in step) await addToLog(done, person, id, step.add)
+    await changeLogAtOnce(done, person, id, {
+      remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
+      correct: steps.flatMap(each =>
+        'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
+      ),
+      add: steps.flatMap(each => ('add' in each ? [each.add] : [])),
+    })
+    // Where it goes is read once before the plans change, and once before what was sent, whatever the file holds.
+    const markersOf = async () => {
+      const here = (await readReleases(db, id)).filter(each => each.language === keyOf(opened.type, code))
+      return (channel: string) => here.find(each => each.channel === channel)?.marker ?? 0
     }
-    const cellMarker = async (channel: string) =>
-      (await readReleases(db, id)).find(each => each.channel === channel && each.language === keyOf(opened.type, code))
-        ?.marker ?? 0
-    for (const step of steps)
-      if ('cell' in step)
-        await changeRelease(done, person, id, code, step.cell, { marker: await cellMarker(step.cell), ...step.input })
-    for (const step of steps)
-      if ('sent' in step)
-        await markSent(done, person, id, code, step.sent, {
-          marker: await cellMarker(step.sent),
-          at: step.at,
-          link: step.link,
-          note: step.note,
-          anyway: true,
-        })
+    const cells = steps.flatMap(each => ('cell' in each ? [each] : []))
+    const sent = steps.flatMap(each => ('sent' in each ? [each] : []))
+    if (cells.length) {
+      const cellMarker = await markersOf()
+      for (const step of cells)
+        await changeRelease(done, person, id, code, step.cell, { marker: cellMarker(step.cell), ...step.input })
+    }
+    let markerOfCell = sent.length ? await markersOf() : undefined
+    const marked = new Set<string>()
+    for (const { sent: channel, at, link, note } of sent) {
+      // A second send in the same channel needs the marker that the first one left.
+      if (marked.has(channel)) markerOfCell = await markersOf()
+      marked.add(channel)
+      await markSent(done, person, id, code, channel, { marker: markerOfCell!(channel), at, link, note, anyway: true })
+    }
     return oneEntry({ db }, person, id, opened.type.languages ? code : undefined)
   })
 }

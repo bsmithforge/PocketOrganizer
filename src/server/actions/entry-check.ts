@@ -1,6 +1,6 @@
 // Turns the values someone sends into what is stored, or says everything that is wrong.
 
-import { type ExtraField, extraKinds, isTranslatable, mostExtra } from '../../shared/entries.ts'
+import { type ExtraField, extraKinds, isTranslatable, type Linked, mostExtra } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
 import { findOption } from '../../shared/fields/choice.ts'
 import { endsBefore, type When } from '../../shared/fields/date.ts'
@@ -8,6 +8,7 @@ import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { plain } from '../../shared/keys.ts'
 import { same } from '../../shared/same.ts'
 import { entriesIn } from '../../shared/text/links.ts'
+import { withUnseen } from '../../shared/text/unseen.ts'
 import { isTranslated, mergeTranslations } from '../../shared/translations.ts'
 import { canRun, type Field } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
@@ -48,6 +49,8 @@ export async function checkValues(
   before: StoredEntry | undefined,
   /** The language it is written in. */
   at: InLanguage = inMain,
+  /** Texts that are exactly as they were once, so nothing they don't have goes back in. */
+  exact = false,
 ): Promise<{ change: Change; problems: Problem[] }> {
   // Another language can do without its own name for now, and goes on using that of the first.
   const needsTitle = at.key === mainLanguage
@@ -67,6 +70,8 @@ export async function checkValues(
 
   /** The fields that were given, and the name each was given by. */
   const seen = new Map<string, string>()
+  /** Which entries that it links to this person can see, once a text needs to know. */
+  let isSeen: ((id: string) => boolean) | undefined
   const title = type.fields.find(each => each.title)!
   for (const [name, given] of Object.entries(values)) {
     const at = `values.${name}`
@@ -102,7 +107,12 @@ export async function checkValues(
     else if (field.running && before && !same(isEmpty(value) ? undefined : value, had))
       wrong('is_running', at, isRunning(field.name))
     if (place === 'texts') {
+      const had = before?.texts[field.id]
       texts[field.id] = (value as string | undefined) ?? ''
+      if (!exact && had?.includes('entry:')) {
+        isSeen ??= await seenAmong(db, person, Object.values(before!.links).flat())
+        texts[field.id] = withUnseen(had, texts[field.id]!, isSeen)
+      }
       links[field.id] = await linksInText(db, person, texts[field.id]!, {
         had: before?.links[field.id] ?? [],
         self: before?.id,
@@ -147,6 +157,21 @@ export function checkOne(field: Field, given: unknown, zone: string, before: unk
   const had = [before ?? []].flat()
   const removed = field.options.filter(each => each.hidden && !had.includes(each.id)).map(each => each.id)
   return [value ?? []].flat().some(each => removed.includes(each as string)) ? undefined : value
+}
+
+/** Whether an entry is one of these, to know which links in a text someone may see. */
+export const isIn = (seen: Pick<Linked, 'id'>[]) => {
+  const ids = new Set(seen.map(each => each.id))
+  return (id: string) => ids.has(id)
+}
+
+/**
+ * Which of the entries that something links to this person can see. A link in a text to any other was shown to them
+ * as only its words, and goes back on save where those still are.
+ */
+export async function seenAmong(db: Database, person: Person, ids: string[]) {
+  const known = ids.length ? await nameEntries(db, person.brand.id, [...new Set(ids)]) : []
+  return isIn(known.filter(each => levelFor(person, each.type) !== 'none'))
 }
 
 /** What a text links to. One that leads nowhere is only text, so nothing is refused because of it. */

@@ -16,7 +16,7 @@ import type { Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import type { StoredEntry } from '../data/entries.ts'
 import { newId } from '../data/ids.ts'
-import type { StoredItem } from '../data/log.ts'
+import { fieldsWithRecords, type StoredItem } from '../data/log.ts'
 import type { StoredType } from '../data/types.ts'
 import {
   type EntryState,
@@ -296,11 +296,22 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
       if (!keeps || !same({ ...comparable(old), value: null }, { ...comparable(after), value: null }))
         planned.push({ change, steps })
     }
+    let recorded: Set<string> | undefined
     for (const old of now.extra) {
       if (inFile.has(plain(old.name)) || !items) continue
       const was = base?.state.extra.find(each => each.id === old.id)
       // Added in the app since the file was given out.
       if (base && !was) continue
+      // Taking it out would delete its records for good, which only the entry's page may do.
+      recorded ??= await fieldsWithRecords(db, entry.id)
+      if (recorded.has(old.id)) {
+        wrong(
+          file.extra?.line,
+          `"${old.name}" keeps every value it was given, so a file can't rename it or take it out. Do that on the entry's page.`,
+          'extra',
+        )
+        continue
+      }
       planned.push({
         change: {
           about: 'extra',

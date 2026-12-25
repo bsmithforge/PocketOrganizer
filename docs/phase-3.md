@@ -57,7 +57,7 @@ goats/
 - A folder the app makes has the entry's permanent `id` at the top of each file. The file's name is only for reading, and can be changed without making a second entry.
 - A folder someone brings keeps its files as they are. The app adds nothing to them, and remembers which file is which entry in its own `.pocketorganizer` folder.
 - **Each collection has a shape:** how its files are named and laid out in folders, which names in them are which fields, and how languages, links and dates are written. A folder the app makes has the app's own shape. A folder someone brings gets a shape suggested from its files, which they can change in the preview, and whatever the app writes back keeps that shape.
-- **A file is written again only when its entry changed,** and the rest of it stays as it was, so a folder someone brings isn't tidied behind their back.
+- **A file is written again only when its entry changed,** or when a file it links to was renamed or moved, and then only that link's address changes. The rest of it stays as it was, so a folder someone brings isn't tidied behind their back.
 - A collection of several types names the type in each file. One of a single type may name it too, so that a file still makes sense on its own.
 - A type in several languages is written either as one file for each language or with every language in one file, in one of the layouts the app offers, as the type says. A collection can also show one language alone.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
@@ -84,33 +84,28 @@ The rough version also settles how a folder is read as it is, because one file a
 
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
-**How the server side is built.** The rough version is in the maintainer's documents, under `rough-version-file`. The server side of the app's own shape is built, for one language and for one file for each language. The layout with every language in one file, the type's setting, the "⋯" menu item and the preview on the page wait for the maintainer to approve the rough version.
+**How the server side is built.** The rough version is in the maintainer's documents, under `rough-version-file`, and the maintainer approved it on 24 December 2026, with what it suggested, as the Decided table says. The server side of the app's own shape is built, for one language and for one file for each language.
 
 - Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 3.
 - `GET /entries/:id/file` gives an entry as a file, in one language, as the person can see it. The app keeps a copy of what it gave, for that person alone: the last five for each entry and language.
 - `POST /entries/:id/file/preview` says what a file would change, and `POST /entries/:id/file` saves it, all of it or none of it, through the same actions as a change on the page, with the usual history and activity. Each part is compared with the copy that was given out and with the entry now: what only the file changed is a change, what only the app changed stays, and what both changed is a clash, for someone to choose.
 - A file is read as if anyone could have written it: up to 1 MB, as YAML 1.2, at most 20 levels deep, and without anchors, aliases, merges, directives or tags other than YAML's own. Names such as `__proto__` are refused. Each mistake is named with its line, and a name the type doesn't know is offered, never dropped.
-- YAML is read with the `yaml` package, version 2.9.1, ISC license, which needs no other package. It reads YAML 1.2 and says where each value was written, which naming the line of each mistake needs. Only the server uses it. It adds 230 KB to the server's file, 53 KB compressed, and nothing to what the browser loads. Reading TOML, which some folders use, waits for step 2, where `smol-toml` would be the likely choice.
-
-**Suggestions until the maintainer agrees.** Each is kept in one place in the code, so that another answer is a small change.
-
-- A file says which copy it was made from with `_version`, a short code at the end of its top. Without one, or once that copy isn't kept any more, every difference counts as a change, and the preview says so.
-- What a file adds to the log, or to what was sent, is added by whoever brings the file. The preview says so when the file names someone else.
-- The line of a running field shows its newest value. Changing only that line adds a value for today. A file that also changes the log has to keep the line the same as the newest value in it.
-- What was sent can be added to from a file, but not changed or taken out.
-- A time is written in the place's time, with its zone after it only when it isn't the place's, such as `2026-12-30 19:00 America/New_York`. A time with an offset keeps its moment, in the zone it had if the offset fits it, or else in the place's, and the preview says what it is there. An offset and a zone that disagree are a mistake. This settles what was left from phase 2.
-- `key`, the short name in the address, is reserved too. Channels are written by their names under `releases`.
-- A file is called by the entry's key, such as `juniper.md`, or `juniper.fr.md` for a type with languages.
-
-**Still open.** Whether answers and files should carry only the words of a link in the text to an entry someone can't see, with the link put back on save while its words are still there. Until it is decided, a file writes such links as the app keeps them, from one place in the code.
+- YAML is read with the `yaml` package, version 2.9.1, ISC license, which needs no other package. It reads YAML 1.2 and says where each value was written, which naming the line of each mistake needs. Only the server uses it. It adds 230 KB to the server's file, 53 KB compressed, and nothing to what the browser loads. Reading TOML, which some folders use, comes in step 2.
+- A link in a text to an entry someone can't see is only its words, in every answer and in files. Saving the text compares it with what they were shown, line by line and then word by word, and puts each link back around its words where at least half of them are still there and the text reads the same with it. Going back to an earlier version is exact, and puts back only what that version had.
 
 **Known limits.** Changing in a file when an item of the log was looks like taking it out and adding another. Changing the time of a send looks like a new send, and is refused. A file of more than 1 MB can be taken out, but not brought back.
+
+- Saving a file adds to the log and takes from it in the same number of queries for 3 notes as for 30. A note that was corrected costs three queries more each, because each is checked against its own marker, as on the page. A note with links or files looks them up for itself. Cells and sends go through their own actions, once for each channel. `test/server/as-file-queries.test.ts` counts it.
+- A link in a text that someone wasn't shown goes when its words move, such as before another link, or when more than half of them change. In a long text with lines added or taken out in more than a thousand places at once, only the links in its unchanged start and end are sure to come back, so that saving stays quick.
+- Two were judged too small to fix. The address that gives a file, and keeps a copy of it, can be set off from another site, which at most pushes out one of the person's own older copies. The copies stay when someone loses access to a type, but a copy is only ever compared with, for its own person, on an entry they can still change.
 
 ### 2. Export and import
 
 A view or everything goes out as a zip of files. An import shows the cards of what it will add or change before anything happens, and names what it can't read. Suggested types are offered for files that match none.
 
-A folder taken as it is, such as this project's `docs`, becomes a new type and its entries. The type, its fields and the folder's shape are suggested from the files, even when they have no fields at the top, and links between the files become links between entries. Files that aren't Markdown, such as pictures, stay where they are and are listed.
+Front matter in TOML, between `+++` lines, is read as well as YAML, with the `smol-toml` package: BSD-3-Clause license, 140 KB, no other package, and only on the server.
+
+A folder taken as it is, such as this project's `docs`, becomes a new type and its entries. The type, its fields and the folder's shape are suggested from the files, even when they have no fields at the top, and links between the files become links between entries. Files that aren't Markdown, such as pictures, stay where they are and are listed. The folders inside it become a choice field called Folder, which the preview can leave out. A link can lead to a heading in another entry, such as `phase-3.md#keeping-it-light-and-safe`. When an entry changes, the rows, items and runs of words of its file that didn't change stay exactly as they were, even inside a table or a list that changed.
 
 **Done when** a whole install's content goes into an empty one and comes out the same, after a preview, and unknown names, clashes and hidden content are each handled out loud.
 
@@ -151,7 +146,7 @@ Someone who hasn't seen the app does these from goals alone. What gets in the wa
 
 ## Left from phase 2
 
-- **A time written with an offset,** such as `2026-12-30T19:00:00+01:00`, keeps its moment when it is sent or brought back as text, but gets the place's time zone, because an offset alone doesn't say which zone it was. A file has to keep the zone it names, such as `2026-12-30 19:00 Europe/Paris`, which is how a date and time is written out, and an offset that doesn't fit the place's zone at that moment has to be said in the preview rather than quietly changed. Found on 23 December 2026, while making a date and time able to be a day alone. It belongs to step 1, which suggests a way to settle it.
+- **A time written with an offset,** such as `2026-12-30T19:00:00+01:00`, keeps its moment when it is sent or brought back as text, but gets the place's time zone, because an offset alone doesn't say which zone it was. A file has to keep the zone it names, such as `2026-12-30 19:00 Europe/Paris`, which is how a date and time is written out, and an offset that doesn't fit the place's zone at that moment has to be said in the preview rather than quietly changed. Found on 23 December 2026, while making a date and time able to be a day alone. Settled in step 1: see the Decided table.
 
 ## Decided
 
@@ -177,4 +172,17 @@ On 24 December 2026:
 |---|---|
 | How do files hold several languages? | As the type chooses, from the layouts the app offers. One file for each language is the default. Each layout is written and read by a small part of its own, so more can be offered, and a dropped file comes back in whichever offered layout it was written, where that is certain. Decided by the maintainer |
 | Must a folder follow the app's layout? | No. Someone can bring a folder of Markdown as it is, such as this project's `docs`, and get a new type and a collection of it. The app learns the folder's shape and writes back in it, adding nothing to its files. The app's own layout, with each entry's `id` at the top, is the shape of a folder it makes. Decided by the maintainer |
+| Which layouts does the type's setting offer? | One file for each language, the Default, and every language in one file, written first language first. The two other ways in the rough version, by language and side by side, are kept there for later. Decided by the maintainer |
+| How does a file show that the entry changed in the app since it was downloaded? | A file downloaded alone ends its top with `_version`, a short code for the copy that the app kept of what it gave. A folder keeps that record in its `.pocketorganizer` folder, and a folder someone brings gets nothing added. Decided by the maintainer |
+| What does a link in a text carry when it leads to an entry someone can't see? | Only its words, in the app's answers as well as in files. When the text is saved, the link goes back around its words where those are still there, and deleting the words takes the link with them. Built in step 1. Decided by the maintainer |
+| Who adds a note or a send that comes from a file? | Whoever brings the file, whatever the file says, and the preview says so. Decided by the maintainer |
+| How do a running field's line and its log go together? | The line shows the newest value. Changing only the line adds a value for today. If only the log changed, the log counts, and a line that disagrees with a changed log is a mistake. Decided by the maintainer |
+| Can a file change what was sent? | It can add to it, as Mark sent does, but can't change or take out what is there, because it is a record of what went out. Decided by the maintainer |
+| How are times written? | In the place's time, with the zone after it only when it isn't the place's, such as `2026-12-30 19:00 America/New_York`. A time with an offset keeps its moment, in the zone it had if the offset fits it, or else in the place's, and the preview says what it is there. An offset and a zone that disagree are a mistake. This settles what was left from phase 2. Decided by the maintainer |
+| Which names are reserved, and how are channels written? | `key`, the short name in the address, is reserved too. Channels are written by their names under `releases`, such as `LinkedIn`. Decided by the maintainer |
+| What does Download give for an entry written one file for each language? | The language being read, such as `why-we-moved.fr.md`. Decided by the maintainer |
+| What does the "⋯" menu say? | "Download as a file" and "Update from a file…". Decided by the maintainer |
+| When is a file written again? | When its entry changed, and also when a file it links to was renamed or moved, and then only that link's address changes. Decided by the maintainer |
+| Is front matter in TOML read? | Yes, from step 2, with `smol-toml`. Decided by the maintainer |
+| What does step 2 keep of a folder someone brings? | Its folders become a choice field called Folder, which the preview can leave out. A link can lead to a heading in another entry. The rows, items and runs of words of a changed file that didn't change stay exactly as they were. Decided by the maintainer |
 | How is the first draft of phase 3 split? | In two. Phase 3 is Markdown collections, up to keeping a folder on the server in step. The local edition, folders for remote servers, the connections and the demo became [phase 4](phase-4.md), and what was phase 4 became phase 5. Decided by the maintainer |

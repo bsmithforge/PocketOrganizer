@@ -102,3 +102,13 @@ export async function findDownload(
     .executeTakeFirst()
   return row && { file: row.file, state: readJson(row.state) }
 }
+
+/** Takes out the copies that hold what is deleted for good: of an entry, of every entry of a type, or naming a file. */
+export async function forgetCopies(db: Database, of: { entry: string } | { type: string } | { naming: string }) {
+  let query = db.deleteFrom('downloads')
+  if ('entry' in of) query = query.where('entry_id', '=', of.entry)
+  else if ('type' in of)
+    query = query.where('entry_id', 'in', db.selectFrom('entries').select('id').where('type_id', '=', of.type))
+  else query = query.where('file', 'like', `%${of.naming}%`)
+  await query.execute()
+}

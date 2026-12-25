@@ -601,7 +601,7 @@ goats/
 - The folder holds one Markdown file for each entry. A collection of several types names the type in each file.
 - A folder the app makes keeps each entry's permanent `id` in its file. The file's name is only for reading, and changing it doesn't make a second entry.
 - A folder someone brings keeps its files as they are. The app adds nothing to them, and remembers which file is which entry in its own `.pocketorganizer` folder.
-- Each collection has a shape: how its files are named and laid out, which names are which fields, and how languages, links and dates are written. A folder someone brings gets its shape suggested from its files, and the app writes back in that shape. A file is written again only when its entry changed, and the rest of it stays as it was.
+- Each collection has a shape: how its files are named and laid out, which names are which fields, and how languages, links and dates are written. A folder someone brings gets its shape suggested from its files, and the app writes back in that shape. A file is written again only when its entry changed, or when a file it links to was renamed or moved, and then only that link's address changes. The rest of it stays as it was.
 - The files hold the fields and text the collection shows. History, permissions, activity and the exact copies of sends stay in the app.
 - The `.pocketorganizer` folder belongs to the app. It may hold the collection's identity and last matching point, but never keys or passwords, and can be made again if it is damaged or removed.
 - A change from a file goes through the same checks as one made in the app or through the API, and gets the usual history and activity.
@@ -686,10 +686,14 @@ releases:
 We had outgrown the old setup...
 ```
 
-- A type with Languages says how its entries are written: one file for each language, or every language in one file, in one of the layouts the app offers. One file for each language is the default. The layouts are worked out in phase 3.
+- A type with Languages says how its entries are written: one file for each language, the Default, or every language in one file, with the first language first and each other one after it. Downloading an entry written one file for each language gives the language being read, such as `why-we-moved.fr.md`.
 - With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
-- `type`, `id`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it.
-- Files are read as YAML 1.2, so `language: no` means Norwegian and not "false".
+- `type`, `id`, `key`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it. Channels are written under `releases` by their names.
+- Files are read as YAML 1.2, so `language: no` means Norwegian and not "false". From phase 3, step 2, front matter in TOML, between `+++` lines, is read too.
+- A time is written in the place's time, with its zone after it only when it isn't the place's, such as `2026-12-30 19:00 America/New_York`. A time with an offset keeps its moment, and the preview says what it is in the place's time when the offset fits neither. An offset and a zone that disagree are a mistake.
+- A file downloaded alone ends its top with `_version`, which says which copy it was made from, so that the preview can flag what changed in the app since. A folder keeps that in its `.pocketorganizer` folder, and a folder someone brings gets nothing added.
+- A link in the text to an entry someone can't see is only its words in their file, and goes back when the file does (section 16).
+- Notes and sends that a file adds are added by whoever brings it. A file can add to what was sent, but not change or take out what is there, because it is a record. The line of a running field shows its newest value: changing only the line adds a value for today, and a line that disagrees with a changed log is a mistake.
 - The exact copies kept with each send are in the backup archive, not in these files.
 
 The log and extra fields are kept with the entry. This one belongs to a type someone made for a sanctuary. For types with Languages, they go in the same file as the fields that don't vary.
@@ -747,7 +751,7 @@ Matching uses `id` first, then type, key and language. Unknown names are never d
 
 ### Exporting
 
-One entry, a view or everything, as a file or zip. One entry is downloaded from the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry shows what it would change before anything is saved, like any import. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
+One entry, a view or everything, as a file or zip. One entry is downloaded with "Download as a file" in the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry, or chosen with "Update from a file…", shows what it would change before anything is saved, like any import. An export holds only what the person making it can see, and lists any types that were left out. A full export can be imported as a new brand, which is also how you move one brand to another install. Automated tests check that export followed by import changes nothing.
 
 ### Working with AI agents
 
@@ -1051,7 +1055,7 @@ Each is on or off for each person. These are the starting points:
 - **Nobody can give what they don't have.** An Admin without access to Contacts can't give it to themselves or anyone else. Only an Owner, or someone who already has it, can.
 - **Nobody can change someone who has more than they do.**
 - **The same permissions apply everywhere:** lists, search, counts, views, calendar links, collections, history, the activity log, exports, webhooks and the API.
-- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history and notes treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. What goes out when an entry is sent still follows its Shared fields.
+- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history and notes treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. A link in a text, or in a note, to something hidden from you or that isn't there is only its words, in everything the app gives you, its files included. When you save the text, the link goes back around its words where those are still there, and deleting the words takes the link with it. What goes out when an entry is sent still follows its Shared fields.
 
 In version 1, access is per type, not per field. To let Editors choose a post's author without seeing phone numbers, keep public profiles and private contacts as two types and link them.
 
@@ -1189,6 +1193,10 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Boards keep their order (24 December 2026) | The order people put cards in is kept, one for each type, shared by everyone and every board of the type. The field that gives the lanes is a setting of the type, and a saved board may choose another. A board with a sort of its own follows the sort |
 | Links to what someone can't see (24 December 2026) | Show nothing, as an empty value does, even when the entry they point at has Shared fields. They showed its Shared fields, or "Private entry" when it had none, which two testers read as a trace of something hidden. Nothing hidden is revealed, and hidden and missing get the same answer. Saving keeps such links. Shared still decides what is sent |
 | Folders as they are (24 December 2026) | Someone can bring a folder of Markdown as it is and get a type and a collection of it. The app learns the folder's shape and writes back in it, adding nothing to its files. Before, every file followed the app's own layout, with an `id` at its top, which is now the shape of a folder the app makes |
+| Languages in one file (24 December 2026) | A type with Languages writes one file for each language, the Default, or every language in one file, with the first language first. Two other ways stay in the rough version, for later |
+| Coming back from a file (24 December 2026) | A file downloaded alone says which copy it was made from with `_version`, so that a change made in the app since is a clash and not quietly undone. A folder keeps that apart from its files |
+| Links in a text to what someone can't see (24 December 2026) | Only their words, in what the app gives and in files. Saving puts each link back around its words where those are still there, and deleting the words takes the link with them. They were given with the ID of what they lead to |
+| A file written again (24 December 2026) | Also when a file it links to was renamed or moved, and then only that link's address changes. Before, only when its entry changed |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | License | MIT |
 

@@ -40,9 +40,8 @@ const fileIn = (text: string) =>
   /^(?:files\/)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/[^/]+)?$/.exec(text)?.[1]
 
 /**
- * Formatted text, as it is written in a file. It keeps its links as the app keeps them, with the ID of each entry, as
- * the app's answers give them, also for entries someone can't see. Whether those should carry only their words is
- * still for the maintainer to say, and only this and textIn would change.
+ * Formatted text, as it is written in a file: with the ID of each entry it links to, as the app's answers give them.
+ * A link to an entry someone can't see is only its words already, and goes back in when the file does.
  */
 export const textOut = (markdown: string) => markdown
 

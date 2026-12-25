@@ -63,7 +63,9 @@ const trace = named<Trace>()('Trace', z.strictObject({ at: time, by }))
 const value = z.unknown().describe('Depends on the kind of field')
 const values = z
   .record(z.string(), z.unknown())
-  .describe("Values by the key of their field. Empty ones are left out, and so are links to what you can't see")
+  .describe(
+    "Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words",
+  )
 
 /** A list, of which "next" says where it goes on. */
 export const listOf = <S extends z.ZodType>(item: S) =>
@@ -418,7 +420,7 @@ export const usedValue = z.strictObject({ value: text, name: text, entries: coun
 const said = {
   at: when,
   value: value.optional(),
-  text: text.describe('A note as Markdown, or a remark beside a value'),
+  text: text.describe("A note as Markdown, or a remark beside a value. A link to what you can't see is only its words"),
   translations: translations.optional(),
   links: z.array(id).describe("What a note links to, without what you can't see"),
 }

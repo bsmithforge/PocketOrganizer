@@ -18,6 +18,7 @@ import { startValue } from '../../shared/fields/start.ts'
 import type { FileInfo } from '../../shared/files.ts'
 import { freeKey, isEntryKey, makeKey, plain } from '../../shared/keys.ts'
 import { same } from '../../shared/same.ts'
+import { onlyWords } from '../../shared/text/unseen.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
 import { save } from '../data/database.ts'
@@ -44,7 +45,7 @@ import { placeOf } from '../data/values.ts'
 import type { Tools } from '../tools.ts'
 import { type Aside, putAside } from './aside.ts'
 import { reprint } from './copy.ts'
-import { checkValues, type ValuesInput } from './entry-check.ts'
+import { checkValues, isIn, type ValuesInput } from './entry-check.ts'
 import { placeAfter } from './order.ts'
 import { findType } from './types.ts'
 
@@ -174,12 +175,19 @@ export function show(
   const ids = new Set(linksOf(type, entry))
   const shown = new Set(filesOf(type, entry))
   const seen = targets.filter(each => ids.has(each.id) && levelFor(person, each.type) !== 'none')
+  const isSeen = isIn(seen)
   const values: Values = {}
   const last: Entry['last'] = {}
   const note = lasts.get('')
   for (const field of type.fields) {
     const { id, key, kind, hidden, running } = field
-    const value = kind === 'link' ? linkValue(entry.links[id], seen) : storedValue(field, entry)
+    const stored = storedValue(field, entry)
+    const value =
+      kind === 'link'
+        ? linkValue(entry.links[id], seen)
+        : kind === 'rich_text' && typeof stored === 'string'
+          ? onlyWords(stored, isSeen)
+          : stored
     if (hidden) continue
     if (value !== undefined) values[key] = value
     if (running && lasts.has(id)) last[key] = lasts.get(id)!
