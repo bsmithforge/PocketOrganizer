@@ -223,12 +223,16 @@ export async function oneVersion(
   const step = steps.find(each => each.revision.id === version)
   if (!step) throw notFound()
   const current = steps.find(each => each.revision.kind !== 'aside')!.now
-  const isNow = isStill(step, current)
   const states = [step.now, step.was]
   const texts = type.fields.filter(each => each.kind === 'rich_text').map(each => each.id)
   const inTexts = states.flatMap(state => texts.flatMap(each => entriesIn((state?.values[each] ?? '') as string)))
   const ids = new Set([...states.flatMap(each => pointersIn(each, type, 'link')), ...inTexts])
-  const seen = seenBy(person, await nameEntries(db, person.brand.id, [...ids]))
+  const known = await nameEntries(db, person.brand.id, [...ids, ...pointersIn(current, type, 'link')])
+  const isNow = isStill(step, current, type, { seen: seenBy(person, known) })
+  const seen = seenBy(
+    person,
+    known.filter(each => ids.has(each.id)),
+  )
   const files = [...new Set(states.flatMap(state => filesInState(state, type)))]
 
   const written = ({ values, extra }: State) => ({
@@ -258,17 +262,22 @@ export async function oneVersion(
 
 /**
  * Whether the entry still says this, so that going back would change nothing. Fields that going back
- * leaves alone don't count, and for what was put aside only its own do.
+ * leaves alone don't count, and for what was put aside only its own do. Links to what this person can't see don't
+ * count either, so that what is offered never shows that they differ.
  */
-function isStill({ revision, now }: Step, current: State) {
+function isStill({ revision, now }: Step, current: State, type: StoredType, named: Named) {
   const only = revision.kind === 'aside' ? revision.before : undefined
   const ids = Object.keys(only ? only.values : { ...now.values, ...current.values })
   const extras = only ? only.extra : [...now.extra, ...current.extra]
+  const kindOf = (id: string) => type.fields.find(each => each.id === id)?.kind
+  const shown = (id: string, state: State) => shownValue(kindOf(id) ?? 'text', state.values[id], named.seen)
+  const own = (each: State['extra'][number] | undefined) =>
+    each && { ...each, value: shownValue(each.kind, each.value, named.seen) }
   return (
-    ids.every(id => now.unfit.includes(id) || same(now.values[id], current.values[id])) &&
+    ids.every(id => now.unfit.includes(id) || same(shown(id, now), shown(id, current))) &&
     extras.every(each => {
       const [then, today] = [now, current].map(state => state.extra.find(isSame(each)))
-      return (today && (today.running || then?.running)) || same(then, today)
+      return (today && (today.running || then?.running)) || same(own(then), own(today))
     })
   )
 }

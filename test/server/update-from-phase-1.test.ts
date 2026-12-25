@@ -37,6 +37,9 @@ for (const answer of Object.values(answers)) {
     else delete values[key]
   }
 }
+// And a file's details no longer say whether something someone can't see uses it.
+for (const [asked, answer] of Object.entries(answers))
+  if (/ \/files\/[^/]+$/.test(asked)) delete (answer as { elsewhere?: boolean }).elsewhere
 
 /** Puts the install back as phase 1 stored it, rows and files. */
 async function load(db: Database) {

@@ -972,7 +972,7 @@ The open points of the parts above were decided on 24 December 2026, as the tabl
 
 New tests: in a real browser, a post planned with "Plan every channel" and marked sent right after. The notice of the send shows within a moment, in place of the plan's, and Undo takes back the send and leaves the plan, once by its button and once by Ctrl or Cmd and Z. Of the rules, on both engines: a file that someone uses where another person can't see reads to that person exactly as it did before.
 
-Answers that changed: `GET /files/{id}` and `PATCH /files/{id}` no longer have `elsewhere`. No address was added.
+Answers that changed: `GET /files/{id}` and `PATCH /files/{id}` no longer have `elsewhere`, so the test that updates an install from phase 1 leaves it out of the answers it recorded, as one of the differences made on purpose. No address was added.
 
 #### Every journey again, and the final check, on 24 December 2026
 
@@ -1034,7 +1034,7 @@ Measured again, with the same post: 1,039 px in English on a wide screen and 1,0
 
 New tests, in a real browser: a condition chosen at a person's pace, a card moved on a board and undone on its own page, English opened after writing French, the switch of languages turned off and on again, and an empty value clicked anywhere in its cell. Each of the four that fix something wrong failed on the build before its fix, or with its fix broken on purpose.
 
-Answers that changed: none. No address was added.
+Answers that changed: the details of a file, `GET /files/{id}` and `PATCH /files/{id}`, which no longer have `elsewhere`, as the maintainer's decisions above say. Nothing else changed in this part, and no address was added.
 
 #### The guide, the README and the screens, on 24 December 2026
 
@@ -1043,6 +1043,20 @@ Answers that changed: none. No address was added.
 - **The screens** that changed, wide and on a phone, in light and dark, are kept outside the repository, in `step-12-screens`: a filter with Undo changes, Change for several, a type with languages turned off and on, a post, and what went out by the place's clock.
 
 The full run of the browser tests passed, 286 of them. **The first page** loads 284.5 KB of scripts, and 298.0 KB with every widget, as before.
+
+#### What the full security review found, on 24 December 2026
+
+The complete review of the pull request found nothing that it added. It found older ways round to entries someone can't see, which are this step's subject, and they were fixed here:
+
+- **What is put aside keeps nothing that was refused.** A field sent twice in one change, once by its key and once by its ID, could slip a link to a hidden entry into what was put aside, and going back to it then saved that link unchecked. Now nothing of a field or a field of its own given twice is used, and a link that is refused is never kept, whatever else is fine.
+- **The log of a running link field** leaves out a value that leads only to entries someone can't see, as the history does, so its date and who wrote it don't show either. A value that was emptied still shows.
+- **Restore is offered only when going back would change what the person can see.** A version that differs from now only in links they can't see reads as what it says now.
+- **A note may link to 50 entries,** counted from those that are sent, so the links someone can't see that it keeps never count against them.
+- **A file that nothing someone can see uses** says "Nothing you can see uses it. A file that nothing uses is deleted after 30 days.", which holds whether or not something hidden uses it, where it promised before that this file would be deleted.
+
+Answers that changed: `GET /entries/{id}/log` and `GET /entries/{id}/story` leave out such a value of a running link field. `GET /entries/{id}/history/{version}` says `isNow` and `mayRestore` by what the person can see. The addresses that add or change entries refuse a field of its own given twice at `extra.N.id`. The addresses that add or correct a note count only the links sent, and a value of a running link field with more links than that is refused at `value`, where it said `links`. No address was added.
+
+What was checked: a test of each rule on both engines, in `test/server/unseen.test.ts`, and each fix broken on purpose, 7 times in all, with every break noticed. The test that updates an install from phase 1 leaves `elsewhere` out of a file's details, as one more difference made on purpose.
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
@@ -1072,6 +1086,10 @@ Decisions made along the way:
 - **An update is tested from what the old version stored,** recorded once by its own code, rather than rebuilt by today's code with its tables removed, which can't show whether today's code reads what phase 1 wrote.
 - **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 4 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
 - **No setup wizard.** The spec planned languages and channels as steps of the first run. Setup ends on the home screen, which points to adding a type, and the builder asks for languages and channels where a type needs them. The spec now says so. The first run may still change with the ease of use of steps 9 and 10.
+
+Left for later:
+
+- **A link inside a text to an entry someone can't see** keeps only its words in what the app gives them, and the link is put back on save while its words are still there. Decided by the maintainer on 24 December 2026, and built in step 1 of [phase 3](phase-3.md) rather than here: what the app gives for a text still holds the hidden entry's ID, and the files of that step need the same fix.
 
 ## Tests
 

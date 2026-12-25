@@ -746,7 +746,7 @@
     "isPast": "Only an earlier version",
     "more_one": "And {{count}} more.",
     "more_other": "And {{count}} more.",
-    "notUsed": "Nothing uses it now. It will be deleted after 30 days.",
+    "notUsed": "Nothing you can see uses it. A file that nothing uses is deleted after 30 days.",
     "open": "Open",
     "download": "Download",
     "deleteUsed_one": "It will disappear from {{count}} entry that uses it.",

@@ -1049,7 +1049,7 @@ Each is on or off for each person. These are the starting points:
 - **Nobody can give what they don't have.** An Admin without access to Contacts can't give it to themselves or anyone else. Only an Owner, or someone who already has it, can.
 - **Nobody can change someone who has more than they do.**
 - **The same permissions apply everywhere:** lists, search, counts, views, calendar links, collections, history, the activity log, exports, webhooks and the API.
-- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history and notes treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. What goes out when an entry is sent still follows its Shared fields.
+- **Links don't leak.** You can only pick links from types you can see. Where an entry already links to something hidden from you, you see nothing of it, as if the field were empty, even when some of its fields are Shared. Lists, filters, sorting, search, history, notes and the values a running field had treat it the same way. Saving the entry keeps the link, also when you add or remove others beside it, so nothing anyone wrote is lost. A field that holds one link takes the one you choose instead. What goes out when an entry is sent still follows its Shared fields.
 
 In version 1, access is per type, not per field. To let Editors choose a post's author without seeing phone numbers, keep public profiles and private contacts as two types and link them.
 

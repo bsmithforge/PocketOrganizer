@@ -104,10 +104,11 @@ export async function storyOf({ db }: Tools, person: Person, id: string, asked: 
   const items = new Map(shown.items.map(each => [each.id, each]))
   return {
     ...shown,
-    items: page.map(
-      (each): StoryItem =>
-        'event' in each ? each.event : { kind: each.field ? 'reading' : 'note', item: items.get(each.id)! },
-    ),
+    items: page.flatMap((each): StoryItem[] => {
+      if ('event' in each) return [each.event]
+      const item = items.get(each.id)
+      return item ? [{ kind: each.field ? 'reading' : 'note', item }] : []
+    }),
     next: parts.length > limit && end ? writePlace([end.at, end.id]) : null,
   }
 }
