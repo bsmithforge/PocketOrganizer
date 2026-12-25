@@ -1087,6 +1087,12 @@ Decisions made along the way:
 - **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 4 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
 - **No setup wizard.** The spec planned languages and channels as steps of the first run. Setup ends on the home screen, which points to adding a type, and the builder asks for languages and channels where a type needs them. The spec now says so. The first run may still change with the ease of use of steps 9 and 10.
 
+Known limits, chosen on 24 December 2026 by the assistant, as the maintainer left these fixes to it:
+
+- **Changing a file used only where someone can't see** is refused, while whoever added a file may still change it when nothing uses it yet. So they can tell their file is used somewhere hidden. Refusing both would break describing a picture before a new entry has its name, and the words given would be lost.
+- **Deleting a file for good is refused when something someone can't see uses it,** with "This is used in something that you can't change.", so that nobody loses what they wrote where the person deleting can't see. That tells them the file is used somewhere hidden. Only people who may "Delete for good" and can't see a private type meet it, and only for a file they can open: one they added, one they were the last to take out, or one used where they can see.
+- **Taking out the last link someone can see** from a value of a running link field that also links to an entry they can't see shows them the value empty, and then the value leaves their log, while a value they emptied completely stays there. The hidden link stays, so that nothing anyone wrote is lost.
+
 Left for later:
 
 - **A link inside a text to an entry someone can't see** keeps only its words in what the app gives them, and the link is put back on save while its words are still there. Decided by the maintainer on 24 December 2026, and built in step 1 of [phase 3](phase-3.md) rather than here: what the app gives for a text still holds the hidden entry's ID, and the files of that step need the same fix.
