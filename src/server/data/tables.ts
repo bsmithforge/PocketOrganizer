@@ -14,7 +14,7 @@ import type { StoredField } from './types.ts'
 
 /** Stored as text in SQLite and jsonb in PostgreSQL. Read it with readJson. */
 export type Json<T> = ColumnType<string | T, string, string>
-/** What its names and text say in other languages. Empty until something is translated. */
+/** What its name or text says in other languages. Empty until something is translated. */
 type Translated = ColumnType<string | Translations, string | undefined, string>
 
 /** The sign-in library's own columns. PostgreSQL has real types for these, and SQLite doesn't. */
@@ -117,6 +117,7 @@ export interface Tables {
     languages: Generated<number>
     /** The language it was first written in. Its text is kept as "main", with what every language shares. */
     language: string
+    /** Not read: what it, its fields and their choices were called in other languages before they had one name. */
     translations: Translated
     /** Whether its entries are sent somewhere. */
     sending: Generated<number>
@@ -138,6 +139,7 @@ export interface Tables {
     id: string
     brand_id: string
     name: string
+    /** Not read: what it was called in other languages before it had one name. */
     translations: Translated
     /** The codes of the languages it takes. Empty for all of them. */
     languages: Json<string[]>
@@ -300,6 +302,7 @@ export interface Tables {
     name: string
     shared: number
     shape: Json<Shape>
+    /** Not read: what it was called in other languages before it had one name. */
     translations: Translated
     marker: number
     created_at: string

@@ -5,7 +5,6 @@ import { type RawBuilder, type SqlBool, sql } from 'kysely'
 import { addDays } from '../../shared/calendar.ts'
 import { momentAt } from '../../shared/fields/date.ts'
 import { plain } from '../../shared/keys.ts'
-import { everyWay } from '../../shared/translations.ts'
 import type { Field } from '../../shared/types.ts'
 import type { PartKind, Shape, Test } from '../../shared/views.ts'
 import { isPostgres } from './column-types.ts'
@@ -575,8 +574,6 @@ export const addMonths = (month: string, months: number) => {
   return new Date(Date.UTC(year, number - 1 + months)).toISOString().slice(0, 7)
 }
 
-/** Options called something with a word in it, in any language. */
+/** Options called something with a word in it. */
 export const optionsWith = ({ options = [], hidden }: Field, word: string) =>
-  hidden
-    ? []
-    : options.filter(each => everyWay(each, 'name').some(name => plain(name).includes(word))).map(each => each.id)
+  hidden ? [] : options.filter(each => plain(each.name).includes(word)).map(each => each.id)

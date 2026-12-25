@@ -14,20 +14,19 @@ export const between = '\u00a0· '
 export function useDates() {
   const { t } = useTranslation()
   const { timeZone } = useMe()
-  return (type: Typed, values: Record<string, unknown>, shown: string[], language?: string) =>
-    datesSaid(type, values, shown, { t, zone: timeZone, year: String(new Date().getFullYear()), language })
+  return (type: Typed, values: Record<string, unknown>, shown: string[]) =>
+    datesSaid(type, values, shown, { t, zone: timeZone, year: String(new Date().getFullYear()) })
 }
 
 /** The values of a summary, joined. */
 export function useLine() {
   const words = useWords()
   const dates = useDates()
-  return (fields: Field[], entry: CardEntry & { language?: string | undefined }, type: Typed) => {
+  return (fields: Field[], entry: CardEntry, type: Typed) => {
     const said = dates(
       type,
       entry.values,
       fields.map(each => each.id),
-      entry.language ?? type.language,
     )
     return fields
       .map(field => said.get(field.id) ?? words(field, entry.values[field.key], entry.linked))

@@ -14,7 +14,7 @@ import { about } from './about.ts'
 import { adopted, conversion, entryType, listOf } from './answers.ts'
 import { readBody, readQuery } from './input.ts'
 import type { SignedIn } from './people.ts'
-import { kind, marker, name, translationsOf } from './shapes.ts'
+import { kind, marker, name } from './shapes.ts'
 
 const line = (length: number) => z.string().trim().max(length, `can have up to ${length} characters`)
 
@@ -31,7 +31,6 @@ const field = z
     inList: z.boolean().default(false).describe('A starting column in lists'),
     hidden: z.boolean().default(false).describe('Takes it off entries, with its values kept'),
     running: z.boolean().default(false).describe('Each new value is added with its date'),
-    translations: translationsOf({ name: 100, help: most.help }),
     perLanguage: z
       .boolean()
       .optional()
@@ -51,7 +50,6 @@ const field = z
           id: z.string().optional(),
           name,
           hidden: z.boolean().default(false),
-          translations: translationsOf({ name: 100 }),
         }),
       )
       .max(most.options)
@@ -75,7 +73,6 @@ const typeShape = z.strictObject({
     .string()
     .optional()
     .describe('The code of the language it is written in first. The default language if left out'),
-  translations: translationsOf({ name: 100, plural: 100, guidance: most.guidance }),
   sending: z
     .boolean()
     .optional()

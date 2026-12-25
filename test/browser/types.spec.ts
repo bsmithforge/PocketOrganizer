@@ -332,24 +332,18 @@ test('the builder keeps each switch to one line that says how it stands', async 
   await calendar.click()
   await expect(page.getByText('Add a field with a date first')).toBeVisible()
 
-  const names = page.getByRole('button', { name: /^In other languages Names in French: 0 of/ })
   // Every line of the builder reaches the same end, switches and all.
   const ends = await Promise.all(
     [
       page.getByRole('switch', { name: 'Written in several languages' }),
       page.getByRole('switch', { name: 'Sent somewhere' }),
       calendar,
-      names,
     ].map(async each => {
       const box = (await each.boundingBox())!
       return Math.round(box.x + box.width)
     }),
   )
   expect(new Set(ends).size, `ends at ${ends.join(', ')}`).toBe(1)
-  await names.click()
-  await expect(page.getByLabel('Name in French')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'In other languages' })).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Sent somewhere Quick Blog' })).toBeVisible()
 
   // A field says only what is not as usual for it: here, which are shared with what is sent.
   const notes = page.locator('[data-field]')

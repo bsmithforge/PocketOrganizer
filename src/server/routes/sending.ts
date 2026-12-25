@@ -10,7 +10,7 @@ import { about } from './about.ts'
 import { channel, grid, listOf, post, release, send } from './answers.ts'
 import { readBody } from './input.ts'
 import type { SignedIn } from './people.ts'
-import { marker, name, translationsOf } from './shapes.ts'
+import { marker, name } from './shapes.ts'
 
 const languages = z
   .array(z.string().max(40))
@@ -20,14 +20,12 @@ const formatted = z.boolean().describe('Whether it takes formatted text, or only
 
 const newShape = z.strictObject({
   name,
-  translations: translationsOf({ name: 100 }),
   languages: languages.optional(),
   formatted: formatted.default(true),
 })
 const changeShape = z.strictObject({
   marker,
   name: name.optional(),
-  translations: translationsOf({ name: 100 }),
   languages: languages.optional(),
   formatted: formatted.optional(),
   removed: z.boolean().optional().describe('Hides it, with everything kept. False brings it back'),

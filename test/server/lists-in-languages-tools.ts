@@ -9,10 +9,7 @@ import { setUpInstall } from './browser.ts'
 import { makeType } from './history-tools.ts'
 
 const name = { name: 'Name', kind: 'text', title: true }
-const mood = [
-  { name: 'Happy', translations: { fr: { name: 'Heureux' } } },
-  { name: 'Sad', translations: { fr: { name: 'Triste' } } },
-]
+const mood = [{ name: 'Happy' }, { name: 'Sad' }]
 
 /** A place in English, French and German, with types that are written in several languages and one that is not. */
 export async function setUp(db: Database) {

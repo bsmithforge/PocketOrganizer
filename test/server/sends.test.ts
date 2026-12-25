@@ -155,7 +155,6 @@ onBothEngines('marking a cell as sent', db => {
     expect(done.status).toBe(201)
     expect(done.json.missing).toEqual([{ id: expect.any(String), name: 'Code' }])
     expect((await sends(entry.id, 'en', blog.id))[0]!.missing).toHaveLength(1)
-    // The name of the field is the one of that language.
     await write(entry.id, { code: 'C' })
     expect((await sendOf(owner, entry.id, 'en', blog.id)).json.missing).toEqual([])
   })
@@ -169,12 +168,12 @@ onBothEngines('marking a cell as sent', db => {
     const done = await sendOf(owner, entry.id, 'en', blog.id, { anyway: true })
     expect(done.json.missing.map((each: { name: string }) => each.name).sort()).toEqual(['Code', 'Summary'])
     const fr = await sendOf(owner, entry.id, 'fr', blog.id, { anyway: true })
-    expect(fr.json.missing.map((each: { name: string }) => each.name).sort()).toEqual(['Code', 'Name', 'Résumé'])
+    expect(fr.json.missing.map((each: { name: string }) => each.name).sort()).toEqual(['Code', 'Name', 'Summary'])
   })
 })
 
 onBothEngines('the copy of a send', db => {
-  test('has the shared fields that have something, named and with the options used, in that language', async () => {
+  test('has the shared fields that have something, by their one name and with the options used', async () => {
     const { make, write, blog, mark, option, setField, article } = await setUp(db())
     const entry = await make({ name: 'Hi', code: 'C', note: 'secret', mail: 'a@b.co', mood: option('Happy') })
     await write(entry.id, { name: 'Salut', code: 'CF', summary: 'Court' }, 'fr')
@@ -183,10 +182,10 @@ onBothEngines('the copy of a send', db => {
     expect(fieldOf(en, 'mood')).toMatchObject({ name: 'Mood', value: option('Happy'), options: [{ name: 'Happy' }] })
     const fr = (await mark(entry.id, 'fr', blog.id)).copy
     expect(fr.fields.map(each => each.key)).toEqual(['name', 'summary', 'code', 'mood'])
-    expect(fieldOf(fr, 'summary')).toMatchObject({ name: 'Résumé', value: 'Court' })
+    expect(fieldOf(fr, 'summary')).toMatchObject({ name: 'Summary', value: 'Court' })
     expect(fieldOf(fr, 'mood')).toMatchObject({
-      name: 'Humeur',
-      options: [{ name: 'Heureux' }],
+      name: 'Mood',
+      options: [{ name: 'Happy' }],
       value: option('Happy'),
     })
     expect(fieldOf(fr, 'mood').options).toHaveLength(1)

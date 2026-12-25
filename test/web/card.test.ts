@@ -37,7 +37,6 @@ const type = (fields: Field[], more: Partial<EntryType> = {}): EntryType => ({
   guidance: '',
   languages: false,
   language: 'en',
-  translations: {},
   sending: false,
   channels: [],
   calendar: false,

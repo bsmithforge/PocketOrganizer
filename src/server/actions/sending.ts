@@ -15,7 +15,6 @@ import {
   takes,
   untouched,
 } from '../../shared/sending.ts'
-import { checkTranslations, mergeTranslations, type Translations } from '../../shared/translations.ts'
 import type { Field } from '../../shared/types.ts'
 import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
@@ -30,7 +29,6 @@ import { refuse } from './types.ts'
 
 export interface ChannelInput {
   name: string
-  translations?: Translations | undefined
   languages?: string[] | undefined
   formatted?: boolean | undefined
 }
@@ -51,7 +49,6 @@ function check(person: Person, input: Partial<ChannelInput>, others: Channel[]) 
     ...(wrong
       ? [{ code: 'invalid_value' as const, field: 'languages', message: `There is no language "${wrong}" here.` }]
       : []),
-    ...checkTranslations(input.translations, person.brand.languages, 'translations'),
   ])
 }
 
@@ -72,7 +69,6 @@ export async function makeChannel({ db }: Tools, person: Person, input: ChannelI
     check(person, input, others)
     const id = await stored.addChannel(db, person.brand.id, {
       name: input.name,
-      translations: mergeTranslations({}, input.translations),
       languages: [...new Set(input.languages ?? [])],
       formatted: input.formatted ?? true,
     })
@@ -85,7 +81,7 @@ export async function editChannel(
   { db }: Tools,
   person: Person,
   id: string,
-  { marker, translations, ...change }: Partial<ChannelInput> & { marker: number; removed?: boolean | undefined },
+  { marker, ...change }: Partial<ChannelInput> & { marker: number; removed?: boolean | undefined },
 ): Promise<Channel> {
   needs(person, 'types')
   return save(db, async db => {
@@ -94,14 +90,13 @@ export async function editChannel(
     if (!before) throw notFound()
     check(
       person,
-      { ...change, translations },
+      change,
       all.filter(each => each.id !== id),
     )
     const given = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
     const after: Channel = {
       ...before,
       ...given,
-      translations: mergeTranslations(before.translations, translations),
       marker,
     }
     if (!(await stored.changeChannel(db, person.brand.id, after)))

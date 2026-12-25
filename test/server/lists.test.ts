@@ -656,7 +656,6 @@ onBothEngines('views', db => {
       type: type.id,
       name: 'Big ones',
       shared: false,
-      translations: {},
       // With IDs, so that renaming a field doesn't break it.
       shape: { ...emptyShape, conditions: [{ field: size, is: 'above', value: 3 }], sort: [{ field: size }] },
       marker: 1,

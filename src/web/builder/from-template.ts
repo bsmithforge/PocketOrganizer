@@ -117,7 +117,6 @@ export function startFrom(template: Template, t: TFunction, place: Place): Draft
     guidance: '',
     languages: languages === true && place.languages.length > 1,
     language: '',
-    translations: {},
     sending,
     channels: sending ? place.channels.filter(each => !each.removed).map(({ id }) => ({ id, since: null })) : [],
     calendar: dates.length > 0,
