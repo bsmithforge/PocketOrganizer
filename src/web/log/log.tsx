@@ -154,7 +154,7 @@ export function Log({
           className={`grid grid-cols-[minmax(4.5rem,auto)_0.625rem_minmax(0,1fr)] gap-x-2.5 sm:grid-cols-[minmax(6rem,auto)_0.625rem_minmax(0,1fr)] ${list.isPlaceholderData ? 'opacity-60' : ''}`}
         >
           {together(list.items).map(each => {
-            if (!('item' in each)) return <Happened key={each.id} event={each} type={type} language={language} />
+            if (!('item' in each)) return <Happened key={each.id} event={each} type={type} />
             const { item } = each
             return (
               <Item
@@ -232,7 +232,7 @@ const By = ({ children }: { children: ReactNode }) => (
   </span>
 )
 
-function Happened({ event, type, language }: { event: Event; type: EntryType; language: string | undefined }) {
+function Happened({ event, type }: { event: Event; type: EntryType }) {
   const { t } = useTranslation()
   const { timeZone } = useMe()
   // Plans and sends go by the place's clock, as they do where it goes.
@@ -251,7 +251,7 @@ function Happened({ event, type, language }: { event: Event; type: EntryType; la
       const field = type.fields.find(each => each.id === event.field)
       const choice = (id: string | null) => {
         const option = field?.options?.find(each => each.id === id)
-        return option && translated(option, 'name', language)
+        return option?.name
       }
       const was = choice(event.was)
       const now = choice(event.now)

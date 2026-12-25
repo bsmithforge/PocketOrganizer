@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Home, startingWidgets, type Widget } from '../../shared/home.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { emptyShape } from '../../shared/views.ts'
 import { ask, queries, send, useAllViews, useTypes } from '../api.ts'
@@ -69,7 +68,7 @@ function Name({ board: { type, view } }: { board: SavedBoard }) {
     <>
       <TypeIcon icon={type.icon} color={type.color} className="size-5 rounded" />
       <span className="max-w-56 truncate">
-        {translated(view, 'name', undefined)}
+        {view.name}
         <span className="sr-only">{t('boards.ofType', { plural: type.plural })}</span>
       </span>
       {view.shared && (
@@ -84,7 +83,7 @@ function Name({ board: { type, view } }: { board: SavedBoard }) {
 
 function Shown({ board: { type, view } }: { board: SavedBoard }) {
   const { t } = useTranslation()
-  const name = translated(view, 'name', undefined)
+  const name = view.name
   // What the home screen's board started, once.
   const [pick] = useState(() => pickFor(view.id))
   useEffect(forgetPick, [])

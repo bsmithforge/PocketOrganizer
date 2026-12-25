@@ -11,11 +11,7 @@ import { makeType } from './history-tools.ts'
 export const viewerWith = (permissions: string[]) => ({ role: 'viewer', usual: 'view', permissions, types: {} })
 export const editorWith = (permissions: string[]) => ({ role: 'editor', usual: 'edit', permissions, types: {} })
 
-const mood = [
-  { name: 'Happy', translations: { fr: { name: 'Heureux' } } },
-  { name: 'Sad', translations: { fr: { name: 'Triste' } } },
-  { name: 'Calm', translations: { fr: { name: 'Calme' } } },
-]
+const mood = [{ name: 'Happy' }, { name: 'Sad' }, { name: 'Calm' }]
 
 /**
  * A place with English and French, two channels, and these types that send:
@@ -45,10 +41,10 @@ export async function setUp(db: Database) {
     ...{ name: 'Article', plural: 'Articles', languages: true, sending: true, channels },
     fields: [
       name,
-      { name: 'Summary', kind: 'long_text', translations: { fr: { name: 'Résumé' } } },
+      { name: 'Summary', kind: 'long_text' },
       { name: 'Body', kind: 'rich_text' },
       { name: 'Code', kind: 'text', required: true, perLanguage: true },
-      { name: 'Mood', kind: 'choice', options: mood, translations: { fr: { name: 'Humeur' } } },
+      { name: 'Mood', kind: 'choice', options: mood },
       { name: 'Note', kind: 'text', shared: false },
       { name: 'Mail', kind: 'email' },
       { name: 'Authors', kind: 'link', many: true },

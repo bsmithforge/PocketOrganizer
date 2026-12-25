@@ -169,11 +169,8 @@ const field = named<Field>()(
     running: z.boolean().optional().describe('Each new value is added with its date'),
     perLanguage: z.boolean().describe('Whether each language has its own value'),
     shared: z.boolean().describe('Whether it goes out with what is sent'),
-    translations: translations.optional(),
     default: z.unknown().optional().describe('What a new entry starts with'),
-    options: z
-      .array(z.strictObject({ id, name: text, hidden: z.boolean(), translations: translations.optional() }))
-      .optional(),
+    options: z.array(z.strictObject({ id, name: text, hidden: z.boolean() })).optional(),
     unit: text.optional(),
     to: z.array(id).optional().describe('The types a link can point to. Empty means any'),
     many: z.boolean().optional(),
@@ -193,7 +190,6 @@ export const entryType = named<EntryType>()(
     guidance: text,
     languages: z.boolean().describe('Whether its entries are written in several languages'),
     language: text.describe('The code of the language it is written in first'),
-    translations,
     sending: z.boolean().describe('Whether its entries are sent somewhere, with a grid of where each one goes'),
     channels: z
       .array(
@@ -463,7 +459,6 @@ export const view = named<View>()(
     name: text,
     shared: z.boolean(),
     shape: viewShape,
-    translations,
     marker,
     by,
     canChange: z.boolean(),
@@ -536,7 +531,6 @@ export const channel = named<Channel>()(
   z.strictObject({
     id,
     name: text,
-    translations,
     languages: z.array(text).describe('The codes of the languages it takes. Empty for all of them'),
     formatted: z.boolean().describe('Whether it takes formatted text, or only plain text'),
     removed: z.boolean().describe('Hidden, with everything kept'),

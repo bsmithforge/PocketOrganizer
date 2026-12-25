@@ -26,7 +26,7 @@ import { ProblemText } from '../parts/form.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { formatList, languageName } from '../text/format.ts'
 import { ChannelMenu, PlanAll } from './menu.tsx'
-import { channelName, gridKey, useChannels } from './read.ts'
+import { gridKey, useChannels } from './read.ts'
 import { cellPath } from './work.ts'
 
 export default function SendGrid({
@@ -84,9 +84,7 @@ export default function SendGrid({
   const menu = (code: string, channel: Channel, align?: 'start', className?: string) => {
     const release = releaseOf(code, channel.id)
     const cell = { entry: entry.id, channel, release }
-    const title = many
-      ? t('sending.cellTitle', { channel: channelName(channel), language: languageName(code) })
-      : channelName(channel)
+    const title = many ? t('sending.cellTitle', { channel: channel.name, language: languageName(code) }) : channel.name
     return (
       <ChannelMenu
         {...cell}
@@ -118,7 +116,7 @@ export default function SendGrid({
   const planLanguage = (code: string, children: ReactNode) => {
     const cells = shown
       .filter(each => takes(each, code))
-      .map(each => ({ name: channelName(each), release: releaseOf(code, each.id) }))
+      .map(each => ({ name: each.name, release: releaseOf(code, each.id) }))
     const { isShown, plannable, left } = sort(cells)
     if (!isShown) return undefined
     const names = plannable.map(each => each.name)
@@ -142,7 +140,7 @@ export default function SendGrid({
       .map(code => ({ name: languageName(code), release: releaseOf(code, channel.id) }))
     const { isShown, plannable, left } = sort(cells)
     if (!isShown) return undefined
-    const name = channelName(channel)
+    const name = channel.name
     const names = plannable.map(each => each.name)
     return (
       <PlanAll
@@ -207,7 +205,7 @@ export default function SendGrid({
                 <td />
                 {shown.map(channel => (
                   <th key={channel.id} scope="col" className="px-1.5 py-1 text-start font-medium">
-                    {planChannel(channel) ?? channelName(channel)}
+                    {planChannel(channel) ?? channel.name}
                   </th>
                 ))}
               </tr>
@@ -245,7 +243,7 @@ export default function SendGrid({
                 data-slot="field-line-name"
                 className="min-w-0 text-sm break-words text-muted-foreground group-has-[button:hover]/channel:text-foreground"
               >
-                {channelName(channel)}
+                {channel.name}
               </span>
               {/* The whole line opens its menu, also its name. */}
               {menu(here, channel, undefined, 'after:absolute after:inset-0')}
@@ -287,7 +285,7 @@ function AddChannel({ entry, type, rows, grid }: { entry: string; type: EntryTyp
         <DropdownMenuContent className="w-auto min-w-48">
           {others.map(each => (
             <DropdownMenuItem key={each.id} onClick={() => add.mutate(each)}>
-              {channelName(each)}
+              {each.name}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

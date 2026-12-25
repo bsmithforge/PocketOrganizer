@@ -1136,7 +1136,7 @@ On 16 December 2026:
 |---|---|
 | Languages and sending first, or dates? | Languages first |
 | Does a missing required field stop a send? | No. It is a warning |
-| Can option names and other text be translated? | Yes, any text, from the start of this phase |
+| Can option names and other text be translated? | Yes, any text, from the start of this phase. Names stopped being translated on 25 December 2026, as the end of this page says |
 | How do you see what is due? | On the home screen, the calendar and the grid. No reminders by email |
 | A calendar screen? | Yes, a light one. It is a widget on the home screen that opens to a full month |
 | What is the home screen? | Widgets: lists of your things, the calendar, and whatever else is useful. It starts in step 11 of phase 1 |
@@ -1233,3 +1233,10 @@ On 24 December 2026:
 | How tall should a post be on a phone? | About 1,500 px, rather than half of the 1,900 px it was, because half would cut its values short or hide some. It measured 1,486 px. The browser test still fails past 1,650 px. Decided by the maintainer |
 | Are steps 9 and 10 done? | Yes, as they are. A line that understands a name and a choice, such as "Monstera, living room", is left for later. Decided by the maintainer |
 | Are step 12 and phase 2 done? | Yes, as they are, though point 9 of the final check took 11 clicks rather than under ten. The testers' suggestions stay suggestions, for a round of polish after the phase. Decided by the maintainer |
+
+On 25 December 2026, after the phase:
+
+| Question | Decision |
+|---|---|
+| Which text can be translated? | Only what entries, notes and files say, as section 5 of [SPEC.md](../SPEC.md) says. Types, fields, choices, views and channels have one name. The builder's names in other languages are gone, and so is the name in other languages of a view and of a channel. Decided by the maintainer |
+| What happens to names that were translated? | They stay in the database, unread. An update moves those of fields and choices into their type's, because saving a type writes its fields again. Copies of what was sent keep them as they went out. Chosen by the assistant, as the maintainer left the corrections to it, and in section 20 of [SPEC.md](../SPEC.md) |

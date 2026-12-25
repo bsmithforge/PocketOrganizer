@@ -67,6 +67,7 @@ onBothEngines('an install from before channels', db => {
         '0017-calendar',
         '0018-spelling',
         '0019-boards',
+        '0020-names-in-one-language',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

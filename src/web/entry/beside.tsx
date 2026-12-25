@@ -32,7 +32,6 @@ export const useSource = (id: string, type: EntryType) => useEntryIn(id, type, t
 export default function Pairs({
   entry,
   type,
-  shown,
   language,
   form,
   canWrite,
@@ -40,10 +39,7 @@ export default function Pairs({
 }: {
   /** In the language being written. */
   entry: Entry
-  /** In its first language. */
   type: EntryType
-  /** With the names of the language being written. */
-  shown: EntryType
   language: string
   form: FormState
   canWrite: boolean
@@ -56,12 +52,12 @@ export default function Pairs({
   const isStarted = entry.translated?.includes(language) ?? true
   const start = useMutation({ mutationFn: () => startFrom(saver!, type, source!, language) })
   const shownValue = (field: Field) => (field.running ? form.newest(field.id).value : current(form.draft, field.id))
-  const varying = shown.fields.filter(each => each.perLanguage && !each.title && !each.hidden && !each.running)
+  const varying = type.fields.filter(each => each.perLanguage && !each.title && !each.hidden && !each.running)
   const extras = extrasOf(form.draft).filter(([, value]) => value) as [string, ExtraPart][]
   const own = extras.filter(([, value]) => isTranslatable(value))
   // Only what has something in it is named. The rest is added in the first language.
   const shared = [
-    ...shown.fields.filter(each => !each.perLanguage && !each.title && !each.hidden && !isEmpty(shownValue(each))),
+    ...type.fields.filter(each => !each.perLanguage && !each.title && !each.hidden && !isEmpty(shownValue(each))),
     ...extras.filter(([, value]) => !isTranslatable(value) && (!isEmpty(value.value) || value.running)),
   ].map(each => (Array.isArray(each) ? each[1].name : each.name))
   const writeIn = t('page.writeIn', { language: languageName(language) })

@@ -20,33 +20,22 @@ onBothEngines('channels', db => {
     const { owner } = await setUpInstall(db())
     expect(await channelsOf(owner)).toEqual([])
     const blog = await makeChannel(owner, { name: 'Blog' })
-    expect(blog).toMatchObject({
-      name: 'Blog',
-      translations: {},
-      languages: [],
-      formatted: true,
-      removed: false,
-      marker: 1,
-    })
+    expect(blog).toMatchObject({ name: 'Blog', languages: [], formatted: true, removed: false, marker: 1 })
     expect(await channelsOf(owner)).toEqual([blog])
   })
 
-  test('can be translated, limited to languages, and plain', async () => {
+  test('can be limited to languages and made plain', async () => {
     const { owner } = await setUpInstall(db())
     await owner.ask('PUT', '/languages', { languages: ['en', 'fr'], language: 'en' })
     const made = await makeChannel(owner, {
       name: 'Newsletter',
-      translations: { fr: { name: 'Lettre' } },
       languages: ['fr', 'fr'],
       formatted: false,
     })
-    expect(made).toMatchObject({ translations: { fr: { name: 'Lettre' } }, languages: ['fr'], formatted: false })
+    expect(made).toMatchObject({ name: 'Newsletter', languages: ['fr'], formatted: false })
     const changed = await changeChannel(owner, made.id, { name: 'Letter', languages: [], formatted: true })
     expect(changed.status).toBe(200)
     expect(changed.json).toMatchObject({ name: 'Letter', languages: [], formatted: true, marker: 2 })
-    expect(changed.json.translations).toEqual({ fr: { name: 'Lettre' } })
-    const fr = await changeChannel(owner, made.id, { translations: { fr: { name: 'Lettre 2' } } })
-    expect(fr.json.translations).toEqual({ fr: { name: 'Lettre 2' } })
   })
 
   test('are listed in the order they were added', async () => {
@@ -59,12 +48,12 @@ onBothEngines('channels', db => {
   test('stay listed when removed, and come back with everything', async () => {
     const { owner } = await setUpInstall(db())
     await owner.ask('PUT', '/languages', { languages: ['en', 'fr'], language: 'en' })
-    const made = await makeChannel(owner, { name: 'Blog', languages: ['fr'], translations: { fr: { name: 'Blogue' } } })
+    const made = await makeChannel(owner, { name: 'Blog', languages: ['fr'] })
     const gone = await changeChannel(owner, made.id, { removed: true })
     expect(gone.json).toMatchObject({ removed: true, name: 'Blog' })
     expect((await channelsOf(owner)).map(each => [each.name, each.removed])).toEqual([['Blog', true]])
     const back = await changeChannel(owner, made.id, { removed: false })
-    expect(back.json).toMatchObject({ removed: false, languages: ['fr'], translations: { fr: { name: 'Blogue' } } })
+    expect(back.json).toMatchObject({ removed: false, languages: ['fr'], name: 'Blog' })
   })
 
   test('refuse a name that another has, ignoring capitals and accents', async () => {

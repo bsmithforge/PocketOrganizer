@@ -3,14 +3,11 @@
 import { type Access, atLeast, can, type Level } from './access.ts'
 import { localTime } from './fields/date.ts'
 import type { FileInfo } from './files.ts'
-import type { Translations } from './translations.ts'
 import type { Field, Option } from './types.ts'
 
 export interface Channel {
   id: string
   name: string
-  /** Its name in other languages. */
-  translations: Translations
   /** The codes of the languages it takes. Empty for all of them. */
   languages: string[]
   /** Whether it takes formatted text, or only plain text. */
