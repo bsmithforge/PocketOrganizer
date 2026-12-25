@@ -76,7 +76,7 @@ Whether a folder is brought back by hand or kept in step, the same happens:
 
 ## Build order
 
-### 1. One entry as a file
+### 1. One entry as a file (done)
 
 The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were. A type with Languages gets its setting for one file for each language or one file with every language, and this step works out how one file holds several languages, as a rough version tried before it is built.
 
@@ -134,12 +134,7 @@ What still gets in the way:
 | Taking a saved file back | One click on Undo, or Ctrl or Cmd and Z |
 | Keeping a type's languages in one file | 4 clicks: Change this type, Written in several languages, Every language in one file, and Save |
 
-**Choices made while building it,** for the maintainer to agree to:
-
-- Download and Update come after Duplicate in the "⋯" menu, so See earlier versions stays first.
-- Undo of a file lasts 10 minutes, is only for whoever saved it, the last one for each entry, and is refused once anything changed since. A restart forgets it.
-- A language with nothing written yet has its place, empty, in a file with every language.
-- The Files setting shows only when the place has more than one language.
+**Choices made while building it,** which the maintainer agreed to on 25 December 2026, as the Decided table says: where Download and Update sit in the menu, how long Undo of a file lasts, the empty place of a language with nothing written, and when the Files setting shows.
 
 **Known limits.** Changing in a file when an item of the log was looks like taking it out and adding another. Changing the time of a send looks like a new send, and is refused. A file of more than 1 MB can be taken out, but not brought back.
 
@@ -235,3 +230,12 @@ On 24 December 2026:
 | Is front matter in TOML read? | Yes, from step 2, with `smol-toml`. Decided by the maintainer |
 | What does step 2 keep of a folder someone brings? | Its folders become a choice field called Folder, which the preview can leave out. A link can lead to a heading in another entry. The rows, items and runs of words of a changed file that didn't change stay exactly as they were. Decided by the maintainer |
 | How is the first draft of phase 3 split? | In two. Phase 3 is Markdown collections, up to keeping a folder on the server in step. The local edition, folders for remote servers, the connections and the demo became [phase 4](phase-4.md), and what was phase 4 became phase 5. Decided by the maintainer |
+
+On 25 December 2026, after step 1 was built:
+
+| Question | Decision |
+|---|---|
+| Where do Download and Update go in the "⋯" menu? | After Duplicate, so See earlier versions stays first. Decided by the maintainer |
+| How long can a saved file be taken back? | For 10 minutes, by whoever saved it, the last file for each entry, and only while nothing changed since. A restart forgets it. Decided by the maintainer |
+| What does a file with every language hold for a language with nothing written yet? | Its place, empty, so someone can see where to write it. Decided by the maintainer |
+| When does the Files setting show? | Only when the place has more than one language. Decided by the maintainer |
