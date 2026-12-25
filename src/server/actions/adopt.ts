@@ -10,7 +10,7 @@ import { changeEntry, readMany, type StoredEntry, type StoredExtra } from '../da
 import { moveInHistory } from '../data/history.ts'
 import { moveRecords, startRunning } from '../data/log.ts'
 import { entriesWithExtra } from '../data/parts.ts'
-import { placeOf } from '../data/values.ts'
+import { placeOf, startVersions, writeField } from '../data/values.ts'
 import { renameInViews } from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
@@ -46,10 +46,17 @@ export async function adoptField(
     const unit = mostCommon(found.map(each => each.extra.unit))
     const moved = found.filter(each => each.extra.unit === unit)
     const { kind } = first.extra
+    // Text that is translated beside its value becomes a field that varies, so the translations stay.
+    const translated = moved.flatMap(({ entry, extra }) =>
+      Object.entries(extra.translations ?? {}).flatMap(([language, { value }]) =>
+        value ? [{ entry: entry.id, language, value }] : [],
+      ),
+    )
     const added = {
       name: mostCommon(moved.map(each => each.extra.name))!,
       kind,
       ...{ title: false, help: '', required: false, inList: false, hidden: false },
+      ...(translated.length ? { perLanguage: true } : {}),
       running: moved.some(each => each.extra.running),
       ...(unit ? { unit } : {}),
       ...(kind === 'link' ? { many: true, to: [] } : {}),
@@ -85,6 +92,8 @@ export async function adoptField(
       await moveRecords(db, entry.id, extra.id, field.id)
       await moveInHistory(db, entry.id, extra.id, field.id)
     }
+    await startVersions(db, brand, translated)
+    await writeField(db, field, translated)
     await reprint(db, { ...type, fields }, { entries: moved.map(each => each.entry.id) })
     if (field.running) await startRunning(db, brand, typeId, field)
     await renameInViews(db, typeId, { [ref]: field.id, [`log:${ref}`]: `log:${field.id}` })

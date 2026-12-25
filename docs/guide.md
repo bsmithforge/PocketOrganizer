@@ -53,7 +53,7 @@ A type can have its entries written in more than one language. Turn on **Written
 - **Settings** lists the languages once there is more than one. The default comes first, and new types start in it. Removing a language hides what was written in it, and adding it again brings that back.
 - **On a wide screen,** writing another language shows the first one beside it, to read. Until a language is started, **Start from English**, or whichever comes first, is in its heading, so you write over the other text. On a phone, each field shows the first language under it.
 - **Notes and files can be translated too,** once there is a second language. A file has a place for its name and description in each language, and a note has one when you correct it. Where nothing is translated, the original is shown. Types, fields, choices, views and channels have one name, the same in every language.
-- **A text field of an entry's own** is translated by writing in the other language. Other fields of its own are the same in every language.
+- **A text field of an entry's own** is translated by writing in the other language. Other fields of its own are the same in every language. Given to the whole type, it keeps its translations and varies by language.
 - **A list can be shown in another language** too, with the languages above it. It then shows, sorts and filters by what each entry says there. An entry without a title there yet is called by its first one, and the list says which language that is.
 - **To find what still needs translating,** filter a list by **Written in**, as in "Written in is none of French".
 - **Search looks through every language.** When the words are only in another language, the result says so, and opens the entry in it.

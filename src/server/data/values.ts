@@ -140,6 +140,19 @@ export async function clearField(db: Database, type: string, field: StoredField,
     await db.updateTable('entries').set(change).where('type_id', '=', type).execute()
 }
 
+/** Gives each language that a value is about to be written in its version, if nothing was written in it yet. */
+export async function startVersions(db: Database, brand: string, values: FieldValue[]) {
+  const rows = values
+    .filter(each => each.language !== mainLanguage)
+    .map(({ entry, language }) => ({ brand_id: brand, entry_id: entry, language, values: '{}', sort: '{}', marker: 0 }))
+  for (let i = 0; i < rows.length; i += 200)
+    await db
+      .insertInto('versions')
+      .values(rows.slice(i, i + 200))
+      .onConflict(conflict => conflict.columns(['entry_id', 'language']).doNothing())
+      .execute()
+}
+
 /** Stores values for a field that has none yet. Raises each marker, so that nobody saves over them unseen. */
 export async function writeField(db: Database, field: StoredField, values: FieldValue[]) {
   for (const { entry, language, value, files = [] } of values) {
