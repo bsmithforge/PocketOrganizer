@@ -282,6 +282,7 @@ export function Builder({
 
       <TypeLanguages
         draft={draft}
+        saved={saved}
         problems={about('language')}
         fileProblems={about('languageFiles')}
         onChange={change}

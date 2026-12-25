@@ -1,6 +1,6 @@
 # Phase 2 plan: dates, sending and the working interface
 
-**Started 17 December 2026.** Phase 1 is finished. Steps 1 to 8 are done, and the steps after them may still change.
+**Started 17 December 2026, and finished 24 December 2026.** Every step is done. [Phase 3](phase-3.md) comes next.
 
 This turns the parts of [SPEC.md](../SPEC.md) about languages, sending and dates into steps we can build. Like [phase 1](phase-1.md), it says what comes first, in what order, and how we know each part is finished.
 
@@ -65,7 +65,7 @@ Steps 1 to 6 were each tested and walked through, but one part at a time, so nob
 |---|---|---|
 | A post in English, on a screen of 1280 × 900 | About 1,870 px tall, two screens | One screen |
 | The same post in French | About 2,000 px, with five fields shown again that can't be translated | Only what can be translated, and one line for the rest |
-| The post on a phone, 390 px wide | About 1,900 px | Half |
+| The post on a phone, 390 px wide | About 1,900 px | About 1,500 px. It was half until 24 December 2026 |
 | A new post, before anything is written | Nine empty boxes | Its name, and the names of what can be added |
 | Planning it on three channels in two languages | Six dialogs, each opened, filled in, saved and closed | Under ten clicks |
 | Adding ten posts with only a name | Ten pages | Ten lines in the list, without leaving it |
@@ -589,7 +589,7 @@ Left for later:
 - **Phase 4:** a webhook event for each entry that changed, as the spec says.
 - **Later, if people ask:** Undo after changing a field or marking several sent (the history keeps each change, and each send can be removed), choosing in the trash to restore or delete several for good, and changing entries of several types at once from search.
 
-### 9. A thing, not a form
+### 9. A thing, not a form (done)
 
 Every entry gets its card, and its page becomes the card opened: its face, what is on it and its story, as [SPEC.md](../SPEC.md) says under "Each thing is one thing". This is the biggest change of the phase to what people see. Little that is stored changes: a view keeps its layout, and a single choice field can show as steps. Neither needs an update of the database.
 
@@ -612,7 +612,7 @@ In this order:
 9. **Undo in a notice,** one part for the whole app, for Delete, Mark sent and removing a field from one entry. Step 5 kept Undo inside the cell's dialog because a notice is harder to reach by keyboard. So the notice has to be as easy to reach as the button that did the work, and a browser test uses it by keyboard alone. The bar of step 8 already says what happened, with Undo after Delete. The notice uses the same words, and is reached the same way.
 10. **Themes:** the card and its tile, the face, the lines and the story get names in [themes.md](themes.md). Every name that themes use now is kept, or says what replaces it. This also lets a theme tell fields that look like plain text apart from others, which was left from step 1.
 
-**Done when** a post, a goat and a contact each read as one thing, on one page that is built up without meeting an empty box nobody asked for. The entry reaches its aims in [Ease of use](#ease-of-use): one screen for the post in English, only what can be translated in French, half as tall on a phone, a name and the names of what can be added for a new one, and planning in under ten clicks. These journeys pass:
+**Done when** a post, a goat and a contact each read as one thing, on one page that is built up without meeting an empty box nobody asked for. The entry reaches its aims in [Ease of use](#ease-of-use): one screen for the post in English, only what can be translated in French, about 1,500 px on a phone, a name and the names of what can be added for a new one, and planning in under ten clicks. These journeys pass:
 
 1. *You run a small animal sanctuary. A goat called Juniper arrived today. She weighs 13.1 kg and limps on her front left leg. Keep track of her.*
 2. *You translate for a small museum. The English post "Spring opening hours" is finished. Write its French and leave everything else as it is. The French title is "Horaires de printemps", and its text is "À partir du 1er avril, nous ouvrons à huit heures."*
@@ -641,9 +641,9 @@ The same change, #11, also brought the switch between Table and Cards, the story
 
 #11 was merged without a security review written down, and its description says no address was added, though it adds two: `GET /entries/{id}/story` and `PATCH /entries/{id}/releases`. Both were read afterwards. The story uses the same rules as the entry, its log and its history, for hidden fields, hidden types and who may open it. Planning several cells together asks for the same permission as planning one, refuses a cell that someone changed meanwhile, and does it all in one transaction. Nothing was found.
 
-#### Result so far, on 23 December 2026
+#### Result, on 23 December 2026
 
-The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. The five journeys were tried and [Ease of use](#ease-of-use) was measured again on 23 December, as written below. The full runs on both engines and in the browser passed, and `/security-review` found nothing. The step is not marked done, because a post on a phone is not half as tall, as written below. Whether that is enough is for the maintainer to decide.
+The rest of the step was built in four parts, in #15, which now holds step 10 too. Everything below works and has tests. The five journeys were tried and [Ease of use](#ease-of-use) was measured again on 23 December, as written below. The full runs on both engines and in the browser passed, and `/security-review` found nothing. A post on a phone was not half as tall, as written below, so the step waited for the maintainer, who made the aim about 1,500 px and marked the step done on 24 December 2026.
 
 What it does now:
 
@@ -719,7 +719,7 @@ Found by the tests and the walks of step 10 at the same time, now fixed:
 |---|---|---|---|
 | A post in English, on a screen of 1280 × 900 | About 1,870 px | 1,049 px. Everything above the story ends at about 770 px | One screen: met |
 | The same post in French | About 2,000 px | 1,031 px. The six shared fields are one sentence: "Slug, Category, Tags, Author, Date, and Cover image are the same in every language." | Met |
-| The post on a phone, 390 px wide | About 1,900 px | 1,496 px, or 79%. 1,575 px in French | Half: not met, see below |
+| The post on a phone, 390 px wide | About 1,900 px | 1,496 px, or 79%. 1,575 px in French | Half: not met, see below. About 1,500 px since 24 December |
 | A new post, before anything is written | Nine empty boxes | The title, the main text, and the names Slug, Category, Tags, Author, Date, Cover image, Summary and Add… | Met |
 | Planning it on three channels in two languages | Six dialogs | 5 clicks: English, Tomorrow, All languages, French, Tomorrow | Met |
 | Adding ten posts with only a name | Ten pages | One click on the line, then each name and Enter, without leaving the list | Met |
@@ -733,7 +733,7 @@ What still gets in the way:
 - **A new animal says "Enclosure is needed" at once,** in Next and as a line marked Needed, which reads as a task nobody set. Enclosure is required in that type, so this is on purpose: a required field says it is missing from the start, rather than once it is too late.
 - **The Next band pushes Where it goes down** by about 68 px when it first appears, after the first plan, so the next click there can miss. Next is about the whole entry, so it stays at the top, and keeping room for it would be an empty box on every entry with nothing to do.
 - **In Cards, the preview of a card covers the next row** while the pointer rests on it. It is the same preview as for a link everywhere, and it goes as soon as the pointer moves on, or with Escape.
-- **On a phone, the post is 79% as tall, not half.** What is left is what it holds: nine short values, one under another, its text, about 330 px, and its story, about 220 px. Two values to a row would cut most of them short, and hiding some would go against a page that grows as the thing does.
+- **On a phone, the post is 79% as tall, not half,** which is why the aim became about 1,500 px on 24 December 2026. What is left is what it holds: nine short values, one under another, its text, about 330 px, and its story, about 220 px. Two values to a row would cut most of them short, and hiding some would go against a page that grows as the thing does.
 
 Left for later:
 
@@ -746,7 +746,7 @@ Left for later:
 - **The full moment of an item in the story** shows only when it is pointed at, not by keyboard.
 - **Escape on an End that began from its Start** saves nothing, but leaves an empty End line on the page until it is left, as every line that was seen stays.
 
-### 10. Fewer steps
+### 10. Fewer steps (done)
 
 Lists, the home screen and the type builder, the same way as the entry.
 
@@ -765,9 +765,9 @@ These keep the one card and the one page of step 9, as [How an entry and its car
 3. *You took a photo of Juniper the goat this morning. Put it on her page.*
 4. *Every post of this week goes out on LinkedIn on Thursday, in English and in French. Plan them all.*
 
-#### Result so far, on 23 December 2026
+#### Result, on 23 December 2026
 
-Step 10 was built beside step 9, on a branch of its own, and joined it in #15 on 23 December, so the two are checked and finished together. Everything below works and has tests. The four journeys were tried, [Ease of use](#ease-of-use) was measured again, the full runs passed, and `/security-review` read the new addresses and found nothing. The step is not marked done, because the houseplants journey kept rooms in the names, as written below. Whether that is enough is for the maintainer to decide.
+Step 10 was built beside step 9, on a branch of its own, and joined it in #15 on 23 December, so the two are checked and finished together. Everything below works and has tests. The four journeys were tried, [Ease of use](#ease-of-use) was measured again, the full runs passed, and `/security-review` read the new addresses and found nothing. The houseplants journey kept rooms in the names, as written below, so the step waited for the maintainer, who marked it done on 24 December 2026, with a line that understands a name and a choice left for later.
 
 What it does now:
 
@@ -799,6 +799,7 @@ Left for later:
 - **Undo after changing a field of several,** as step 8 left it. Undo after marking several sent came with this step.
 - **Changing where a date starts on several entries at once** leaves where they end as it was. Those that would then end before they start aren't changed, and the bar says which.
 - **Names for themes** for the line that adds entries, a value being changed in a list, and the parts of the builder. Until then a theme reaches them through the names around them, such as `table` and `line`.
+- **A line to add that understands a name and a choice,** such as "Monstera, living room", as the notebook in the houseplants journey had. Until then the line takes a name alone.
 
 ### 11. Boards (done)
 
@@ -895,11 +896,11 @@ The table above, with the same post: 1,039 px in English on a wide screen, 1,065
 
 Left for later:
 
-- **Links to entries someone can't see** show "Something you can't see" on cards, until step 12 shows nothing there, as decided.
+- **Links to entries someone can't see** show "Something you can't see" on cards, until step 12 shows nothing there, as decided. Done in step 12.
 - **Places that grow long.** A card's place grows by a character about every sixth time a card is put right after the same one. Nothing shortens places yet, which only matters after hundreds of moves into one spot.
 - **Names for themes** for the form of Make a board and the Boards page's tabs. Until then a theme reaches them through the parts they are made of, such as `panel` and `chip`.
 
-### 12. Finish
+### 12. Finish (done)
 
 Templates with the new switches, what [How an entry and its card look and work](phase-2-ui.md) asks for, phone layout, boards, keyboard and screen reader checks, the guide, and updating an install from phase 1. Every journey of this phase is tried once more on the finished app, by someone who hasn't seen any of it, and the table in [Ease of use](#ease-of-use) is measured again.
 
@@ -911,8 +912,8 @@ Templates with the new switches, what [How an entry and its card look and work](
 - **What the walkers of step 11 met outside boards:** "Undo changes" in a list looks like text rather than a button, the Filter panel opens with an empty row, and a sentence in Change for several reads clumsily. Done, as below.
 - **The tests this phase lists that aren't there yet,** such as the browser test of [Ease of use](#ease-of-use) and the two that go all the way through. Done, as below.
 - **Keyboard, screen reader, phone and dark mode** on every screen, against [How an entry and its card look and work](phase-2-ui.md). Done, as below.
-- **Every journey of the phase,** tried again on the finished app, then the final check from goals alone, wide and on a phone, and the table in [Ease of use](#ease-of-use) measured again.
-- **The guide and the README.**
+- **Every journey of the phase,** tried again on the finished app, then the final check from goals alone, wide and on a phone, and the table in [Ease of use](#ease-of-use) measured again. Done, as below.
+- **The guide and the README.** Done, as below.
 
 **Done when** the final check below passes.
 
@@ -933,17 +934,7 @@ Answers that changed: every answer that holds an entry, a note or a version leav
 
 What was checked: tests of the rules on both engines for what each answer shows, what saving keeps, its order, a field of one link, several at once, notes, going back, and filters, sorting and grouping. In the browser, someone who may only look finds nothing of the link on the page or in the list, someone who may change the entry keeps it when saving, and the Filter panel opens with only a field. The rules were broken on purpose 8 times, and every break was noticed. The screens were looked at wide and on a phone, and in dark mode.
 
-Suggested while building it, for the maintainer to decide:
-
-- **A field that holds one link takes the one someone chooses,** when it held one they can't see. Refusing would say that something is there, and keeping both doesn't fit the field. The earlier version keeps the one before.
-- **Going back to a version is exact,** also for links someone can't see, rather than keeping those added since. It changes everything else back too, and the version before keeps them.
-- **Removing a field of one entry** takes its links with it, also those someone can't see, as removing it always did. Undo brings it back.
-
-Left as they were, for the maintainer to decide whether they go too:
-
-- **A required link field** whose link is hidden reads as **Needed** to someone who can't see it, as an empty one does, though Mark sent doesn't count it as missing.
-- **A view whose filter names something someone can't see** says so, as section 7 of [SPEC.md](../SPEC.md) asks, with the same words for something deleted.
-- **A file used in an entry someone can't see** says "It is also used somewhere you can't see" in its details, because describing it changes it there too.
+What was suggested while building it, and what was left as it was, the maintainer decided on 24 December 2026, as the table under [Decided](#decided) says. The only change that came of it is in a file's details, below.
 
 #### What the phase still asked for, on 24 December 2026
 
@@ -965,15 +956,107 @@ Answers that changed: none. No address was added.
 
 What was checked: in a real browser, the new tests and those of the parts that changed. What is offered for a link field that can't be filled, and the clock of the dialog, were broken on purpose 5 times, and a test noticed each break.
 
-Suggested while building it, for the maintainer to decide:
+What was suggested while building it, the clock, the aim for the phone and whether every notice takes the place of the one shown, the maintainer decided on 24 December 2026, as below.
 
-- **The clock of plans and sends** stays the place's, and names its zone for someone elsewhere, rather than moving everything to the reader's clock, because step 9 decided that one moment shouldn't read two ways in the same dialog. SPEC.md now says so where it said "shown in your time zone".
-- **The aim for the phone,** half the 1,900 px it was, isn't met, as step 9 says. Until it is, or it changes, the test holds the phone to what was accepted then, 1,486 px, with a tenth more.
+[How an entry and its card look and work](phase-2-ui.md) now says that **Unassigned** stays on a board until someone leaves it, as the approved rough version settled and the code does. It said "only while it holds something".
 
-Different from [How an entry and its card look and work](phase-2-ui.md), for the maintainer to decide which is right:
+#### What the maintainer decided, on 24 December 2026
 
-- **Unassigned stays on a board** once it held a card, until someone leaves the board, so that the lanes don't jump while cards are sorted out of it. The page says it shows only while it holds something.
-- **A notice waits for the one shown,** as the page says. So right after planning, Mark sent's notice waits up to eight seconds, and Ctrl or Cmd and Z meanwhile undoes the plan, not the send. A board's move takes the place of the notice shown, so that Undo is about the last move, and Mark sent could do the same.
+The open points of the parts above were decided on 24 December 2026, as the table under [Decided](#decided) says. What changed with them:
+
+- **A new notice takes the place of the one shown,** so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. A notice waited for the one shown before, unless it was a move on a board. Right after a plan, Mark sent's notice now shows at once, and its Undo takes back the send.
+- **A file's details name and count only the entries someone can see that use it.** "It is also used somewhere you can't see" is gone. Someone who sees none of them reads what they would read if nothing used it.
+- **Plans and sends go by the place's clock,** as the part above built it, which section 20 of [SPEC.md](../SPEC.md) now says too.
+- **The aim for a post on a phone is about 1,500 px,** in [Ease of use](#ease-of-use). The browser test still fails past 1,650 px.
+- **Steps 9 and 10 are done.** A line that understands a name and a choice, as "Monstera, living room", is left for later in step 10.
+
+New tests: in a real browser, a post planned with "Plan every channel" and marked sent right after. The notice of the send shows within a moment, in place of the plan's, and Undo takes back the send and leaves the plan, once by its button and once by Ctrl or Cmd and Z. Of the rules, on both engines: a file that someone uses where another person can't see reads to that person exactly as it did before.
+
+Answers that changed: `GET /files/{id}` and `PATCH /files/{id}` no longer have `elsewhere`, so the test that updates an install from phase 1 leaves it out of the answers it recorded, as one of the differences made on purpose. No address was added.
+
+#### Every journey again, and the final check, on 24 December 2026
+
+Each journey was tried on a fresh install of the finished app by an AI assistant with only a browser and the journey, and checked through the API afterwards. That is the 12 in `test/journeys/`, those of step 11 on a phone as well, in dark mode, and three that were written only in this plan, for steps 1, 3 to 6 and 8. The browser was a headless Chrome, which never shows the list of a select in a picture, so the walkers were told its options in words, as they would see them.
+
+| Journey | Result | What it took, and what got in the way |
+|---|---|---|
+| 9.1 Juniper arrives | Passed | About 7 clicks |
+| 9.2 The French of a post | Passed | About 12 actions |
+| 9.3 A post about the café | Passed with friction | The Next band pushed Where it goes down, and a click missed |
+| 9.4 Ada's phone number, on a phone | Passed | 3 taps |
+| 9.5 The hen, by sight | Passed | About 5 clicks |
+| 10.1 Twenty houseplants | Failed | "Snake plant, bedroom" kept its room in the name, as step 10 leaves for later. A click on an empty Room cell opened the plant, fixed below |
+| 10.2 This week's newsletter | Passed | Renaming took longer, because the walker was given the keys of another computer to select everything |
+| 10.3 Juniper's photo | Passed | 3 clicks |
+| 10.4 LinkedIn on Thursday | Passed with friction | About 22 clicks. "English ▾" plans every channel, which reads as if it only chose a language |
+| 11.1 Three craft projects, wide and on a phone | Passed | About 10 clicks, and 20 taps. On a phone nothing says that a card is held, then dragged onto a lane's name, and the walker guessed it |
+| 11.2 Juniper to the vet, on a phone with a keyboard | Passed | 14 keys |
+| 11.3 The team's projects, wide and on a phone | Passed | Nothing showed a client or what is in the trash |
+| French put away and brought back (step 1) | Passed with friction | Nothing said that the French was kept when the switch was turned off, or which languages were on when it was turned on again. Fixed below |
+| Two lists to keep (steps 3 to 6) | Failed, then passed | A condition went back to "Choose a field" once its value was chosen. Fixed below, then about 16 clicks |
+| Everything from the store room (step 8) | Passed | About 55 clicks around the same fault, then about 14. "Choose all shown" chooses the 50 shown, so 78 need Show more first |
+
+The final check, from goals alone, by walkers who hadn't seen the app, each point checked through the API:
+
+| Point | Wide | On a phone | What got in the way |
+|---|---|---|---|
+| 1. French is missing until it is written | Passed | Passed | Back in English after writing French, the ring said French wasn't written yet. Fixed below |
+| 2. Two channels, one held and one sent | Passed | Passed | Both planned the English side only, which the goal allows |
+| 3. Which channels have the older text | Passed | Passed | |
+| 4. What went out, picture included | Passed | Passed | |
+| 5. The calendar on the home screen, then the month | Passed | Passed, in dark mode | Nothing calls the birthday a birthday. Both knew it from the person |
+| 6. A type that uses none of this | Passed | Passed, in dark mode | |
+| 7. A goat in one line, then built up | Passed | Passed | On the phone, "Clover goat" became her name |
+| 8. One card in four places, opened from each | Passed | Passed, in dark mode | Both saw four shapes: a row of the table, a row of search, a link's chip and the calendar's |
+| 9. English and French on two channels, in under ten clicks | 11 clicks and 36 keys | About 17 taps and keys | The day was Thursday 31 December, which isn't one of the quick days, so each of the four took "Another day or time…" and a date. With **All languages**, "Plan Blog in every language" does it in 5 clicks and two dates, but neither walker found it |
+| 10. A board, a move by keyboard, the card opened, Undo | Passed | Passed | Wide, the card's page still said Vet booked after Undo. Fixed below. A card's box comes before its name, so the first Space chose the card |
+
+Fixed:
+
+- **A condition stays while someone takes their time over it.** Choosing a field, then its value a moment later, took the condition back to "Choose a field" and left the list as it was, whenever the page was drawn again in between, as a click does. It had been so since cards came in step 10. The tests chose both at once, so none noticed.
+- **The page of an entry follows Undo of a move on a board.** The notice stays when the card is opened, and its Undo now shows on that page at once. It went on showing the lane it was moved to.
+- **Coming back to a language opens on the entry as it is now,** rather than on the copy that was beside the other language, which still said French wasn't written.
+- **Turning off Written in several languages says that what is written in French is kept,** and shows again when it is turned on. Turned on, it says which languages entries are written in, beside Add a language, which adds one for every type.
+- **An empty value in a list takes its whole cell,** so a click anywhere in it adds a value rather than opening the entry.
+
+What stays, and why:
+
+- **The Next band still pushes Where it goes down** when it first comes, as step 9 says. Four walkers of the final check met it, wide and on a phone. Suggested: when it comes while someone works below it, the page moves with it, so that what is under the pointer stays put.
+- **Planning some of the channels for a day that isn't offered** takes, for each, the menu, "Another day or time…" and the date. Suggested: the menu also offers the day the entry is planned for already, so that the other cells take two clicks each.
+- **A card on a board on a phone** gives no sign that it can be held and moved. Opening it to change its field works too.
+- **On a board, a card's box comes before its name** for the keyboard, as it does on the screen. Space on the box chooses the card, and the hint that Space picks it up shows only on the name.
+- **"Choose all shown" chooses what is shown,** 50 at a time. Suggested: when a list holds more, up to the 100 that can be changed at once, it offers to choose them all.
+- **Search shows the card as a row,** with no Next line, and a link is a chip that shows the card when pointed at, as [How an entry and its card look and work](phase-2-ui.md) says.
+- **A number in a card's summary stands alone,** such as "6" for Serves 6. Suggested: a number without a unit says what it is, as a date does.
+- **The calendar names an entry and its day,** not which of its dates it is.
+
+Measured again, with the same post: 1,039 px in English on a wide screen and 1,065 px in French, 1,486 px on a phone and 1,600 px in French, a new post with its title, its main text and the names of the rest, planning on three channels in two languages in 5 clicks, ten posts from one click on the line, and the type at 1,527 px. Nothing changed since step 11.
+
+New tests, in a real browser: a condition chosen at a person's pace, a card moved on a board and undone on its own page, English opened after writing French, the switch of languages turned off and on again, and an empty value clicked anywhere in its cell. Each of the four that fix something wrong failed on the build before its fix, or with its fix broken on purpose.
+
+Answers that changed: the details of a file, `GET /files/{id}` and `PATCH /files/{id}`, which no longer have `elsewhere`, as the maintainer's decisions above say. Nothing else changed in this part, and no address was added.
+
+#### The guide, the README and the screens, on 24 December 2026
+
+- **The guide** says what step 12 changed for people: a link to an entry they can't see shows nothing, Undo always takes back the last thing done, plans and sends go by the place's clock and name it when it isn't theirs, turning languages off keeps what was written in them, and Undo of a move works on the card's page too.
+- **The README** already says what phase 2 can do, and step 12 adds nothing it would list.
+- **The screens** that changed, wide and on a phone, in light and dark, are kept outside the repository, in `step-12-screens`: a filter with Undo changes, Change for several, a type with languages turned off and on, a post, and what went out by the place's clock.
+
+The full run of the browser tests passed, 286 of them. **The first page** loads 284.5 KB of scripts, and 298.0 KB with every widget, as before.
+
+#### What the full security review found, on 24 December 2026
+
+The complete review of the pull request found nothing that it added. It found older ways round to entries someone can't see, which are this step's subject, and they were fixed here:
+
+- **What is put aside keeps nothing that was refused.** A field sent twice in one change, once by its key and once by its ID, could slip a link to a hidden entry into what was put aside, and going back to it then saved that link unchecked. Now nothing of a field or a field of its own given twice is used, and a link that is refused is never kept, whatever else is fine.
+- **The log of a running link field** leaves out a value that leads only to entries someone can't see, as the history does, so its date and who wrote it don't show either. A value that was emptied still shows.
+- **Restore is offered only when going back would change what the person can see.** A version that differs from now only in links they can't see reads as what it says now.
+- **A note may link to 50 entries,** counted from those that are sent, so the links someone can't see that it keeps never count against them.
+- **A file that nothing someone can see uses** says "Nothing you can see uses it. A file that nothing uses is deleted after 30 days.", which holds whether or not something hidden uses it, where it promised before that this file would be deleted.
+
+Answers that changed: `GET /entries/{id}/log` and `GET /entries/{id}/story` leave out such a value of a running link field. `GET /entries/{id}/history/{version}` says `isNow` and `mayRestore` by what the person can see. The addresses that add or change entries refuse a field of its own given twice at `extra.N.id`. The addresses that add or correct a note count only the links sent, and a value of a running link field with more links than that is refused at `value`, where it said `links`. No address was added.
+
+What was checked: a test of each rule on both engines, in `test/server/unseen.test.ts`, and each fix broken on purpose, 7 times in all, with every break noticed. The test that updates an install from phase 1 leaves `elsewhere` out of a file's details, as one more difference made on purpose.
 
 **Done early,** on 19 December 2026, while step 9 began: the parts that steps 9 and 10 don't change. The access sweeps, the two journeys through the whole app, the final check, the guide and the README come after step 12.
 
@@ -1003,6 +1086,16 @@ Decisions made along the way:
 - **An update is tested from what the old version stored,** recorded once by its own code, rather than rebuilt by today's code with its tables removed, which can't show whether today's code reads what phase 1 wrote.
 - **Asking which fields to share,** when a send links to a type that shares nothing, comes in phase 4 with websites. Until then, such a link goes out as "a private entry", as step 5 decided.
 - **No setup wizard.** The spec planned languages and channels as steps of the first run. Setup ends on the home screen, which points to adding a type, and the builder asks for languages and channels where a type needs them. The spec now says so. The first run may still change with the ease of use of steps 9 and 10.
+
+Known limits, chosen on 24 December 2026 by the assistant, as the maintainer left these fixes to it:
+
+- **Changing a file used only where someone can't see** is refused, while whoever added a file may still change it when nothing uses it yet. So they can tell their file is used somewhere hidden. Refusing both would break describing a picture before a new entry has its name, and the words given would be lost.
+- **Deleting a file for good is refused when something someone can't see uses it,** with "This is used in something that you can't change.", so that nobody loses what they wrote where the person deleting can't see. That tells them the file is used somewhere hidden. Only people who may "Delete for good" and can't see a private type meet it, and only for a file they can open: one they added, one they were the last to take out, or one used where they can see.
+- **Taking out the last link someone can see** from a value of a running link field that also links to an entry they can't see shows them the value empty, and then the value leaves their log, while a value they emptied completely stays there. The hidden link stays, so that nothing anyone wrote is lost.
+
+Left for later:
+
+- **A link inside a text to an entry someone can't see** keeps only its words in what the app gives them, and the link is put back on save while its words are still there. Decided by the maintainer on 24 December 2026, and built in step 1 of [phase 3](phase-3.md) rather than here: what the app gives for a text still holds the hidden entry's ID, and the files of that step need the same fix.
 
 ## Tests
 
@@ -1129,3 +1222,14 @@ On 24 December 2026:
 | How wide is a board on the home screen? | **A board on the home screen is as wide as the screen,** because lanes side by side are too narrow in half of it. Suggested while building it, and agreed by the maintainer |
 | What happens to the notice shown when a card moves? | **A move takes the place of the notice shown,** while other notices still wait for the one before them. Suggested while building it, and agreed by the maintainer |
 | Where is a phone's board after a card is dropped on another lane's name? | **On a phone, the board stays on the lane a card came from** when it is dropped on another lane's name, so that sorting a lane takes one gesture a card. The notice and the count on the name say where it went. Suggested while building it, and agreed by the maintainer |
+| A field that holds one link holds one someone can't see. What does choosing another do? | It takes the one chosen. Refusing would say that something is there, and keeping both doesn't fit the field. The earlier version keeps the one before. Decided by the maintainer |
+| Does going back to a version keep links someone can't see that were added since? | No. Going back is exact, also for links someone can't see, as it is for everything else. The version before keeps them. Decided by the maintainer |
+| Does removing a field of one entry take links someone can't see? | Yes, with the rest of its values, as removing a field always did. Undo brings them back. Decided by the maintainer |
+| Is a required link someone can't see Needed? | Yes, to them, as an empty one is, though Mark sent doesn't count it as missing. Decided by the maintainer |
+| What does a view say whose filter names something someone can't see? | What it says for something deleted, as section 7 of [SPEC.md](../SPEC.md) asks. Decided by the maintainer |
+| Does a file's details say that it is used somewhere someone can't see? | No. They name and count only the entries someone can see. "It is also used somewhere you can't see" revealed that something hidden exists, and the hint beside the description already says that everyone who uses the file sees a change. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| Which clock do plans and sends go by? | The place's, so that one moment reads the same in the grid, the dialog and the story. For someone whose own clock is another, each names the place's zone, such as "Paris time". Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| Does every new notice take the place of the one shown? | Yes, not only a move on a board, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. Right after a plan, Mark sent's notice waited up to eight seconds, and Undo meanwhile took back the plan. This replaces the row above about a move. Decided by the maintainer, and in section 20 of [SPEC.md](../SPEC.md) |
+| How tall should a post be on a phone? | About 1,500 px, rather than half of the 1,900 px it was, because half would cut its values short or hide some. It measured 1,486 px. The browser test still fails past 1,650 px. Decided by the maintainer |
+| Are steps 9 and 10 done? | Yes, as they are. A line that understands a name and a choice, such as "Monstera, living room", is left for later. Decided by the maintainer |
+| Are step 12 and phase 2 done? | Yes, as they are, though point 9 of the final check took 11 clicks rather than under ten. The testers' suggestions stay suggestions, for a round of polish after the phase. Decided by the maintainer |

@@ -173,8 +173,12 @@ export function AtRest({
       ref={ref}
       type="button"
       data-inline-value
-      // Above the link that covers the row.
-      className="group/value relative z-10 -mx-1 block min-h-6 max-w-[calc(100%+0.5rem)] truncate rounded-sm px-1 text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      // Above the link that covers the row. An empty one takes the whole cell, so that a click on it adds a value
+      // rather than opening the entry.
+      className={cn(
+        'group/value relative z-10 -mx-1 block min-h-6 max-w-[calc(100%+0.5rem)] truncate rounded-sm px-1 text-start outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring',
+        !text && 'w-[calc(100%+0.5rem)]',
+      )}
       {...(switched === undefined
         ? { 'aria-label': text ? t('list.changeValue', { name, value: text }) : t('list.addValue', { name }) }
         : { role: 'switch', 'aria-checked': switched, 'aria-label': name })}

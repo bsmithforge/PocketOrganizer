@@ -21,6 +21,11 @@ const zone = 'Europe/Paris'
 const dayFrom = (days: number) =>
   new Date(Date.parse(`${today(zone)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)
 const hoursFrom = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString()
+/** Earlier today in Paris: an hour ago, or just after midnight, when an hour ago was still yesterday, now. */
+const earlierToday = () => {
+  const hourAgo = new Date(Date.now() - 3_600_000)
+  return (today(zone, hourAgo) === today(zone) ? hourAgo : new Date()).toISOString()
+}
 
 async function world(db: Database) {
   const world = await setUp(db)
@@ -158,7 +163,7 @@ onBothEngines('a list of a type that sends', db => {
       await add('Past'),
     ]
     await plan(owner, soon.id, 'fr', social.id, { planned: dayFrom(5) })
-    await plan(owner, today.id, 'fr', social.id, { planned: hoursFrom(-1) })
+    await plan(owner, today.id, 'fr', social.id, { planned: earlierToday() })
     await plan(owner, later.id, 'fr', social.id, { planned: dayFrom(10) })
     await plan(owner, english.id, 'en', social.id, { planned: dayFrom(2) })
     await plan(owner, elsewhere.id, 'fr', blog.id, { planned: dayFrom(2) })

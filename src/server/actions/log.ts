@@ -91,7 +91,15 @@ export async function logOf(
   }
 }
 
-export async function showItems(db: Db, person: Person, type: StoredType, entry: StoredEntry, items: StoredItem[]) {
+export async function showItems(
+  db: Db,
+  person: Person,
+  type: StoredType,
+  entry: StoredEntry,
+  items: StoredItem[],
+  /** Also one that says nothing to this person, such as the one they just changed. */
+  { all = false } = {},
+) {
   const ids = items.flatMap(each => [
     ...(each.entry === entry.id ? [] : [each.entry]),
     ...each.links,
@@ -152,7 +160,12 @@ export async function showItems(db: Db, person: Person, type: StoredType, entry:
       ...(item.entry === entry.id ? {} : { from: seen.find(each => each.id === item.entry)! }),
     }
   }
-  return { items: items.map(show), linked: seen, files }
+  // A value of a link field that leads only to what this person can't see says nothing to them, as in the history.
+  const isUnseen = (item: StoredItem) =>
+    fields.find(each => each.id === item.field && item.entry === entry.id)?.kind === 'link' &&
+    item.links.length > 0 &&
+    !item.links.some(id => seen.some(each => each.id === id))
+  return { items: items.filter(each => all || !isUnseen(each)).map(show), linked: seen, files }
 }
 
 export interface SayingInput {
@@ -192,7 +205,7 @@ const change = (
   save(db, async db => {
     const opened = await open(db, person, id)
     const item = (await findItem(db, person.brand.id, id, await work(db, opened)))!
-    return (await showItems(db, person, opened.type, opened.entry, [item])).items[0]!
+    return (await showItems(db, person, opened.type, opened.entry, [item], { all: true })).items[0]!
   })
 
 const note = (db: Db, person: Person, action: Action, { id, type }: StoredEntry, item?: string) =>
@@ -391,6 +404,9 @@ export async function check(
     next.links = await checkLinks(db, person, to, given, { had: before.links, self: entry.id }, message =>
       wrong('invalid_value', at, message),
     )
+    // Only what was sent counts, since what it links to that this person can't see stays without being sent.
+    if (new Set([given ?? []].flat()).size > mostInLog.links)
+      wrong('invalid_value', at, `A note can link to up to ${mostInLog.links} entries.`)
   }
   if (!field) {
     if ('value' in input) wrong('unknown_name', 'value', 'Say which field this is the value of.')
@@ -409,8 +425,6 @@ export async function check(
       else next.value = value
     }
   }
-  if (next.links.length > mostInLog.links)
-    wrong('invalid_value', 'links', `A note can link to up to ${mostInLog.links} entries.`)
   if (problems.length) throw new Refused(...(problems as [Problem]))
   if (!field && (input.links || text !== before.text)) {
     // Links in the text count as well. Those that the text had before only stay when it still has them.

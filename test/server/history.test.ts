@@ -435,11 +435,11 @@ onBothEngines('who sees a version', db => {
 
     // They are told where it was, without counting an entry that still has it as one from before.
     const { json } = await jo.ask('GET', `/files/${photo}`)
-    expect(json).toMatchObject({ entries: 1, elsewhere: false, uses: [{ id: entry.id, isPast: true, fields: [] }] })
+    expect(json).toMatchObject({ entries: 1, uses: [{ id: entry.id, isPast: true, fields: [] }] })
     const other = await make(jo, goats, { name: 'Two', photos: [photo] })
     const seen = (await vi.ask('GET', `/files/${photo}`)).json
     // That another entry had it once isn't a secret, because the history of that entry says so.
-    expect(seen).toMatchObject({ entries: 1, elsewhere: false, uses: [{ id: other.id, isPast: false }] })
+    expect(seen).toMatchObject({ entries: 1, uses: [{ id: other.id, isPast: false }] })
     expect((await jo.ask('GET', `/files/${photo}`)).json.uses).toHaveLength(2)
     // If the field is hidden, nobody opens it because of its versions.
     await edit(ed, other, { photos: null })

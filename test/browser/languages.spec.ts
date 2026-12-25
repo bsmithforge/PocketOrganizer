@@ -60,7 +60,21 @@ test('writes an entry in a second language, and each language keeps its own', as
   await expect(page.getByLabel('Field name').last()).toBeFocused()
   await page.keyboard.type('Story')
   await expect(page.getByRole('switch', { name: 'Varies by language' })).toBeChecked()
+  await expect(page.getByText('Entries are written in English and French.', { exact: false })).toBeVisible()
   await button(page, 'Save').click()
+  await expect(button(page, 'Save')).toHaveCount(0)
+
+  // Turned off, it says that the French is kept. Turned on again, it says which languages, and nothing is left to save.
+  await page.goto('/t/goat')
+  await page.getByRole('link', { name: 'Change this type' }).click()
+  const several = page.getByRole('switch', { name: 'Written in several languages' })
+  await several.click()
+  await expect(page.getByRole('button', { name: /^Written in several languages/ })).toContainText(
+    'What is written in French is kept',
+  )
+  await expect(button(page, 'Save')).toBeVisible()
+  await several.click()
+  await expect(page.getByText('Entries are written in English and French.', { exact: false })).toBeVisible()
   await expect(button(page, 'Save')).toHaveCount(0)
 
   // Only one tab is current, though English has no language in its address.

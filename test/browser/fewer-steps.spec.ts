@@ -133,6 +133,17 @@ test('a value in a list is text until someone reaches for it, and saves when it 
   await expect(stage).toHaveText('Idea')
   await expect(row.getByRole('button', { name: 'Add Due' })).toBeVisible()
 
+  // An empty value takes its whole cell, so a click anywhere in it adds one, rather than opening the entry.
+  const empty = (await row
+    .getByRole('cell')
+    .filter({ has: page.getByRole('button', { name: 'Add Due' }) })
+    .boundingBox())!
+  await page.mouse.click(empty.x + empty.width / 2, empty.y + empty.height / 2)
+  await expect(row.locator('[data-editing]')).toBeVisible()
+  await expect(page).toHaveURL(/\/t\/song$/)
+  await page.keyboard.press('Escape')
+  await expect(row.locator('[data-editing]')).toHaveCount(0)
+
   await stage.click()
   const select = row.getByRole('combobox', { name: 'Stage' })
   await expect(select).toBeFocused()

@@ -10,10 +10,10 @@ PocketOrganizer keeps track of **any kind of thing its users define**. It is sel
 |---|---|
 | What should it do, and why? | [SPEC.md](SPEC.md) |
 | How should it feel to use? | [SPEC.md](SPEC.md), section 9: "Each thing is one thing" and "Ease of use" |
-| What was built first, and what was decided on the way? | [docs/phase-1.md](docs/phase-1.md) |
-| What is being built now? | [docs/phase-2.md](docs/phase-2.md). Finished steps are marked "(done)", and the later ones may still change |
+| What was built first, and what was decided on the way? | [docs/phase-1.md](docs/phase-1.md) and [docs/phase-2.md](docs/phase-2.md) |
+| What is being built now? | [docs/phase-3.md](docs/phase-3.md). Finished steps are marked "(done)", and the later ones may still change |
 | How should an entry and its card look and work? | [docs/phase-2-ui.md](docs/phase-2-ui.md), from the approved rough version |
-| What comes after? | [docs/phase-3.md](docs/phase-3.md) and [docs/phase-4.md](docs/phase-4.md), first drafts |
+| What comes after? | [docs/phase-4.md](docs/phase-4.md), a first draft, and the public release in [SPEC.md](SPEC.md), section 19 |
 | How is it run, set up and backed up? | [docs/running.md](docs/running.md) |
 | How is it used? | [docs/guide.md](docs/guide.md) |
 | What does each address of the API take and give? | [docs/api.md](docs/api.md), made from the code |

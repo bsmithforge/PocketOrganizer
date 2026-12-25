@@ -2,7 +2,7 @@
 
 import { type Entry, isLater, type ListedEntry } from '../../shared/entries.ts'
 import type { EntryType, Field, Kind } from '../../shared/types.ts'
-import { ask, onRefused, queries, send } from '../api.ts'
+import { ask, onRefused, queries, sayEntrySaved, send } from '../api.ts'
 import { partsOf } from '../entry/draft.ts'
 import { endFor } from '../entry/ends.ts'
 import { createSaver, type Server } from '../entry/saver.ts'
@@ -69,8 +69,9 @@ export const serverFor = (language: string | undefined, more?: (id: string) => o
   }
 }
 
-/** What else shows a saved entry: its history, where it goes, and its card when it is peeked at. */
+/** What else shows a saved entry: its page, its history, where it goes, and its card when it is peeked at. */
 export const afterSave = (saved: Entry) => {
+  sayEntrySaved(saved.id)
   void queries.invalidateQueries({ queryKey: ['peek', saved.id] })
   void queries.invalidateQueries({ queryKey: ['log'] })
   void queries.invalidateQueries({ queryKey: ['releases', saved.id] })

@@ -80,7 +80,11 @@ export async function checkValues(
       wrong('unknown_name', at, `There is no field called "${name}".`)
       continue
     }
-    if (seen.has(field.id)) wrong('invalid_value', at, 'This field is there twice.')
+    // Nothing of a field given twice is used, so that what is kept never comes from a value that was refused.
+    if (seen.has(field.id)) {
+      wrong('invalid_value', at, 'This field is there twice.')
+      continue
+    }
     seen.set(field.id, name)
     if (field.kind === 'link') {
       const had = before?.links[field.id] ?? []
@@ -190,7 +194,8 @@ export async function linksInText(
 
 /**
  * What it linked to before that this person can't see stays, where it was, since they were never shown it.
- * Only one link can take the place of another, in a field that holds one.
+ * Only one link can take the place of another, in a field that holds one. A link that is refused is left out, so that
+ * nothing that keeps what is fine, such as what is put aside, can keep it.
  */
 export async function checkLinks(
   db: Database,
@@ -207,14 +212,20 @@ export async function checkLinks(
   }
   const known = await nameEntries(db, person.brand.id, [...new Set([...had, ...sent])])
   const seen = known.filter(each => levelFor(person, each.type) !== 'none')
-  const ids = [...new Set(sent)]
-  for (const id of ids) {
-    if (had.includes(id)) continue
+  const ids = [...new Set(sent)].filter(id => {
+    if (had.includes(id)) return true
     const target = seen.find(each => each.id === id)
-    if (!target || target.trashed) wrong(`"${field.name}" links to something that isn't there.`)
-    else if (field.to?.length && !field.to.includes(target.type)) wrong(`"${field.name}" can't link to that type.`)
-    else if (id === self) wrong(`"${field.name}" can't link to the entry it is in.`)
-  }
+    const problem =
+      !target || target.trashed
+        ? `"${field.name}" links to something that isn't there.`
+        : field.to?.length && !field.to.includes(target.type)
+          ? `"${field.name}" can't link to that type.`
+          : id === self
+            ? `"${field.name}" can't link to the entry it is in.`
+            : undefined
+    if (problem) wrong(problem)
+    return !problem
+  })
   if (!field.many && ids.length > 1) wrong(`"${field.name}" can only link to one entry.`)
   const unseen = had.filter(id => !ids.includes(id) && !seen.some(each => each.id === id))
   if (!unseen.length || (!field.many && ids.length)) return ids
@@ -237,8 +248,14 @@ async function checkExtra(
   wrong: Wrong,
 ): Promise<StoredExtra[]> {
   const extras = [...(before?.extra ?? [])]
+  const given = new Set<string>()
   for (const [i, input] of inputs.entries()) {
     const at = `extra.${i}`
+    if (input.id !== undefined && given.has(input.id)) {
+      wrong('invalid_value', `${at}.id`, 'This field is there twice.')
+      continue
+    }
+    if (input.id !== undefined) given.add(input.id)
     const index = extras.findIndex(each => each.id === input.id)
     const old = extras[index]
     if (input.remove) {

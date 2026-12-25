@@ -1,6 +1,7 @@
 // One notice for the whole app, which says what was just done and can take it back. A dark pill near the bottom of
 // the page. It stays in the signed-in shell, so that Undo survives a change of page. Ctrl or Cmd and Z also undo,
-// unless the focus is in something being written, where they undo the typing.
+// unless the focus is in something being written, where they undo the typing. A new notice takes the place of the
+// one shown, so that Undo is always about the last thing done.
 
 import { useMutation } from '@tanstack/react-query'
 import { XIcon } from 'lucide-react'
@@ -12,41 +13,34 @@ interface Notice {
   text: string
   undo?: () => Promise<void>
   afterUndo?: () => void
-  /** A new notice with the same key takes the place of the one before, such as each move of the same card. */
+  /** Names it, so that it can be taken away, such as when a card is moved back where it was. */
   key?: string
   /** Leaves the focus where it is, for work that goes on there, such as moving cards on a board. */
   keepFocus?: boolean
-  /** Shown at once, in place of the one shown, when its Undo has to be about the last thing done, such as a move. */
-  now?: boolean
 }
 
 /** How long a notice stays, unless it has the focus or the pointer. */
 const stays = 8000
 
-type Waiting = Notice & { id: number }
+type Shown = Notice & { id: number }
 
-/** What waits to be shown. The first is shown now. */
-let waiting: Waiting[] = []
+let shown: Shown | undefined
 let count = 0
 const listeners = new Set<() => void>()
-const set = (next: Waiting[]) => {
-  waiting = next
+const set = (next: Shown | undefined) => {
+  shown = next
   for (const each of listeners) each()
 }
 
-export function notify(notice: Notice) {
-  const next = { ...notice, id: ++count }
-  if (notice.now)
-    return set([next, ...waiting.slice(1).filter(each => notice.key === undefined || each.key !== notice.key)])
-  const at = notice.key === undefined ? -1 : waiting.findIndex(each => each.key === notice.key)
-  set(at < 0 ? [...waiting, next] : waiting.with(at, next))
-}
+export const notify = (notice: Notice) => set({ ...notice, id: ++count })
 
 /** Takes away the notice with this key, such as when a card is moved back where it was. */
-export const dismiss = (key: string) => set(waiting.filter(each => each.key !== key))
+export const dismiss = (key: string) => {
+  if (shown?.key === key) set(undefined)
+}
 
-/** Whether a notice with this key is shown, or waits to be. */
-export const isNoticed = (key: string) => waiting.some(each => each.key === key)
+/** Whether the notice with this key is shown. */
+export const isNoticed = (key: string) => shown?.key === key
 
 const listen = (listener: () => void) => {
   listeners.add(listener)
@@ -65,7 +59,7 @@ const pointed = () => {
 }
 
 export function Notices() {
-  const first = useSyncExternalStore(listen, () => waiting[0])
+  const notice = useSyncExternalStore(listen, () => shown)
   useEffect(() => {
     document.addEventListener('keydown', pressed, true)
     document.addEventListener('pointerdown', pointed, true)
@@ -77,12 +71,20 @@ export function Notices() {
   // What was done before signing out is never offered to whoever signs in next.
   useEffect(
     () => () => {
-      set([])
+      set(undefined)
     },
     [],
   )
   return (
-    first && <Message key={first.id} notice={first} close={() => set(waiting.filter(each => each.id !== first.id))} />
+    notice && (
+      <Message
+        key={notice.id}
+        notice={notice}
+        close={() => {
+          if (shown?.id === notice.id) set(undefined)
+        }}
+      />
+    )
   )
 }
 

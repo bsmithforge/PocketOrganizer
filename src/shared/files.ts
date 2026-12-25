@@ -31,10 +31,8 @@ export interface FileUse extends Linked {
 export interface FileDetails extends FileInfo {
   /** Up to 50 of the entries that use it. */
   uses: FileUse[]
-  /** How many you can see altogether. */
+  /** How many you can see altogether. Where else it is used isn't said, as if it weren't. */
   entries: number
-  /** Whether it is used somewhere you can't see as well. */
-  elsewhere: boolean
   canChange: boolean
   /** Whether you may delete it for good, everywhere it is used. */
   canDelete: boolean

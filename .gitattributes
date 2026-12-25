@@ -1,2 +1,3 @@
 # Test files keep their exact line endings and spaces
 test/content/** -text
+test/folders/** -text

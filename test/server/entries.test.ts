@@ -346,10 +346,10 @@ onBothEngines('entries', db => {
     expect(await codes({ name: 'x' })).toEqual(['required extra.0.kind'])
     expect(await codes({ name: 'x', kind: 'choice' })).toEqual(['invalid_value extra.0.kind'])
     expect(await codes({ name: 'x', kind: 'text', unit: 'kg' })).toEqual(['unknown_name extra.0.unit'])
-    expect(await codes({ id, kind: 'text' }, { id, value: 'big' })).toEqual([
-      'invalid_value extra.0.kind',
-      'invalid_value extra.1.value',
-    ])
+    expect(await codes({ id, kind: 'text' })).toEqual(['invalid_value extra.0.kind'])
+    expect(await codes({ id, value: 'big' })).toEqual(['invalid_value extra.0.value'])
+    // Nothing of one given twice is used.
+    expect(await codes({ id, value: 5 }, { id, value: 'big' })).toEqual(['invalid_value extra.1.id'])
     expect(await codes({ name: 'SIZE', kind: 'text' }, { name: 'story', kind: 'text' })).toEqual([
       'already_exists extra.0.name',
       'already_exists extra.1.name',
