@@ -453,6 +453,20 @@ A channel can be marked **A website reads this from PocketOrganizer**. Then:
 - **Text to copy** copies the channel's text, as formatted or plain text depending on the channel.
 - Times are stored in UTC. Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story, and they name its zone, such as "Paris time", for someone whose own clock is another.
 
+### Channels from a list
+
+Planned for step 3 of [phase 4](docs/phase-4.md), as the maintainer decided on 25 December 2026.
+
+A channel can be chosen from a short list of places, such as LinkedIn, Bluesky or a newsletter, or be given any other name. The list only fills in a new channel. PocketOrganizer still connects to nothing, posts nothing and fetches nothing from those places.
+
+- **What the list decides.** Each place on it has a short key, such as `linkedin`, and suggests a name, an icon, whether it takes formatted text, and its character limit. Nothing else. Each can still be changed, and no code treats one place differently from another.
+- **What a channel keeps.** Its name, its icon, its character limit, and which place on the list it is, if any. One that isn't from the list simply has a name.
+- **Its icon** is one of the app's own drawings, in one color, beside its name wherever channels are listed. The name is always written too, so the icon is never the only way to tell. Logos of other companies aren't used, because their owners' rules don't allow them here without permission.
+- **Several channels from one place,** such as two LinkedIn pages, are told apart by their names.
+- **The character limit** is counted where a channel's text is written and copied. Going past it is a warning, never a stop.
+- **Nothing is guessed.** A channel made before the list keeps what it had. The settings offer once to give those named exactly like a place on the list its icon, with Undo.
+- **Names of brands aren't translated.** Words such as Blog and Newsletter are, and whichever is chosen becomes the channel's one name.
+
 ## 9. Interface
 
 The whole product is usable by someone who has never heard of Markdown, frontmatter or an API.
@@ -909,7 +923,7 @@ A webhook tells another tool the moment something happens, so it doesn't have to
   "data": {
     "brand": "my-studio",
     "actor": { "kind": "system" },
-    "release": { "channel": "linkedin", "language": "en", "planned": "2026-12-16T17:00:00Z" },
+    "release": { "channel": "linkedin", "service": "linkedin", "language": "en", "planned": "2026-12-16T17:00:00Z" },
     "entry": { "id": "01KCH8Z5W3", "type": "blog-post", "key": "why-we-moved", "title": "Why we moved" },
     "text": "We finally moved. Here is what we learned."
   }
@@ -1128,7 +1142,7 @@ The interface text goes through a translation layer from the start. Version 1 sh
 | Table | Holds |
 |---|---|
 | `types` | Name, key, switches, open or private, field definitions (JSON), guidance |
-| `languages`, `channels` | The lists, and whether a website reads a channel |
+| `languages`, `channels` | The lists, and whether a website reads a channel. Once channels come from a list (section 8), also the place each is from, its icon and its character limit |
 | `entries` | Type, key, creator, values that don't vary by language (JSON), extra fields (JSON), deleted date |
 | `versions` | Entry, language, values that vary by language (JSON) |
 | `texts` | Formatted text, kept apart so that lists stay fast |
@@ -1218,7 +1232,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Ease of use | A principle of its own. Every screen follows "Ease of use" in section 9, and is checked by journeys that someone who hasn't seen the code tries |
 | Asking first | Only for what can't be taken back. Everything else is done at once, with Undo |
 | Lists | A table, cards or a board, switched above every list and kept with a view. A list starts as cards when its type shows pictures in lists, and as a table otherwise. A board's lanes are the options of one single choice field, chosen on the type |
-| Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 4 |
+| Collections | A tidy folder of one Markdown file per entry, with the app's own small `.pocketorganizer` folder. Managed in the app first, then kept in step with a folder on the server or on someone's own computer through the desktop app, including when it is connected to a remote server. Google Drive joins in phase 5 |
 | On your own computer | In phase 4, an Electron app with no hosting, a local Owner who doesn't sign in, a separate chosen collection folder and the same app and permission rules |
 | Remote desktop folders (24 December 2026) | The Electron app can connect to one configured server and keep a chosen local folder in step with a collection there. The server remains the source of truth; the folder holds no credentials; Google Drive and other providers use the same rules later |
 | Google Drive folders (24 December 2026) | In phase 5, a collection can be connected to one chosen Google Drive folder. The first connection follows the one automatic folder model, the database remains the source of truth, the same file and clash rules apply, and provider tokens stay encrypted in the app's database rather than in the folder |
@@ -1236,6 +1250,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | Coming back from a file (24 December 2026) | A file downloaded alone says which copy it was made from with `_version`, so that a change made in the app since is a clash and not quietly undone. A folder keeps that apart from its files |
 | Links in a text to what someone can't see (24 December 2026) | Only their words, in what the app gives and in files. Saving puts each link back around its words where those are still there, and deleting the words takes the link with them. They were given with the ID of what they lead to |
 | A file written again (24 December 2026) | Also when a file it links to was renamed or moved, and then only that link's address changes. Before, only when its entry changed |
+| Channels from a list (25 December 2026) | A channel can be chosen from a short list, such as LinkedIn or Newsletter, which fills in its name, an icon, its format and its character limit, in step 3 of phase 4. Channels have an icon beside their name, one of the app's own drawings, never a company's logo. Phase 2 had decided that channels have no icon |
 | Phases 3 to 5 (24 December 2026) | Phase 3 is Markdown collections. The local edition, folders for remote servers, the connections and the demo are phase 4, and the public release is phase 5 |
 | The clock of plans and sends (24 December 2026) | Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story. For someone whose own clock is another, they name the place's zone, such as "Paris time". The spec said "shown in your time zone" before, and the dialog of a channel showed both clocks without saying which |
 | Notices (24 December 2026) | A new notice takes the place of the one shown, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. A notice waited for the one shown before, so right after a plan, Undo took back the plan instead of the send |
