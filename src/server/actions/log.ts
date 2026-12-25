@@ -1,7 +1,7 @@
 // The log of an entry: adding notes and values, and correcting them without losing what they said.
 
 import { type Problem, Refused } from '../../shared/errors.ts'
-import { checkMoment, isDay, momentAt } from '../../shared/fields/date.ts'
+import { checkMoment, isDay, localTime, momentAt } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { startValue } from '../../shared/fields/start.ts'
 import { type Log, type LogItem, mostInLog, type Said } from '../../shared/log.ts'
@@ -397,8 +397,20 @@ export async function check(
 
   if (input.at !== undefined && input.at !== (before.day ?? before.at)) {
     const at = momentOf(input.at, zone, now)
-    if (at) Object.assign(next, at)
-    else wrong('invalid_value', 'at', 'The date must be a day, or a moment with its offset, that has been already.')
+    // Said in the place's time, which is how a file writes it too.
+    if (at === 'later')
+      wrong(
+        'invalid_value',
+        'at',
+        `A note can’t be later than now, which is ${localTime(now, zone).slice(0, 16)} in ${zone}.`,
+      )
+    else if (at) Object.assign(next, at)
+    else
+      wrong(
+        'invalid_value',
+        'at',
+        'The date must be a day, such as 2026-12-15, or a moment with its offset, such as 2026-12-15T09:30:00+01:00.',
+      )
   }
   const toEntries = async (given: unknown, at: string, to: Pick<Field, 'name' | 'to' | 'many'>) => {
     next.links = await checkLinks(db, person, to, given, { had: before.links, self: entry.id }, message =>
@@ -481,17 +493,20 @@ function translate(
 }
 
 /** The log says what has been, so nothing in it can be later than now. Today means now as well. */
-function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' | 'day'> | undefined {
+/** When a note was, or "later" for a time that hasn't come yet. */
+function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' | 'day'> | 'later' | undefined {
   if (isDay(given)) {
     // Where the day begins first, it may be tomorrow already.
     const latest = startValue({ kind: 'date', default: 'now' }, 'Pacific/Kiritimati', new Date(now)) as string
     const today = startValue({ kind: 'date', default: 'now' }, zone, new Date(now)) as string
-    if (given < '1000' || given > latest) return undefined
+    if (given < '1000') return undefined
+    if (given > latest) return 'later'
     return given >= today ? { at: now, day: null } : { at: momentAt(`${given} 12:00`, zone), day: given }
   }
   const at = checkMoment(given, zone)?.at
+  if (!at || at < '1000') return undefined
   // Clocks are never quite the same.
-  if (!at || at < '1000' || Date.parse(at) > Date.parse(now) + 5 * 60_000) return undefined
+  if (Date.parse(at) > Date.parse(now) + 5 * 60_000) return 'later'
   return { at: at < now ? at : now, day: null }
 }
 

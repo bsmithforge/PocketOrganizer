@@ -194,10 +194,11 @@ function block(text: string, indent: number): string[] | undefined {
 
 function pairLines(name: string, value: Out, indent: number): string[] {
   const start = `${pad(indent)}${word(name, false)}:`
+  // Only a language with nothing yet is empty at the top. It is left open, ready for what is written in it.
   if (isNames(value))
     return value.pairs.length
       ? [start, ...value.pairs.flatMap(([each, inside]) => pairLines(each, inside, indent + 2))]
-      : [`${start} {}`]
+      : [indent ? `${start} {}` : start]
   if (Array.isArray(value)) {
     if (value.every(isOneLine)) return [`${start} ${flowList(value)}`]
     return [start, ...value.flatMap(item => itemLines(item, indent + 2))]
@@ -235,7 +236,8 @@ export function writeTop(top: Names): string {
       : Array.isArray(value)
         ? value.map(out)
         : value
-  if (read.problems.length || JSON.stringify(plainOf(read.top)) !== JSON.stringify(out(top)))
+  const outTop = top.pairs.map(([name, value]) => [name, isNames(value) && !value.pairs.length ? null : out(value)])
+  if (read.problems.length || JSON.stringify(plainOf(read.top)) !== JSON.stringify(outTop))
     throw new Error(`The fields would be read back differently: ${read.problems.map(each => each.message).join(' ')}`)
   return text ? `${text}\n` : ''
 }

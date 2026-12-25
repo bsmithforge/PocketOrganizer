@@ -187,9 +187,11 @@ test('a type with languages chooses how its files hold them, and a file with eve
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Why we moved')
   const { name, text } = await download(page)
   expect(name).toBe('why-we-moved.md')
+  // French has its place already, empty.
+  expect(text).toMatch(/\nfr:\n_version: .*\n---\n\nWe had outgrown it\.\n\n<!-- language: fr -->\n$/)
   const french = text
-    .replace('_version:', 'fr:\n  title: Pourquoi nous avons déménagé\n_version:')
-    .replace(/\n$/, '\n\n<!-- language: fr -->\n\nNous étions à l’étroit.\n')
+    .replace('\nfr:\n', '\nfr:\n  title: Pourquoi nous avons déménagé\n')
+    .replace('<!-- language: fr -->\n', '<!-- language: fr -->\n\nNous étions à l’étroit.\n')
   await drop(page, name, french)
   const preview = page.getByRole('dialog', { name: 'What why-we-moved.md would change' })
   await expect(preview.getByRole('listitem')).toHaveText([/Title\s*French.*Pourquoi/, /Body\s*French.*étroit/])

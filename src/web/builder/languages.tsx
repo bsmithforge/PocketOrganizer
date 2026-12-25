@@ -72,6 +72,14 @@ export function TypeLanguages({
           <FieldDescription id={`${id}-hint`}>{t('type.writtenInHint')}</FieldDescription>
         </Row>
       )}
+      {draft.languages && (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm text-muted-foreground">
+            {languages.length < 2 ? t('type.onlyOne', { name: languageName(first) }) : t('type.several', { names })}
+          </p>
+          <AddLanguage />
+        </div>
+      )}
       {draft.languages && languages.length > 1 && (
         <section aria-labelledby={`${id}-files`} className="flex flex-col gap-2">
           <h3 id={`${id}-files`} className="text-sm font-medium">
@@ -111,14 +119,6 @@ export function TypeLanguages({
           </RadioGroup>
           <FieldError errors={fileProblems.map(each => ({ message: problemText(t, each) }))} />
         </section>
-      )}
-      {draft.languages && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">
-            {languages.length < 2 ? t('type.onlyOne', { name: languageName(first) }) : t('type.several', { names })}
-          </p>
-          <AddLanguage />
-        </div>
       )}
     </BuilderSection>
   )

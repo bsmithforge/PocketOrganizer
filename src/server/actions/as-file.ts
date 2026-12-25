@@ -107,15 +107,15 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
         each => each.code === type.language || groups.has(each.code),
       )
     : [{ code, opened, now: await nowOf(db, person, opened) }]
-  const copy =
+  const copyIn = async (language: string) =>
     said.version && !mistakes.length
-      ? await findDownload(db, {
-          entry: id,
-          language: groups ? everyCode : opened.at.key,
-          user: person.id,
-          version: said.version.text,
-        })
+      ? findDownload(db, { entry: id, language, user: person.id, version: said.version.text })
       : undefined
+  const ownCopy = await copyIn(groups ? everyCode : opened.at.key)
+  // A file with every language whose other languages were taken out is still known by its copy.
+  const keptTogether = !ownCopy && !groups && type.languages ? await copyIn(everyCode) : undefined
+  const copy = ownCopy ?? keptTogether
+  const copyTogether = groups !== undefined || keptTogether !== undefined
   // Saving needs everything to be as it was when the file was looked at, also the copy it was compared with.
   const marker = createHash('sha256')
     .update(
@@ -130,11 +130,12 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
   if (mistakes.length) return { ...answer, reads: [] as Read[], notices: [] as string[] }
 
   const baseParts = copy && readEntry(copy.file, { shape: ownShape, type }, others)
-  const baseOf = (side: Side, i: number) => {
+  const baseOf = (side: Side) => {
     if (!copy || !baseParts) return undefined
-    if (!groups) return { state: copy.state as EntryState, parts: baseParts }
+    if (!copyTogether) return { state: copy.state as EntryState, parts: baseParts }
     const state = (copy.state as Record<string, EntryState>)[side.code]
-    return state && { state, parts: i === 0 ? baseParts : (baseParts.groups?.get(side.code) ?? noParts()) }
+    const isFirst = side.code === type.language
+    return state && { state, parts: isFirst ? baseParts : (baseParts.groups?.get(side.code) ?? noParts()) }
   }
   const fileOf = (side: Side, i: number) => (i === 0 ? parts : groups!.get(side.code)!)
   // Each entry the file names, looked up at once. What this person can't see is as if it weren't there.
@@ -168,7 +169,7 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
       items: side.now.items,
       channels: side.now.channels,
       file: fileOf(side, i),
-      base: baseOf(side, i),
+      base: baseOf(side),
       context,
     })
     for (const each of compared.notices) notices.add(each)

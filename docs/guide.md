@@ -118,6 +118,8 @@ Any entry can go out as a Markdown file, to read or change in any text editor, o
 - **To bring it back,** drop the file on the entry's page, or choose **Update from a file…** in the "⋯" menu. You see what it would change first, and nothing is saved until you choose. **Undo** in the notice takes all of it back.
 - **If the entry changed here too** since the file was downloaded, both are shown, and you choose which to keep. The other goes into the earlier versions.
 - **A name the type doesn't know** can be kept as a field of this entry's own, or left out. It is never dropped without asking.
+- **Times in the file are the place's time,** the time zone in **Settings**, such as `2026-12-25 08:30`. One somewhere else has its zone after it, such as `2026-12-30 19:00 America/New_York`. A day alone, such as `2026-12-25`, is fine for a note.
+- **In a file with every language,** each other language has its place from the start: its code, such as `fr:`, with what differs in it below, and its text after the line `<!-- language: fr -->`.
 - **A file with mistakes** isn't used. Each mistake is named, with its line, so you can fix the file and drop it again.
 - **Notes and sends that a file adds** are added by you. A file can add to what was sent, but not change what is there.
 - **A link to an entry you can't see** isn't in your file, and stays when the file comes back.

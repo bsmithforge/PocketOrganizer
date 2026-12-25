@@ -177,6 +177,22 @@ onBothEngines('an entry as a file', db => {
     expect(await look(keeper, goat)).toEqual(before)
   })
 
+  test('a note later than now says so, on its line', async () => {
+    const world = await setUp(db())
+    const goat = await fullGoat(world)
+    const note = '  - { at: 2099-01-01 09:00, text: Not yet }'
+    const later = (await download(world.ed, goat.id)).replace('log:\n', `log:\n${note}\n`)
+    const seen = await preview(world.ed, goat.id, later)
+    expect(seen.mistakes.map(each => [each.line, each.message])).toEqual([
+      [
+        later.split('\n').indexOf(note) + 1,
+        expect.stringMatching(
+          /^A note can’t be later than now, which is 20\d\d-\d\d-\d\d \d\d:\d\d in Europe\/Paris\.$/,
+        ),
+      ],
+    ])
+  })
+
   test('someone who may only look can take a file, but not bring one back', async () => {
     const world = await setUp(db())
     const { vi, keeper } = world

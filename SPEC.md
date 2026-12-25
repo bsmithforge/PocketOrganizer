@@ -715,7 +715,7 @@ We had outgrown the old setup...
   Notre ancien local était devenu trop petit...
   ```
 
-  A language the file leaves out stays as it is. A type can only keep every language in one file while none of its fields is named like a language, such as `fr`.
+  A language with nothing written in it yet still has its place, empty, so that it is plain where it goes. A language the file leaves out stays as it is. A type can only keep every language in one file while none of its fields is named like a language, such as `fr`.
 - With one file for each language, fields that don't vary by language are written in the default language's file, or the first language that exists. On import they are accepted from any file, and differing values are flagged. A collection can also show one language alone, chosen with it, and then its files hold the shared fields too.
 - `type`, `id`, `key`, `language`, `releases`, `log` and `extra` are reserved. If existing files use one of those names for something else, the import offers to rename it. Channels are written under `releases` by their names.
 - Files are read as YAML 1.2, so `language: no` means Norwegian and not "false". From phase 3, step 2, front matter in TOML, between `+++` lines, is read too.

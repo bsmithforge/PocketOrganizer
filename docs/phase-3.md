@@ -93,6 +93,54 @@ The rough version also settles how a folder is read as it is, because one file a
 - YAML is read with the `yaml` package, version 2.9.1, ISC license, which needs no other package. It reads YAML 1.2 and says where each value was written, which naming the line of each mistake needs. Only the server uses it. It adds 230 KB to the server's file, 53 KB compressed, and nothing to what the browser loads. Reading TOML, which some folders use, comes in step 2.
 - A link in a text to an entry someone can't see is only its words, in every answer and in files. Saving the text compares it with what they were shown, line by line and then word by word, and puts each link back around its words where at least half of them are still there and the text reads the same with it. Going back to an earlier version is exact, and puts back only what that version had.
 
+**The screens, and every language in one file.** Built on 25 December 2026, after the rough version was approved.
+
+- **Every language in one file** is written as the Decided table says: the first language as in a file of its own, then each other language under its code, with only the fields that differ in it and its `releases`, and its text after a line such as `<!-- language: fr -->`. A language with nothing written in it yet still has its place, empty. A language the file leaves out stays as it is, and a file whose other languages were taken out is still known by the copy it was made from.
+- **The type's setting** is "Files", under "Written in several languages" in the builder, once the place has more than one language: One file for each language, the Default, or Every language in one file. `languageFiles` on a type keeps it. It is refused while a field is named like a language, such as `fr`.
+- **The "⋯" menu** has "Download as a file" and "Update from a file…" after Duplicate. Someone who may only look gets Download alone.
+- **A file dropped on the page,** or chosen with Update, shows what it would change: each change as a change, with the language it is in, clashes to choose between first, names the type doesn't know, kept as fields of the entry's own unless left out, and a notice when the file is in the other layout or its copy is gone. A file with mistakes names each on its line, with Choose another file. One that changes nothing says so.
+- **Undo** in the notice takes all of a saved file back. `POST /entries/:id/file/undo` does it, for whoever saved it, within 10 minutes, and only while nothing changed since. The server keeps it in memory, like the entries people have open, so a restart forgets it.
+- **A note later than now** is refused with the place's time now and its zone, which is how a file writes times.
+
+**The journeys,** tried on 25 December by AI assistants with only a browser and the goals, each on an install of its own, and once more by a third after the fixes below:
+
+1. Juniper's weight and a note through her file, then taking it back, wide in light and in dark: passed with friction. Downloading the file and bringing it back took 5 clicks and a file choice. Both walkers first dated the note 09:00 this morning, which was later than now in the place's time, and the mistake said neither why nor in which zone. Both took the save back by hand once the notice was gone.
+2. A clash and a mistake, on a phone in dark mode: passed with friction. "about 14" for the weight was refused on its line, and choosing the fixed file took the menu again. The clash was clear, and Juniper ended in the Orchard at 14 kg with nothing lost.
+3. The French post through a file with every language, wide and then on a phone: failed at first, because the file had no place for French, so the first walker guessed the format three times. After the fix, the second walker wrote French in the right places at the first try, on a phone, in 10 taps and a file choice, 4 of them for the setting.
+4. Juniper's file as someone who may only look, on a phone: passed, with Download and no Update.
+
+What they found, now fixed:
+
+- **A file with every language showed nowhere to write a language** that had nothing yet. Each one now has its place, empty.
+- **Taking those places out** made the file lose its copy, so every difference counted as a change. It is known by its copy now.
+- **A note later than now** said "The date must be a day, or a moment with its offset, that has been already." It now says "A note can’t be later than now, which is 2026-12-25 08:52 in Europe/Paris." The guide says that times in a file are the place's time.
+
+What still gets in the way:
+
+- **Undo lasts as long as its notice,** as every Undo in the app does. After that, what a file changed is taken back one thing at a time, and the story keeps what was removed, as it always does.
+- **The place's time is not the person's own** when they are somewhere else, so a time copied from the page can be a few hours off in a file. The mistake and the guide say which time a file uses.
+- **The setting is inside "Written in several languages",** where one walker had to look for it, because it only matters for a type with languages.
+- **Download shows no notice of its own.** The browser shows the file it saved.
+- **Someone who may only look** finds no Update item, without a reason, as for everything that changes an entry.
+- **Seen on the way, not part of files:** "Sam Lee also has this open" stayed on the page after Sam signed out in the same browser, the builder's Save bar covers the end of the form on a phone, and the handle of a part of the text stayed where the pointer had been after a file was saved.
+
+**Ease of use,** measured on 25 December:
+
+| | Takes |
+|---|---|
+| Downloading an entry as a file | 2 clicks: "⋯" and Download as a file |
+| Bringing a changed file back | 3 clicks and a file choice: "⋯", Update from a file…, and Save. Or a drop and Save |
+| A clash | One more click, to choose which to keep |
+| Taking a saved file back | One click on Undo, or Ctrl or Cmd and Z |
+| Keeping a type's languages in one file | 4 clicks: Change this type, Written in several languages, Every language in one file, and Save |
+
+**Choices made while building it,** for the maintainer to agree to:
+
+- Download and Update come after Duplicate in the "⋯" menu, so See earlier versions stays first.
+- Undo of a file lasts 10 minutes, is only for whoever saved it, the last one for each entry, and is refused once anything changed since. A restart forgets it.
+- A language with nothing written yet has its place, empty, in a file with every language.
+- The Files setting shows only when the place has more than one language.
+
 **Known limits.** Changing in a file when an item of the log was looks like taking it out and adding another. Changing the time of a send looks like a new send, and is refused. A file of more than 1 MB can be taken out, but not brought back.
 
 - Saving a file adds to the log and takes from it in the same number of queries for 3 notes as for 30. A note that was corrected costs three queries more each, because each is checked against its own marker, as on the page. A note with links or files looks them up for itself. Cells and sends go through their own actions, once for each channel. `test/server/as-file-queries.test.ts` counts it.

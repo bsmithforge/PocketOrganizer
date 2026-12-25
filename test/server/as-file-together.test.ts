@@ -131,6 +131,30 @@ Le **texte**
     expect((await preview(owner, post.id, withoutFrench)).changes).toEqual([])
   })
 
+  test('a language with nothing yet has its place, empty, ready to be written in', async () => {
+    const world = await setUpPost(db())
+    const { owner, make } = world
+    const plain = await make({ name: 'Plain', body: 'Words', code: 'C1' })
+    const file = await download(owner, plain.id)
+    expect(file).toMatch(/\nfr:\n_version: \S+\n---\n\nWords\n\n<!-- language: fr -->\n$/)
+    expect(await preview(owner, plain.id, file)).toMatchObject({ mistakes: [], changes: [], notices: [] })
+    const french = file
+      .replace('\nfr:\n', '\nfr:\n  name: Simple\n')
+      .replace(/<!-- language: fr -->\n$/, '<!-- language: fr -->\n\nDes mots\n')
+    const seen = await preview(owner, plain.id, french)
+    expect(seen.changes.map(each => each.part)).toEqual(['fr:value:name', 'fr:value:body'])
+    // Taken out again, the French stays as it is, and the file is still known by the copy it was made from.
+    const english = withLine(
+      file.replace('\nfr:\n', '\n').replace(/\n\n<!-- language: fr -->\n$/, '\n'),
+      'code',
+      'code: C2',
+    )
+    expect(await preview(owner, plain.id, english)).toMatchObject({
+      ...{ mistakes: [], notices: [], otherLayout: 'each_language' },
+      changes: [expect.objectContaining({ part: 'value:code' })],
+    })
+  })
+
   test('a mistake in any language is named on its line', async () => {
     const world = await setUpPost(db())
     const { owner, post } = world

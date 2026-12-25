@@ -168,12 +168,6 @@ const textBelow = (part: Part, state: EntryState) => {
   return text ? String(valueOut(text, state.values[text.id], part.context) ?? '') : ''
 }
 
-/** Whether a language after the first has anything to write in a file with every language. */
-export const hasAny = ({ part, state }: Group) =>
-  fieldsOut(part, state).some(([, value]) => value !== undefined) ||
-  releasesOut(part, state) !== undefined ||
-  textBelow(part, state) !== ''
-
 /**
  * Writes one file of an entry. One given out by itself ends its fields with its version. See versionOf. With groups,
  * it holds every language: the first as in a file of its own, then what differs in each other one, by its code, and
@@ -210,8 +204,8 @@ export function writeEntry(
   if (said.releases) pairs.push([said.releases, releasesOut(part, state)])
   if (said.log && part.holdsShared && state.log.length)
     pairs.push([said.log, state.log.map(each => itemOut(part, state, each))])
-  const written = groups.filter(hasAny)
-  for (const group of written)
+  // A language with nothing in it yet still has its place, empty, so that it is plain where it goes.
+  for (const group of groups)
     pairs.push([
       group.part.context.code,
       names([
@@ -220,12 +214,15 @@ export function writeEntry(
       ]),
     ])
   if (version && said.version) pairs.push([said.version, version])
+  const text = textField(shape, part.fields)
   const texts = [
     textBelow(part, state),
-    ...written.flatMap(group => {
-      const below = textBelow(group.part, group.state)
-      return below ? [`${textOf(group.part.context.code)}\n\n${below}`] : []
-    }),
+    ...(text?.perLanguage
+      ? groups.map(group => {
+          const below = textBelow(group.part, group.state)
+          return below ? `${textOf(group.part.context.code)}\n\n${below}` : textOf(group.part.context.code)
+        })
+      : []),
   ].filter(Boolean)
   const below = texts.join('\n\n')
   return `---\n${writeTop(names(pairs))}---\n${below ? `\n${below}\n` : ''}`
@@ -303,6 +300,7 @@ export function readEntry(
       else parts.said[what as keyof FileParts['said']] = { text: value, line: pair.line }
     } else if (field) fieldIn(parts, field, pair)
     else if (!codes.includes(pair.name)) parts.unknown.push(pair)
+    else if (pair.node.is === 'value' && pair.node.value === null && !groups.has(pair.name)) groupOf(pair.name)
     else if (pair.node.is !== 'names' || groups.has(pair.name))
       parts.problems.push(
         wrong(
