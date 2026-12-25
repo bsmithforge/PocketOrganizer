@@ -1211,4 +1211,4 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 ### Open
 
-Channels from a list, in section 8, suggested on 25 December 2026. Its eight questions, each with what we suggest, are at the end of step 3 of [phase 4](docs/phase-4.md).
+Channels from a list, in section 8, suggested on 25 December 2026. Its nine questions, each with what we suggest, are at the end of step 3 of [phase 4](docs/phase-4.md).

@@ -150,6 +150,14 @@ What it takes, measured again when it is built:
 | Telling two channels from one place apart | Their names only | Their names, with the place said in the settings |
 | A post too long for Bluesky | Found out on Bluesky | A count under its text, before copying |
 
+**The rough version was tried** on 25 December 2026 by an AI assistant with only a browser and the goal, wide with a mouse, on a phone in dark mode, and by keyboard. It reached the goal each time: adding LinkedIn and Instagram, then the café's LinkedIn page, and finding out whether the spring post fits Bluesky. Each channel from the list took about 3 clicks, and the second LinkedIn 5 letters more. The two LinkedIn pages were easy to tell apart by their names, in the settings, the grid and the heads of a list. No icon looked like a company's logo. What it found, for when this is built:
+
+- **Several places share an icon:** Bluesky, Mastodon, Threads and X a speech bubble, LINE, Telegram and WhatsApp a megaphone, and TikTok and YouTube a film. The name beside it tells them apart, so the icon says what kind of place it is, not which one.
+- **After Add the channel,** focus went back to the top of the page, so adding the next one by keyboard meant starting over. It goes to the new channel's line in the list.
+- **A new Bluesky channel with no text of its own** showed "0 of 300 characters", which didn't say whether the post fits. With no text of its own, the count is of the text that would be copied, as above.
+- **"Longest text" and "Takes formatted text" read oddly.** "Character limit" is the plainer name for the first, a suggestion.
+- **What only the rough version did:** it ignored the device's dark mode, its own controls took a third of a phone's screen, and Also send to… did nothing.
+
 Left for later:
 
 - Logos, one at a time, as above.
@@ -169,6 +177,7 @@ Waiting for the maintainer, each with what we suggest:
 | Channels made before this step? | One line in the settings, for those named exactly like a place on the list, giving them their icons at once with Undo. Nothing is changed without that |
 | What is kept, and what is it called? | `service`, a key or none, rather than `provider` and `custom`. The spec already uses "provider" for sign-in and for folders, and "custom" would be a word for something that is simply a channel |
 | May a channel's icon be chosen? | Yes, from the drawings types have, so that a channel not on the list, such as a radio show, is no less than one that is |
+| What is the longest text called? | "Character limit", which the tester of the rough version found plainer than "Longest text" |
 
 The places we suggest, all a suggestion:
 
