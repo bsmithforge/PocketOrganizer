@@ -53,6 +53,13 @@ describe('a link to an entry someone cannot see', () => {
     const both = `One [two](${h}) [three](${h}) four`
     expect(withUnseen(both, 'One two\n\nthree five', isSeen)).toBe(`One [two](${h})\n\n[three](${h}) five`)
     expect(withUnseen(before, 'One two\n\nthree four', isSeen)).toBe('One two\n\nthree four')
+    // What would read differently beside it, such as a mark that makes a picture, or text that a web address is in.
+    expect(withUnseen(before, 'One !two three four', isSeen)).toBe('One !two three four')
+    expect(withUnseen(before, 'One *two three* four', isSeen)).toBe(`One *[two three](${h})* four`)
+    const address = `See!www.example.com [two three](${h}) four`
+    expect(withUnseen(address, 'See!www.example.com two three five', isSeen)).toBe(
+      `See!www.example.com [two three](${h}) five`,
+    )
   })
 
   test('with no words goes where the text beside it still is', () => {

@@ -102,7 +102,10 @@ export function withUnseen(before: string, after: string, isSeen: IsSeen, mayKee
     const at = !each.apart && mayKeep(each.id) ? placeOf(each, runs, shown, after) : undefined
     return at ? [{ ...each, ...at }] : []
   })
-  const wanted = readsAs(after, isSeen)
+  const tree = parseMarkdown(after)
+  // Most go around plain words, which reads the same with any link around them, so the text needn't be read again.
+  if (allPlain(tree, after, placed)) return putIn(after, placed)
+  const wanted = readsAs(after, isSeen, tree)
   const fits = (some: typeof placed) => {
     const text = putIn(after, some)
     return readsAs(text, isSeen) === wanted ? text : undefined
@@ -122,14 +125,16 @@ export function withUnseen(before: string, after: string, isSeen: IsSeen, mayKee
 function placeOf({ at, length }: Taken, runs: Run[], shown: string, after: string) {
   if (!length) {
     // With no words, it goes where the text beside it still is.
-    const run = runs.find(([a, , n]) => a < at && at <= a + n) ?? runs.find(([a, , n]) => a <= at && at < a + n)
+    const [ending, going] = [runs[firstEnding(runs, at, true)], runs[firstEnding(runs, at, false)]]
+    const run = ending && ending[0] < at ? ending : going && going[0] <= at ? going : undefined
     return run && { from: run[1] + at - run[0], to: run[1] + at - run[0] }
   }
   const letters = (text: string) => text.replace(/\s+/g, '').length
   let from: number | undefined
   let to = 0
   let kept = 0
-  for (const [a, b, n] of runs) {
+  for (let i = firstEnding(runs, at, false); i < runs.length && runs[i]![0] < at + length; i++) {
+    const [a, b, n] = runs[i]!
     const [start, end] = [Math.max(at, a), Math.min(at + length, a + n)]
     if (start >= end) continue
     from ??= b + start - a
@@ -142,9 +147,62 @@ function placeOf({ at, length }: Taken, runs: Run[], shown: string, after: strin
   return from < to ? { from, to } : undefined
 }
 
+/** The first of the runs, which are in order, that ends at "at" or later, or after it. */
+function firstEnding(runs: Run[], at: number, orAt: boolean) {
+  let [low, high] = [0, runs.length]
+  while (low < high) {
+    const middle = (low + high) >> 1
+    const [a, , n] = runs[middle]!
+    if (orAt ? a + n >= at : a + n > at) high = middle
+    else low = middle + 1
+  }
+  return low
+}
+
+// Words, and what is around them, that can't change how anything near them reads when a link goes around them.
+const plainWords = /^[\p{L}\p{N} .,;:?!'’"“”-]+$/u
+const plainBeside = /[\p{L}\p{N}\s.,;:?'’"“”()-]/u
+const plainIn = new Set([
+  'root',
+  'paragraph',
+  'heading',
+  'emphasis',
+  'strong',
+  'delete',
+  'list',
+  'listItem',
+  'blockquote',
+])
+
+/**
+ * Whether each link goes around plain words, inside one piece of plain text, with nothing beside it that a link could
+ * change, such as a mark for bold, a backslash or a "!" that would make it a picture. Such a text reads the same with
+ * the links as without them, so it needn't be read again to know.
+ */
+function allPlain(tree: Nodes, text: string, placed: { from: number; to: number }[]) {
+  const texts: { start: number; end: number }[] = []
+  const visit = (node: Nodes, isPlain: boolean) => {
+    // Text that a web address was found in has no place of its own any more, and isn't plain.
+    if (node.type === 'text' && isPlain && node.position) texts.push(spanOf(node))
+    else if ('children' in node) for (const child of node.children) visit(child, isPlain && plainIn.has(node.type))
+  }
+  visit(tree, true)
+  let i = 0
+  let last = 0
+  for (const { from, to } of placed) {
+    while (i < texts.length && texts[i]!.end < to) i++
+    const inside = texts[i]
+    if (!inside || inside.start > from || from < last || !plainWords.test(text.slice(from, to))) return false
+    const [before, after] = [text[from - 1], text[to]]
+    if ((before !== undefined && !plainBeside.test(before)) || (after !== undefined && !plainBeside.test(after)))
+      return false
+    last = to
+  }
+  return true
+}
+
 /** How a text reads to someone, without the links they can't see, to know that putting those back changes nothing. */
-function readsAs(markdown: string, isSeen: IsSeen) {
-  const tree = parseMarkdown(markdown)
+function readsAs(markdown: string, isSeen: IsSeen, tree = parseMarkdown(markdown)) {
   const apart = new Map<string, string>()
   walk(tree, node => {
     if (node.type === 'definition' && !apart.has(node.identifier)) apart.set(node.identifier, node.url)
