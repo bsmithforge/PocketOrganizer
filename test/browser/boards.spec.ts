@@ -241,7 +241,7 @@ test('someone who may only look sees the same order, picks nothing up, and Space
   page,
   browser,
 }) => {
-  const { view } = await sanctuary(page)
+  const { type, view } = await sanctuary(page)
   await page.goto(`/boards?board=${view}`)
   await title(page, 'Juniper').focus()
   await page.keyboard.press('Shift+ArrowUp')
@@ -266,6 +266,18 @@ test('someone who may only look sees the same order, picks nothing up, and Space
   await kim.mouse.move(willow.x, willow.y, { steps: 10 })
   await expect(kim.locator('[data-copy]')).toHaveCount(0)
   await kim.mouse.up()
+  await expect.poll(() => inLane(kim, 'Needs care')).toEqual(['Thyme', 'Juniper', 'Pepper'])
+
+  // Nor on the home screen.
+  const widgets = [{ id: view, kind: 'board', type: type.id, view, wide: true }]
+  expect((await kim.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
+  await kim.goto('/')
+  await expect.poll(() => inLane(kim, 'Needs care')).toEqual(['Thyme', 'Juniper', 'Pepper'])
+  await expect(kim.locator('[data-movable], [data-slot=board-keys]')).toHaveCount(0)
+  await title(kim, 'Juniper').focus()
+  await kim.keyboard.press('Space')
+  await expect(kim.locator('[data-card=peek]')).toBeVisible()
+  await kim.keyboard.press('Shift+ArrowRight')
   await expect.poll(() => inLane(kim, 'Needs care')).toEqual(['Thyme', 'Juniper', 'Pepper'])
   await kim.context().close()
 })
@@ -368,32 +380,12 @@ test('on a phone, a card is held a moment before it moves, and a quick swipe scr
       expect.objectContaining({ title: 'Pepper', values: expect.objectContaining({ health: option('Healthy') }) }),
     )
 
-  // On the home screen, holding a card opens the whole board with it picked up, and a lane's name puts it there.
-  const widgets = [{ id: view, kind: 'board', type: type.id, view, wide: true }]
-  expect((await phone.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
-  await phone.goto('/')
-  const small = phone.locator('[data-widget=board] [data-id]', { has: phone.getByText('Thyme', { exact: true }) })
-  await small.scrollIntoViewIfNeeded()
-  const box = (await small.boundingBox())!
-  await touch('touchStart', box.x + box.width / 2, box.y + box.height / 2)
-  await phone.waitForTimeout(600)
-  await touch('touchEnd')
-  await expect(phone).toHaveURL(new RegExp(`/boards\\?board=${view}`))
-  await expect(phone.locator('[data-slot=board-hint]')).toContainText('Choose a lane for Thyme.')
-  await expect(phone.locator('[data-held]')).toHaveCount(1)
-  const vet = await chip('Vet booked')
-  await touch('touchStart', vet.x, vet.y)
-  await touch('touchEnd')
-  await expect(notice(phone)).toContainText('Moved Thyme to Vet booked.')
-  await expect(phone.locator('[data-held], [data-slot=board-hint]')).toHaveCount(0)
-  await expect(notice(phone).locator('kbd')).toBeHidden()
-
   // A quick swipe picks nothing up, because it is how a phone scrolls.
   await card(phone, 'Juniper').scrollIntoViewIfNeeded()
   await swipe('Juniper', 'Healthy', 0)
   await expect(phone.locator('[data-copy], [data-lifted]')).toHaveCount(0)
   await touch('touchEnd')
-  await expect.poll(() => inLane(phone, 'Needs care')).toEqual(['Juniper'])
+  await expect.poll(() => inLane(phone, 'Needs care')).toEqual(['Thyme', 'Juniper'])
 
   // With a keyboard joined to the phone, the notice says which keys Undo, because Undo is far behind the cards.
   await title(phone, 'Juniper').focus()
@@ -401,7 +393,30 @@ test('on a phone, a card is held a moment before it moves, and a quick swipe scr
   await expect(notice(phone)).toContainText('Moved Juniper to Vet booked.')
   await expect(notice(phone).locator('kbd')).toBeVisible()
   await phone.keyboard.press('Control+z')
-  await expect.poll(() => inLane(phone, 'Needs care')).toEqual(['Juniper'])
+  await expect.poll(() => inLane(phone, 'Needs care')).toEqual(['Thyme', 'Juniper'])
+
+  // On the home screen too. While a card is held there, the names of the lanes show over the name of the board, so
+  // that a lane out of sight takes it.
+  const widgets = [{ id: view, kind: 'board', type: type.id, view, wide: true }]
+  expect((await phone.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
+  await phone.goto('/')
+  await expect.poll(() => inLane(phone, 'Healthy')).toEqual(['Pepper', 'Willow'])
+  const chips = phone.locator('[data-widget=board] [data-slot=lane-chips]')
+  await expect(chips).toBeHidden()
+  await card(phone, 'Juniper').scrollIntoViewIfNeeded()
+  const from = await middle(phone, 'Juniper')
+  await touch('touchStart', from.x, from.y)
+  await phone.waitForTimeout(600)
+  await expect(chips).toBeVisible()
+  const there = await chip('Healthy')
+  for (let i = 1; i <= 8; i++)
+    await touch('touchMove', from.x + (there.x - from.x) * (i / 8), from.y + (there.y - from.y) * (i / 8))
+  await expect(phone.locator('[data-slot=lane-chip][data-over]')).toHaveText(/Healthy/)
+  await touch('touchEnd')
+  await expect(notice(phone)).toContainText('Moved Juniper to Healthy.')
+  await expect(chips).toBeHidden()
+  await expect.poll(() => inLane(phone, 'Healthy')).toEqual(['Juniper', 'Pepper', 'Willow'])
+  await expect(lane(phone, 'Needs care')).toBeInViewport()
   await phone.context().close()
 })
 
@@ -422,4 +437,106 @@ test('with less movement, a picked up card stays straight and the board jumps ra
   expect(['none', '0deg']).toContain(await held())
   expect(await glides()).toBe('auto')
   await page.keyboard.press('Escape')
+})
+
+/** Puts the board on the home screen, and opens it. */
+async function toHome(page: Page, type: { id: string }, view: string) {
+  const widgets = [{ id: view, kind: 'board', type: type.id, view, wide: true }]
+  expect((await page.request.put('/api/v1/home', { data: { widgets } })).status()).toBe(200)
+  await page.goto('/')
+}
+
+test('on the home screen, cards move as on the full board, below the cards a lane shows too, and Open goes to it', async ({
+  page,
+}) => {
+  const { type, ids, view, option } = await sanctuary(page)
+  for (const each of ['Basil', 'Clover'])
+    ids[each] = (await addEntry(page, type, { name: each, health: 'Needs care', pen: 'North' })).id
+  await toHome(page, type, view)
+  const widget = page.locator('[data-widget=board]')
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Clover', 'Basil', 'Thyme'])
+  await expect(lane(page, 'Needs care')).toContainText('+2 more')
+  // Its name is only a name. Open goes to the full board, as on the calendar.
+  await expect(widget.getByRole('heading', { name: 'Health board' }).getByRole('link')).toHaveCount(0)
+
+  // By keyboard, with the keys beside Open.
+  await title(page, 'Thyme').focus()
+  await expect(widget.locator('[data-slot=board-keys]')).toHaveText('Space picks it up')
+  await page.keyboard.press('Space')
+  await expect(heard(page)).toHaveText(/^Picked up Thyme, 3 of 5 in Needs care\./)
+  await page.keyboard.press('ArrowDown')
+  await expect(heard(page)).toHaveText('Thyme is the last card shown in Needs care.')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Space')
+  await expect.poll(() => inLane(page, 'Vet booked')).toEqual(['Fern', 'Thyme'])
+  await expect(title(page, 'Thyme')).toBeFocused()
+  await expect(notice(page)).toContainText('Moved Thyme to Vet booked.')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => inLane(page, 'Vet booked')).toEqual(['Fern'])
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Clover', 'Basil', 'Thyme'])
+
+  // By pointer, between two cards. A card moved here stays in sight, though the lane shows 3 when it is loaded again.
+  const basil = await middle(page, 'Basil')
+  expect(await drag(page, 'Fern', { x: basil.x, y: basil.top + 6 })).toEqual(['before Basil'])
+  await expect(notice(page)).toContainText('Moved Fern to Needs care.')
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Clover', 'Fern', 'Basil', 'Thyme'])
+  await expect(lane(page, 'Needs care')).toContainText('+2 more')
+
+  // Below the last card a lane shows, it comes right after it, and stays there once the board is loaded again.
+  const loaded = page.waitForResponse(answer => new URL(answer.url()).pathname === '/api/v1/board')
+  const last = await middle(page, 'Thyme')
+  expect(await drag(page, 'Willow', { x: last.x, y: last.bottom + 16 })).toEqual(['end Needs care'])
+  await expect(notice(page)).toContainText('Moved Willow to Needs care.')
+  await loaded
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Clover', 'Fern', 'Basil', 'Thyme', 'Willow'])
+  await expect(lane(page, 'Needs care')).toContainText('+2 more')
+
+  await widget.getByRole('link', { name: 'Open' }).click()
+  await expect(page).toHaveURL(new RegExp(`/boards\\?board=${view}`))
+  await expect
+    .poll(() => inLane(page, 'Needs care'))
+    .toEqual(['Clover', 'Fern', 'Basil', 'Thyme', 'Willow', 'Pepper', 'Juniper'])
+  expect((await (await page.request.get(`/api/v1/entries/${ids.Willow}`)).json()).values.health).toBe(
+    option('Needs care'),
+  )
+})
+
+test('a board with a sort of its own follows it on the home screen too', async ({ page }) => {
+  const { type, view } = await sanctuary(page, { sort: [{ field: 'name' }] })
+  await toHome(page, type, view)
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Juniper', 'Pepper', 'Thyme'])
+  await title(page, 'Juniper').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(heard(page)).toHaveText('This board follows its sort, which chooses the spot.')
+  const thyme = await middle(page, 'Thyme')
+  expect(await drag(page, 'Pepper', { x: thyme.x, y: thyme.bottom - 4 })).toEqual([])
+  await expect.poll(() => inLane(page, 'Needs care')).toEqual(['Juniper', 'Pepper', 'Thyme'])
+  await title(page, 'Juniper').focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await expect.poll(() => inLane(page, 'Vet booked')).toEqual(['Fern', 'Juniper'])
+})
+
+test('a move on the home screen shows on the full board in another tab, and the other way round', async ({ page }) => {
+  const { type, view } = await sanctuary(page)
+  await toHome(page, type, view)
+  const other = await page.context().newPage()
+  await other.goto(`/boards?board=${view}`)
+  await expect.poll(() => inLane(other, 'Vet booked')).toEqual(['Fern'])
+  /** As when someone goes back to a tab. */
+  const back = (to: Page) => to.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+
+  const saved = page.waitForResponse(answer => answer.request().method() === 'PATCH')
+  await title(page, 'Thyme').focus()
+  await page.keyboard.press('Shift+ArrowRight')
+  await saved
+  await back(other)
+  await expect.poll(() => inLane(other, 'Vet booked')).toEqual(['Thyme', 'Fern'])
+
+  await title(other, 'Pepper').focus()
+  await other.keyboard.press('Shift+ArrowRight')
+  await expect(notice(other)).toContainText('Moved Pepper to Vet booked.')
+  await expect.poll(() => inLane(other, 'Needs care')).toEqual(['Juniper'])
+  await back(page)
+  await expect.poll(() => inLane(page, 'Vet booked')).toEqual(['Pepper', 'Thyme', 'Fern'])
+  await other.close()
 })

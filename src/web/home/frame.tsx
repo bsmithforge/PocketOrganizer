@@ -18,7 +18,11 @@ export function Frame({
 }) {
   const id = useId()
   return (
-    <section data-widget={kind} aria-labelledby={id} {...panel('box', 'flex min-w-0 flex-col gap-2 p-0 py-3 text-sm')}>
+    <section
+      data-widget={kind}
+      aria-labelledby={id}
+      {...panel('box', 'relative flex min-w-0 flex-col gap-2 p-0 py-3 text-sm')}
+    >
       <div className="flex min-h-8 items-center gap-2.5 px-4">
         {icon}
         <h2 id={id} className="min-w-0 flex-1 truncate text-base font-medium">
