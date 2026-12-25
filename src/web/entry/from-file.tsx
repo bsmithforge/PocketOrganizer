@@ -21,7 +21,7 @@ import { panel } from '../parts/panel.tsx'
 import { RadioGroup, RadioGroupItem } from '../parts/radio-group.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { planText } from '../sending/label.ts'
-import { channelName, useChannels } from '../sending/read.ts'
+import { useChannels } from '../sending/read.ts'
 import { refresh as refreshSending } from '../sending/work.ts'
 import { formatDay, formatMoment, formatTime, inSentence, languageName } from '../text/format.ts'
 import { refreshLists } from './trash.tsx'
@@ -506,7 +506,7 @@ function useRow(entry: Entry, type: EntryType, linked: Linked[]) {
       case 'release':
       case 'sent': {
         const channel = channels.find(each => each.id === change.channel)
-        const name = channel ? channelName(channel, language(change, type)) : ''
+        const name = channel?.name ?? ''
         const shown =
           change.about === 'release'
             ? { was: cell(change.was), becomes: cell(change.becomes) }
@@ -535,5 +535,3 @@ function useRow(entry: Entry, type: EntryType, linked: Linked[]) {
     }
   }
 }
-
-const language = (change: FileChange, type: EntryType) => change.language ?? type.language

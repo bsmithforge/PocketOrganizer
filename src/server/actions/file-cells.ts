@@ -34,12 +34,7 @@ export function compareCells(sides: Sides, { notices, planned, wrong }: Collect)
     return wrong(releases.line, '"releases" holds each channel by its name, with where it goes there.', 'releases')
   const level = levelFor(person, type.id)
   const findChannel = (name: string) =>
-    channels.find(
-      each =>
-        !each.removed &&
-        (plain(each.name).trim() === plain(name).trim() ||
-          Object.values(each.translations).some(one => plain(one.name ?? '').trim() === plain(name).trim())),
-    )
+    channels.find(each => !each.removed && plain(each.name).trim() === plain(name).trim())
   const pairsOf = (node: Node | undefined) => (node?.is === 'names' ? node.pairs : [])
   const baseCells = new Map(
     pairsOf(base?.parts.releases).flatMap(each => {

@@ -3,7 +3,6 @@
 import { findOption } from '../../shared/fields/choice.ts'
 import { dateTime, isDay, isMoment, isZone, localTime, type Moment, momentAt } from '../../shared/fields/date.ts'
 import { rules } from '../../shared/fields/index.ts'
-import { plain } from '../../shared/keys.ts'
 import type { Field } from '../../shared/types.ts'
 import type { Node, Out } from './yaml.ts'
 
@@ -107,16 +106,9 @@ export function whenIn(text: string, zone: string, notices?: Set<string>): strin
 
 // ---------------------------------------------------------------- each kind
 
-const optionName = (field: Kinded, id: string, { code, first }: Pick<Context, 'code' | 'first'>) => {
-  const option = field.options?.find(each => each.id === id)
-  return (code !== first && option?.translations?.[code]?.name) || option?.name || id
-}
-function optionIn(field: Kinded, name: string, { code }: Pick<Context, 'code'>) {
-  const byName = findOption(field as Field, name)
-  if (byName) return byName.id
-  const translated = field.options?.filter(each => plain(each.translations?.[code]?.name ?? '') === plain(name).trim())
-  return translated?.length === 1 ? translated[0]!.id : undefined
-}
+// A choice has one name, the same in the file of every language.
+const optionName = (field: Kinded, id: string) => field.options?.find(each => each.id === id)?.name ?? id
+const optionIn = (field: Kinded, name: string) => findOption(field as Field, name)?.id
 
 /** A value as a file holds it. Links to what someone can't see are left out. */
 export function valueOut(field: Kinded, value: unknown, context: Context): Out | undefined {
@@ -134,9 +126,9 @@ export function valueOut(field: Kinded, value: unknown, context: Context): Out |
     case 'date_time':
       return dateTime.toText!(value as string | Moment, field as Field, context.zone) as string
     case 'choice':
-      return optionName(field, value as string, context)
+      return optionName(field, value as string)
     case 'choices':
-      return (value as string[]).map(each => optionName(field, each, context))
+      return (value as string[]).map(each => optionName(field, each))
     default:
       return value as Out
   }
@@ -171,14 +163,14 @@ export function valueIn(field: Kinded, node: Node, context: Context, had?: unkno
     }
     case 'choice': {
       const text = wordsOf(node)
-      const id = text === undefined ? undefined : optionIn(field, text, context)
+      const id = text === undefined ? undefined : optionIn(field, text)
       return id ? { value: id } : { problem: `"${text ?? ''}" isn't one of the choices of "${field.name}".` }
     }
     case 'choices': {
       const ids: string[] = []
       for (const each of itemsOf(node)) {
         const text = wordsOf(each)
-        const id = text === undefined ? undefined : optionIn(field, text, context)
+        const id = text === undefined ? undefined : optionIn(field, text)
         if (!id) return { problem: `"${text ?? ''}" isn't one of the choices of "${field.name}".` }
         ids.push(id)
       }

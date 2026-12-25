@@ -297,7 +297,13 @@ onBothEngines('an install from before names were spelled the American way', db =
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0018-spelling', '0019-boards', '0020-names-in-one-language', '0021-downloads', '0022-language-files'])
+      .where('name', 'in', [
+        '0018-spelling',
+        '0019-boards',
+        '0020-names-in-one-language',
+        '0021-downloads',
+        '0022-language-files',
+      ])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())
