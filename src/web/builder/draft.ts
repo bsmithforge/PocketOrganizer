@@ -2,7 +2,6 @@
 
 import type { CalendarDate } from '../../shared/calendar.ts'
 import { number } from '../../shared/fields/number.ts'
-import type { Translations } from '../../shared/translations.ts'
 import {
   canRun,
   type EntryType,
@@ -26,7 +25,6 @@ export interface Draft {
   languages: boolean
   /** Empty for a new type, which starts in the default language. */
   language: string
-  translations: Translations
   sending: boolean
   channels: DraftChannel[]
   calendar: boolean
@@ -102,7 +100,6 @@ export const draftOf = ({
   guidance,
   languages,
   language,
-  translations,
   sending,
   channels,
   calendar,
@@ -112,7 +109,7 @@ export const draftOf = ({
   fields,
 }: EntryType): Draft => ({
   ...{ key, name, plural, icon, color, private: closed, guidance },
-  ...{ languages, language, translations, sending, channels, calendar, dates, fields },
+  ...{ languages, language, sending, channels, calendar, dates, fields },
   ...(lanes ? { lanes } : {}),
   ...(languageFiles ? { languageFiles } : {}),
 })

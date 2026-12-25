@@ -254,7 +254,6 @@ Adds a type.
   - `guidance`: text of up to 10,000 characters, optional. Advice for whoever writes the entries.
   - `languages`: true or false, optional. Whether its entries are written in several languages.
   - `language`: text, optional. The code of the language it is written in first. The default language if left out.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `sending`: true or false, optional. Whether its entries are sent somewhere, with a grid of where each one goes.
   - `channels`: a list of objects, optional. Where its entries usually go, in order.
     - `id`: text. The ID of a channel.
@@ -292,7 +291,6 @@ Changes a type. Send every field it should have, because one that is left out is
   - `guidance`: text of up to 10,000 characters, optional.
   - `languages`: true or false, optional. Whether its entries are written in several languages.
   - `language`: text, optional. The code of the language it is written in first. The default language if left out.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `sending`: true or false, optional. Whether its entries are sent somewhere, with a grid of where each one goes.
   - `channels`: a list of objects, optional. Where its entries usually go, in order.
     - `id`: text. The ID of a channel.
@@ -770,7 +768,6 @@ Saves a view. Sharing it is for those who may change entries of that type.
   - `name`: text of up to 100 characters.
   - `shared`: true or false, optional, usually `false`. With everyone who can see the type.
   - `shape`: [ShapeInput](#shapeinput), optional.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
 - **Gives:** [View](#view) (201)
 
 #### `PATCH /views/{id}`
@@ -783,7 +780,6 @@ Changes a view.
   - `name`: text of up to 100 characters, optional.
   - `shared`: true or false, optional.
   - `shape`: [ShapeInput](#shapeinput), optional.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
 - **Gives:** [View](#view) (200)
 
 #### `DELETE /views/{id}`
@@ -828,7 +824,6 @@ Adds a channel.
 - **For:** Those with the permission "types".
 - **Takes:** an object
   - `name`: text of up to 100 characters.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `languages`: a list of text of up to 40 characters, optional. The codes of the languages it takes. Empty for all of them.
   - `formatted`: true or false, optional, usually `true`. Whether it takes formatted text, or only plain text.
 - **Gives:** [Channel](#channel) (201)
@@ -841,7 +836,6 @@ Changes a channel, removes it or brings it back. Anything left out stays as it i
 - **Takes:** an object
   - `marker`: a whole number. From your copy of it. Refused if someone changed it since.
   - `name`: text of up to 100 characters, optional.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `languages`: a list of text of up to 40 characters, optional. The codes of the languages it takes. Empty for all of them.
   - `formatted`: true or false, optional. Whether it takes formatted text, or only plain text.
   - `removed`: true or false, optional. Hides it, with everything kept. False brings it back.
@@ -1236,7 +1230,6 @@ Who did what, the newest first. Only about what you can see.
 
 - `id`: text.
 - `name`: text.
-- `translations`: [Translations](#translations).
 - `languages`: a list of text. The codes of the languages it takes. Empty for all of them.
 - `formatted`: true or false. Whether it takes formatted text, or only plain text.
 - `removed`: true or false. Hidden, with everything kept.
@@ -1364,13 +1357,11 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `running`: true or false, optional. Each new value is added with its date.
 - `perLanguage`: true or false. Whether each language has its own value.
 - `shared`: true or false. Whether it goes out with what is sent.
-- `translations`: [Translations](#translations), optional.
 - `default`: anything, optional. What a new entry starts with.
 - `options`: a list of objects, optional.
   - `id`: text.
   - `name`: text.
   - `hidden`: true or false.
-  - `translations`: [Translations](#translations), optional.
 - `unit`: text, optional.
 - `to`: a list of text, optional. The types a link can point to. Empty means any.
 - `many`: true or false, optional.
@@ -1388,7 +1379,6 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `inList`: true or false, optional, usually `false`. A starting column in lists.
 - `hidden`: true or false, optional, usually `false`. Takes it off entries, with its values kept.
 - `running`: true or false, optional, usually `false`. Each new value is added with its date.
-- `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
 - `perLanguage`: true or false, optional. Whether each language has its own value. Long text does unless you say otherwise. Always for the title, and never for a field that keeps every value.
 - `shared`: true or false, optional. Whether it goes out with what is sent. A new field of a type that sends does, apart from email and phone.
 - `default`: anything, optional. What a new entry starts with. "now" for the day or moment it is added.
@@ -1396,7 +1386,6 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `id`: text, optional.
   - `name`: text of up to 100 characters.
   - `hidden`: true or false, optional, usually `false`.
-  - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
 - `unit`: text of up to 20 characters, optional.
 - `to`: a list of text, optional. The types a link can point to, by ID. Empty for any.
 - `many`: true or false, optional. Whether a link or a file field can hold several.
@@ -1961,7 +1950,6 @@ It is an object with an object with text under each name under each name.
 - `guidance`: text.
 - `languages`: true or false. Whether its entries are written in several languages.
 - `language`: text. The code of the language it is written in first.
-- `translations`: [Translations](#translations).
 - `sending`: true or false. Whether its entries are sent somewhere, with a grid of where each one goes.
 - `channels`: a list of objects. Where its entries usually go, in order.
   - `id`: text.
@@ -2018,7 +2006,6 @@ It is an object with an object with text under each name under each name.
 - `name`: text.
 - `shared`: true or false.
 - `shape`: [Shape](#shape).
-- `translations`: [Translations](#translations).
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `by`: [Person](#person).
 - `canChange`: true or false.

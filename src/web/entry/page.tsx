@@ -9,7 +9,6 @@ import { can } from '../../shared/access.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { Grid } from '../../shared/sending.ts'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType, Field } from '../../shared/types.ts'
 import { ask, queries } from '../api.ts'
 import { type Next, stepsField } from '../card/content.ts'
@@ -26,7 +25,7 @@ import { CopyNote } from './duplicate.tsx'
 import { Face } from './face.tsx'
 import type { FormState } from './fields.tsx'
 import { useFromFile } from './from-file.tsx'
-import { LanguageSwitch, typeIn, useEntryIn } from './languages.tsx'
+import { LanguageSwitch, useEntryIn } from './languages.tsx'
 import { focusBack } from './line.tsx'
 import { inLines, Lines } from './lines.tsx'
 import { More } from './menu.tsx'
@@ -59,10 +58,9 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isFirst = !language || language === type.language
-  const shown = isFirst ? type : typeIn(type, language)
-  const fields = shown.fields
+  const fields = type.fields
   const title = fields.find(each => each.title)!
-  const steps = stepsField(shown)
+  const steps = stepsField(type)
   const main = mainText(fields)
   const texts = fields.filter(
     each => !each.hidden && (each.kind === 'long_text' || (each.kind === 'rich_text' && each.id !== main?.id)),
@@ -79,12 +77,12 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
     enabled: Boolean(type.sending && entry && !trashed),
   })
   const before = saving ? saving.saver.finish : async () => true
-  const fromFile = useFromFile({ entry, type: shown, language, before, onChanged })
+  const fromFile = useFromFile({ entry, type, language, before, onChanged })
   const shownValue = (field: Field) => (field.running ? form.newest(field.id).value : current(form.draft, field.id))
   const name = String(current(form.draft, title.id) ?? '') || (entry?.title ?? '')
   const isBare =
     fields.every(each => each.title || isEmpty(shownValue(each))) && extrasOf(form.draft).every(([, value]) => !value)
-  const advice = isBare ? translated(type, 'guidance', language) : undefined
+  const advice = isBare ? type.guidance : undefined
 
   const reach = (field: Field) => {
     if (field.kind === 'long_text' || field.kind === 'rich_text') {
@@ -159,7 +157,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
       {trashed && entry && <InTrash type={type} entry={entry} />}
       <article {...panel('box', '@container flex flex-col gap-7 px-5 py-6 sm:px-9 sm:py-9')} data-entry>
         <Face
-          type={shown}
+          type={type}
           entry={{
             values: Object.fromEntries(type.fields.map(each => [each.key, shownValue(each)])),
             linked: form.linked,
@@ -192,11 +190,11 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
             )
           }
         />
-        {canWrite && !trashed && <Catch type={shown} form={form} {...(entry ? { onFile: fromFile.open } : {})} />}
+        {canWrite && !trashed && <Catch type={type} form={form} {...(entry ? { onFile: fromFile.open } : {})} />}
         {canWrite && !trashed && fromFile.dialog}
         {isFirst ? (
           <Lines
-            type={shown}
+            type={type}
             form={form}
             canWrite={canWrite}
             entry={entry}
@@ -213,7 +211,6 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
               <Pairs
                 entry={entry}
                 type={type}
-                shown={shown}
                 language={language!}
                 form={form}
                 canWrite={canWrite && !trashed}
@@ -225,7 +222,7 @@ export function EntryPage({ type, language, entry, form, canWrite, saving, log, 
         {type.sending && entry && !trashed && (
           <div data-slot="where-it-goes">
             <Suspense>
-              <SendGrid type={shown} entry={entry} reach={reaching} {...(saving ? { before } : {})} />
+              <SendGrid type={type} entry={entry} reach={reaching} {...(saving ? { before } : {})} />
             </Suspense>
           </div>
         )}

@@ -28,7 +28,7 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
   const rows = await db
     .selectFrom('types')
     .select(['id', 'key', 'name', 'plural', 'icon', 'color', 'private', 'fields', 'guidance', 'languages', 'language'])
-    .select(['translations', 'sending', 'channels', 'calendar', 'dates', 'lanes', 'language_files', 'marker'])
+    .select(['sending', 'channels', 'calendar', 'dates', 'lanes', 'language_files', 'marker'])
     .where('brand_id', '=', brand)
     .$if(id !== undefined, query => query.where('id', '=', id!))
     .orderBy('id')
@@ -44,7 +44,6 @@ export async function listTypes(db: Database, brand: string, id?: string): Promi
     calendar: each.calendar === 1,
     dates: readJson(each.dates),
     fields: readJson(each.fields),
-    translations: readJson(each.translations),
   }))
 }
 
@@ -100,7 +99,6 @@ export async function addType(
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
       lanes: type.lanes ?? null,
-      translations: JSON.stringify(type.translations),
       // A type can link to itself before it has an ID.
       fields: JSON.stringify(type.fields).replaceAll('"self"', JSON.stringify(id)),
       title_field: titleOf(type.fields),
@@ -130,7 +128,6 @@ export async function changeType(
       calendar: type.calendar ? 1 : 0,
       dates: JSON.stringify(type.dates),
       lanes: type.lanes ?? null,
-      translations: JSON.stringify(type.translations),
       fields: JSON.stringify(fields),
       title_field: titleOf(fields),
       marker: marker + 1,

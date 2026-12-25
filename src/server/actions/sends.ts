@@ -116,7 +116,7 @@ export async function markSent(
         field: 'copied',
         message: 'This changed after it was copied. Copy it again.',
       })
-    const missing = missingIn(type, entry, language)
+    const missing = missingIn(type, entry)
     if (missing.length && !input.anyway)
       throw new Refused(
         ...(missing.map(each => ({

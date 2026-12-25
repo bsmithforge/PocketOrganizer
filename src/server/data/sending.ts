@@ -10,14 +10,13 @@ import { readJson } from './tables.ts'
 export async function listChannels(db: Database, brand: string): Promise<Channel[]> {
   const rows = await db
     .selectFrom('channels')
-    .select(['id', 'name', 'translations', 'languages', 'formatted', 'marker', 'removed_at'])
+    .select(['id', 'name', 'languages', 'formatted', 'marker', 'removed_at'])
     .where('brand_id', '=', brand)
     .orderBy('id')
     .execute()
   return rows.map(each => ({
     id: each.id,
     name: each.name,
-    translations: readJson(each.translations),
     languages: readJson(each.languages),
     formatted: each.formatted === 1,
     removed: each.removed_at !== null,
@@ -25,10 +24,9 @@ export async function listChannels(db: Database, brand: string): Promise<Channel
   }))
 }
 
-type Content = Pick<Channel, 'name' | 'translations' | 'languages' | 'formatted'>
-const columns = ({ name, translations, languages, formatted }: Content) => ({
+type Content = Pick<Channel, 'name' | 'languages' | 'formatted'>
+const columns = ({ name, languages, formatted }: Content) => ({
   name,
-  translations: JSON.stringify(translations),
   languages: JSON.stringify(languages),
   formatted: formatted ? 1 : 0,
 })

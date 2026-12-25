@@ -3,9 +3,7 @@
 import { type ReactElement, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Channel } from '../../shared/sending.ts'
-import type { Translations } from '../../shared/translations.ts'
 import { queries, send } from '../api.ts'
-import { useOtherLanguages } from '../entry/languages.tsx'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../parts/dialog.tsx'
 import { Form, TextField } from '../parts/form.tsx'
 import { SwitchRow } from '../parts/switch-row.tsx'
@@ -21,7 +19,6 @@ export function useTakes(channel: Channel) {
 
 interface ChannelInput {
   name: string
-  translations: Translations
   languages: string[]
   formatted: boolean
 }
@@ -52,7 +49,6 @@ export function ChannelDialog({
 }) {
   const { t } = useTranslation()
   const { languages } = useMe()
-  const others = useOtherLanguages()
   const [open, setOpen] = useState(false)
   const [taken, setTaken] = useState(channel?.languages ?? [])
   const [formatted, setFormatted] = useState(channel?.formatted ?? true)
@@ -77,12 +73,10 @@ export function ChannelDialog({
           fields={['name']}
           inDialog
           submit={channel ? t('save') : t('channels.addButton')}
-          onSend={async ({ name = '', ...rest }) => {
-            // An empty one is sent too, because that is how a translation is taken away.
-            const translations = Object.fromEntries(others.map(code => [code, { name: rest[`name.${code}`] ?? '' }]))
+          onSend={async ({ name = '' }) => {
             // Every language is the same as none: it takes them all, also those added later.
             const limited = taken.length === languages.length ? [] : taken
-            const saved = await saveChannel({ name, translations, languages: limited, formatted }, channel)
+            const saved = await saveChannel({ name, languages: limited, formatted }, channel)
             setOpen(false)
             onSaved?.(saved)
           }}
@@ -95,17 +89,6 @@ export function ChannelDialog({
             maxLength={100}
             autoComplete="off"
           />
-          {others.map(code => (
-            <TextField
-              key={code}
-              name={`name.${code}`}
-              label={t('names.in', { name: t('channels.name'), language: languageName(code) })}
-              defaultValue={channel?.translations[code]?.name}
-              lang={code}
-              maxLength={100}
-              autoComplete="off"
-            />
-          ))}
           {languages.length > 1 && (
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-1 text-sm font-medium">{t('channels.languages')}</legend>

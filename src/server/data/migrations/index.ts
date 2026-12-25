@@ -20,8 +20,9 @@ import * as sentCells from './0016-sent-cells.ts'
 import * as calendar from './0017-calendar.ts'
 import * as spelling from './0018-spelling.ts'
 import * as boards from './0019-boards.ts'
-import * as downloads from './0020-downloads.ts'
-import * as languageFiles from './0021-language-files.ts'
+import * as oneName from './0020-names-in-one-language.ts'
+import * as downloads from './0021-downloads.ts'
+import * as languageFiles from './0022-language-files.ts'
 
 export const migrations: Record<string, Migration> = {
   '0001-start': start,
@@ -43,6 +44,7 @@ export const migrations: Record<string, Migration> = {
   '0017-calendar': calendar,
   '0018-spelling': spelling,
   '0019-boards': boards,
-  '0020-downloads': downloads,
-  '0021-language-files': languageFiles,
+  '0020-names-in-one-language': oneName,
+  '0021-downloads': downloads,
+  '0022-language-files': languageFiles,
 }

@@ -37,8 +37,8 @@ const put = (db: Database, name: string, value: unknown = {}) =>
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
   // The home screens, the settings, the languages, the translations, sending, the calendar and boards came after
   // history, so they go first.
-  if (names.includes('0021-language-files')) await db.schema.alterTable('types').dropColumn('language_files').execute()
-  if (names.includes('0020-downloads')) await db.schema.dropTable('downloads').execute()
+  if (names.includes('0022-language-files')) await db.schema.alterTable('types').dropColumn('language_files').execute()
+  if (names.includes('0021-downloads')) await db.schema.dropTable('downloads').execute()
   if (names.includes('0019-boards')) await dropBoards(db)
   if (names.includes('0017-calendar')) {
     await db.schema.dropIndex('sends_at').execute()
@@ -87,8 +87,9 @@ const ofHome = [
   '0017-calendar',
   '0018-spelling',
   '0019-boards',
-  '0020-downloads',
-  '0021-language-files',
+  '0020-names-in-one-language',
+  '0021-downloads',
+  '0022-language-files',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -296,7 +297,7 @@ onBothEngines('an install from before names were spelled the American way', db =
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0018-spelling', '0019-boards', '0020-downloads', '0021-language-files'])
+      .where('name', 'in', ['0018-spelling', '0019-boards', '0020-names-in-one-language', '0021-downloads', '0022-language-files'])
       .execute()
     expect(await checkVersion(db())).toBe('old')
     await update(db())

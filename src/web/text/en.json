@@ -1122,12 +1122,6 @@
   },
   "names": {
     "title": "In other languages",
-    "hint": "What this type, its fields and their options are called in each language. Where one is left empty, the {{name}} name is shown.",
-    "summary": "Names in {{language}}: {{filled}} of {{total}}",
-    "one": "One of them",
-    "several": "Several",
-    "help": "Help for {{name}}",
-    "option": "{{option}}, an option of {{name}}",
     "in": "{{name}} in {{language}}"
   },
   "languages": {

@@ -4,7 +4,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { translated } from '../../shared/translations.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { View } from '../../shared/views.ts'
 import { useAllViews, useTypes } from '../api.ts'
@@ -45,7 +44,7 @@ function Small({ type, view }: { type: EntryType; view: View }) {
   const parts = useParts(type)
   const field = type.fields.find(each => each.id === board?.field && each.kind === 'choice')
   const canMove = type.level === 'edit' && field !== undefined && !field.running
-  const name = translated(view, 'name', undefined)
+  const name = view.name
   const values = (field?.options ?? []).filter(each => !each.hidden).map(each => each.id)
   const laneName = (value: string | null) =>
     value === null ? t('board.unassigned') : (field?.options?.find(each => each.id === value)?.name ?? '')

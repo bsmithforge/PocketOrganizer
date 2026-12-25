@@ -4,7 +4,6 @@ import { type Access, atLeast, can, type Level, levelOn } from '../../shared/acc
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import type { TypeChannel } from '../../shared/sending.ts'
-import { checkTranslations, mergeTranslations, type Translations } from '../../shared/translations.ts'
 import type { EntryType, LanguageFiles } from '../../shared/types.ts'
 import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
@@ -42,7 +41,6 @@ export interface TypeInput {
   guidance: string
   languages?: boolean | undefined
   language?: string | undefined
-  translations?: Translations | undefined
   sending?: boolean | undefined
   /** "since: null" also gives a channel to the entries that are there already. */
   channels?: { id: string; since?: null | undefined }[] | undefined
@@ -148,7 +146,6 @@ export const circumstances = (db: Db, person: Person, type?: StoredType, sending
   types: person.types.map(each => each.id).filter(each => levelFor(person, each) !== 'none'),
   usedOptions: (field: StoredField) => usedOptions(db, type!.id, field),
   zone: person.brand.timeZone,
-  languages: person.brand.languages,
   sending,
 })
 
@@ -241,7 +238,6 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       circumstances(db, person, undefined, input.sending ?? false),
     )
     const language = await checkLanguage(db, person, input.language)
-    const translations = checkTranslations(input.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, input.channels)
     const dated = checkDates(input.dates, input.fields, fields)
     const laned = checkLanes(input.lanes, input.fields, fields, undefined)
@@ -249,7 +245,6 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
     refuse([
       ...checkNames(person, input, others),
       ...language,
-      ...translations,
       ...channels.problems,
       ...problems,
       ...dated.problems,
@@ -265,7 +260,6 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
       languages: input.languages ?? false,
       language: input.language ?? person.brand.language,
-      translations: mergeTranslations({}, input.translations),
       sending: input.sending ?? false,
       channels: channels.channels,
       calendar: input.calendar ?? false,
@@ -298,7 +292,6 @@ export async function editType(
       each.to ? { ...each, to: each.to.map(to => (to === 'self' ? id : to)) } : each,
     )
     const language = await checkLanguage(db, person, change.language, before)
-    const translated = checkTranslations(change.translations, person.brand.languages, 'translations')
     const channels = await checkChannels(db, person, change.channels, before)
     const dated = checkDates(change.dates, change.fields, fields, before.dates)
     const laned = checkLanes(change.lanes, change.fields, fields, before.lanes)
@@ -306,7 +299,6 @@ export async function editType(
     refuse([
       ...checkNames(person, change, others),
       ...language,
-      ...translated,
       ...channels.problems,
       ...checked.problems,
       ...dated.problems,
@@ -318,7 +310,6 @@ export async function editType(
       languageFiles: _files,
       ...given
     } = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined))
-    const translations = mergeTranslations(before.translations, change.translations)
     const { lanes: _had, languageFiles: _hadFiles, ...kept } = before
     const after: StoredType = {
       ...kept,
@@ -326,7 +317,6 @@ export async function editType(
       ...(laned.lanes ? { lanes: laned.lanes } : {}),
       ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
       fields,
-      translations,
       channels: channels.channels,
       dates: dated.dates,
       marker,

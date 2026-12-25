@@ -211,8 +211,9 @@ describe('backups', () => {
       '0017-calendar',
       '0018-spelling',
       '0019-boards',
-      '0020-downloads',
-      '0021-language-files',
+      '0020-names-in-one-language',
+      '0021-downloads',
+      '0022-language-files',
     ]
     await migration.where('name', 'in', ended).execute()
     const backup = await makeBackup(folder)

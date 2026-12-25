@@ -3,7 +3,6 @@
 import type { Level } from './access.ts'
 import type { CalendarDate } from './calendar.ts'
 import type { TypeChannel } from './sending.ts'
-import type { Translations } from './translations.ts'
 
 /** Every kind of field. The order is the one people choose from. */
 export const kinds = [
@@ -31,8 +30,6 @@ export interface Option {
   name: string
   /** Removed, but still shown on entries that use it. */
   hidden: boolean
-  /** Its name in other languages. */
-  translations?: Translations
 }
 
 export interface Field {
@@ -56,8 +53,6 @@ export interface Field {
   perLanguage: boolean
   /** Whether it goes out with what is sent, and with entries that link here. */
   shared: boolean
-  /** Its name and help in other languages. */
-  translations?: Translations
 
   // The rest only exist for some kinds. See settingsOf.
   /** What a new entry starts with. For dates, "now" means the day or moment it is added. */
@@ -130,8 +125,6 @@ export interface EntryType {
   languages: boolean
   /** The code of the language it was first written in, such as "en". Without languages, its only one. */
   language: string
-  /** Its names and guidance in other languages. These can be there also while it has no languages. */
-  translations: Translations
   /** Whether its entries are sent somewhere, with a grid of where each one goes. */
   sending: boolean
   /** Where its entries usually go, in order. */

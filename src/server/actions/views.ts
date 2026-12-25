@@ -2,7 +2,6 @@
 
 import { can } from '../../shared/access.ts'
 import { Refused } from '../../shared/errors.ts'
-import { checkTranslations, mergeTranslations, type Translations } from '../../shared/translations.ts'
 import { mostOf, type Shape, type View } from '../../shared/views.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { type Action, record } from '../data/activity.ts'
@@ -13,14 +12,13 @@ import * as stored from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { seenTypes } from './entries.ts'
 import { checkShape } from './find.ts'
-import { findType, isLanes, refuse } from './types.ts'
+import { findType, isLanes } from './types.ts'
 
 interface NewView {
   type: string
   name: string
   shared: boolean
   shape: Shape
-  translations?: Translations | undefined
 }
 
 /** What everyone has takes more than being able to look. Those who define types look after it too. */
@@ -100,12 +98,11 @@ function needsToShare(person: Person, type: string) {
 export async function makeView(
   { db }: Tools,
   person: Person,
-  { type: id, translations, ...input }: NewView,
+  { type: id, ...input }: NewView,
   details: Record<string, string> = {},
 ): Promise<View> {
   return save(db, async db => {
     const type = await findType(db, person, id, 'view')
-    refuse(checkTranslations(translations, person.brand.languages, 'translations'))
     if (input.shared) needsToShare(person, id)
     const { shape } = await checkShape(db, person, type, input.shape)
     const all = await stored.listViews(db, person.brand.id, { person: person.id, types: [id] })
@@ -114,7 +111,6 @@ export async function makeView(
     const made = await stored.addView(db, person.brand.id, person.id, id, {
       ...input,
       shape,
-      translations: mergeTranslations({}, translations),
     })
     await record(db, { ...about(person, made, 'view_added', id), details: { type: id, ...details } })
     return (await showViews(db, person, [await find(db, person, made)]))[0]!
@@ -130,16 +126,14 @@ export async function editView(
   return save(db, async db => {
     const before = await find(db, person, id)
     needsToChange(person, before)
-    refuse(checkTranslations(change.translations, person.brand.languages, 'translations'))
-    const translations = mergeTranslations(before.translations, change.translations)
     const { name = before.name, shared = before.shared, marker } = change
     if (shared && !before.shared) needsToShare(person, before.type)
     const type = await findType(db, person, before.type, 'view')
     const shape = change.shape ? (await checkShape(db, person, type, change.shape)).shape : before.shape
-    if (!(await stored.changeView(db, person.brand.id, { ...before, name, shared, shape, translations, marker })))
+    if (!(await stored.changeView(db, person.brand.id, { ...before, name, shared, shape, marker })))
       throw new Refused({ code: 'changed', message: 'Someone else has just changed this view. Look again first.' })
     await record(db, about(person, id, 'view_changed', before.type))
-    const after = { ...before, name, shared, shape, translations, marker: marker + 1 }
+    const after = { ...before, name, shared, shape, marker: marker + 1 }
     return (await showViews(db, person, [after]))[0]!
   })
 }

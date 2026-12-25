@@ -29,7 +29,6 @@ import { type Draft, draftOf, isNew, moved, newField, pluralOf, toSend } from '.
 import { FieldRow } from './field-row.tsx'
 import { kindIcons } from './kinds.tsx'
 import { TypeLanguages } from './languages.tsx'
-import { TypeNames } from './names.tsx'
 import { Preview } from './preview.tsx'
 import { Removed } from './removed.tsx'
 import { Repeated } from './repeated.tsx'
@@ -327,8 +326,6 @@ export function Builder({
           onChange={key => change({ key })}
         />
       </section>
-
-      <TypeNames draft={draft} onChange={change} onField={changeField} />
 
       {(dirty || !saved) && (
         <div {...panel('bar')}>

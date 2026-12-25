@@ -8,21 +8,19 @@ import { about } from './about.ts'
 import { listOf, view } from './answers.ts'
 import { readBody, readQuery } from './input.ts'
 import type { SignedIn } from './people.ts'
-import { marker, name, shape, translationsOf } from './shapes.ts'
+import { marker, name, shape } from './shapes.ts'
 
 const newShape = z.strictObject({
   type: z.string().describe('The ID of a type'),
   name,
   shared: z.boolean().default(false).describe('With everyone who can see the type'),
   shape: shape.prefault({}),
-  translations: translationsOf({ name: 100 }),
 })
 const changeShape = z.strictObject({
   marker,
   name: name.optional(),
   shared: z.boolean().optional(),
   shape: shape.optional(),
-  translations: translationsOf({ name: 100 }),
 })
 
 const viewsQuery = z.strictObject({ type: z.string().optional().describe('The ID of a type') })
