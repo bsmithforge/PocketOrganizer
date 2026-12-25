@@ -189,7 +189,7 @@ Changing a field, moving to the trash, and marking as sent can be done for up to
 | Table | Change |
 |---|---|
 | `languages` | New. Name, code, order, removed |
-| `channels` | New. Name, icon, order, the languages it takes, formatted or plain text, removed |
+| `channels` | New. Name, the languages it takes, formatted or plain text, removed. The icon and order planned here were left out in step 4, and each type orders its own channels |
 | `types` | The three switches, usual channels, and which of its dates count |
 | `releases` | New. Entry, language, channel, going or not, planned day and perhaps a time, hold, the channel's own text, marker |
 | `sends` | New. Release, when, who, link, note, the exact copy |
