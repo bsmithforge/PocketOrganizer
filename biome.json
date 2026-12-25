@@ -1,7 +1,17 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!!**/dist", "!test/content", "!package-lock.json", "!**/*.svg", "!**/*.md"] },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!test/content",
+      "!package-lock.json",
+      "!**/*.svg",
+      "!**/*.md",
+      "!test/folders/samples/**/files"
+    ]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 120 },
   "javascript": {
     "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "arrowParentheses": "asNeeded" }
