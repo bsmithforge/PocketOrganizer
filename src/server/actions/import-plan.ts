@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { setImmediate as othersTurn } from 'node:timers/promises'
 import type { FileChange, FileUnknown } from '../../shared/as-file.ts'
+import type { Linked } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import type { ImportChoices, ImportIs } from '../../shared/imports.ts'
 import { freeKey, isEntryKey, makeKey } from '../../shared/keys.ts'
@@ -29,6 +30,7 @@ import { filesFor } from './files.ts'
 import { heldWith } from './held.ts'
 import { type FolderParts, folderParts } from './import-as-is.ts'
 import { type Bundle, type EntryFile, isId, openBundle } from './import-read.ts'
+import { checkRest, type RestOf } from './import-rest.ts'
 import { type PlannedPlace, type PlannedType, planPlace, planTypes, type Unreadable } from './import-types.ts'
 
 /** One file of an entry. */
@@ -165,8 +167,15 @@ export async function planImport(
     if (title !== undefined) entry.title = title
   }
   const fresh = entries.filter(each => each.is === 'added')
+  // Every entry about to come in, by its ID and its name, which their links may lead to, as bringing them in has them.
+  const arriving = new Map<string, Linked>()
+  for (const each of fresh) {
+    const type = (each.type.here ?? each.type.made?.type)!
+    const linked = { id: each.id, type: type.id, title: '', trashed: false }
+    arriving.set(each.id, linked).set(`${type.key}/${each.key}`, linked)
+  }
   for (let i = 0; i < fresh.length; i += batch) {
-    await checkNew(db, ahead, fresh.slice(i, i + batch), files)
+    await checkNew(db, ahead, fresh.slice(i, i + batch), files, arriving)
     await othersTurn()
     if (Date.now() > until) throw tooLong()
   }
@@ -432,7 +441,13 @@ async function readChanged(
  * New entries, read through the same reader as any file, with each value checked as a file's is. What only the
  * database can say, such as whether a linked entry may be seen, is checked when they come in.
  */
-async function checkNew(db: Database, person: Person, entries: PlannedEntry[], files: Map<string, string>) {
+async function checkNew(
+  db: Database,
+  person: Person,
+  entries: PlannedEntry[],
+  files: Map<string, string>,
+  arriving: Map<string, Linked>,
+) {
   const read = entries.map(entry => {
     const type = (entry.type.here ?? entry.type.made?.type)!
     return {
@@ -456,9 +471,14 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
       ...(await entriesNamed(db, person.brand.id, { ids: ids.slice(i, i + 1000), names: names.slice(i, i + 1000) })),
     )
   const seen = found.filter(each => levelFor(person, each.type) !== 'none')
+  const linked = new Map<string, Linked>()
+  for (const { id, name, type, trashed } of seen)
+    linked.set(id, { id, type, title: '', trashed }).set(name, linked.get(id)!)
+  for (const each of asked) if (arriving.has(each)) linked.set(each, arriving.get(each)!)
   // The files their file fields name that are here already. Those coming in the zip are in `files`.
   const coming = new Set(files.values())
   const named: { entry: PlannedEntry; problem: Problem; ids: string[] }[] = []
+  const rest: RestOf[] = []
   for (const { entry, type, parts } of read)
     for (const [i, { file, parts: part }] of parts.entries()) {
       const where = (each: Problem) => inFile(entry, file, each)
@@ -496,14 +516,21 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
           }),
         )
       const ids = new Map(file.known)
-      for (const each of seen) {
-        ids.set(each.id, each.id)
-        ids.set(each.name, each.id)
-      }
+      for (const [name, each] of linked) ids.set(name, each.id)
       const context: Context = {
         ...{ zone: person.brand.timeZone, code, first: type.language, names: new Map(), ids, files: new Map() },
         ...{ fromZip: files, left: file.left, ...(file.shown ? { shown: file.shown } : {}) },
       }
+      // Its fields of its own, its log and where it goes are read as bringing it in reads them.
+      if (!entry.type.folder && (part.extra || part.log || part.releases))
+        rest.push({
+          entry,
+          type,
+          parts: part,
+          context,
+          first: i === 0,
+          mistake: each => entry.mistakes.push(where(each)),
+        })
       const values: Record<string, unknown> = {}
       for (const [id, node] of part.fields) {
         const field = type.fields.find(each => each.id === id)!
@@ -538,4 +565,17 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
   // A file that is hidden from this person gets the same answer as one that isn't there, as bringing it in gives.
   const may = new Set(await filesFor(db, person, [...new Set(named.flatMap(each => each.ids))]))
   for (const { entry, problem, ids } of named) if (!ids.every(each => may.has(each))) entry.mistakes.push(problem)
+
+  // The rest, and each note as the log's own save checks it, with what was looked up above. A type the zip makes is
+  // theirs.
+  const made = [...new Set(entries.flatMap(each => (each.type.made ? [each.type.made.type.id] : [])))]
+  const maker: Person = {
+    ...person,
+    types: [...person.types, ...made.map(id => ({ id, private: true }))],
+    access: {
+      ...person.access,
+      types: { ...person.access.types, ...Object.fromEntries(made.map(id => [id, 'edit'])) },
+    },
+  }
+  await checkRest(db, maker, rest, { linked: [linked, arriving], coming })
 }

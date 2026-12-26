@@ -248,7 +248,9 @@ onBothEngines('entries', db => {
     expect(await actions(db())).toEqual(['entry_added'])
     // Nobody can look up the entry of someone else this way.
     const jo = await invite('Jo', editor)
-    expect((await jo.ask('POST', '/entries', { type: type.id, values: { name: 'A' }, once })).status).not.toBe(201)
+    const refused = await jo.ask('POST', '/entries', { type: type.id, values: { name: 'A' }, once })
+    expect([refused.status, refused.codes]).toEqual([409, ['already_exists once']])
+    expect(await titles(owner, type)).toEqual(['A'])
   })
 
   test('can be changed by two people, who never undo what the other one did', async () => {

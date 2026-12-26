@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { PGlite } from '@electric-sql/pglite'
-import { type Dialect, PGliteDialect, PostgresDialect, sql } from 'kysely'
+import { type CompiledQuery, type DatabaseConnection, type Dialect, PGliteDialect, PostgresDialect, sql } from 'kysely'
 import { Migrator } from 'kysely/migration'
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe } from 'vitest'
@@ -34,6 +34,44 @@ async function openPostgres(): Promise<{ dialect: Dialect; done: () => Promise<v
   }
 }
 
+/** The most values that one query took since this was last asked. A list asked for in one go takes one for each. */
+let mostValues = 0
+export function mostValuesInOneQuery() {
+  const most = mostValues
+  mostValues = 0
+  return most
+}
+
+/** Forwards everything to what it wraps, as the methods of the class it is expect. */
+const forward = <T extends object>(target: T, name: string | symbol) => {
+  const value = Reflect.get(target, name)
+  return typeof value === 'function' ? value.bind(target) : value
+}
+
+/** The same database, noting how many values each query takes. */
+function counted(dialect: Dialect): Dialect {
+  const watched = (connection: DatabaseConnection) =>
+    new Proxy(connection, {
+      get: (target, name) =>
+        name === 'executeQuery'
+          ? (query: CompiledQuery) => {
+              mostValues = Math.max(mostValues, query.parameters.length)
+              return target.executeQuery(query)
+            }
+          : forward(target, name),
+    })
+  return {
+    createAdapter: () => dialect.createAdapter(),
+    createIntrospector: db => dialect.createIntrospector(db),
+    createQueryCompiler: () => dialect.createQueryCompiler(),
+    createDriver: () =>
+      new Proxy(dialect.createDriver(), {
+        get: (target, name) =>
+          name === 'acquireConnection' ? async () => watched(await target.acquireConnection()) : forward(target, name),
+      }),
+  }
+}
+
 /** Brings a database up to date, or only as far as an older version took it. */
 async function makeReady(db: Database, upTo?: string) {
   if (!upTo) return update(db)
@@ -46,7 +84,7 @@ export function onBothEngines(name: string, tests: (db: () => Database) => void,
   describe(`${name} (SQLite)`, () => {
     let db: Database
     beforeEach(async () => {
-      db = connect(new NodeSqliteDialect(new DatabaseSync(':memory:')))
+      db = connect(counted(new NodeSqliteDialect(new DatabaseSync(':memory:'))))
       await makeReady(db, upTo)
       return () => db.destroy()
     })
@@ -57,7 +95,7 @@ export function onBothEngines(name: string, tests: (db: () => Database) => void,
     let db: Database, done: () => Promise<void>
     beforeAll(async () => {
       const opened = await openPostgres()
-      db = connect(opened.dialect)
+      db = connect(counted(opened.dialect))
       done = opened.done
     }, 60_000)
     beforeEach(async () => {

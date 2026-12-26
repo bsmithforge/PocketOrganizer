@@ -48,15 +48,13 @@ export async function sayPast(
     if (!chosen.length || !entries.length) continue
     const here = stored(type)
     const when = whenOf(here)
-    const found = when
-      ? await readMany(
-          tools.db,
-          me.brand.id,
-          entries.map(each => each.id),
-          false,
-        )
-      : []
-    const days = new Map(found.map(each => [each.id, each.shared[when!] ?? each.own[when!]]))
+    // In parts, since a database takes only so many values in one query.
+    const days = new Map<string, unknown>()
+    for (let i = 0; when && i < entries.length; i += 1000) {
+      const ids = entries.slice(i, i + 1000).map(each => each.id)
+      for (const each of await readMany(tools.db, me.brand.id, ids, false))
+        days.set(each.id, each.shared[when] ?? each.own[when])
+    }
     for (const entry of entries) {
       const at = sentAt(days.get(entry.id), me.brand.timeZone)
       const languages = new Set(entry.files.map(each => each.where?.language ?? here.language))

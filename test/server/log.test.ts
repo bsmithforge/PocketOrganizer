@@ -484,6 +484,13 @@ onBothEngines('the log', db => {
     const once = newId()
     const first = await write(owner, entry, { text: 'x', once })
     expect((await write(owner, entry, { text: 'x', once })).id).toBe(first.id)
+    // The same "once" with anything else is refused, rather than giving what was added with it.
+    const other = await add(owner, await makeType(owner, [], { name: 'Barn', plural: 'Barns' }), { name: 'Two' })
+    for (const [who, where] of [
+      [owner, other],
+      [jo, entry],
+    ] as const)
+      expect(await tryTo(who, where, { text: 'x', once })).toEqual(['already_exists once'])
     const values = [1, 2, 3, 4, 5, 6]
     await Promise.all(values.map(value => write(value % 2 ? owner : jo, entry, { field: 'weight', value })))
     const log = await said(owner, entry, 'field=weight')

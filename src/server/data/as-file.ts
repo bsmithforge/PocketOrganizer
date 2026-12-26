@@ -21,8 +21,14 @@ export async function entriesNamed(
   brand: string,
   { ids, names }: { ids: string[]; names: string[] },
 ): Promise<Named[]> {
+  if (!ids.length && !names.length) return []
   const pairs = names.map(each => each.split('/') as [string, string])
-  if (!ids.length && !pairs.length) return []
+  // Asked as two lists rather than a condition for each name, which SQLite can only take so many of in one query.
+  // Each name then picks out its own entry.
+  const types = [...new Set(pairs.map(([type]) => type))]
+  const keys = [...new Set(pairs.map(([, key]) => key))]
+  const wanted = new Set(ids)
+  const named = new Set(names)
   const rows = await db
     .selectFrom('entries')
     .innerJoin('types', 'types.id', 'entries.type_id')
@@ -31,17 +37,19 @@ export async function entriesNamed(
     .where(({ and, eb, or }) =>
       or([
         ...(ids.length ? [eb('entries.id', 'in', ids)] : []),
-        ...pairs.map(([type, key]) => and([eb('types.key', '=', type), eb('entries.key', '=', key)])),
+        ...(pairs.length ? [and([eb('types.key', 'in', types), eb('entries.key', 'in', keys)])] : []),
       ]),
     )
     .execute()
-  return rows.map(row => ({
-    id: row.id,
-    type: row.type_id,
-    name: `${row.type_key}/${row.key}`,
-    key: row.key,
-    trashed: row.trashed_at !== null,
-  }))
+  return rows
+    .filter(row => wanted.has(row.id) || named.has(`${row.type_key}/${row.key}`))
+    .map(row => ({
+      id: row.id,
+      type: row.type_id,
+      name: `${row.type_key}/${row.key}`,
+      key: row.key,
+      trashed: row.trashed_at !== null,
+    }))
 }
 
 /** The last copies of each file that each person was given are kept. */

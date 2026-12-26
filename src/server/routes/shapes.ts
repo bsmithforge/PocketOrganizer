@@ -101,7 +101,10 @@ export const shape = z
   .meta({ id: 'ShapeInput' })
 
 export const marker = z.number().int().describe('From your copy of it. Refused if someone changed it since')
-export const once = z.uuid().optional().describe('Made up by you. Sending the same one again adds nothing')
+export const once = z
+  .uuid()
+  .optional()
+  .describe('Made up by you. Sending the same one again adds nothing, and one sent with something else is refused')
 
 export const limit = z.coerce.number().int().min(1).max(100).default(50).describe('The most to give at once')
 /** Lists come 50 at a time. */

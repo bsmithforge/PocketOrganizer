@@ -238,6 +238,13 @@ export function linkValue(ids: string[] = [], seen: Linked[]) {
   return shown.length ? [...new Set(shown)] : undefined
 }
 
+/**
+ * The answer to an earlier try may have been lost on its way, and then the same "once" gives what that try added.
+ * Sent with anything else, it is refused rather than given what someone else added.
+ */
+export const usedOnce = () =>
+  new Refused({ code: 'already_exists', field: 'once', message: 'Something else was added with this "once".' })
+
 const refuse = (problems: Problem[]) => {
   if (problems.length) throw new Refused(...(problems as [Problem]))
 }
@@ -249,9 +256,9 @@ export async function makeEntry(
 ): Promise<Entry> {
   return save(db, async db => {
     const type = await findType(db, person, id, 'edit')
-    // The answer to an earlier try may have been lost on its way.
-    const earlier = once && (await findOnce(db, person.brand.id, once, person.id))
-    if (earlier) return oneEntry({ db }, person, earlier)
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && earlier.by !== person.id) throw usedOnce()
+    if (earlier) return oneEntry({ db }, person, earlier.id)
 
     const sent = new Set(Object.keys(input.values))
     const starts = type.fields
@@ -288,8 +295,9 @@ export async function duplicate(
   return save(db, async db => {
     const { entry, type } = await openEntry(db, person, id, 'edit')
     if (entry.trashed) throw inTrash()
-    const earlier = once && (await findOnce(db, person.brand.id, once, person.id))
-    if (earlier) return oneEntry({ db }, person, earlier)
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && earlier.by !== person.id) throw usedOnce()
+    if (earlier) return oneEntry({ db }, person, earlier.id)
     const key = await chooseKey(db, type, undefined, entry.title, undefined, [])
     const made = await copyEntry(db, person.brand.id, id, { key, by: person.id, once })
     // Its running fields start from what they say now, as those of a new entry do.

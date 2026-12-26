@@ -7,10 +7,14 @@ import { copiesOf } from '../../src/server/data/copies.ts'
 import type { Database } from '../../src/server/data/database.ts'
 import { newId } from '../../src/server/data/ids.ts'
 import { listTypes } from '../../src/server/data/types.ts'
+import type { ImportPreview } from '../../src/shared/imports.ts'
 import { today } from '../../src/shared/sending.ts'
 import { cellPart, emptyShape, type Shape } from '../../src/shared/views.ts'
 import { setUpInstall } from './browser.ts'
-import { onBothEngines } from './engines.ts'
+import { makeChannel } from './channels-tools.ts'
+import { mostValuesInOneQuery, onBothEngines } from './engines.ts'
+import { asJson, send } from './file-tools.ts'
+import { zipOf } from './folder-tools.ts'
 import { brought, emptyInstall, sent, unzipped } from './import-tools.ts'
 
 const vocabulary =
@@ -596,6 +600,60 @@ onBothEngines('with 10,000 entries', db => {
     ).filter(([, took, limit]) => took > limit)
     const said = (list: typeof over) =>
       list.map(([what, took, limit]) => `${what} took ${took} ms, and the limit is ${limit}`)
+    if (onGitHub && over.length)
+      console.info(['', ...said(over).map(each => `::warning title=Slow::${each}`)].join('\n'))
+    expect(said(over.filter(([, took, limit]) => !onGitHub || took > limit * farTooSlow))).toEqual([])
+  })
+
+  test('bringing in a folder of 10,000 posts that were sent before stays quick', { timeout: 600_000 }, async () => {
+    const place = await setUpInstall(db())
+    const { owner } = place
+    const site = await makeChannel(owner, { name: 'Site' })
+    const fields = [
+      { name: 'Title', kind: 'text', title: true },
+      { name: 'Date', kind: 'date' },
+      { name: 'Text', kind: 'rich_text' },
+    ]
+    const look = { icon: 'star', color: 'blue', private: false, sending: true, channels: [{ id: site.id }] }
+    const post = (await owner.ask('POST', '/types', { name: 'Post', plural: 'Posts', ...look, fields })).json
+    // As a blog keeps them: the day each went out is in its file's name.
+    const files = new Map<string, string>()
+    for (let i = 0; i < 10_000; i++) {
+      const day = new Date(Date.UTC(2016, 0, 1) + i * 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      files.set(`${day}-post-${i}.md`, `---\ntitle: ${sentence(i, 4)}\n---\n\n${sentence(i + 1, 40)}\n`)
+    }
+    const zip = await zipOf(files, '_posts')
+    mostValuesInOneQuery()
+    const start = performance.now()
+    const answer = await send(place, owner, 'POST', `/imports?into=${post.id}`, new Uint8Array(zip))
+    const preview = (await asJson(answer)) as ImportPreview
+    const reading = Math.round(performance.now() - start)
+    expect([answer.status, preview.counts.added, preview.types[0]!.past]).toEqual([
+      201,
+      10_000,
+      [{ id: site.id, name: 'Site' }],
+    ])
+    const past = { [preview.types[0]!.key]: { [site.id]: 'sent' } }
+    const started = performance.now()
+    expect((await brought(owner, preview, { past })).added).toBe(10_000)
+    const bringing = Math.round(performance.now() - started)
+    // A query that took a value for each would be refused by SQLite past about 32,000 of them.
+    expect(mostValuesInOneQuery()).toBeLessThan(10_000)
+    const sends = await db()
+      .selectFrom('sends')
+      .select(eb => eb.fn.countAll<number>().as('n'))
+      .executeTakeFirst()
+    expect(Number(sends?.n)).toBe(10_000)
+    if (process.env.SHOW_SPEED)
+      console.info(`${reading} ms reading a folder of 10,000 posts\n${bringing} ms bringing them in as sent`)
+    const over = (
+      [
+        ['reading', reading, mostForPreview],
+        ['bringing in', bringing, mostForBringing],
+      ] as const
+    ).filter(([, took, limit]) => took > limit)
+    const said = (list: typeof over) =>
+      list.map(([what, took, limit]) => `${what} a folder took ${took} ms, and the limit is ${limit}`)
     if (onGitHub && over.length)
       console.info(['', ...said(over).map(each => `::warning title=Slow::${each}`)].join('\n'))
     expect(said(over.filter(([, took, limit]) => !onGitHub || took > limit * farTooSlow))).toEqual([])

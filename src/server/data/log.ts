@@ -217,17 +217,14 @@ export async function findItems(db: Database, brand: string, entry: string, ids:
   return readItems(db, rows)
 }
 
-/** The item that was added with this, if there is one. */
-export async function findOnce(db: Database, brand: string, entry: string, once: string) {
-  const row = await db
+/** The item that was added with this anywhere in the place, with its entry and who added it, if one was. */
+export const findOnce = (db: Database, brand: string, once: string) =>
+  db
     .selectFrom('log')
-    .select('id')
+    .select(['id', 'entry_id as entry', 'added_by as by'])
     .where('brand_id', '=', brand)
-    .where('entry_id', '=', entry)
     .where('once', '=', once)
     .executeTakeFirst()
-  return row?.id
-}
 
 /** Every record of a field, across all entries of a type, also those that were removed. */
 export const readRecords = async (db: Database, brand: string, type: string, field: string) =>

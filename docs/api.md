@@ -439,7 +439,7 @@ Adds an entry. Sending the same "once" again doesn't add another.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
   - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [Entry](#entry) (201)
 
 #### `GET /entries/{id}`
@@ -484,7 +484,7 @@ Adds a copy of an entry, in every language, with its links and files. Its log, h
 
 - **For:** Those who may change entries of that type.
 - **Takes:** an object
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [Entry](#entry) (201)
 
 #### `PUT /entries/{id}/place`
@@ -644,7 +644,7 @@ Adds a note, or a value to a running field. Sending the same "once" again doesn'
   - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value. It gets back the links you weren't shown, around their words.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [LogItem](#logitem) (201)
 
 #### `PATCH /entries/{id}/log/{item}`

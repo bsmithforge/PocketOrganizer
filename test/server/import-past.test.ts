@@ -6,7 +6,7 @@ import { expect, test } from 'vitest'
 import type { ImportPreview } from '../../src/shared/imports.ts'
 import type { Grid } from '../../src/shared/sending.ts'
 import { setUpInstall } from './browser.ts'
-import { makeChannel } from './channels-tools.ts'
+import { changeType, makeChannel } from './channels-tools.ts'
 import { onBothEngines } from './engines.ts'
 import { dropped, filesIn, samples, zipOf } from './folder-tools.ts'
 import { makeType } from './history-tools.ts'
@@ -113,5 +113,22 @@ onBothEngines('where the entries of a folder went before', db => {
     })
     expect(bad.status).toBe(400)
     expect(await db().selectFrom('sends').select('id').execute()).toEqual([])
+  })
+
+  test('is not asked of a type that keeps its channels but has stopped sending', async () => {
+    const place = await setUp(db())
+    const { owner, site, posts } = place
+    expect((await changeType(owner, posts.id, { sending: false })).json.channels).toHaveLength(2)
+    const preview = await dropped(place, owner, await blog(), posts.id)
+    expect(preview.types[0]!.past).toBeUndefined()
+    const key = preview.types[0]!.key
+    const refused = await owner.ask('POST', `/imports/${preview.id}`, {
+      marker: preview.marker,
+      ...leaving(preview),
+      past: { [key]: { [site.id]: 'sent' } },
+    })
+    expect([refused.status, refused.codes]).toEqual([400, [`unknown_name past.${key}`]])
+    const done = await owner.ask('POST', `/imports/${preview.id}`, { marker: preview.marker, ...leaving(preview) })
+    expect([done.status, done.json.added]).toEqual([200, 6])
   })
 })

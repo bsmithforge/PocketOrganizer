@@ -36,7 +36,7 @@ import { namesOf } from '../data/parts.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
-import { linkValue, openEntry, seenTypes, startsSession } from './entries.ts'
+import { linkValue, openEntry, seenTypes, startsSession, usedOnce } from './entries.ts'
 import { checkLinks, checkOne, isIn, linksInText, lookIn, seenAmong } from './entry-check.ts'
 import { checkFiles, filesInText, removeUnused } from './files.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
@@ -238,9 +238,9 @@ export const addToLog = (
   { field: name, once, ...input }: SayingInput & { field?: string | undefined; once?: string | undefined },
 ) =>
   change(tools, person, id, async (db, { entry, type, now }) => {
-    // The answer to an earlier try may have been lost on its way.
-    const earlier = once && (await findOnce(db, person.brand.id, id, once))
-    if (earlier) return earlier
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && (earlier.entry !== id || earlier.by !== person.id)) throw usedOnce()
+    if (earlier) return earlier.id
     const field = name === undefined ? undefined : findField(type, entry, name)
     if (field && !field.running) throw new Refused({ code: 'invalid_value', field: 'field', message: oneValue(field) })
     if (field && !('value' in input))

@@ -109,6 +109,16 @@ onBothEngines('new entries many at a time', db => {
   const search = async (who: Browser, text: string) =>
     (await who.ask('GET', `/search?text=${text}`)).json.items.map((each: { title: string }) => each.title)
 
+  test('a folder of 1,000 files is found again when it is brought into its type', async () => {
+    const place = await setUpInstall(db())
+    const { owner } = place
+    const zip = await zipOf(notes(1000), 'notes')
+    expect((await brought(owner, await dropped(place, owner, zip))).added).toBe(1000)
+    const [type] = (await owner.ask('GET', '/types')).json.items
+    const again = await dropped(place, owner, zip, type.id)
+    expect([again.counts.same, again.counts.added]).toEqual([1000, 0])
+  }, 60_000)
+
   test('are written as one save writes each', async () => {
     const place = await setUpInstall(db())
     const { owner } = place

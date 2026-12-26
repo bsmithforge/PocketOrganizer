@@ -458,6 +458,62 @@ onBothEngines('bringing in a zip', db => {
     expect(inNothing.card).toEqual(inHidden.card)
   })
 
+  test('the preview names a note of a new entry that would be refused, on its line, the same for hidden and missing', async () => {
+    const world = await setUp(db())
+    const { ed, keeper, goats, vault } = world
+    const pip = await make(ed, goats, { name: 'Pip' })
+    const secret = await make(keeper, vault, { name: 'Secret' })
+    const hidden = await upload(world, keeper, 'hidden.png', png())
+    const files = await unzipped(await exported(ed))
+    let n = 0
+    const card = async (item: string) => {
+      const path = `content/goat/kid${++n}.md`
+      const text = `---\ntype: goat\nkey: kid${n}\nname: kid\nlog:\n  - ${item}\n---\n`
+      const preview = await sent(world, ed, await zipOf(new Map([...files, [path, text]])))
+      const found = preview.cards.find(each => each.path === path)!
+      return { preview, is: found.is, mistakes: found.mistakes ?? [] }
+    }
+
+    // A note that links to what Ed can see, and a picture in a field that keeps every value, come in.
+    const fine = await card(`{ at: 2026-12-01, text: Met Pip, links: ["${pip.id}"] }`)
+    expect([fine.is, fine.mistakes]).toEqual(['added', []])
+    expect((await brought(ed, fine.preview)).added).toBe(1)
+
+    // A link to a hidden entry is as if it weren't there.
+    const toHidden = await card(`{ at: 2026-12-01, text: Met it, links: ["${secret.id}"] }`)
+    const toNothing = await card(`{ at: 2026-12-01, text: Met it, links: ["${newId()}"] }`)
+    expect([toHidden.is, toHidden.mistakes]).toEqual(['unreadable', toNothing.mistakes])
+    expect(toHidden.mistakes).toMatchObject([{ line: 6, field: 'log.0.links' }])
+
+    // So is a file that is hidden from Ed, in a field that keeps every value.
+    const inHidden = await card(`{ at: 2026-12-01, field: scans, value: ["files/${hidden.id}/hidden.png"] }`)
+    const inNothing = await card(`{ at: 2026-12-01, field: scans, value: ["files/${newId()}/hidden.png"] }`)
+    expect([inHidden.is, inHidden.mistakes]).toEqual(['unreadable', inNothing.mistakes])
+    expect(inHidden.mistakes).toMatchObject([{ line: 6, field: 'log.value' }])
+
+    // A note can't be later than now.
+    const later = await card('{ at: 2099-01-01, text: Not yet }')
+    expect(later.mistakes).toMatchObject([{ code: 'invalid_value', line: 6, field: 'log.at' }])
+
+    // Each stays out, and the rest still comes in.
+    expect((await brought(ed, later.preview)).added).toBe(0)
+  })
+
+  test('the preview names where a new entry goes that bringing it in would refuse', async () => {
+    const world = await setUpSending(db())
+    const { owner } = world
+    const files = await unzipped(await exported(owner))
+    const path = 'content/article/two/en.md'
+    const top = '---\ntype: article\nkey: two\nlanguage: en\nname: Two\n'
+    files.set(path, `${top}releases:\n  Nowhere:\n    planned: 2026-01-01\n---\n\nHi\n`)
+    const preview = await sent(world, owner, await zipOf(files))
+    expect(preview.cards.find(each => each.path === path)).toMatchObject({
+      is: 'unreadable',
+      mistakes: [{ line: 7, field: 'releases.Nowhere', message: 'There is no channel called "Nowhere".' }],
+    })
+    expect((await brought(owner, preview)).added).toBe(0)
+  })
+
   test("a link to a heading keeps it as it was written, so it can't end the link or the line", async () => {
     const world = await setUp(db())
     const { ed, goats } = world

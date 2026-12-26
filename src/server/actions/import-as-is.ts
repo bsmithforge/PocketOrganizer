@@ -113,8 +113,9 @@ export async function folderParts(
   }
   if (into) {
     type.here = into
-    // Files as they are never say where their entries were sent, so someone who may send is asked.
-    if (into.channels.length && can(person.access, 'send')) {
+    // Files as they are never say where their entries were sent, so someone who may send is asked. A type that keeps
+    // its channels while it doesn't send has nothing to say it in.
+    if (into.sending && into.channels.length && can(person.access, 'send')) {
       const theirs = new Set(into.channels.map(each => each.id))
       const channels = (await listChannels(db, brand.id)).filter(each => theirs.has(each.id) && !each.removed)
       if (channels.length) type.folder!.past = channels.map(({ id, name }) => ({ id, name }))
