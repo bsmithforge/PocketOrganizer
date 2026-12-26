@@ -14,6 +14,7 @@ PocketOrganizer keeps track of **any kind of thing its users define**. It is sel
 | What is being built now? | [docs/phase-3.md](docs/phase-3.md). Finished steps are marked "(done)", and the later ones may still change |
 | How should an entry and its card look and work? | [docs/phase-2-ui.md](docs/phase-2-ui.md), from the approved rough version |
 | What comes after? | [docs/phase-4.md](docs/phase-4.md), a first draft, and the public release in [SPEC.md](SPEC.md), section 19 |
+| How does a piece of work start, get handed over and end? | [docs/working.md](docs/working.md). Read it before starting |
 | How is it run, set up and backed up? | [docs/running.md](docs/running.md) |
 | How is it used? | [docs/guide.md](docs/guide.md) |
 | What does each address of the API take and give? | [docs/api.md](docs/api.md), made from the code |
@@ -39,6 +40,7 @@ More than one AI assistant works on PocketOrganizer. These keep the work from dr
 - **Decisions come from the maintainer.** Each one is written, with its date, in the "Decided" table of its phase, and in section 20 of the spec if it changes what the app does. An assistant can suggest one, and says it is a suggestion until the maintainer agrees.
 - **Never quietly undo a decision.** Reversing one that is written down, or moving work into or out of a phase, needs the maintainer first. The pull request says which decision changed, and why.
 - **Build in the plan's order.** Work on the next step, after reading the steps before it. A new idea goes into the plan, as a step or under "Left for later", before it is built.
+- **Nothing that matters stays only in a chat.** Work under way says where it stands in its draft pull request, so that the next conversation, or another assistant, can go on from there. [docs/working.md](docs/working.md) says how.
 - **One place for each fact.** A page links to another rather than repeating it, so the two can't disagree. The spec says what the app does, a phase says in what order and when each step is done, and [docs/phase-2-ui.md](docs/phase-2-ui.md) says how the entry and its card look.
 - **Write the way these pages are written.** Plain, short words, American spelling, and one line for each paragraph. Words such as "contract", "surface", "adapter" or "authoritative" have a plainer one.
 - **A pull request says what it really does.** It names every new or changed address, records the focused or full security review (or says why one was not needed), and shows screenshots kept somewhere that lasts, never a link to a branch that will be deleted.
