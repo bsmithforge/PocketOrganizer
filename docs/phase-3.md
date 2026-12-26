@@ -181,12 +181,12 @@ It leaves out members, the history of each entry, the activity, the exact copies
 - Nothing in it is unpacked to disk. A path only becomes a name, a short name or a Folder, and a picture becomes an upload under an ID of its own.
 - A path that is absolute, or has `..`, a backslash or a control character, is refused.
 - A link, which a zip can hold as a file, is refused.
-- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and four times the zip's size in all.
+- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and in all ten times the zip's size, or 100 MB if that is more. The sample folders and `docs` unpack to one to three times their zips, so four times, as first planned, was too close.
 - A zip with more than 50,000 files, or more than 20 folders deep, is refused. A zip inside a zip is listed, not opened.
 - Two names that are the same after Unicode normalization and ignoring capitals are refused, and so are a file and a folder with one name.
-- An encrypted file is refused, with why. Zips over 4 GB, sizes written after a file, and names in encodings older than UTF-8 are read. Part 2 tests each against zips made by the tools people use.
+- An encrypted file is refused, with why, and so is one packed in a way other than deflate, such as bzip2. Zips over 4 GB, sizes written after a file, and names in encodings older than UTF-8 are read: a name that doesn't say it is UTF-8 is read as UTF-8 when it can be, as a Mac writes it, and otherwise as CP437, as Windows Explorer writes it in the United States. What a Mac adds in `__MACOSX` is left out. `test/folders/zips` holds zips made by Finder, Info-ZIP, 7-Zip, bsdtar and `git archive`, and says why Windows Explorer's is built by the test instead.
 
-**From the browser,** files, a folder or a zip go to the server in one request, as a zip: the browser zips files and folders itself, keeping their paths. The server streams it into the data folder under a random name, counting the bytes as they arrive, not as the request says, up to a new setting, `MAX_IMPORT_MB`, 500 by default, as the Decided table says. It is removed an hour later, once it is brought in, and when the app starts. Reading pauses every 200 files so that the app stays quick for everyone else, one import is read at a time in each place, and reading stops after two minutes.
+**From the browser,** files, a folder or a zip go to the server in one request, as a zip: the browser zips files and folders itself, keeping their paths. The server streams it into the data folder under a random name, counting the bytes as they arrive, not as the request says, up to a new setting, `MAX_IMPORT_MB`, 500 by default, as the Decided table says. It is removed an hour later, once it is brought in, and when the app starts. Each person can have three waiting, and a fourth removes the oldest, so that nobody can fill the disk. Reading pauses every 200 files so that the app stays quick for everyone else, one import is read at a time in each place, and reading stops after two minutes.
 
 **The addresses,** each with who may use it:
 
@@ -197,12 +197,14 @@ It leaves out members, the history of each entry, the activity, the exact copies
 - `POST /imports/:id`: only whoever sent the zip, with the marker of the preview they saw. It brings in all of it, or none of it if anything changed since.
 - `POST /imports/:id/undo`: only whoever brought it in, within 10 minutes, and only while nothing changed since, as for one file.
 
-**The screens,** as the rough version shows them. Where they sit is a suggestion:
+**The screens,** as the rough version shows them, which the maintainer approved on 25 December 2026, as the Decided table says:
 
 - Each list gets a "⋯" with "Download as files", which gives the list as it is shown, and "Bring in files…". Dropping files, a folder or a zip on a list brings them into its type. Someone who may only look gets Download alone.
 - New type offers "Bring in a folder…", for a folder that becomes a new type.
 - Settings has "Download everything" and "Bring in everything…", and says what stays here.
-- One page shows what bringing something in would do: the suggested type, with each field's name, kind and source to change; the languages to add; Ask about the past, once for each channel; then cards, with clashes first, then new, changed, missing, those that can't be read, each with its line and reason, the same, and what stays where it is. Its button says what it will do, such as "Add 2 animals and change 3".
+- One page shows what bringing something in would do: the suggested type, with each field's name, kind and source to change; the languages to add; Ask about the past, once for each channel; then cards, with clashes and names the type doesn't have first, then new, changed, missing, those that can't be read, each with its line and reason, the same, folded, the links, and what stays where it is. Its button says what it will do, such as "Add 2 animals and change 3".
+- A zip with something unsafe in it, such as a link, is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in.
+- Someone who may change entries but not types can keep a name the type doesn't have on those entries, or leave it out, but not add it to the type, and the page says why.
 
 **Choices waiting for the maintainer,** each a suggestion, which is built while they wait and is shown to the maintainer with the step's results:
 
@@ -211,7 +213,6 @@ It leaves out members, the history of each entry, the activity, the exact copies
 3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 3.
 4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
 5. Zips are read and written by the app's own code, as above, rather than with a package.
-6. The screens sit as above.
 
 **What is measured,** for each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
 
@@ -310,8 +311,19 @@ On 25 December 2026, for step 2's plan:
 | Question | Decision |
 |---|---|
 | What does an export of everything hold? | The place's settings, which are its time zone, languages and channels, its types with their views and the order of their boards, the entries, and their files with their descriptions. It leaves out members, history, activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, the place's look, and the values of fields that were removed. The backup is what moves everything. Decided by the maintainer |
-| Who wrote a note or a send that is imported? | It keeps its writer's name, shown as "Alex Kim, from a file", and the history names whoever imported it. Bringing one file into an entry, as step 1 built it, stays as decided on 24 December until the maintainer says otherwise. Decided by the maintainer |
+| Who wrote a note or a send that is imported? | A note or send that a file adds to an entry already in the place is added by whoever brings the file, whether it is one file or a zip, as step 1 does, so that a file can't put words in someone else's name. One that comes with an entry being brought into the place, such as in an export going into an empty one, keeps its writer's name, shown as "Alex Kim, from a file", and the history names whoever brought it in. This took the place of the answer given that morning, which kept the writer's name in every import. Decided by the maintainer |
 | Does an export list the types it left out? | No. It says only that it holds what the person making it can see, so that it never reveals that hidden types exist. The spec said it listed them. Decided by the maintainer |
 | What happens to an entry whose file is missing from an export that's brought back? | It is offered for the trash, switched off at first, so that a zip of a few files changes nothing else. Decided by the maintainer |
 | Which time zone does an import of everything give a place? | The export's, when the place has no entries yet, and the preview says so. Otherwise the place keeps its own. Decided by the maintainer |
 | How large can an import be? | As large as a new setting, `MAX_IMPORT_MB`, allows: 500 MB by default. Decided by the maintainer |
+
+On 25 December 2026, after the rough version of the screens was tried:
+
+| Question | Decision |
+|---|---|
+| What do the screens say? | "Download as files" and "Bring in files…" in a list's "⋯", "Bring in a folder…" on New type, and "Download everything" and "Bring in everything…" in Settings. Decided by the maintainer |
+| Where do they sit? | As those words say, and dropping files, a folder or a zip on a list brings them into its type. Decided by the maintainer |
+| In what order does the page of what an import would do show it? | As the rough version has it: what needs a choice first, then new, changed, missing, can't be read, the same, folded, the links, and what stays where it is. Decided by the maintainer |
+| What happens to a zip with something wrong in it? | A zip with something unsafe in it is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in. Decided by the maintainer |
+| What can someone do with a name the type doesn't have, if they may change entries but not types? | Keep it on those entries, or leave it out, but not add it to the type, and the page says why. Decided by the maintainer |
+| What does Ask about the past offer? | Already sent, not planned and not going, once for each channel, with a short line under each saying what it means. Decided by the maintainer |

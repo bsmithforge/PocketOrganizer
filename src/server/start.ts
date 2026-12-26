@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { clearOut } from './actions/activity.ts'
 import { cleanFiles } from './actions/files.ts'
+import { letGoOfAll } from './actions/held.ts'
 import { trimHistory } from './actions/history.ts'
 import { prepareSetup } from './actions/setup.ts'
 import { emptyTrash } from './actions/trash.ts'
@@ -46,6 +47,8 @@ export async function start(settings: Settings, webFolder: string) {
     openings: new Map(),
     undos: new Map(),
     mostUpload: settings.mostUpload * 1024 * 1024,
+    held: new Map(),
+    mostImport: settings.mostImport * 1024 * 1024,
   }
   const code = await prepareSetup(tools, settings.setupCode)
   const app = createApp(tools, webFolder, settings.proxies)
@@ -76,6 +79,7 @@ export async function start(settings: Settings, webFolder: string) {
       const closed = new Promise(done => server.close(done))
       server.closeIdleConnections()
       await Promise.all([closed, stopJobs()])
+      await letGoOfAll(tools)
       await folder.close()
     },
   }

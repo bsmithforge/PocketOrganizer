@@ -3,7 +3,7 @@
 
 import { createHash } from 'node:crypto'
 import { createReadStream, mkdirSync, rmSync } from 'node:fs'
-import { mkdir, open, rename, rm, stat } from 'node:fs/promises'
+import { type FileHandle, mkdir, open, rename, rm, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { newId } from './ids.ts'
@@ -44,7 +44,17 @@ export function folderStorage({ files, uploads }: { files: string; uploads: stri
   return {
     async take(content, most) {
       const place = join(uploads, newId())
-      const drop = () => rm(place, { force: true })
+      // A zip is read in many small parts, so it stays open until it is kept or dropped.
+      let reading: Promise<FileHandle> | undefined
+      const stopReading = async () => {
+        const handle = reading
+        reading = undefined
+        await (await handle?.catch(() => undefined))?.close()
+      }
+      const drop = async () => {
+        await stopReading()
+        await rm(place, { force: true })
+      }
       const hash = createHash('sha256')
       let size = 0
       const file = await open(place, 'wx')
@@ -71,15 +81,12 @@ export function folderStorage({ files, uploads }: { files: string; uploads: stri
         size,
         hash: hash.digest('hex'),
         async read(from, length) {
-          const file = await open(place)
-          try {
-            const { buffer, bytesRead } = await file.read(Buffer.alloc(length), 0, length, from)
-            return buffer.subarray(0, bytesRead)
-          } finally {
-            await file.close()
-          }
+          reading ??= open(place)
+          const { buffer, bytesRead } = await (await reading).read(Buffer.alloc(length), 0, length, from)
+          return buffer.subarray(0, bytesRead)
         },
         async keep(id) {
+          await stopReading()
           const to = placeOf(id)
           await mkdir(dirname(to), { recursive: true })
           await rename(place, to)

@@ -1,4 +1,5 @@
 import type { Undos } from './actions/file-steps.ts'
+import type { Holding } from './actions/held.ts'
 import type { Openings } from './actions/openings.ts'
 import type { Database } from './data/database.ts'
 import type { Sessions } from './data/sign-in.ts'
@@ -18,4 +19,8 @@ export interface Tools {
   undos: Undos
   /** The most that one file can have, in bytes. */
   mostUpload: number
+  /** What was sent to be brought in, while someone looks at what it would do. */
+  held: Holding
+  /** The most that can be brought in at once, in bytes. */
+  mostImport: number
 }

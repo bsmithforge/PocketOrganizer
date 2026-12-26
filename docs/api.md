@@ -1310,7 +1310,7 @@ Who did what, the newest first. Only about what you can see.
 
 ### ErrorCode
 
-It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
+It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"zip_damaged"`, `"zip_unsafe"`, `"zip_unreadable"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
 
 ### ExtraField
 

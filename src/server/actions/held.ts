@@ -1,0 +1,66 @@
+// What someone sends to bring in waits for them while they look at what it would do. It is kept where uploads
+// arrive, in the data folder, under a name nobody can guess, which is emptied whenever the app starts.
+
+import { randomUUID } from 'node:crypto'
+import { Refused } from '../../shared/errors.ts'
+import { notFound, type Person } from '../access.ts'
+import type { Arrived } from '../data/storage.ts'
+import type { Tools } from '../tools.ts'
+
+export interface Held {
+  brand: string
+  user: string
+  /** What arrived, as it arrived. */
+  content: Arrived
+  until: number
+  timer: NodeJS.Timeout
+}
+/** Only kept in memory, because the page that shows it is gone when the app stops. */
+export type Holding = Map<string, Held>
+
+const lasts = 60 * 60_000
+/** A few at once, for someone working in two tabs, so that nobody can fill the disk. */
+const mostEach = 3
+
+/** Takes in what someone sends, and keeps it for them. Gives what to ask for it by. */
+export async function hold(
+  tools: Pick<Tools, 'files' | 'held' | 'mostImport'>,
+  person: Person,
+  content: ReadableStream<Uint8Array>,
+): Promise<string> {
+  const arrived = await tools.files.take(content, tools.mostImport)
+  if (!arrived)
+    throw new Refused({
+      code: 'too_large',
+      most: Math.floor(tools.mostImport / 1024 / 1024),
+      message: `What is brought in at once can be up to ${Math.floor(tools.mostImport / 1024 / 1024)} MB.`,
+    })
+  const theirs = [...tools.held].filter(([, each]) => each.user === person.id && each.brand === person.brand.id)
+  for (const [key] of theirs.slice(0, Math.max(0, theirs.length - mostEach + 1))) await letGo(tools, key)
+  const key = randomUUID()
+  const timer = setTimeout(() => letGo(tools, key), lasts)
+  timer.unref()
+  tools.held.set(key, { brand: person.brand.id, user: person.id, content: arrived, until: Date.now() + lasts, timer })
+  return key
+}
+
+/** What this person sent, as long as it is still kept. Anyone else's is not found, as if it never was. */
+export function heldFor(tools: Pick<Tools, 'held'>, person: Person, key: string): Arrived {
+  const held = tools.held.get(key)
+  if (!held || held.user !== person.id || held.brand !== person.brand.id || held.until < Date.now()) throw notFound()
+  return held.content
+}
+
+/** Removes what was sent, once it is brought in, or when it has waited too long. */
+export async function letGo(tools: Pick<Tools, 'held'>, key: string) {
+  const held = tools.held.get(key)
+  if (!held) return
+  tools.held.delete(key)
+  clearTimeout(held.timer)
+  await held.content.drop()
+}
+
+/** Removes everything that is waiting, when the app stops. */
+export async function letGoOfAll(tools: Pick<Tools, 'held'>) {
+  await Promise.all([...tools.held.keys()].map(key => letGo(tools, key)))
+}
