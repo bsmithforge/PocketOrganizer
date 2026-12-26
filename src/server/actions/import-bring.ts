@@ -2,74 +2,43 @@
 // through step 1's rules for one file: a new one starts empty, and its file then fills it, as a file dropped on it
 // would. The pictures and other files are taken in first, outside the save, so that a damaged one refuses it all.
 
-import { createHash } from 'node:crypto'
 import { can } from '../../shared/access.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { findOption } from '../../shared/fields/choice.ts'
 import type { ImportChoices, ImportDone } from '../../shared/imports.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
-import type { Languages } from '../../shared/languages.ts'
 import type { Condition, Order, Shape } from '../../shared/shape.ts'
-import { levelFor, notFound, type Person } from '../access.ts'
+import { levelFor, type Person } from '../access.ts'
 import { record } from '../data/activity.ts'
 import { entriesNamed } from '../data/as-file.ts'
 import { changeBrand } from '../data/brand.ts'
 import { type Database, save } from '../data/database.ts'
-import { addEntry, deleteEntry, forget, readMany } from '../data/entries.ts'
+import { addEntry } from '../data/entries.ts'
 import { addFile, changeFile } from '../data/files.ts'
 import { addRevision } from '../data/history.ts'
-import { inMain, writeLanguages } from '../data/languages.ts'
 import { putAll } from '../data/order.ts'
-import { brandsOf, findMember, listMembers } from '../data/people.ts'
-import { changeChannel, deleteChannel, listChannels } from '../data/sending.ts'
+import { listMembers } from '../data/people.ts'
+import { changeChannel, listChannels } from '../data/sending.ts'
 import type { Arrived } from '../data/storage.ts'
-import { listTypes, type StoredType, typesIn } from '../data/types.ts'
-import { removeView } from '../data/views.ts'
+import { listTypes, type StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { applyFile, readBack } from './as-file.ts'
-import { languageIn, markerOf } from './entries.ts'
 import type { FieldInput } from './field-check.ts'
 import { type Checked, checkFile } from './file-check.ts'
-import { nowOfMany, othersOf } from './file-now.ts'
-import { takeSteps, type Undo } from './file-steps.ts'
-import { removeUnused } from './files.ts'
-import { letGo, needsToBring } from './held.ts'
-import { type Plan, planImport } from './import-plan.ts'
+import type { Undo } from './file-steps.ts'
+import { letGo } from './held.ts'
+import { keepFolders } from './import-as-is.ts'
+import { asRead, type Plan, planImport } from './import-plan.ts'
 import { describedIn, type TypeFile } from './import-read.ts'
 import { inputOf, type PlannedType } from './import-types.ts'
+import { again, fingerprintAll, type ImportUndo, keepUndo } from './import-undo.ts'
 import { setLanguages } from './languages.ts'
 import { makeChannel } from './sending.ts'
-import { restore, trash } from './trash.ts'
-import { deleteType, editType, makeType, saveType } from './types.ts'
+import { trash } from './trash.ts'
+import { editType, makeType, saveType } from './types.ts'
 import { makeView } from './views.ts'
 
-/** Undo of a zip that was brought in, for whoever brought it in, as long as nothing changed since. */
-export interface ImportUndo {
-  brand: string
-  user: string
-  until: number
-  added: string[]
-  changed: { entry: string; type: string; sides: Undo['sides'] }[]
-  trashed: string[]
-  types: string[]
-  views: string[]
-  channels: string[]
-  /** The fields it added to types that were here, by the ID of each type. */
-  fields: Record<string, string[]>
-  place: { timeZone?: string; languages?: Languages }
-  /** What everything it touched was just after. */
-  marker: string
-}
-
-export interface Imports {
-  /** The places reading a zip now. One at a time in each, so that nobody can keep the app busy. */
-  reading: Set<string>
-  undos: Map<string, ImportUndo>
-}
-
-const lasts = 10 * 60_000
-const mostKept = 50
-const batch = 500
+const _batch = 500
 
 const changed = () =>
   new Refused({ code: 'changed', message: 'This changed since it was looked at. Look at what it would do again.' })
@@ -95,7 +64,7 @@ export const bringIn = (tools: Tools, person: Person, key: string, choices: Impo
   oneAtATime(tools, person, () => bringInNow(tools, person, key, choices))
 
 async function bringInNow(tools: Tools, person: Person, key: string, choices: ImportChoices): Promise<ImportDone> {
-  const plan = await planImport(tools, person, key)
+  const plan = await planImport(tools, person, key, choices)
   if (plan.marker !== choices.marker) throw changed()
   const chosen = checkChoices(person, plan, choices)
   const taken = await takeFiles(tools, plan)
@@ -104,7 +73,7 @@ async function bringInNow(tools: Tools, person: Person, key: string, choices: Im
     await letGo(tools, person, key)
     const touched = [...done.undo.added, ...done.undo.changed.map(each => each.entry), ...done.undo.trashed]
     if (!touched.length && !done.undo.types.length) return done.answer
-    const marker = await fingerprintAll(tools.db, await again(tools.db, person), touched)
+    const marker = await fingerprintAll(tools.db, await again(tools.db, person), touched, done.undo.types)
     keepUndo(tools.imports.undos, key, { ...done.undo, brand: person.brand.id, user: person.id, marker })
     return { ...done.answer, undo: key }
   } finally {
@@ -200,13 +169,6 @@ function streamOf(parts: AsyncIterable<Buffer>): ReadableStream<Uint8Array> {
   })
 }
 
-/** The person again, after what they may do or the place itself changed. */
-export async function again(db: Database, person: Person): Promise<Person> {
-  const brand = (await brandsOf(db, person.id)).find(each => each.id === person.brand.id)!
-  const member = (await findMember(db, brand.id, person.id))!
-  return { ...person, brand, access: member.access, types: await typesIn(db, brand.id) }
-}
-
 async function bring(
   tools: Tools,
   person: Person,
@@ -219,7 +181,17 @@ async function bring(
   const brand = person.brand.id
   const notices: string[] = []
   const undo: Omit<ImportUndo, 'marker' | 'until' | 'brand' | 'user'> = {
-    ...{ added: [], changed: [], trashed: [], types: [], views: [], channels: [], fields: {}, place: {} },
+    ...{
+      added: [],
+      changed: [],
+      trashed: [],
+      types: [],
+      views: [],
+      channels: [],
+      collections: [],
+      fields: {},
+      place: {},
+    },
   }
   let me = await again(db, person)
   const before = await listTypes(db, brand)
@@ -263,7 +235,15 @@ async function bring(
     )
   for (const type of plan.types) {
     if (!type.made) continue
-    const input = inputOf(type.made.read, type.made.type.key, type.key, before, channels)
+    const input = type.made.read
+      ? inputOf(
+          type.made.read,
+          type.made.type.key,
+          type.key,
+          before.filter(each => levelFor(me, each.id) !== 'none'),
+          channels,
+        )
+      : type.made.input
     const fields = [
       ...input.fields,
       ...added(
@@ -297,6 +277,7 @@ async function bring(
     if (!type.made) continue
     const stored = typeOf(type)
     const read = type.made.read
+    if (!read) continue
     const targets = (keys: string[]) =>
       keys.flatMap(key => {
         const to = plan.types.find(each => each.key === key)
@@ -365,7 +346,8 @@ async function bring(
         left: file.left,
         files: plan.files,
         bringing: entry.is === 'added',
-        as: { id: entry.zipId, type: entry.type.made?.read.type },
+        as: { id: entry.zipId, type: entry.type.made?.read?.type },
+        ...asRead(entry.type, file),
       })
       if (read.mistakes.length)
         throw new Refused(
@@ -386,6 +368,7 @@ async function bring(
     if (entry.is === 'changed' && sides.length)
       undo.changed.push({ entry: entry.id, type: stored(entry.type).id, sides })
   }
+  undo.collections.push(...(await keepFolders(db, me, plan, coming, stored)))
   for (const path of choices.trash ?? []) {
     const { id } = plan.missing.find(each => each.path === path)!
     await trash(tools, me, id)
@@ -397,7 +380,7 @@ async function bring(
   for (const type of plan.types) {
     if (!type.made) continue
     const here = stored(type)
-    const { views = [], board = {} } = type.made.read
+    const { views = [], board = {} } = type.made.read ?? {}
     for (const view of views) {
       const shape = await shapeIn(db, me, here, view.shape, channels, members)
       try {
@@ -485,88 +468,4 @@ async function shapeIn(
     ...(given.display ? { display: given.display } : {}),
     ...(given.lanes ? { lanes: refIn(given.lanes) } : {}),
   }
-}
-
-// ---------------------------------------------------------------- Undo
-
-/** What these entries hold in every language, in short, read in batches, to see whether anything changed. */
-async function fingerprintAll(db: Database, person: Person, ids: string[]) {
-  const hash = createHash('sha256')
-  const types = await listTypes(db, person.brand.id)
-  for (let i = 0; i < ids.length; i += batch) {
-    const main = await readMany(db, person.brand.id, ids.slice(i, i + batch), true)
-    hash.update(JSON.stringify(main.map(each => [each.id, markerOf(each)])))
-    for (const type of types) {
-      const of = main.filter(each => each.type === type.id)
-      if (!of.length) continue
-      for (const code of [type.language, ...othersOf(type, person)]) {
-        const at = code === type.language ? inMain : languageIn(person, type, code)
-        const entries =
-          at === inMain
-            ? of
-            : await readMany(
-                db,
-                person.brand.id,
-                of.map(each => each.id),
-                true,
-                at,
-              )
-        const nows = await nowOfMany(db, person, type, at, entries)
-        hash.update(JSON.stringify([code, entries.map(each => [markerOf(each), nows.get(each.id)?.state])]))
-      }
-    }
-  }
-  return hash.digest('hex').slice(0, 16)
-}
-
-/** Kept by the same key as the zip was, which nobody can guess. */
-function keepUndo(undos: Map<string, ImportUndo>, key: string, undo: Omit<ImportUndo, 'until'>) {
-  const now = Date.now()
-  for (const [each, one] of undos) if (one.until < now) undos.delete(each)
-  while (undos.size >= mostKept) undos.delete(undos.keys().next().value!)
-  undos.set(key, { ...undo, until: now + lasts })
-}
-
-/** Takes back a zip this person brought in a moment ago, unless anything it touched changed since. */
-export async function undoImport(tools: Tools, person: Person, key: string) {
-  needsToBring(person)
-  const undo = tools.imports.undos.get(key)
-  if (!undo || undo.brand !== person.brand.id || undo.user !== person.id || undo.until < Date.now()) throw notFound()
-  await save(tools.db, async db => {
-    const done = { ...tools, db }
-    const touched = [...undo.added, ...undo.changed.map(each => each.entry), ...undo.trashed]
-    if ((await fingerprintAll(db, person, touched)) !== undo.marker)
-      throw new Refused({
-        code: 'changed',
-        message:
-          'Something it brought in has changed since, so it can’t be undone. Earlier versions has what each was.',
-      })
-    const types = await listTypes(db, person.brand.id)
-    for (const { entry, type, sides } of undo.changed) {
-      const stored = types.find(each => each.id === type)!
-      for (const { code, steps, exactly } of sides) await takeSteps(done, person, entry, stored, code, steps, exactly)
-    }
-    for (const id of undo.trashed) await restore(done, person, id)
-    for (const id of undo.added) await deleteEntry(db, person.brand.id, id)
-    for (const id of undo.views) await removeView(db, person.brand.id, id)
-    for (const [id, fields] of Object.entries(undo.fields)) {
-      const type = types.find(each => each.id === id)
-      if (!type) continue
-      await saveType(db, person, {
-        ...type,
-        fields: type.fields.map(each => (fields.includes(each.id) ? { ...each, hidden: true } : each)),
-      })
-    }
-    for (const id of undo.types) await deleteType(done, person, id)
-    for (const id of undo.channels) await deleteChannel(db, person.brand.id, id)
-    if (undo.place.languages)
-      await writeLanguages(db, person.brand.id, undo.place.languages.languages, undo.place.languages.language)
-    if (undo.place.timeZone) {
-      const { brand } = await again(db, person)
-      await changeBrand(db, brand.id, brand.marker, { ...brand, timeZone: undo.place.timeZone })
-    }
-  })
-  tools.imports.undos.delete(key)
-  await removeUnused(tools.db, tools.files)
-  await forget(tools.db)
 }

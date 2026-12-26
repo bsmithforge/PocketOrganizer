@@ -9,6 +9,7 @@ import { language, shapeQuery, text } from './entries.ts'
 import { disposition } from './files.ts'
 import { readQuery } from './input.ts'
 import type { SignedIn } from './people.ts'
+import { notFromElsewhere } from './visitor.ts'
 
 const exportQuery = z.strictObject({
   type: z.string().optional().describe('The ID of a type, for one list of it. Without it, everything you can see'),
@@ -25,6 +26,7 @@ export function exportRoutes(tools: Tools) {
       'A list as you see it, or everything you can see, as a zip of Markdown files: the place’s settings, each type, each entry in every language you can read, and the files they use. A copy of each is kept for a while, so that changes made here since are known when it comes back.',
       { query: exportQuery, givesFile: 'a zip' },
     ),
+    notFromElsewhere,
     async c => {
       const { type, language: asked, text: words, shape } = readQuery(c, exportQuery)
       const { name, zip } = await exportOf(tools, c.get('person'), {

@@ -4,6 +4,7 @@
 
 import { z } from 'zod'
 import type { Problem } from '../../shared/errors.ts'
+import { isZone } from '../../shared/fields/date.ts'
 import { makeKey } from '../../shared/keys.ts'
 import { colors, icons } from '../../shared/looks.ts'
 import { tests } from '../../shared/shape.ts'
@@ -43,11 +44,23 @@ export interface Bundle {
   from?: string
   /** What is neither, and stays where it is. */
   others: string[]
+  /** A folder someone brought as it is, rather than one in the app's own shape. */
+  asIs?: AsIs
+}
+
+/** A folder someone brought as it is: its Markdown files, and the other files that those may show. */
+export interface AsIs {
+  /** What the folder brought is called, such as "docs", from the one folder around everything, if there is one. */
+  name: string
+  /** Each Markdown file, by its path below that folder. */
+  files: { path: string; within: string; file: ZipFile }[]
+  /** Every other file, by its path below that folder, since a Markdown file can show one, such as a picture. */
+  others: Map<string, ZipFile>
 }
 
 /** A language's code as a file name has it, such as "pt-BR", and otherwise made into a key. */
 const codeIn = (name: string) => (/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(name) ? name : makeKey(name, '-'))
-const isId = (text: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(text)
+export const isId = (text: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(text)
 const ownNames = new Set(['settings.md', 'types', 'content', 'files', 'files.md', '.pocketorganizer'])
 
 /** What someone sent, read as the app's own export reads. */
@@ -86,6 +99,7 @@ export async function openBundle(
       bundle.files.set(parts[1]!, { name: tidyName(parts[2]!), file })
     else bundle.others.push(file.path)
   }
+  if (!bundle.settings && !bundle.types.size && !listed) return { ...bundle, ...asIs(zip) }
   if (listed) {
     let said: unknown
     try {
@@ -95,7 +109,10 @@ export async function openBundle(
       .strictObject({
         place: z.string(),
         made: z.string(),
-        files: z.record(z.string(), z.strictObject({ id: z.string(), language: z.string(), version: z.string() })),
+        files: z.record(
+          z.string(),
+          z.strictObject({ id: z.string().refine(isId), language: z.string(), version: z.string() }),
+        ),
       })
       .safeParse(said)
     // A list that can't be read only means that every file is compared with what is here now.
@@ -108,13 +125,35 @@ export async function openBundle(
   return bundle
 }
 
+/** Markdown files, as the tools that write them name them. */
+const isMarkdown = (path: string) => /\.(?:md|mdx|markdown)$/i.test(path)
+
+/** A folder as it is. What a tool keeps for itself, in a folder starting with ".", stays where it is. */
+function asIs(zip: Zip): Pick<Bundle, 'content' | 'files' | 'others' | 'asIs'> {
+  const firsts = new Set(zip.files.map(each => each.path.split('/')[0]))
+  const [only] = firsts
+  const around = firsts.size === 1 && zip.files.every(each => each.path.includes('/'))
+  const found: AsIs = { name: around ? tidyName(only!) : '', files: [], others: new Map() }
+  const stays: string[] = []
+  for (const file of zip.files) {
+    const within = around ? file.path.slice(only!.length + 1) : file.path
+    const hidden = within.split('/').some(each => each.startsWith('.'))
+    if (!hidden && isMarkdown(within)) found.files.push({ path: file.path, within, file })
+    else {
+      stays.push(file.path)
+      if (!hidden) found.others.set(within, file)
+    }
+  }
+  return { content: [], files: new Map(), others: stays, asIs: found }
+}
+
 // ---------------------------------------------------------------- the place's files
 
 const name = z.string().min(1).max(100)
 const words = z.string().max(5000)
 
 const settingsFile = z.strictObject({
-  time_zone: z.string().max(100).optional(),
+  time_zone: z.string().max(100).refine(isZone, 'must be a time zone, such as Europe/Paris').optional(),
   language: z.string().max(40).optional(),
   languages: z.array(z.string().max(40)).max(100).optional(),
   channels: z

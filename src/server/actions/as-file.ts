@@ -9,12 +9,14 @@ import { type Database, save } from '../data/database.ts'
 import { nameEntries } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
 import { mainLanguage } from '../data/languages.ts'
+import type { StoredType } from '../data/types.ts'
+import { type FolderShape, holds, readFolderFile, shapeOf, type Where } from '../markdown/folder.ts'
 import { type EntryState, type FileParts, readEntry, writeEntry } from '../markdown/form.ts'
 import { ownShape, versionOf } from '../markdown/shape.ts'
 import type { Context } from '../markdown/values.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
-import { checkValues } from './entry-check.ts'
+import { checkValues, type ExtraInput } from './entry-check.ts'
 import { type Compared, compare, mentionedIn, type Step } from './file-compare.ts'
 import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
 import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
@@ -72,6 +74,25 @@ export interface FromZip {
   left?: Set<string>
   /** What the zip calls the entry and its type, when they have another ID or key here. */
   as?: { id?: string | undefined; type?: string | undefined }
+  /** For a folder brought as it is: how its files hold their entries, and what this one's place says about it. */
+  folder?: { shape: FolderShape; where: Where }
+  /** The file of the zip that each path in it shows, such as a picture. */
+  shown?: Map<string, string>
+  /** Entries that the same zip adds, which aren't here yet. Links to them are checked once they are. */
+  coming?: Set<string>
+}
+
+/** Takes links to entries that aren't here yet out of what is checked, and a link field left with none out too. */
+function leaveComing(type: StoredType, values: Record<string, unknown>, extra: ExtraInput[], coming: Set<string>) {
+  const without = (value: unknown) =>
+    Array.isArray(value) ? value.filter(each => !coming.has(each)) : coming.has(value as string) ? [] : value
+  for (const [key, value] of Object.entries(values)) {
+    if (type.fields.find(each => each.key === key)?.kind !== 'link') continue
+    const left = without(value)
+    if (Array.isArray(left) && !left.length && left !== value) delete values[key]
+    else values[key] = left
+  }
+  for (const each of extra) if (each.kind === 'link' || each.kind === undefined) each.value = without(each.value)
 }
 
 /** What a file would change in an entry, worked out the same way for the preview and for saving it. */
@@ -79,7 +100,12 @@ export async function readBack(db: Database, person: Person, id: string, file: s
   const first = await openEntry(db, person, id, 'edit')
   const { type } = first
   const others = othersOf(type, person)
-  const parts = readEntry(file, { shape: ownShape, type }, others)
+  const { folder } = zipped
+  const readOf = (text: string) =>
+    folder
+      ? readFolderFile(text, { folder: folder.shape, fields: type.fields }, folder.where, zipped.known)
+      : readEntry(text, { shape: ownShape, type }, others)
+  const parts = readOf(file)
   const mistakes: Problem[] = [...parts.problems]
   const wrong = (line: number | undefined, field: string, message: string) =>
     mistakes.push({ code: 'invalid_value', ...(line ? { line } : {}), field, message })
@@ -139,7 +165,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
   const answer = { sides, marker, mistakes, together: groups !== undefined, downloaded: copy?.madeAt }
   if (mistakes.length) return { ...answer, reads: [] as Read[], notices: [] as string[] }
 
-  const baseParts = copy && readEntry(copy.file, { shape: ownShape, type }, others)
+  const baseParts = copy && readOf(copy.file)
   const baseOf = (side: Side) => {
     if (!copy || !baseParts) return undefined
     if (!copyTogether) return { state: copy.state as EntryState, parts: baseParts }
@@ -175,12 +201,21 @@ export async function readBack(db: Database, person: Person, id: string, file: s
       ids,
       ...(zipped.files ? { fromZip: zipped.files } : {}),
       ...(zipped.left ? { left: zipped.left } : {}),
+      ...(zipped.shown ? { shown: zipped.shown } : {}),
     }
     const compared = await compare(db, {
       person,
       type,
       entry: side.opened.entry,
-      part: { ...side.now.part, context },
+      // A folder's file holds only the fields its shape takes. The others stay as they are.
+      part: folder
+        ? {
+            ...side.now.part,
+            context,
+            shape: shapeOf(folder.shape, type.fields),
+            fields: side.now.part.fields.filter(each => holds(folder.shape, each)),
+          }
+        : { ...side.now.part, context },
       now: side.now.state,
       items: side.now.items,
       channels: side.now.channels,
@@ -207,6 +242,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     const { values, extra, lines } = valuesIn(
       compared.planned.flatMap(each => each.steps.map(step => [step, each.change.line] as const)),
     )
+    if (zipped.coming?.size) leaveComing(type, values, extra, zipped.coming)
     if (Object.keys(values).length || extra.length) {
       const { problems } = await checkValues(db, person, type, { values, extra }, side.opened.entry, side.opened.at)
       for (const each of problems) {

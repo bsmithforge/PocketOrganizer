@@ -154,13 +154,20 @@ onBothEngines('names that were translated before they had one language', db => {
     const blog = JSON.stringify(fr('Blogue'))
     await db().updateTable('channels').set({ translations: blog }).where('id', '=', channel.id).execute()
     // The changes since then go, with what they made.
+    for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
     await db().schema.dropTable('downloads').execute()
     await db()
       .withTables<{ kysely_migration: { name: string } }>()
       .deleteFrom('kysely_migration')
-      .where('name', 'in', ['0020-names-in-one-language', '0021-downloads', '0022-language-files', '0023-writers'])
+      .where('name', 'in', [
+        '0020-names-in-one-language',
+        '0021-downloads',
+        '0022-language-files',
+        '0023-writers',
+        '0024-collections',
+      ])
       .execute()
 
     await update(db())

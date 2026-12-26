@@ -3,10 +3,13 @@
 import type { Nodes } from 'mdast'
 import { parseMarkdown } from './convert.ts'
 
-/** Another entry is linked to by its ID, so that the link stays right when its name changes. */
+/**
+ * Another entry is linked to by its ID, so that the link stays right when its name changes. A link can also lead to
+ * a heading in it, as `entry:<id>#a-heading` does.
+ */
 export const linkToEntry = (id: string) => `entry:${id}`
 export const linkedEntry = (address: string) =>
-  /^entry:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(address)?.[1]
+  /^entry:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:#[^\s#]*)?$/.exec(address)?.[1]
 
 /** A file in a text: a picture, or a link to anything else. */
 export const linkToFile = (id: string) => `file:${id}`

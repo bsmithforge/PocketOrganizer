@@ -1,0 +1,182 @@
+// A file of a folder someone brought as it is, such as this project's docs, a Hugo site or a notes vault: its top in
+// YAML, TOML or nothing, its first heading and its text, read into the same parts as a file of the app's own, through
+// the folder's shape. Nothing in the file is changed, and what the shape doesn't take stays in it.
+
+import type { Problem } from '../../shared/errors.ts'
+import type { Field } from '../../shared/types.ts'
+import type { FileParts } from './form.ts'
+import type { Shape } from './shape.ts'
+import { readToml } from './toml.ts'
+import { mostInFile, type Node, readTop } from './yaml.ts'
+
+/** How a folder's files hold its entries. Fields are named by their keys, so that it holds before the type is made. */
+export interface FolderShape {
+  /** The name at the top of each field it takes from there, by the field's key. */
+  names: Record<string, string>
+  /** The field below the top, or below the first heading when that is the title. */
+  text?: string
+  /**
+   * The field that names each entry. Its name at the top comes first, then the first heading, when the file starts
+   * with one and `heading` says so, and then the file's own name.
+   */
+  title?: { field: string; heading: boolean }
+  /** The field a day at the start of a file's name goes in, as in 2016-05-20-welcome.md, when the top doesn't say it. */
+  date?: string
+  /** The choice field that the folder each file is in goes in. Files at the top have none. */
+  folder?: string
+  /** Where a file's language is: its first folder, or the end of its name, as about.fr.md has it. */
+  languages?: { by: 'folder' | 'name'; first: string }
+  /** Whether links are written as [[Name]], as notes apps write them. */
+  wiki: boolean
+}
+
+/** What a file's place says about it, since a folder's files say some of what they are by where they are. */
+export interface Where {
+  /** What its file name calls it, such as "Welcome to Jekyll" for 2016-05-20-welcome-to-jekyll.md. */
+  named: string
+  /** The day at the start of its name. */
+  day?: string
+  /** The folder it is in, below the one that holds them all. */
+  folder?: string
+  /** Its language, from its folder or its name. */
+  language?: string
+}
+
+/** The shape step 1's reader takes, for a type whose fields are known. */
+export function shapeOf(folder: FolderShape, fields: Pick<Field, 'id' | 'key'>[]): Shape {
+  const id = (key: string | undefined) => fields.find(each => each.key === key)?.id
+  return {
+    names: {},
+    fields: Object.fromEntries(
+      Object.entries(folder.names).flatMap(([key, name]) => (id(key) ? [[id(key)!, name]] : [])),
+    ),
+    text: id(folder.text) ?? null,
+  }
+}
+
+/** Whether a file of the folder holds a field, so that a file without it says it is empty. */
+export const holds = (folder: FolderShape, field: Pick<Field, 'key'>) =>
+  Object.hasOwn(folder.names, field.key) ||
+  [folder.text, folder.title?.field, folder.date, folder.folder].includes(field.key)
+
+/** A file's top, as it was written, and where its text starts. */
+export function splitTop(file: string): { format: 'yaml' | 'toml' | null; inside: string; text: string } {
+  const yaml = /^\uFEFF?---[ \t]*\n((?:[\s\S]*?\n)?)---[ \t]*(?:\n|$)/.exec(file)
+  if (yaml) return { format: 'yaml', inside: yaml[1]!, text: file.slice(yaml[0].length) }
+  const toml = /^\uFEFF?\+\+\+[ \t]*\n((?:[\s\S]*?\n)?)\+\+\+[ \t]*(?:\n|$)/.exec(file)
+  if (toml) return { format: 'toml', inside: toml[1]!, text: file.slice(toml[0].length) }
+  return { format: null, inside: '', text: file.replace(/^\uFEFF/, '') }
+}
+
+/** What a file's top holds, in YAML or TOML, with the line each part is on. */
+export function topOf(file: string): { format: 'yaml' | 'toml' | null; top: Node; problems: Problem[]; text: string } {
+  const { format, inside, text } = splitTop(file)
+  const none: Node = { is: 'names', line: 1, pairs: [] }
+  if (!format) return { format, top: none, problems: [], text }
+  const read = format === 'toml' ? readToml(inside, 2) : readTop(inside, 2)
+  return { format, top: read.top ?? none, problems: read.problems, text }
+}
+
+/** The first heading of a text, when it starts with one after blank lines and comments, and what comes after it. */
+export function headingOf(text: string): { title: string; line: number; rest: string; restLine: number } | undefined {
+  const lead = /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n)*/.exec(text)![0]
+  const heading = /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
+  if (!heading) return undefined
+  const after = text.slice(lead.length + heading[0].length)
+  const gap = /^(?:[ \t]*\n)*/.exec(after)![0]
+  return {
+    title: heading[1]!.trim(),
+    line: lineAt(text, lead.length),
+    rest: after.slice(gap.length),
+    restLine: lineAt(text, lead.length + heading[0].length + gap.length),
+  }
+}
+
+const lineAt = (text: string, offset: number) => text.slice(0, offset).split('\n').length
+
+/** A heading as a link names it, as GitHub and most tools make it: small letters, dashes for spaces, no marks. */
+export const headingKey = (heading: string) =>
+  heading
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .replace(/\s/g, '-')
+
+/**
+ * [[Name]], [[Name|words]] and [[Name#Heading]] as links to the entries they name, when those come in too. One to
+ * anything else, and one inside code, stays as it was written.
+ */
+export function wikiLinksIn(text: string, known: Map<string, string>) {
+  return outsideCode(text, part =>
+    part.replace(/(!?)\[\[([^[\]|#\n]+)(#[^[\]|\n]+)?(?:\|([^[\]\n]+))?\]\]/g, (all, shows, name, heading, words) => {
+      const id = known.get(name.trim()) ?? known.get(`${name.trim()}.md`)
+      if (shows || !id) return all
+      const at = heading ? `#${headingKey(heading.slice(1))}` : ''
+      const said = (words ?? `${name.trim()}${heading ?? ''}`).replace(/([[\]\\])/g, '\\$1')
+      return `[${said}](entry:${id}${at})`
+    }),
+  )
+}
+
+/** Changes a text only outside its code, in blocks or in a line. */
+function outsideCode(text: string, change: (part: string) => string) {
+  return text
+    .split(/(^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*$|`[^`\n]+`)/m)
+    .map((part, i) => (i % 2 ? part : change(part)))
+    .join('')
+}
+
+/** Reads one file of a folder into parts, as readEntry does for the app's own. */
+export function readFolderFile(
+  given: string,
+  part: { folder: FolderShape; fields: Field[] },
+  where: Where,
+  known: Map<string, string> = new Map(),
+): FileParts {
+  const parts: FileParts = { said: {}, fields: new Map(), unknown: [], problems: [] }
+  if (new TextEncoder().encode(given).length > mostInFile)
+    return { ...parts, problems: [{ code: 'too_large', most: 1, message: 'A file can be up to 1 MB.' }] }
+  const file = given.replace(/\r\n?/g, '\n')
+  const { top, problems, text } = topOf(file)
+  if (problems.length) return { ...parts, problems }
+  const { folder } = part
+  const fields = part.fields.filter(each => !each.hidden)
+  const byKey = (key: string | undefined) => fields.find(each => each.key === key)
+  const named = new Map(Object.entries(folder.names).map(([key, name]) => [name, byKey(key)]))
+  const value = (text: string, line: number): Node => ({ is: 'value', line, value: text, written: text, quoted: true })
+  for (const pair of top.is === 'names' ? top.pairs : []) {
+    const field = named.get(pair.name)
+    if (field) parts.fields.set(field.id, pair.node)
+    // What holds names of its own can't be one field, so it stays in the file as it is.
+    else if (!isNested(pair.node)) parts.unknown.push(pair)
+  }
+  if (where.language) parts.said.language = { text: where.language, line: 1 }
+  const start = lineAt(file, file.length - text.length)
+  let body = text
+  let bodyLine = start
+  const title = byKey(folder.title?.field)
+  if (title && !parts.fields.has(title.id)) {
+    const heading = folder.title!.heading ? headingOf(text) : undefined
+    if (heading) {
+      parts.fields.set(title.id, value(heading.title, start + heading.line - 1))
+      body = heading.rest
+      bodyLine = start + heading.restLine - 1
+    } else parts.fields.set(title.id, value(where.named, 1))
+  }
+  const date = byKey(folder.date)
+  if (date && where.day && !parts.fields.has(date.id)) parts.fields.set(date.id, value(where.day, 1))
+  const inFolder = byKey(folder.folder)
+  if (inFolder && where.folder) parts.fields.set(inFolder.id, value(where.folder, 1))
+  const below = byKey(folder.text)
+  const lead = /^(?:[ \t]*\n)*/.exec(body)![0]
+  const words = body.slice(lead.length).replace(/\s+$/, '')
+  if (words && below) {
+    const linked = folder.wiki ? wikiLinksIn(words, known) : words
+    parts.fields.set(below.id, value(linked, bodyLine + lineAt(body, lead.length) - 1))
+  }
+  return parts
+}
+
+/** A value with names inside it, such as Hugo's "menu", which can't be one field. */
+export const isNested = (node: Node): boolean =>
+  node.is === 'names' ? node.pairs.length > 0 : node.is === 'list' && node.items.some(each => each.is !== 'value')

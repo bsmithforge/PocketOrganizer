@@ -77,6 +77,7 @@ onBothEngines('what a cell keeps about its sends', db => {
     await mark(entry.id, 'en', blog.id, { at: '2026-12-11T10:00:00Z' })
     await mark(entry.id, 'en', social.id, { at: '2026-12-12T10:00:00Z' })
     // The calendar, boards, downloads, the files of several languages and writers came after, so they go first.
+    for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends']) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
     await db().schema.dropTable('downloads').execute()
@@ -98,6 +99,7 @@ onBothEngines('what a cell keeps about its sends', db => {
         '0021-downloads',
         '0022-language-files',
         '0023-writers',
+        '0024-collections',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

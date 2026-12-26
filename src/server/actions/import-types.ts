@@ -3,12 +3,14 @@
 
 import { can } from '../../shared/access.ts'
 import type { Problem } from '../../shared/errors.ts'
+import type { ImportSuggested } from '../../shared/imports.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import type { Kind } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import { listChannels } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
+import type { FolderShape } from '../markdown/folder.ts'
 import { type Bundle, type SettingsFile, settingsIn, type TypeFile, typeIn } from './import-read.ts'
 import { type TypeInput, typeFrom } from './types.ts'
 
@@ -17,8 +19,13 @@ export interface PlannedType {
   /** Its key in the zip. */
   key: string
   here?: StoredType
-  /** What its file in the zip makes, as makeType checks it. Its links to other new types are added once they exist. */
-  made?: { input: TypeInput; type: StoredType; read: TypeFile; path: string }
+  /**
+   * What makeType would make: from its file in the zip, whose links to other new types are added once they exist, or
+   * as suggested from a folder brought as it is.
+   */
+  made?: { input: TypeInput; type: StoredType; read?: TypeFile; path?: string }
+  /** For a folder brought as it is, how its files hold its entries, and what the preview says of it. */
+  folder?: { shape: FolderShape; suggested?: ImportSuggested; name: string }
   refused: Problem[]
   /** Names its entries have that it doesn't, with how many entries have each. */
   unknown: Map<string, { kind: Kind; count: number }>
@@ -42,7 +49,7 @@ export async function planPlace(
   db: Database,
   person: Person,
   bundle: Bundle,
-  empty: boolean,
+  empty: { types: boolean; entries: boolean },
   unreadable: Unreadable,
 ): Promise<PlannedPlace> {
   const place: PlannedPlace = { channels: [], refused: [] }
@@ -53,8 +60,9 @@ export async function planPlace(
     return place
   }
   const { brand } = person
-  // A place with nothing in it yet takes the time zone and languages of the one the zip came from.
-  if (empty && settings.time_zone && settings.time_zone !== brand.timeZone) {
+  // A place with no entries yet takes the time zone of the one the zip came from, as the spec says, and one with no
+  // types yet its languages in their order too, since nothing here is written in one yet.
+  if (empty.entries && settings.time_zone && settings.time_zone !== brand.timeZone) {
     if (can(person.access, 'settings')) place.timeZone = settings.time_zone
     else
       place.refused.push({
@@ -64,7 +72,7 @@ export async function planPlace(
   }
   const wanted = settings.languages ?? []
   const languages =
-    empty && wanted.length
+    empty.types && wanted.length
       ? { languages: wanted, language: settings.language ?? wanted[0]! }
       : {
           languages: [...brand.languages, ...wanted.filter(each => !brand.languages.includes(each))],
@@ -97,6 +105,7 @@ export async function planTypes(
   const keys = new Set([...bundle.types.keys(), ...bundle.content.map(each => each.type)])
   const channels = await listChannels(db, person.brand.id)
   const taken = all.map(each => each.key)
+  const seen = all.filter(each => levelFor(person, each.id) !== 'none')
   const planned: PlannedType[] = []
   for (const key of keys) {
     const type: PlannedType = { key, refused: [], unknown: new Map() }
@@ -134,7 +143,8 @@ export async function planTypes(
     const wanted = isKey(read.type) ? read.type : makeKey(read.name, '-').replace(/^[\d-]+/, '') || 'type'
     const free = freeKey(wanted, taken, '-')
     taken.push(free)
-    const input = inputOf(read, free, key, all, channels)
+    // A link can lead only to types this person can see, so that one they can't is as if it weren't there.
+    const input = inputOf(read, free, key, seen, channels)
     const made = await typeFrom(db, person, { ...input, channels: [] })
     if (made.problems.length) {
       unreadable.push({ path: file.path, mistakes: made.problems })

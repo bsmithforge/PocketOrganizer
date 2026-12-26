@@ -37,6 +37,8 @@ const put = (db: Database, name: string, value: unknown = {}) =>
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
   // The home screens, the settings, the languages, the translations, sending, the calendar and boards came after
   // history, so they go first.
+  if (names.includes('0024-collections'))
+    for (const table of ['collection_files', 'collections'] as const) await db.schema.dropTable(table).execute()
   if (names.includes('0023-writers'))
     for (const table of ['log', 'sends'] as const) await db.schema.alterTable(table).dropColumn('writer').execute()
   if (names.includes('0022-language-files')) await db.schema.alterTable('types').dropColumn('language_files').execute()
@@ -93,6 +95,7 @@ const ofHome = [
   '0021-downloads',
   '0022-language-files',
   '0023-writers',
+  '0024-collections',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -294,6 +297,7 @@ onBothEngines('an install from before names were spelled the American way', db =
       .insertInto('activity')
       .values(done.map(action => ({ id: action, brand_id, user_id, action, details: '{}', at: '2026-12-02' })))
       .execute()
+    for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
     await db().schema.dropTable('downloads').execute()
@@ -308,6 +312,7 @@ onBothEngines('an install from before names were spelled the American way', db =
         '0021-downloads',
         '0022-language-files',
         '0023-writers',
+        '0024-collections',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')
@@ -500,9 +505,11 @@ onBothEngines('an install from before there was a history', db => {
       .filter(
         each =>
           !/^(kysely|sqlite)_/.test(each) &&
-          ![...ofHistory, 'homes', 'languages', 'channels', 'releases', 'sends', 'send_files', 'downloads'].includes(
-            each,
-          ),
+          ![
+            ...ofHistory,
+            ...['homes', 'languages', 'channels', 'releases', 'sends', 'send_files', 'downloads'],
+            ...['collections', 'collection_files'],
+          ].includes(each),
       )
     const everything = async () => {
       const all: Record<string, unknown[]> = {}

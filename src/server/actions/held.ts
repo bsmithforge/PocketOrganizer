@@ -18,6 +18,8 @@ export interface Held {
   timer: NodeJS.Timeout
   /** The cards of the last preview of it, to give them a page at a time. */
   cards?: ImportCard[]
+  /** The type it was dropped on, whose entries a folder brought as it is becomes. */
+  into?: string
 }
 /** Only kept in memory, because the page that shows it is gone when the app stops. */
 export type Holding = Map<string, Held>

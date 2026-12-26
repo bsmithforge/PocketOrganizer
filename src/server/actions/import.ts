@@ -31,7 +31,7 @@ export async function previewImport(
   key: string,
   choices?: Omit<ImportChoices, 'marker'>,
 ): Promise<ImportPreview> {
-  const plan = await oneAtATime(tools, person, () => planImport(tools, person, key))
+  const plan = await oneAtATime(tools, person, () => planImport(tools, person, key, choices))
   if (choices) checkChoices(person, plan, { marker: plan.marker, ...choices })
   const cards = cardsOf(plan)
   heldWith(tools, person, key).cards = cards

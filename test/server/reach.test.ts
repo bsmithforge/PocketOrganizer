@@ -265,6 +265,30 @@ onBothEngines('every address', db => {
     }
   })
 
+  test('a download that another website starts is refused, since a copy of it is kept', async () => {
+    const { owner } = await setUpInstall(db())
+    const type = await owner.ask('POST', '/types', {
+      ...{ name: 'Note', plural: 'Notes', icon: 'star', color: 'green', private: false },
+      fields: [{ name: 'Name', kind: 'text', title: true }],
+    })
+    const entry = await owner.ask('POST', '/entries', { type: type.json.id, values: { name: 'Hi' } })
+    for (const path of ['/export', `/entries/${entry.json.id}/file`])
+      for (const [headers, allowed] of [
+        [{}, true],
+        [{ 'sec-fetch-site': 'same-origin' }, true],
+        [{ 'sec-fetch-site': 'none' }, true],
+        [{ 'sec-fetch-site': 'same-site' }, false],
+        [{ 'sec-fetch-site': 'cross-site' }, false],
+      ] as [Record<string, string>, boolean][]) {
+        const { status, codes } = await owner.ask('GET', path, undefined, headers)
+        expect([path, headers, status, codes]).toEqual([
+          path,
+          headers,
+          ...(allowed ? [200, []] : [403, ['not_same_site']]),
+        ])
+      }
+  })
+
   test('cookies are kept from scripts and other sites, and answers are never stored', async () => {
     const { owner, tools } = await setUpInstall(db())
     const body = { email: 'sam@example.com', password }

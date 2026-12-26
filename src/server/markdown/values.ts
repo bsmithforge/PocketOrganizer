@@ -32,6 +32,8 @@ export interface Context {
   fromZip?: Map<string, string>
   /** In a zip being brought in, the paths to entries of it that stay out, which links to them leave out. */
   left?: Set<string>
+  /** In a folder being brought in as it is, the file of the zip that each path in a text shows, such as a picture. */
+  shown?: Map<string, string>
 }
 
 type Kinded = Pick<Field, 'kind' | 'name' | 'many' | 'options' | 'unit'>
@@ -72,7 +74,7 @@ export function textOut(markdown: string, context: Pick<Context, 'files' | 'with
  * Formatted text from a file. A link that names an entry by its type and short name is kept with its ID. In a zip, so
  * is one that is the path to an entry's file, and one to a file of the zip becomes that file.
  */
-export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip'>) {
+export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip' | 'shown'>) {
   const named = markdown.replace(
     /(\]\(|\]:[ \t]*<?)entry:([a-z0-9_-]+\/[a-z0-9_-]+)/g,
     (all, start: string, name: string) => {
@@ -87,9 +89,11 @@ export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip
     try {
       plain = decodeURI(path)
     } catch {}
-    const entry = context.ids.get(plain)
-    if (entry) return `${start}entry:${entry}`
-    const file = fileIn(plain)
+    // A link to a heading in another entry keeps the heading.
+    const [to, heading] = /^([^#]*)(#.*)?$/.exec(plain)!.slice(1) as [string, string | undefined]
+    const entry = context.ids.get(plain) ?? (to && context.ids.get(to))
+    if (entry) return `${start}entry:${entry}${context.ids.has(plain) ? '' : (heading ?? '')}`
+    const file = fileIn(plain) ?? context.shown?.get(plain)
     return file ? `${start}file:${fromZip.get(file) ?? file}` : all
   })
 }

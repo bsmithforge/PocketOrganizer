@@ -1,6 +1,6 @@
 import type { Undos } from './actions/file-steps.ts'
 import type { Holding } from './actions/held.ts'
-import type { Imports } from './actions/import-bring.ts'
+import type { Imports } from './actions/import-undo.ts'
 import type { Openings } from './actions/openings.ts'
 import type { Database } from './data/database.ts'
 import type { Sessions } from './data/sign-in.ts'

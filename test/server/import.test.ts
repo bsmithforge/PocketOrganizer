@@ -15,7 +15,7 @@ import { type Browser, setUpInstall } from './browser.ts'
 import { Counting } from './counting.ts'
 import { onBothEngines } from './engines.ts'
 import { asJson, send } from './file-tools.ts'
-import { edit, field, make, setUp } from './history-tools.ts'
+import { edit, field, make, makeType, setUp } from './history-tools.ts'
 import { setUp as setUpSending } from './sends-tools.ts'
 import { inMemory } from './zip-making.ts'
 
@@ -146,6 +146,24 @@ onBothEngines('bringing in a zip', db => {
     for (const [path, text] of before) expect([path, after.get(path)]).toEqual([path, text])
   })
 
+  test("a place with no entries yet takes the zip's time zone, and one with entries keeps its own", async () => {
+    const world = await setUp(db())
+    const files = await unzipped(await exported(world.keeper))
+    const settings = files.get('settings.md')!
+    expect(settings).toMatch(/^time_zone: /m)
+    files.set('settings.md', settings.replace(/^time_zone: .*$/m, 'time_zone: Asia/Tokyo'))
+    const zip = await zipOf(files)
+
+    const empty = await emptyInstall(db())
+    await makeType(empty.owner, {
+      name: 'Note',
+      plural: 'Notes',
+      fields: [{ name: 'Name', kind: 'text', title: true }],
+    })
+    expect((await sent(empty, empty.owner, zip)).place.timeZone).toBe('Asia/Tokyo')
+    expect((await sent(world, world.keeper, zip)).place.timeZone).toBeUndefined()
+  })
+
   test('an export brought back shows what changed, what clashes, what is missing and what is new', async () => {
     const world = await setUp(db())
     const { keeper, ed, goats } = world
@@ -274,6 +292,168 @@ onBothEngines('bringing in a zip', db => {
     expect(theirs.types.find(each => each.key === 'vault')?.id).toBeUndefined()
     expect(theirs.cards.find(each => each.path === 'content/vault/secret.md')).toMatchObject({ is: 'added' })
     expect(theirs.cards.find(each => each.path === 'content/vault/secret.md')?.entry).toBeUndefined()
+  })
+
+  test("an ID that doesn't look like one is never given to an entry", async () => {
+    const world = await setUp(db())
+    const pip = await make(world.ed, world.goats, { name: 'Pip' })
+    const files = await unzipped(await exported(world.keeper))
+    const odd = `${pip.id}#`
+    // The list says an ID that isn't one, so the list is set aside. The file says one too, which is a mistake in it.
+    files.set('content/goat/kid.md', '---\ntype: goat\nkey: kid\nname: Kid\n---\n')
+    files.set('content/goat/lu.md', `---\ntype: goat\nid: ${odd}\nkey: lu\nname: Lu\n---\n`)
+    const list = JSON.parse(files.get('.pocketorganizer/export.json')!)
+    list.files['content/goat/kid.md'] = { id: odd, language: 'main', version: '1' }
+    files.set('.pocketorganizer/export.json', JSON.stringify(list))
+
+    const empty = await emptyInstall(db())
+    const preview = await sent(empty, empty.owner, await zipOf(files))
+    expect(preview.counts).toMatchObject({ added: 2, unreadable: 1 })
+    expect(preview.cards.find(each => each.path === 'content/goat/lu.md')).toMatchObject({
+      is: 'unreadable',
+      mistakes: [
+        {
+          line: 3,
+          field: 'id',
+          message: 'This isn’t the ID of an entry. Without this line, it comes in as a new one.',
+        },
+      ],
+    })
+    await brought(empty.owner, preview)
+    const goat = (await empty.owner.ask('GET', '/types')).json.items.find(
+      (each: { key: string }) => each.key === 'goat',
+    )
+    const ids = (await empty.owner.ask('GET', `/entries?type=${goat.id}`)).json.items.map(
+      (each: { id: string }) => each.id,
+    )
+    expect(ids).toHaveLength(2)
+    expect(ids).toContain(pip.id)
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+  })
+
+  test('only a place with no entries yet keeps the IDs of a zip, and the same zip again finds what it brought', async () => {
+    const world = await setUp(db())
+    const { keeper, ed, goats } = world
+    const juniper = await fullGoat(world)
+    const zip = await exported(keeper)
+
+    // Into a place that has entries, nothing new takes the ID it had, whether or not anything here has it.
+    const other = await emptyInstall(db())
+    const dogs = await makeType(other.owner, {
+      ...{ name: 'Dog', plural: 'Dogs' },
+      fields: [{ name: 'Name', kind: 'text', title: true }],
+    })
+    await make(other.owner, dogs, { name: 'Rex' })
+    const first = await sent(other, other.owner, zip)
+    expect(first.counts).toMatchObject({ added: 4, same: 0 })
+    await brought(other.owner, first)
+    const goat = (await other.owner.ask('GET', '/types')).json.items.find(
+      (each: { key: string }) => each.key === 'goat',
+    )
+    const ids = (await other.owner.ask('GET', `/entries?type=${goat.id}`)).json.items.map(
+      (each: { id: string }) => each.id,
+    )
+    expect(ids).toHaveLength(3)
+    for (const id of [juniper.id, juniper.a.id, juniper.b.id]) expect(ids).not.toContain(id)
+    expect((await other.owner.ask('GET', `/files/${juniper.photo}`)).status).toBe(404)
+    const again = await sent(other, other.owner, zip)
+    expect(again.counts).toMatchObject({ added: 0, same: 4, changed: 0 })
+
+    // Back where it came from, each is found by the ID it has.
+    const home = await sent(world, ed, zip)
+    expect(home.counts).toMatchObject({ added: 0, same: 3 })
+    expect(home.cards.find(each => each.path === 'content/goat/juniper.md')).toMatchObject({ entry: juniper.id })
+    expect(goats.id).toBeTruthy()
+  })
+
+  test("Undo is refused once something it didn't bring links to what it added, and doesn't say what", async () => {
+    const world = await setUp(db())
+    const { ed, jo, goats } = world
+    const pip = await make(ed, goats, { name: 'Pip' })
+    const files = await unzipped(await exported(ed))
+    const pipPath = 'content/goat/pip.md'
+    files.set(pipPath, files.get(pipPath)!.replace('name: Pip\n', 'name: Pip\nfriends: [kid.md]\n'))
+    files.set('content/goat/kid.md', '---\ntype: goat\nkey: kid\nname: Kid\n---\n')
+    const zip = await zipOf(files)
+    const kidOf = async () =>
+      (await ed.ask('GET', `/entries?type=${goats.id}`)).json.items.find(
+        (each: { title: string }) => each.title === 'Kid',
+      )
+    const undo = (preview: ImportPreview) => ed.ask('POST', `/imports/${preview.id}/undo`)
+    const refused = {
+      code: 'changed',
+      message: 'Something now links to what it brought in, or was added to it, so it can’t be undone.',
+    }
+
+    // Pip links to Kid because of the zip itself, and Undo puts Pip back as it was.
+    const first = await sent(world, ed, zip)
+    expect(first.counts).toMatchObject({ added: 1, changed: 1 })
+    await brought(ed, first)
+    expect((await undo(first)).status).toBe(204)
+    expect(await kidOf()).toBeUndefined()
+    expect((await ed.ask('GET', `/entries/${pip.id}`)).json.values.friends ?? []).toEqual([])
+
+    // A note that Jo wrote on her own goat.
+    const second = await sent(world, ed, zip)
+    await brought(ed, second)
+    const kid = await kidOf()
+    const jos = await make(jo, goats, { name: 'Jo’s goat' })
+    expect((await jo.ask('POST', `/entries/${jos.id}/log`, { text: 'Met Kid', links: [kid.id] })).status).toBe(201)
+    const noted = await undo(second)
+    expect([noted.status, noted.json.errors]).toEqual([409, [refused]])
+    expect(JSON.stringify(noted.json)).not.toContain(jos.id)
+    expect((await kidOf())?.id).toBe(kid.id)
+
+    // A link in a field of Jo's goat, once the note is gone.
+    files.set('content/goat/lu.md', '---\ntype: goat\nkey: lu\nname: Lu\n---\n')
+    files.delete('content/goat/kid.md')
+    files.set(pipPath, files.get(pipPath)!.replace('friends: [kid.md]\n', ''))
+    const third = await sent(world, ed, await zipOf(files))
+    expect(third.counts).toMatchObject({ added: 1 })
+    await brought(ed, third)
+    const lu = (await ed.ask('GET', `/entries?type=${goats.id}`)).json.items.find(
+      (each: { title: string }) => each.title === 'Lu',
+    )
+    await edit(jo, jos, { home: lu.id })
+    const linked = await undo(third)
+    expect([linked.status, linked.json.errors]).toEqual([409, [refused]])
+    expect((await jo.ask('GET', `/entries/${jos.id}`)).json.values.home).toEqual([lu.id])
+  })
+
+  test("a time zone that isn't one is a mistake in settings.md, and the place keeps its own", async () => {
+    const world = await setUp(db())
+    const files = await unzipped(await exported(world.keeper))
+    files.set('settings.md', files.get('settings.md')!.replace(/^time_zone: .*$/m, 'time_zone: Not/AZone'))
+    const empty = await emptyInstall(db())
+    const zone = (await empty.owner.ask('GET', '/brand')).json.timeZone
+    const preview = await sent(empty, empty.owner, await zipOf(files))
+    expect(preview.place.timeZone).toBeUndefined()
+    expect(preview.cards.find(each => each.path === 'settings.md')).toMatchObject({
+      is: 'unreadable',
+      mistakes: [{ line: 2, field: 'time_zone' }],
+    })
+    await brought(empty.owner, preview)
+    expect((await empty.owner.ask('GET', '/brand')).json.timeZone).toBe(zone)
+  })
+
+  test("a link field in a type's file that names a hidden type is as if that type weren't there", async () => {
+    const world = await setUp(db())
+    const { boss } = world
+    const pen = (to: string) =>
+      `---\ntype: pen\nname: Pen\nplural: Pens\nicon: star\ncolor: green\nlanguage: en\nfields:\n  name: { name: Name, kind: text, title: true }\n  holds: { name: Holds, kind: link, to: [${to}] }\n---\n`
+    const zipWith = (to: string) =>
+      zipOf(
+        new Map([
+          ['types/pen.md', pen(to)],
+          ['content/pen/one.md', '---\ntype: pen\nkey: one\nname: One\n---\n'],
+        ]),
+      )
+    // Boss may make types, and can't see vaults.
+    const hidden = await sent(world, boss, await zipWith('vault'))
+    const missing = await sent(world, boss, await zipWith('nothing'))
+    const shown = (preview: ImportPreview) => ({ counts: preview.counts, types: preview.types, cards: preview.cards })
+    expect(shown(hidden)).toEqual(shown(missing))
+    expect(hidden.counts).toMatchObject({ added: 1, unreadable: 0 })
   })
 })
 
