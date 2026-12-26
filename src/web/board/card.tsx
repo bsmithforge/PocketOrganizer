@@ -99,7 +99,8 @@ export function BoardCard({
   )
 }
 
-export function KeysHint({ held, spots }: { held: boolean; spots: boolean }) {
+/** The keys that move a card. On the home screen of a phone, those of a card picked up cover the name of the board. */
+export function KeysHint({ held, spots, small = false }: { held: boolean; spots: boolean; small?: boolean }) {
   const { t } = useTranslation()
   const key = 'rounded border bg-background px-1 font-sans text-[11.5px] leading-4 text-foreground'
   return (
@@ -110,6 +111,7 @@ export function KeysHint({ held, spots }: { held: boolean; spots: boolean }) {
         // On a phone it takes two lines rather than running off the screen.
         'pointer-events-none flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-0.5 rounded-full border bg-popover px-2 text-xs leading-[18px] whitespace-nowrap text-muted-foreground max-sm:rounded-xl max-sm:py-0.5',
         !held && 'ms-auto',
+        held && small && 'max-sm:absolute max-sm:inset-x-2 max-sm:top-2 max-sm:z-10 max-sm:py-1',
       )}
     >
       {held ? (

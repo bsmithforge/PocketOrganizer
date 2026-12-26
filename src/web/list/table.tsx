@@ -5,7 +5,7 @@
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { Fragment, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type ListedEntry, mostAtOnce } from '../../shared/entries.ts'
+import type { ListedEntry } from '../../shared/entries.ts'
 import { canPlan, untouched } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import type { Group, GroupValue, Order, Shape } from '../../shared/views.ts'
@@ -18,6 +18,7 @@ import { panel } from '../parts/panel.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { formatMonth, languageName } from '../text/format.ts'
 import { ChannelCell } from './channel-cell.tsx'
+import { Choose, ChooseAll } from './choose.tsx'
 import { changesInPlace } from './in-place.ts'
 import { InlineValue, isDated } from './inline.tsx'
 import { findPart, type Named, startingColumns, useCell, useColumnsLine } from './parts.ts'
@@ -252,42 +253,6 @@ function Tile({
       picture={card.picture}
       next={card.said[0]}
       corner={choice && <Choose choice={choice} entry={entry} />}
-    />
-  )
-}
-
-export function Choose({ choice, entry }: { choice: Choice; entry: ListedEntry }) {
-  const { t } = useTranslation()
-  return (
-    <input
-      type="checkbox"
-      // Above the link that covers the row or tile.
-      className="relative z-10 block size-4 accent-primary"
-      aria-label={t('several.choose', { name: entry.title || t('entry.untitled') })}
-      checked={choice.chosen.has(entry.id)}
-      readOnly
-      onClick={event => choice.onToggle(entry.id, event.shiftKey)}
-    />
-  )
-}
-
-/** Chooses every entry that is shown, up to as many as can be changed at once, or none. */
-export function ChooseAll({ choice, items }: { choice: Choice; items: ListedEntry[] }) {
-  const { t } = useTranslation()
-  const shown = new Set(items.map(each => each.id)).size
-  const { size } = choice.chosen
-  const isAll = size > 0 && size === Math.min(shown, mostAtOnce)
-  return (
-    <input
-      id="choose-shown"
-      type="checkbox"
-      className="block size-4 accent-primary"
-      aria-label={t('several.chooseAll')}
-      checked={isAll}
-      ref={node => {
-        if (node) node.indeterminate = size > 0 && !isAll
-      }}
-      onChange={() => choice.onAll(!isAll)}
     />
   )
 }

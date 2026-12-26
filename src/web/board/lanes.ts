@@ -106,7 +106,9 @@ export const afterAt = (items: ListedEntry[], spot: number) => (spot > 0 ? (item
 /**
  * The lanes with the moves made here. A moved card goes where it was put until the server says where it is, or
  * else where the order of the board puts it: first when the board has a sort of its own, or else by when it was
- * added. A card that someone else changed later goes where they put it.
+ * added. A card the server has but doesn't show yet, such as one put below the 3 cards of a lane on the home
+ * screen, comes after the cards it shows, where the server has it. A card that someone else changed later goes where
+ * they put it.
  */
 export function lay(
   lanes: Lane[],
@@ -147,9 +149,11 @@ export function lay(
               : above < 0
                 ? Math.max(at, 0)
                 : above + 1
-            : sorted
-              ? 0
-              : items.findIndex(each => each.id < move.entry.id)
+            : isCounted(move, updated)
+              ? items.length
+              : sorted
+                ? 0
+                : items.findIndex(each => each.id < move.entry.id)
           items.splice(spot < 0 ? items.length : spot, 0, card)
         }
       }

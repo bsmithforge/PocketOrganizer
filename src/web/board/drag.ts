@@ -16,8 +16,6 @@ interface Options {
    * cards come before it.
    */
   onDrop?: (id: string, lane: string | undefined, spot: number) => void
-  /** Instead of carrying the card, where it can't move, such as on the home screen. */
-  onLift?: (id: string) => void
 }
 
 interface Drag {
@@ -55,9 +53,9 @@ export function spotIn(lane: HTMLElement, y: number, apart: string) {
   return { spot: at < 0 ? cards.length : at, before: cards[at] }
 }
 
-export function useDrag({ area, enabled, spots = false, onStart, onDrop, onLift }: Options) {
-  const heard = useRef({ onStart, onDrop, onLift })
-  heard.current = { onStart, onDrop, onLift }
+export function useDrag({ area, enabled, spots = false, onStart, onDrop }: Options) {
+  const heard = useRef({ onStart, onDrop })
+  heard.current = { onStart, onDrop }
 
   useEffect(() => {
     if (!enabled) return
@@ -68,13 +66,7 @@ export function useDrag({ area, enabled, spots = false, onStart, onDrop, onLift 
 
     const start = () => {
       if (!drag) return
-      const { card, id } = drag
-      if (heard.current.onLift) {
-        drag = undefined
-        navigator.vibrate?.(10)
-        heard.current.onLift(id)
-        return
-      }
+      const { card } = drag
       const box = card.getBoundingClientRect()
       drag.dx = drag.x - box.left
       drag.dy = drag.y - box.top

@@ -70,15 +70,38 @@ test('a board with an order of its own shows a moved card first until the server
 })
 
 test('a moved card further down a lane than it shows stays in view, and is counted once', () => {
-  const want = [' (0)', 'e5 (1)', 'e2 e4 e1 (31)', ' (0)']
   // Before the board is loaded again, the counts follow it from the lane it was in.
   const before = board()
   before[1] = lane('idea', [entry('e5', 'idea')], 2)
-  expect(names(lay(before, [saved('e2', 'idea', 'making')], { sorted: true, updated: 50 }))).toEqual(want)
+  expect(names(lay(before, [saved('e2', 'idea', 'making')], { sorted: true, updated: 50 }))).toEqual([
+    ' (0)',
+    'e5 (1)',
+    'e2 e4 e1 (31)',
+    ' (0)',
+  ])
+  // Once the server has it, after the cards it shows.
   const after = board()
   after[1] = lane('idea', [entry('e5', 'idea')])
   after[2] = lane('making', [entry('e4', 'making'), entry('e1', 'making')], 31)
+  const want = [' (0)', 'e5 (1)', 'e4 e1 e2 (31)', ' (0)']
   expect(names(lay(after, [saved('e2', 'idea', 'making')], { sorted: true, updated: 200 }))).toEqual(want)
+  expect(names(lay(after, [saved('e2', 'idea', 'making')], { sorted: false, updated: 200 }))).toEqual(want)
+})
+
+test('a card put below the last card a lane shows stays there once the server has it', () => {
+  // The home screen shows 3 cards a lane. One put after the third is fourth, which the server doesn't show.
+  const shows = () => [
+    lane('idea', [entry('e9', 'idea'), entry('e8', 'idea'), entry('e7', 'idea')], 5),
+    lane('making', [entry('e6', 'making'), entry('e5', 'making'), entry('e4', 'making')], 6),
+  ]
+  const put = { ...moving('e9', 'idea', 'making'), after: 'e4' }
+  expect(names(lay(shows(), [put], { sorted: false, updated: 0 }))).toEqual(['e8 e7 (4)', 'e6 e5 e4 e9 (7)'])
+  const server = shows()
+  server[0] = lane('idea', [entry('e8', 'idea'), entry('e7', 'idea'), entry('e3', 'idea')], 4)
+  server[1] = lane('making', [entry('e6', 'making'), entry('e5', 'making'), entry('e4', 'making')], 7)
+  expect(
+    names(lay(server, [{ ...put, entry: entry('e9', 'making', '2'), saved: 100 }], { sorted: false, updated: 200 })),
+  ).toEqual(['e8 e7 e3 (4)', 'e6 e5 e4 e9 (7)'])
 })
 
 test('a card someone changed later goes where they put it', () => {
