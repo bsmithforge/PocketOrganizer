@@ -101,6 +101,7 @@ export async function compareLog(
     const linkNode = named(item, 'links')
     const links: string[] = []
     for (const each of linkNode ? (itemsIn(linkNode) ?? [linkNode]) : []) {
+      if (context.left?.has(wordIn(each) ?? '')) continue
       const id = context.ids.get(wordIn(each) ?? '')
       if (!id) wrong(each.line, "The note links to something that isn't there.", `${at}.links`)
       else links.push(id)
@@ -179,7 +180,9 @@ export async function compareLog(
   }
   const addItem = (item: ReadItem, clash: boolean) => {
     const { state } = item
-    if (state.by && plain(state.by).trim() !== plain(person.name).trim())
+    // An entry brought in from a file keeps who wrote each note. In one that is here, a file can't speak for others.
+    const writer = state.by && plain(state.by).trim() !== plain(person.name).trim() ? state.by : undefined
+    if (writer && !sides.bringing)
       notices.add(
         `What the file adds to the log is added as yours, since you bring the file, also where it says ${state.by} wrote it.`,
       )
@@ -201,6 +204,7 @@ export async function compareLog(
             text: state.text,
             ...(state.field ? {} : { links: state.links }),
             ...(state.translations ? { translations: translationsOut(state.translations) } : {}),
+            ...(writer && sides.bringing ? { writer } : {}),
           },
         },
       ],

@@ -90,6 +90,13 @@ const addresses: Record<string, object | null> = {
   'POST /several/unsend': { sends: [':send'] },
   'POST /entries/:id/delete-for-good': null,
   'GET /entries/:id/file': null,
+  'GET /export?type=:type': null,
+  'POST /imports': {},
+  'GET /imports/:id/cards': null,
+  'POST /imports/:id/choices': {},
+  'POST /imports/:id': { marker: 'x' },
+  'POST /imports/:id/undo': null,
+  'DELETE /imports/:id': null,
   'POST /entries/:id/file/preview': { file: '---\nname: Other\n---\n' },
   'POST /entries/:id/file': { file: '---\nname: Other\n---\n', marker: 'x' },
   'POST /entries/:id/file/undo': { undo: 'x' },
@@ -155,6 +162,7 @@ onBothEngines('every address', db => {
       types: await add('Kim', { ...all, permissions: ['purge', 'people', 'settings', 'send'] }),
       purge: await add('Max', { ...all, permissions: ['types', 'people', 'settings', 'send'] }),
       edit: await add('Pat', { ...all, usual: 'view', permissions: ['types', 'purge', 'people', 'settings'] }),
+      bring: await add('Cy', { ...all, usual: 'view', permissions: ['purge', 'people', 'settings'] }),
       send: await add('Sky', { ...all, permissions: ['types', 'purge', 'people', 'settings'] }),
     }
     const channel = (await owner.ask('POST', '/channels', { name: 'Blog' })).json
@@ -255,6 +263,30 @@ onBothEngines('every address', db => {
       const { status, codes } = await openBrowser(app_).ask('POST', '/session', body, headers)
       expect([headers, status, codes]).toEqual([headers, ...(allowed ? [204, []] : [403, ['not_same_site']])])
     }
+  })
+
+  test('a download that another website starts is refused, since a copy of it is kept', async () => {
+    const { owner } = await setUpInstall(db())
+    const type = await owner.ask('POST', '/types', {
+      ...{ name: 'Note', plural: 'Notes', icon: 'star', color: 'green', private: false },
+      fields: [{ name: 'Name', kind: 'text', title: true }],
+    })
+    const entry = await owner.ask('POST', '/entries', { type: type.json.id, values: { name: 'Hi' } })
+    for (const path of ['/export', `/entries/${entry.json.id}/file`])
+      for (const [headers, allowed] of [
+        [{}, true],
+        [{ 'sec-fetch-site': 'same-origin' }, true],
+        [{ 'sec-fetch-site': 'none' }, true],
+        [{ 'sec-fetch-site': 'same-site' }, false],
+        [{ 'sec-fetch-site': 'cross-site' }, false],
+      ] as [Record<string, string>, boolean][]) {
+        const { status, codes } = await owner.ask('GET', path, undefined, headers)
+        expect([path, headers, status, codes]).toEqual([
+          path,
+          headers,
+          ...(allowed ? [200, []] : [403, ['not_same_site']]),
+        ])
+      }
   })
 
   test('cookies are kept from scripts and other sites, and answers are never stored', async () => {

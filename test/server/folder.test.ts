@@ -179,6 +179,9 @@ describe('backups', () => {
   test('one of a database from before there were files works, and leaves nothing beside it', async () => {
     const { folder } = await install()
     const opened = await openFolder(folder)
+    for (const table of ['collection_files', 'collections'] as const) await opened.db.schema.dropTable(table).execute()
+    for (const table of ['log', 'sends'] as const)
+      await opened.db.schema.alterTable(table).dropColumn('writer').execute()
     await opened.db.schema.alterTable('types').dropColumn('language_files').execute()
     await opened.db.schema.dropTable('downloads').execute()
     await opened.db.schema.alterTable('types').dropColumn('lanes').execute()
@@ -214,6 +217,8 @@ describe('backups', () => {
       '0020-names-in-one-language',
       '0021-downloads',
       '0022-language-files',
+      '0023-writers',
+      '0024-collections',
     ]
     await migration.where('name', 'in', ended).execute()
     const backup = await makeBackup(folder)

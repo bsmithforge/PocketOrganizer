@@ -9,13 +9,15 @@ import { type Database, save } from '../data/database.ts'
 import { nameEntries } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
 import { mainLanguage } from '../data/languages.ts'
+import type { StoredType } from '../data/types.ts'
+import { type FolderShape, holds, readFolderFile, shapeOf, type Where } from '../markdown/folder.ts'
 import { type EntryState, type FileParts, readEntry, writeEntry } from '../markdown/form.ts'
 import { ownShape, versionOf } from '../markdown/shape.ts'
 import type { Context } from '../markdown/values.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
-import { checkValues } from './entry-check.ts'
-import { type Compared, compare, mentionedIn, type Step } from './file-compare.ts'
+import { checkValues, type ExtraInput } from './entry-check.ts'
+import { type Compared, compare, mentionedIn, type Sides, type Step } from './file-compare.ts'
 import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
 import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
@@ -58,12 +60,96 @@ interface Read {
 
 const noParts = (): FileParts => ({ said: {}, fields: new Map(), unknown: [], problems: [] })
 
+/** What a file in a zip brings with it, which a file by itself says at its top or not at all. */
+export interface FromZip {
+  /** The version of the copy it was given out as, which the zip lists beside it. */
+  version?: string | undefined
+  /** The entry that each path in the file leads to, in the zip or here, for those that may be seen. */
+  known?: Map<string, string>
+  /** The file here that each file of the zip became, by the ID the zip gives it. */
+  files?: Map<string, string>
+  /** The entry is being brought in from it, so its notes and sends keep who wrote them. */
+  bringing?: boolean
+  /** The paths to entries of the zip that stay out, which links to them leave out. */
+  left?: Set<string>
+  /** What the zip calls the entry and its type, when they have another ID or key here. */
+  as?: { id?: string | undefined; type?: string | undefined }
+  /** For a folder brought as it is: how its files hold their entries, and what this one's place says about it. */
+  folder?: { shape: FolderShape; where: Where }
+  /** The file of the zip that each path in it shows, such as a picture. */
+  shown?: Map<string, string>
+  /** Entries that the same zip adds, which aren't here yet. Links to them are checked once they are. */
+  coming?: Set<string>
+}
+
+/** Takes links to entries that aren't here yet out of what is checked, and a link field left with none out too. */
+function leaveComing(type: StoredType, values: Record<string, unknown>, extra: ExtraInput[], coming: Set<string>) {
+  const without = (value: unknown) =>
+    Array.isArray(value) ? value.filter(each => !coming.has(each)) : coming.has(value as string) ? [] : value
+  for (const [key, value] of Object.entries(values)) {
+    if (type.fields.find(each => each.key === key)?.kind !== 'link') continue
+    const left = without(value)
+    if (Array.isArray(left) && !left.length && left !== value) delete values[key]
+    else values[key] = left
+  }
+  for (const each of extra) if (each.kind === 'link' || each.kind === undefined) each.value = without(each.value)
+}
+
+/** How a file of an entry is read: as the app writes it, or through the shape of a folder brought as it is. */
+export const partsOf = (type: StoredType, person: Person, text: string, zipped: FromZip) =>
+  zipped.folder
+    ? readFolderFile(text, { folder: zipped.folder.shape, fields: type.fields }, zipped.folder.where, zipped.known)
+    : readEntry(text, { shape: ownShape, type }, othersOf(type, person))
+
+/** What one language of a file would change, compared with what the entry holds there now. */
+export function compareSide(
+  db: Database,
+  person: Person,
+  side: Side,
+  file: FileParts,
+  base: Sides['base'],
+  ids: Map<string, string>,
+  zipped: FromZip,
+) {
+  const { type } = side.opened
+  const { folder } = zipped
+  const context: Context = {
+    ...side.now.part.context,
+    ids,
+    ...(zipped.files ? { fromZip: zipped.files } : {}),
+    ...(zipped.left ? { left: zipped.left } : {}),
+    ...(zipped.shown ? { shown: zipped.shown } : {}),
+  }
+  return compare(db, {
+    person,
+    type,
+    entry: side.opened.entry,
+    // A folder's file holds only the fields its shape takes. The others stay as they are.
+    part: folder
+      ? {
+          ...side.now.part,
+          context,
+          shape: shapeOf(folder.shape, type.fields),
+          fields: side.now.part.fields.filter(each => holds(folder.shape, each)),
+        }
+      : { ...side.now.part, context },
+    now: side.now.state,
+    items: side.now.items,
+    channels: side.now.channels,
+    file,
+    base,
+    context,
+    bringing: zipped.bringing,
+  })
+}
+
 /** What a file would change in an entry, worked out the same way for the preview and for saving it. */
-async function readBack(db: Database, person: Person, id: string, file: string) {
+export async function readBack(db: Database, person: Person, id: string, file: string, zipped: FromZip = {}) {
   const first = await openEntry(db, person, id, 'edit')
   const { type } = first
   const others = othersOf(type, person)
-  const parts = readEntry(file, { shape: ownShape, type }, others)
+  const readOf = (text: string) => partsOf(type, person, text, zipped)
+  const parts = readOf(file)
   const mistakes: Problem[] = [...parts.problems]
   const wrong = (line: number | undefined, field: string, message: string) =>
     mistakes.push({ code: 'invalid_value', ...(line ? { line } : {}), field, message })
@@ -83,12 +169,12 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
     else wrong(said.language.line, 'language', `There is no language "${said.language.text}" here.`)
   } else if (said.language && said.language.text !== type.language)
     wrong(said.language.line, 'language', `"${type.plural}" are written in one language.`)
-  if (said.type && said.type.text !== type.key)
+  if (said.type && said.type.text !== type.key && said.type.text !== zipped.as?.type)
     wrong(said.type.line, 'type', "This is the file of another type's entry.")
   const opened = code === type.language ? first : await openEntry(db, person, id, 'edit', code)
   const holdsShared = opened.at.key === mainLanguage
   const other = said.id
-    ? said.id.text !== id
+    ? said.id.text !== id && said.id.text !== zipped.as?.id
     : holdsShared && said.key !== undefined && said.key.text !== first.entry.key
   if (other) {
     // Named only for someone who can see it.
@@ -107,10 +193,9 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
         each => each.code === type.language || groups.has(each.code),
       )
     : [{ code, opened, now: await nowOf(db, person, opened) }]
+  const version = said.version?.text ?? zipped.version
   const copyIn = async (language: string) =>
-    said.version && !mistakes.length
-      ? findDownload(db, { entry: id, language, user: person.id, version: said.version.text })
-      : undefined
+    version && !mistakes.length ? findDownload(db, { entry: id, language, user: person.id, version }) : undefined
   const ownCopy = await copyIn(groups ? everyCode : opened.at.key)
   // A file with every language whose other languages were taken out is still known by its copy.
   const keptTogether = !ownCopy && !groups && type.languages ? await copyIn(everyCode) : undefined
@@ -118,18 +203,13 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
   const copyTogether = groups !== undefined || keptTogether !== undefined
   // Saving needs everything to be as it was when the file was looked at, also the copy it was compared with.
   const marker = createHash('sha256')
-    .update(
-      JSON.stringify([
-        sides.map(each => [markerOf(each.opened.entry), each.now.state]),
-        copy ? said.version!.text : null,
-      ]),
-    )
+    .update(JSON.stringify([sides.map(each => [markerOf(each.opened.entry), each.now.state]), copy ? version : null]))
     .digest('hex')
     .slice(0, 16)
   const answer = { sides, marker, mistakes, together: groups !== undefined, downloaded: copy?.madeAt }
   if (mistakes.length) return { ...answer, reads: [] as Read[], notices: [] as string[] }
 
-  const baseParts = copy && readEntry(copy.file, { shape: ownShape, type }, others)
+  const baseParts = copy && readOf(copy.file)
   const baseOf = (side: Side) => {
     if (!copy || !baseParts) return undefined
     if (!copyTogether) return { state: copy.state as EntryState, parts: baseParts }
@@ -150,28 +230,17 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
       ids.set(each.id, each.id)
       ids.set(each.name, each.id)
     }
+  for (const [path, to] of zipped.known ?? []) ids.set(path, to)
   const notices = new Set<string>()
-  if (!copy)
+  if (!copy && !zipped.bringing)
     notices.add(
-      said.version
+      version
         ? "The copy this file was made from isn't kept any more, so every difference counts as a change."
         : "This file doesn't say which copy it was made from, so every difference counts as a change.",
     )
   const reads: Read[] = []
   for (const [i, side] of sides.entries()) {
-    const context: Context = { ...side.now.part.context, ids }
-    const compared = await compare(db, {
-      person,
-      type,
-      entry: side.opened.entry,
-      part: { ...side.now.part, context },
-      now: side.now.state,
-      items: side.now.items,
-      channels: side.now.channels,
-      file: fileOf(side, i),
-      base: baseOf(side),
-      context,
-    })
+    const compared = await compareSide(db, person, side, fileOf(side, i), baseOf(side), ids, zipped)
     for (const each of compared.notices) notices.add(each)
     mistakes.push(...compared.mistakes)
     // In a file with every language, each change says its language when it is only that language's.
@@ -190,6 +259,7 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
     const { values, extra, lines } = valuesIn(
       compared.planned.flatMap(each => each.steps.map(step => [step, each.change.line] as const)),
     )
+    if (zipped.coming?.size) leaveComing(type, values, extra, zipped.coming)
     if (Object.keys(values).length || extra.length) {
       const { problems } = await checkValues(db, person, type, { values, extra }, side.opened.entry, side.opened.at)
       for (const each of problems) {
@@ -204,7 +274,8 @@ async function readBack(db: Database, person: Person, id: string, file: string) 
 }
 
 /** Every change of every language a file holds. */
-const changesIn = (reads: Read[]): FileChange[] => reads.flatMap(each => each.compared.planned.map(one => one.change))
+export const changesIn = (reads: Read[]): FileChange[] =>
+  reads.flatMap(each => each.compared.planned.map(one => one.change))
 
 /** What a file dropped on an entry's page would change. Nothing is saved. */
 export async function previewFile(
@@ -257,67 +328,11 @@ export async function saveFile(
   choices: FileChoices,
 ): Promise<FileSaved> {
   const { entry, count, back, after } = await save(tools.db, async db => {
-    const done = { ...tools, db }
-    const { marker, mistakes, reads, sides } = await readBack(db, person, id, file)
-    if (mistakes.length) throw new Refused(...(mistakes as [Problem]))
-    if (choices.marker !== marker)
+    const read = await readBack(db, person, id, file)
+    if (read.mistakes.length) throw new Refused(...(read.mistakes as [Problem]))
+    if (choices.marker !== read.marker)
       throw new Refused({ code: 'changed', message: 'This changed since the file was looked at. Drop it again.' })
-    const problems: Problem[] = []
-    const keep = choices.keep ?? {}
-    const chosen = reads.map(() => [] as Step[])
-    const clashes = new Set<string>()
-    let count = 0
-    for (const [i, { compared }] of reads.entries())
-      for (const { change, steps } of compared.planned) {
-        const picked = keep[change.part]
-        if (change.clash) clashes.add(change.part)
-        if (change.clash && !picked)
-          problems.push({
-            code: 'required',
-            field: `keep.${change.part}`,
-            message: 'Choose which to keep: the file, or what is here.',
-          })
-        if (!change.clash || picked === 'file') {
-          chosen[i]!.push(...steps)
-          count++
-        }
-      }
-    for (const part of Object.keys(keep))
-      if (!clashes.has(part))
-        problems.push({ code: 'unknown_name', field: `keep.${part}`, message: 'There is no such clash.' })
-    const unknown = choices.unknown ?? {}
-    const named = reads[0]?.compared.unknown ?? []
-    for (const each of named) {
-      // A name such as "toString" is never one of the object's own.
-      const picked = Object.hasOwn(unknown, each.name) ? unknown[each.name] : undefined
-      const field = `unknown.${each.name}`
-      if (!picked)
-        problems.push({ code: 'required', field, message: `Say whether to keep "${each.name}" on this entry.` })
-      else if (picked === 'keep' && !each.extra)
-        problems.push({
-          code: 'invalid_value',
-          field,
-          message: `"${each.name}" holds names of its own, so it can't be a field.`,
-        })
-      else if (picked === 'keep') {
-        chosen[0]!.push({ extra: each.extra! })
-        count++
-      }
-    }
-    for (const name of Object.keys(unknown))
-      if (!named.some(each => each.name === name))
-        problems.push({ code: 'unknown_name', field: `unknown.${name}`, message: `The file has no "${name}" to keep.` })
-    if (problems.length) throw new Refused(...(problems as [Problem]))
-
-    const { type } = sides[0]!.opened
-    // Undo takes back the last language first, each in the same order as saving.
-    const back: Undo['sides'] = []
-    for (const [i, side] of sides.entries()) {
-      const steps = chosen[i]!
-      if (!steps.length) continue
-      const made: Made = await takeSteps(done, person, id, type, side.code, steps)
-      back.unshift({ code: side.code, ...stepsBack(type, side, steps, made) })
-    }
+    const { count, back } = await applyFile({ ...tools, db }, person, id, read, choices)
     const after = back.length
       ? await fingerprint(
           db,
@@ -326,12 +341,88 @@ export async function saveFile(
           back.map(each => each.code),
         )
       : undefined
-    const entry = await oneEntry({ db }, person, id, type.languages ? sides[0]!.code : undefined)
+    const { sides } = read
+    const entry = await oneEntry({ db }, person, id, sides[0]!.opened.type.languages ? sides[0]!.code : undefined)
     return { entry, count, back, after }
   })
   if (!after) return { entry, count }
   const undo = keepUndo(tools.undos, { brand: person.brand.id, entry: id, user: person.id, sides: back, marker: after })
   return { entry, count, undo }
+}
+
+/** What reading a file back gave. */
+export type ReadBack = Awaited<ReturnType<typeof readBack>>
+
+/**
+ * Takes the changes of a file that was read, with what someone chose for each clash and each name the type doesn't
+ * know. Gives how many were taken, and the steps that take them back, the last language first.
+ */
+export async function applyFile(
+  tools: Tools,
+  person: Person,
+  id: string,
+  { reads, sides }: ReadBack,
+  choices: Omit<FileChoices, 'marker'>,
+  /** The entry is being added from the file, so this is part of adding it. */
+  { adding = false }: { adding?: boolean } = {},
+) {
+  const problems: Problem[] = []
+  const keep = choices.keep ?? {}
+  const chosen = reads.map(() => [] as Step[])
+  const clashes = new Set<string>()
+  let count = 0
+  for (const [i, { compared }] of reads.entries())
+    for (const { change, steps } of compared.planned) {
+      const picked = keep[change.part]
+      if (change.clash) clashes.add(change.part)
+      if (change.clash && !picked)
+        problems.push({
+          code: 'required',
+          field: `keep.${change.part}`,
+          message: 'Choose which to keep: the file, or what is here.',
+        })
+      if (!change.clash || picked === 'file') {
+        chosen[i]!.push(...steps)
+        count++
+      }
+    }
+  for (const part of Object.keys(keep))
+    if (!clashes.has(part))
+      problems.push({ code: 'unknown_name', field: `keep.${part}`, message: 'There is no such clash.' })
+  const unknown = choices.unknown ?? {}
+  const named = reads[0]?.compared.unknown ?? []
+  for (const each of named) {
+    // A name such as "toString" is never one of the object's own.
+    const picked = Object.hasOwn(unknown, each.name) ? unknown[each.name] : undefined
+    const field = `unknown.${each.name}`
+    if (!picked)
+      problems.push({ code: 'required', field, message: `Say whether to keep "${each.name}" on this entry.` })
+    else if (picked === 'keep' && !each.extra)
+      problems.push({
+        code: 'invalid_value',
+        field,
+        message: `"${each.name}" holds names of its own, so it can't be a field.`,
+      })
+    else if (picked === 'keep') {
+      chosen[0]!.push({ extra: each.extra! })
+      count++
+    }
+  }
+  for (const name of Object.keys(unknown))
+    if (!named.some(each => each.name === name))
+      problems.push({ code: 'unknown_name', field: `unknown.${name}`, message: `The file has no "${name}" to keep.` })
+  if (problems.length) throw new Refused(...(problems as [Problem]))
+
+  const { type } = sides[0]!.opened
+  // Undo takes back the last language first, each in the same order as saving.
+  const back: Undo['sides'] = []
+  for (const [i, side] of sides.entries()) {
+    const steps = chosen[i]!
+    if (!steps.length) continue
+    const made: Made = await takeSteps(tools, person, id, type, side.code, steps, { adding })
+    back.unshift({ code: side.code, ...stepsBack(type, side, steps, made) })
+  }
+  return { count, back }
 }
 
 /** Takes back a file this person saved in an entry a moment ago, unless anything changed since. */

@@ -10,6 +10,7 @@ import { language } from './entries.ts'
 import { disposition } from './files.ts'
 import { readBody, readQuery } from './input.ts'
 import type { SignedIn } from './people.ts'
+import { notFromElsewhere } from './visitor.ts'
 
 const languageQuery = z.strictObject({ language })
 // The limit on a request already keeps it under 1 MB, and the file is checked again when it is read.
@@ -41,6 +42,7 @@ export function fileOfEntryRoutes(tools: Tools) {
         'An entry as a Markdown file, in one language, as you can see it. A copy is kept for a while, so that changes made here since are known when it comes back.',
         { query: languageQuery, givesFile: 'the Markdown file' },
       ),
+      notFromElsewhere,
       async c => {
         const asked = readQuery(c, languageQuery).language
         const { name, file } = await downloadEntry(tools, c.get('person'), c.req.param('id'), asked)

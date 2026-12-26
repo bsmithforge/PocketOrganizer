@@ -146,11 +146,154 @@ What still gets in the way:
 
 A view or everything goes out as a zip of files. An import shows the cards of what it will add or change before anything happens, and names what it can't read. Suggested types are offered for files that match none.
 
-Front matter in TOML, between `+++` lines, is read as well as YAML, with the `smol-toml` package: BSD-3-Clause license, 140 KB, no other package, and only on the server.
+Front matter in TOML, between `+++` lines, is read as well as YAML, with the `smol-toml` package, version 1.9.1: BSD-3-Clause license, no other package, and only on the server. It is needed because Hugo and Zola sites write their tops in TOML, as the `frontmatter-hugo` sample does, and a reader of our own would be several hundred more lines to keep right, with TOML's dates and tables. It is 140 KB unpacked with its README, of which the server loads 57 KB. Only `src/server/markdown/toml.ts` uses it, so writing our own reader, or leaving TOML out, changes that one file.
 
 A folder taken as it is, such as this project's `docs`, becomes a new type and its entries. The type, its fields and the folder's shape are suggested from the files, even when they have no fields at the top, and links between the files become links between entries. Files that aren't Markdown, such as pictures, stay where they are and are listed. The folders inside it become a choice field called Folder, which the preview can leave out. A link can lead to a heading in another entry, such as `phase-3.md#keeping-it-light-and-safe`. When an entry changes, the rows, items and runs of words of its file that didn't change stay exactly as they were, even inside a table or a list that changed.
 
 **Done when** a whole install's content goes into an empty one and comes out the same, after a preview, and unknown names, clashes and hidden content are each handled out loud.
+
+**The plan,** written on 25 December 2026. Whatever the spec and the Decided table don't already settle is marked as a suggestion, and waits for the maintainer. Until they answer, it is built as suggested, with each choice kept in one place, so that another answer is a small change.
+
+The parts, in order:
+
+1. A rough version of the screens, in the maintainer's documents under `rough-version-import`, tried by a tester with only a browser before any screen is built.
+2. Zips, read and written by the app's own code, while the rough version is tried.
+3. Export of a list or of everything, in the app's own shape.
+4. Import of that shape, through a preview, all of it or none of it, with Undo. Then everything goes into an empty place and comes out the same, on both engines.
+5. Folders as they are: TOML, suggested types, short names, Folder, languages by folder or by file name, links between files, links to headings, wikilinks and pictures.
+6. Writing those files back exactly, down to the rows, items and runs of words that didn't change.
+7. The screens, once the rough version is approved, then the journeys, the measurements, the docs and the screenshots.
+
+A focused security review follows parts 2 and 4, because they add archive handling, a storage path and new addresses. The full `/security-review` reads the whole step before it is merged.
+
+**What everything holds,** as the spec's layout has it, and only what the person making it can see, as the Decided table says:
+
+- `settings.md`: the place's time zone, its languages in order, and its channels.
+- `types/`: each type as the spec's "A type" writes it, with its saved views and the order of its board. Views name fields by their keys.
+- `content/`: each entry, as step 1 writes it.
+- `files/`: each file that the entries use, with its description, which an entry's file doesn't hold. Where the descriptions go is a suggestion: one `files.md` beside them.
+- `.pocketorganizer/export.json`: which file is which entry, and the version of each, so that a file brought back is compared with what was given out, as `_version` does for one file.
+
+It leaves out members, the history of each entry, the activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, which are keys, the place's look, and the values of fields that were removed, as the Decided table says. The backup is what moves all of it.
+
+**The export, as part 3 built it:**
+
+- Each entry is `content/<type>/<entry>.md`, as step 1 writes it, with every language the person can read. A type with a file for each language gets a folder for each entry instead, such as `content/article/hello/fr.md`, and a language with nothing of its own yet has no file there.
+- A link to an entry or a file in the zip is the path to it from the linking file, such as `../author/ada.md`. One to an entry that isn't in it, as from one list to another type, is named as in a file by itself.
+- Each file is `files/<id>/<name>`, and `files.md` holds the descriptions and translations of those that have any.
+- One list holds its type's file, the entries its view, filters and words find, in its order, and their files. It has no `settings.md`. Someone who may only look can export.
+- Every path is made only of keys, codes and file names made safe. A key that isn't safe, which the app never saves, is made into one, and gets a number when it would be the same as another, or is a name Windows keeps for itself, such as `con`. The zip writer refuses any other path.
+- A copy of each file is kept for whoever exported it, as for one file downloaded alone, so that a file that comes back is compared with what it was. The zip is sent as it is made, so it is never held whole.
+- Because each keeps a copy, `GET /export` and step 1's `GET /entries/:id/file` refuse a download that another website started, as a change from one is refused. The browser says so in `Sec-Fetch-Site`. The app's own pages, a typed address, a bookmark and other programs, which don't send it, are fine.
+- Entries are read and written 500 at a time, in the same queries for each 500, and other requests get their turn after each 100, so that an export doesn't hold up everyone else. 10,000 entries in two languages take 5.4 seconds on SQLite and 9.8 on PostgreSQL in the tests, and the longest anyone else waits is 0.2 seconds.
+- A type's file names no field that was removed, not in its dates, its lanes, its views, their columns or their order, for anyone. That is stricter than the type's page, which shows them to someone who may change types, and is a suggestion: a removed field has no values in the export, so naming it would only bring back an empty field.
+
+**The import, as part 4 built it,** for a zip in the app's own shape. Folders as they are come in part 5.
+
+- The preview and the bringing in work it out the same way, in `import-plan.ts` and `import-types.ts`. An entry that is here already is read back as step 1 reads one file, against the copy that was given out. A new one goes through the same reader and the same rules, so there is no second reader.
+- Everything comes in in one save, or nothing does: the time zone and the languages, the channels, the new types and their fields, the files, the entries, the trash of those chosen, the views and the order of each board. A file that is refused, such as a picture that isn't what its name says, is removed again with the rest.
+- A type the person can see with the zip's key is used as it is, and its file in the zip is not read. A type that isn't here is made from its file. When anything here has its key, hidden types too, it gets a number, as makeType does for one made by hand. Both are suggestions. A link field in its file leads only to types the person can see, so one they can't is as if it weren't there.
+- A place with no entries yet takes the zip's time zone, as the Decided table says, for someone who may change settings. One with no types yet also takes its languages in their order, which is a suggestion. Any other place keeps its own and adds the languages it lacks, after its own. A time zone that isn't one is a mistake in `settings.md`, on its line, and the place keeps its own. A full export doesn't bring the place's name or its look, so a new place keeps its own.
+- A name the type doesn't have can be added to the type, which needs the right to change types, kept on those entries, or left out, once for each type.
+- Entries this place gave out that the zip doesn't have are listed as missing, and go to the trash only if they are chosen.
+- A link to an entry of the zip that stays out, such as one whose type can't come in, is left out, and the preview says so. A link to an entry that is neither here nor in the zip is refused on its line, as for one file. One from an entry that is here to a new one of the same zip is checked once the new one is there.
+- An ID that doesn't look like one is never used. A list in `export.json` with one is set aside, so each file is compared with what is here now, and a file whose `id:` isn't one can't be read, with its line.
+- A view that names a field, an option, an entry or a person that isn't here leaves out that condition. One that can't be made at all is named in a notice, and the rest comes in.
+- A note or a send in a new entry keeps the name of whoever the file says wrote it, in a new `writer` column of the log and of sends, and shows whoever brought it in as the one who added it. In an entry that is here already, a file still can't speak for others, as in step 1.
+- Undo takes all of it back, for whoever brought it in, within 10 minutes, and only while nothing it brought changed since. Nothing that it didn't bring may link to what it added either, in a field, a text or a note, and nothing may have been added to what it made, such as an entry or a view of its type, or a plan or a send on its channel, since Undo would delete those with it. Then it says only that something links to it now, or was added to it, since what that is may be hidden. A link from an entry it changed doesn't count, since Undo puts that entry back as it was. It deletes the entries, views, types and channels it added, puts back the entries it changed and those it trashed, the languages and the time zone, and hides the fields it added to types that were here. Hiding rather than deleting them is a suggestion, so that nothing else written in them meanwhile is lost. Like Undo of one file, it is kept in memory, so a restart forgets it.
+- Someone who may only look can't send a zip, and only whoever sent one can see its preview, bring it in, or let it go.
+- Two bugs of step 1 were found and fixed on the way: a second field that keeps a running log was compared with the entry as it was before the first changed, and a new field of the entry's own that keeps a log got its first item twice. Log items brought in at one moment now keep their order.
+- The focused security review of parts 3 and 4 found nothing high or medium, and five bugs, each now fixed with a test that fails without the fix: an ID that wasn't one could be given to a new entry, Undo removed links that others had made since, a time zone that isn't one was saved, the ID a new entry got showed whether that ID was in use, and a link field in a type's file could tell a hidden type from a missing one. Testing those found two more in the preview: a file whose `id:` was wrong showed no mistake until it was brought in, and an entry that is here, changed to link to a new one of the same zip, was refused.
+
+**Speed and limits after part 4,** measured on SQLite:
+
+- A preview takes the same 14 queries for 40 new entries as for 10, and an export brought back unchanged takes 11, with no file read again.
+- Bringing in takes about 60 queries and about 3 milliseconds for each simple entry, because each goes through the same save as one file. For 10,000 entries that is about 30 seconds in one save, which on SQLite holds up everyone else. Part 5 brings new entries in 500 at a time instead: see below.
+- The preview reads new entries with the same reader but checks less than the save does. A mistake found only while bringing in refuses all of it, and names the file and line.
+- One list brought into another place refuses each link to an entry that isn't in the zip. Everything brought into an empty place keeps all of them.
+
+**Folders as they are, as part 5 built it,** with the real folders in `test/folders/samples` and this project's `docs` as the main tests, in `test/server/import-folders.test.ts` and `import-folder-rules.test.ts`:
+
+- A folder that isn't in the app's shape gets one suggested type, named after the folder, with a field for each name at the top of its files, its text, and Folder when it has folders inside. Each kind is guessed from the values: a list of `[[wikilinks]]` is a link, a list that is sometimes one word is tags, an empty value counts for nothing, and a value that differs between languages is never a choice.
+- Each entry is named by `title` or `name` at the top, or else by its first heading, or else by its file's name. In a folder with `[[wikilinks]]` the file's name comes before the heading, since notes apps name each note by its file and link to it by that name. A name with spaces, or one that is only a number, is kept as it is written.
+- A page bundle, a folder whose `index.md` or `_index.md` is the page, is one entry, and its folder isn't a Folder.
+- The preview can change the suggested type before it is made: its name, plural and privacy, the name and kind of each field, leaving a field or a folder inside out, and whether names come from the first heading or the file. A name that is left out stays in the files as it is, and isn't asked about. A change that makes no sense is refused, each with why, such as leaving out the field that names each entry.
+- A picture is matched by what it holds with one here that the person can open, so the same folder brought again brings none of its pictures again.
+- Files, a folder or a zip dropped on a list come into its type, through `POST /imports?into=`. Only someone who may change that type's entries can, and for anyone else it isn't found, with nothing kept. A folder brought before keeps the shape it had then. A zip in the app's own shape with more than one type brings only that type's entries, and says "This list holds goats only." for the others.
+- Each folder's shape, and the copy of each of its files, are kept in a collection, which Undo takes back with the rest.
+- The focused security review of part 5 found nothing high or medium, and five small things, each now fixed, with a test that fails without the fix where there is a rule to break. The preview refused a link field that names an entry by its ID, which bringing it in takes. The preview missed a file field naming a file that is hidden or isn't there, which then refused all of it: now it is a mistake on its line, with the same words both ways. Undo didn't look again at what its person may do: now it is refused, naming nothing, once they may no longer change a type it touched, or types, or settings, as it needs. A link to a heading kept the heading decoded, so `%29` or `%0A` could end the link or the line: it now keeps it as it was written. And taking a collection away now names the place, as every other query does.
+
+**Many new entries at once,** since part 5. New entries come in 500 at a time. Each file goes through the same reader as one file dropped on an entry, is compared with a blank entry kept in memory, and is checked by the same rules as a change on the page, with what the checks look up asked for once for the whole batch. Then each batch is written in the same queries, however many entries it has: on SQLite, 60 queries bring in 100 or 500 new notes, 82 bring in 600 or 1,000, and Undo takes 32 and 46. 1,000 short notes come in in 0.8 seconds, and 5,000 in 3.6, about 0.7 milliseconds each, where each took 3 before. `test/server/import-many.test.ts` counts them, and checks that what a batch writes is what one save writes: the words that search finds, links both ways, the files used, the first point in each entry's story, and each language's text. An entry with a log, sends or where it goes, or a mistake to show, still comes in by itself, through step 1's rules, which say what the mistake is. A new entry now has one point in its story, as one made on the page has. Before, a stage set by its file added a second.
+
+**Measured after part 5,** on SQLite and PostgreSQL alike. "Same again" counts the files that a second import of the unchanged folder finds the same. Writing them back out exactly is part 6.
+
+| Folder | Markdown files | Read as entries | Fields its tool agrees with | Same again |
+|---|---|---|---|---|
+| `plain-rust-book` | 24 | 24 | 2 of 2 | 24 |
+| `blog-minima` | 6 | 6 | 8 of 9: Jekyll takes categories as a list, and they became a choice | 6 |
+| `blog-docusaurus` | 4 | 4 | 6 of 6 | 4 |
+| `components-docusaurus` | 5 | 5 | 4 of 4 | 5 |
+| `components-hugo` | 3 | 3 | 6 of 6 | 3 |
+| `frontmatter-hugo` | 5 | 5 | 6 of 6 | 5 |
+| `notes-para-vault` | 20 | 17: three templates hold `{{date}}`, which isn't YAML, and can't be read, each with its line | 12 of 12 | 17 |
+| `notes-daily-vault` | 11 | 10: one template | 4 of 5: the template's date made the date text | 10 |
+| `recipes-cookbook` | 3 | 3 | 11 of 12: each is named by its first heading, and Jekyll names it by its file | 3 |
+| `multilingual-kubernetes` | 8, in 4 languages | 2 | 14 of 14 | 2 |
+| `messy-generated` | 4 | 4 | 6 of 6 | 4 |
+| `docs` | 26 | 26 | 3 of 3 | 26 |
+
+**Left for later from part 5:**
+
+- A folder brought again into its type adds another collection beside the first. Part 6 should update the one there instead.
+- A link field read from `[[Name]]` has to be written back as `[[Name]]`, in part 6.
+- An entry with a log or sends still comes in one at a time. An export of a place with notes in most entries takes about 3 milliseconds for each, so the speed test in part 7 measures both.
+- The docs folder takes about 2.5 seconds to bring in, almost all of it reading its long pages as Markdown several times. Part 7's speed test says whether that matters for ordinary entries.
+
+**Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
+
+- Nothing in it is unpacked to disk. A path only becomes a name, a short name or a Folder, and a picture becomes an upload under an ID of its own.
+- A path that is absolute, or has `..`, a backslash or a control character, is refused.
+- A link, which a zip can hold as a file, is refused.
+- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and in all ten times the zip's size, or 100 MB if that is more. The sample folders and `docs` unpack to one to three times their zips, so four times, as first planned, was too close. So 100 MB counts for a zip under 10 MB, where a small zip of very repetitive text can unpack to much more than ten times its size and is still harmless, and ten times its size counts for a larger one, so that the time and the space it takes stay in proportion to what was sent. A file packed into more than it unpacks to, by more than a hundredth and 1 KB, is refused too, since no tool packs a file that way.
+- A zip with more than 50,000 files, or more than 20 folders deep, is refused. A zip inside a zip is listed, not opened.
+- Two names that are the same after Unicode normalization and ignoring capitals are refused, and so are a file and a folder with one name.
+- An encrypted file is refused, with why, and so is one packed in a way other than deflate, such as bzip2. Zips over 4 GB, sizes written after a file, and names in encodings older than UTF-8 are read: a name that doesn't say it is UTF-8 is read as UTF-8 when it can be, as a Mac writes it, and otherwise as CP437, as Windows Explorer writes it in the United States. What a Mac adds in `__MACOSX` is left out. `test/folders/zips` holds zips made by Finder, Info-ZIP, 7-Zip, bsdtar and `git archive`, and says why Windows Explorer's is built by the test instead.
+
+**From the browser,** files, a folder or a zip go to the server in one request, as a zip: the browser zips files and folders itself, keeping their paths. The server streams it into the data folder under a random name, counting the bytes as they arrive, not as the request says, up to a new setting, `MAX_IMPORT_MB`, 500 by default, as the Decided table says. It is removed an hour later, once it is brought in, and when the app starts. Each person can have three waiting, and a fourth removes the oldest, so that nobody can fill the disk. Only someone who may change some type's entries, or change types, can send one, so that someone who may only look holds none. Reading pauses every 200 files so that the app stays quick for everyone else, one import is read at a time in each place, and reading stops after two minutes.
+
+**The addresses,** each with who may use it:
+
+- `GET /export`: anyone who is signed in. It gives everything they can see, or one list as they see it, by its view, filters and language.
+- `POST /imports`: anyone who may change some type's entries, or change types, with a zip. It gives the preview, and keeps the zip for whoever sent it. What the preview offers then depends on what they may do: bringing entries into a type needs the right to change that type's entries, making a new type or adding a language or a channel needs the right to change types, as it does anywhere else, and taking the zip's time zone needs the right to change settings. What they may not do is said, and nothing they can't see is named.
+- `GET /imports/:id/cards`: only whoever sent the zip. The cards of the preview, 50 at a time.
+- `POST /imports/:id/choices`: only whoever sent the zip. The preview again, after changing the suggested type, the names a type doesn't have, the past, the clashes, or what goes to the trash.
+- `POST /imports/:id`: only whoever sent the zip, with the marker of the preview they saw. It brings in all of it, or none of it if anything changed since.
+- `POST /imports/:id/undo`: only whoever brought it in, within 10 minutes, and only while nothing changed since, as for one file.
+- `DELETE /imports/:id`: only whoever sent the zip. It lets go of it without bringing it in.
+
+**The screens,** as the rough version shows them, which the maintainer approved on 25 December 2026, as the Decided table says:
+
+- Each list gets a "⋯" with "Download as files", which gives the list as it is shown, and "Bring in files…". Dropping files, a folder or a zip on a list brings them into its type. Someone who may only look gets Download alone.
+- New type offers "Bring in a folder…", for a folder that becomes a new type.
+- Settings has "Download everything" and "Bring in everything…", and says what stays here.
+- One page shows what bringing something in would do: the suggested type, with each field's name, kind and source to change; the languages to add; Ask about the past, once for each channel; then cards, with clashes and names the type doesn't have first, then new, changed, missing, those that can't be read, each with its line and reason, the same, folded, the links, and what stays where it is. Its button says what it will do, such as "Add 2 animals and change 3".
+- A zip with something unsafe in it, such as a link, is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in.
+- Someone who may change entries but not types can keep a name the type doesn't have on those entries, or leave it out, but not add it to the type, and the page says why.
+
+**Choices waiting for the maintainer,** each a suggestion, which is built while they wait and is shown to the maintainer with the step's results:
+
+1. An entry or a file from a zip keeps its ID only in a place with no entries yet, as when everything is restored, unless another place in the install has it. In any other place it gets an ID made from the place and the one it had, so the ID it ends up with says nothing about which are in use, hidden ones too. The same zip brought in again gets the same IDs, so it finds what it brought the first time, and an export brought back where it came from finds each entry by the ID it has. Its card is the same either way. This was first planned as keeping the ID unless anything had it, which showed whether an ID was in use, as the focused review of parts 3 and 4 found.
+2. Links between entries in an export are written as paths from one file to the other, such as `../people/jo-park.md`, which Markdown viewers and agents follow. One file downloaded alone keeps step 1's way.
+3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 3.
+4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
+5. Zips are read and written by the app's own code, as above, rather than with a package.
+6. A type's file in an export names no removed field for anyone, as part 3 says.
+7. On import, a type that is here is used as it is, a type made from the zip gets a number when its key is taken, a place with no types takes the zip's languages in their order, and Undo hides the fields it added to types that were here, as part 4 says.
+8. Someone who may change entries of some type, or change types, may send a zip. In the list of addresses this is called "bring".
+
+**What is measured,** for each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
+
+**Speed:** the speed test exports 10,000 entries in two languages, previews 100 changes to them, and brings all of them into an empty place, counting queries for each batch of 500, which must be the same for 1,000 entries as for 10,000. The aims are under 10 seconds to export or preview and 30 to bring in, and it says the longest the app paused.
 
 ### 3. Collections in the app
 
@@ -239,3 +382,25 @@ On 25 December 2026, after step 1 was built:
 | How long can a saved file be taken back? | For 10 minutes, by whoever saved it, the last file for each entry, and only while nothing changed since. A restart forgets it. Decided by the maintainer |
 | What does a file with every language hold for a language with nothing written yet? | Its place, empty, so someone can see where to write it. Decided by the maintainer |
 | When does the Files setting show? | Only when the place has more than one language. Decided by the maintainer |
+
+On 25 December 2026, for step 2's plan:
+
+| Question | Decision |
+|---|---|
+| What does an export of everything hold? | The place's settings, which are its time zone, languages and channels, its types with their views and the order of their boards, the entries, and their files with their descriptions. It leaves out members, history, activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, the place's look, and the values of fields that were removed. The backup is what moves everything. Decided by the maintainer |
+| Who wrote a note or a send that is imported? | A note or send that a file adds to an entry already in the place is added by whoever brings the file, whether it is one file or a zip, as step 1 does, so that a file can't put words in someone else's name. One that comes with an entry being brought into the place, such as in an export going into an empty one, keeps its writer's name, shown as "Alex Kim, from a file", and the history names whoever brought it in. This took the place of the answer given that morning, which kept the writer's name in every import. Decided by the maintainer |
+| Does an export list the types it left out? | No. It says only that it holds what the person making it can see, so that it never reveals that hidden types exist. The spec said it listed them. Decided by the maintainer |
+| What happens to an entry whose file is missing from an export that's brought back? | It is offered for the trash, switched off at first, so that a zip of a few files changes nothing else. Decided by the maintainer |
+| Which time zone does an import of everything give a place? | The export's, when the place has no entries yet, and the preview says so. Otherwise the place keeps its own. Decided by the maintainer |
+| How large can an import be? | As large as a new setting, `MAX_IMPORT_MB`, allows: 500 MB by default. Decided by the maintainer |
+
+On 25 December 2026, after the rough version of the screens was tried:
+
+| Question | Decision |
+|---|---|
+| What do the screens say? | "Download as files" and "Bring in files…" in a list's "⋯", "Bring in a folder…" on New type, and "Download everything" and "Bring in everything…" in Settings. Decided by the maintainer |
+| Where do they sit? | As those words say, and dropping files, a folder or a zip on a list brings them into its type. Decided by the maintainer |
+| In what order does the page of what an import would do show it? | As the rough version has it: what needs a choice first, then new, changed, missing, can't be read, the same, folded, the links, and what stays where it is. Decided by the maintainer |
+| What happens to a zip with something wrong in it? | A zip with something unsafe in it is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in. Decided by the maintainer |
+| What can someone do with a name the type doesn't have, if they may change entries but not types? | Keep it on those entries, or leave it out, but not add it to the type, and the page says why. Decided by the maintainer |
+| What does Ask about the past offer? | Already sent, not planned and not going, once for each channel, with a short line under each saying what it means. Decided by the maintainer |

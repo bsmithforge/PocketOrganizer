@@ -110,7 +110,12 @@ function itemOut(part: Part, state: EntryState, item: ItemState): Names {
     ['field', named],
     ['value', field ? valueOut({ ...field, many: true }, item.value, context) : undefined],
     ['text', item.text || undefined],
-    ['links', item.links.length ? item.links.flatMap(id => context.names.get(id) ?? []) : undefined],
+    [
+      'links',
+      item.links.length
+        ? item.links.flatMap(id => context.within?.paths.get(id) ?? context.names.get(id) ?? [])
+        : undefined,
+    ],
     ['translations', translationsOut(item.translations)],
   ])
 }

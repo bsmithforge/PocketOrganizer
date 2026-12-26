@@ -19,6 +19,21 @@ export interface Context {
   ids: Map<string, string>
   /** The name of each file, by its ID. */
   files: Map<string, string>
+  /**
+   * In a zip of many files, the way from this file to the top of the zip, such as "../../", and the path from this
+   * file to each entry in it, by its ID. Links between them are written as those paths, which Markdown viewers and
+   * agents can follow. An entry that isn't in it keeps its name, as in a file of its own.
+   */
+  within?: { root: string; paths: Map<string, string> }
+  /**
+   * In a zip being brought in, the file here that each file of the zip became, by the ID the zip gives it. A path to
+   * one, such as "../../files/<id>/photo.jpg", is read as that file, and a path to an entry's file is in `ids`.
+   */
+  fromZip?: Map<string, string>
+  /** In a zip being brought in, the paths to entries of it that stay out, which links to them leave out. */
+  left?: Set<string>
+  /** In a folder being brought in as it is, the file of the zip that each path in a text shows, such as a picture. */
+  shown?: Map<string, string>
 }
 
 type Kinded = Pick<Field, 'kind' | 'name' | 'many' | 'options' | 'unit'>
@@ -32,24 +47,58 @@ const isId = (text: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.t
 /** Another entry, as a file names it: its type and short name, or its ID. */
 export const isEntryName = (text: string) => /^[a-z0-9_-]+\/[a-z0-9_-]+$/.test(text) || isId(text)
 
-export const fileName = (id: string, context: Pick<Context, 'files'>) =>
-  `files/${id}/${context.files.get(id) ?? 'file'}`
+export const fileName = (id: string, context: Pick<Context, 'files' | 'within'>) =>
+  `${context.within?.root ?? ''}files/${id}/${context.files.get(id) ?? 'file'}`
 /** A file the app already has, by its place in a folder or its ID. The name after the ID is only for reading. */
 const fileIn = (text: string) =>
-  /^(?:files\/)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/[^/]+)?$/.exec(text)?.[1]
+  /^(?:(?:\.\.\/)*files\/)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/[^/]+)?$/.exec(text)?.[1]
 
 /**
  * Formatted text, as it is written in a file: with the ID of each entry it links to, as the app's answers give them.
- * A link to an entry someone can't see is only its words already, and goes back in when the file does.
+ * A link to an entry someone can't see is only its words already, and goes back in when the file does. In a zip of
+ * many files, a link to an entry or a file in it is the path to its file.
  */
-export const textOut = (markdown: string) => markdown
+export function textOut(markdown: string, context: Pick<Context, 'files' | 'within'>) {
+  const { within } = context
+  if (!within) return markdown
+  return markdown.replace(
+    /(\]\(|\]:[ \t]*<?)(entry|file):([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/g,
+    (all, start: string, kind: string, id: string) => {
+      const path = kind === 'entry' ? within.paths.get(id) : context.files.has(id) ? fileName(id, context) : undefined
+      return path ? `${start}${encodeURI(path)}` : all
+    },
+  )
+}
 
-/** Formatted text from a file. A link that names an entry by its type and short name is kept with its ID. */
-export const textIn = (markdown: string, context: Pick<Context, 'ids'>) =>
-  markdown.replace(/(\]\(|\]:[ \t]*<?)entry:([a-z0-9_-]+\/[a-z0-9_-]+)/g, (all, start: string, name: string) => {
-    const id = context.ids.get(name)
-    return id ? `${start}entry:${id}` : all
+/**
+ * Formatted text from a file. A link that names an entry by its type and short name is kept with its ID. In a zip, so
+ * is one that is the path to an entry's file, and one to a file of the zip becomes that file.
+ */
+export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip' | 'shown'>) {
+  const named = markdown.replace(
+    /(\]\(|\]:[ \t]*<?)entry:([a-z0-9_-]+\/[a-z0-9_-]+)/g,
+    (all, start: string, name: string) => {
+      const id = context.ids.get(name)
+      return id ? `${start}entry:${id}` : all
+    },
+  )
+  const { fromZip } = context
+  if (!fromZip) return named
+  return named.replace(/(\]\(|\]:[ \t]*<?)([^\s()<>:]+)/g, (all, start: string, path: string) => {
+    let plain = path
+    try {
+      plain = decodeURI(path)
+    } catch {}
+    // A link to a heading in another entry keeps the heading, as it was written, so that nothing in it can end the
+    // link or the line.
+    const to = plain.replace(/#[\s\S]*$/, '')
+    const heading = /#[^\s)#]*$/.exec(path)?.[0] ?? ''
+    const entry = context.ids.get(plain) ?? (to && context.ids.get(to))
+    if (entry) return `${start}entry:${entry}${context.ids.has(plain) ? '' : heading}`
+    const file = fileIn(plain) ?? context.shown?.get(plain)
+    return file ? `${start}file:${fromZip.get(file) ?? file}` : all
   })
+}
 
 /** Every entry a text names by its type and short name, to look them up. */
 export const namesInText = (markdown: string) =>
@@ -116,13 +165,13 @@ export function valueOut(field: Kinded, value: unknown, context: Context): Out |
   const list = (each: Out[]) => (field.many ? each : each[0])
   switch (field.kind) {
     case 'link': {
-      const shown = (value as string[]).flatMap(id => context.names.get(id) ?? [])
+      const shown = (value as string[]).flatMap(id => context.within?.paths.get(id) ?? context.names.get(id) ?? [])
       return shown.length ? list(shown) : undefined
     }
     case 'file':
       return list((value as string[]).map(id => fileName(id, context)))
     case 'rich_text':
-      return textOut(value as string)
+      return textOut(value as string, context)
     case 'date_time':
       return dateTime.toText!(value as string | Moment, field as Field, context.zone) as string
     case 'choice':
@@ -184,6 +233,7 @@ export function valueIn(field: Kinded, node: Node, context: Context, had?: unkno
       const ids: string[] = []
       for (const each of itemsOf(node)) {
         const name = wordsOf(each) ?? ''
+        if (context.left?.has(name)) continue
         const id = context.ids.get(name)
         if (!id) return { problem: `"${field.name}" links to something that isn't there.` }
         ids.push(id)
@@ -193,7 +243,8 @@ export function valueIn(field: Kinded, node: Node, context: Context, had?: unkno
     case 'file': {
       const ids: string[] = []
       for (const each of itemsOf(node)) {
-        const id = fileIn(wordsOf(each) ?? '')
+        const written = fileIn(wordsOf(each) ?? '')
+        const id = written && (context.fromZip?.get(written) ?? written)
         if (!id)
           return {
             problem: `"${field.name}" can only have files the app has. Add it on the page, or bring a folder with it.`,

@@ -1,0 +1,129 @@
+// Bringing in a zip of files: sending it, looking at what it would do a page at a time, and then bringing it in, or
+// letting it go. See import-plan.ts for how it is read, and import-bring.ts for how it comes in.
+
+import { can } from '../../shared/access.ts'
+import type { ImportCard, ImportCards, ImportChoices, ImportPreview, ImportType } from '../../shared/imports.ts'
+import { levelFor, notFound, type Person } from '../access.ts'
+import type { Tools } from '../tools.ts'
+import { heldWith, hold, letGo } from './held.ts'
+import { checkChoices, oneAtATime } from './import-bring.ts'
+import { type Plan, planImport } from './import-plan.ts'
+
+/** How many cards each page has. */
+const page = 50
+
+/** Takes in a zip, and gives what bringing it in would do. */
+export async function sendImport(
+  tools: Tools,
+  person: Person,
+  content: ReadableStream<Uint8Array>,
+  into?: string | undefined,
+) {
+  // A type that can't be changed, or can't be seen, is not found, before anything is taken in.
+  if (into !== undefined && levelFor(person, into) !== 'edit') throw notFound()
+  const key = await hold(tools, person, content, into)
+  try {
+    return await previewImport(tools, person, key)
+  } catch (error) {
+    // A zip that can't be read isn't kept, since nothing can be done with it.
+    await letGo(tools, person, key)
+    throw error
+  }
+}
+
+/** What bringing in a zip that was sent would do, worked out again, with the choices made so far checked. */
+export async function previewImport(
+  tools: Tools,
+  person: Person,
+  key: string,
+  choices?: Omit<ImportChoices, 'marker'>,
+): Promise<ImportPreview> {
+  const plan = await oneAtATime(tools, person, () => planImport(tools, person, key, choices))
+  if (choices) checkChoices(person, plan, { marker: plan.marker, ...choices })
+  const cards = cardsOf(plan)
+  heldWith(tools, person, key).cards = cards
+  const count = (is: ImportCard['is']) => cards.filter(each => each.is === is).length
+  return {
+    id: key,
+    marker: plan.marker,
+    place: {
+      ...(plan.place.timeZone ? { timeZone: plan.place.timeZone } : {}),
+      languages: (plan.place.languages?.languages ?? []).filter(each => !person.brand.languages.includes(each)),
+      channels: plan.place.channels.map(each => each.name),
+      ...(plan.place.refused.length ? { refused: plan.place.refused } : {}),
+    },
+    types: plan.types.map(type => typeOf(person, type)),
+    counts: {
+      added: count('added'),
+      changed: count('changed'),
+      clashes: cards.filter(each => each.changes?.some(change => change.clash)).length,
+      same: count('same'),
+      missing: count('missing'),
+      unreadable: count('unreadable'),
+    },
+    cards: cards.slice(0, page),
+    next: cards.length > page ? String(page) : null,
+    files: plan.bring.length,
+    stays: plan.bundle.others,
+    notices: plan.notices,
+  }
+}
+
+/** The cards of the last preview, after the first ones. */
+export function importCards(tools: Pick<Tools, 'held'>, person: Person, key: string, after: number): ImportCards {
+  const cards = heldWith(tools, person, key).cards ?? []
+  return { cards: cards.slice(after, after + page), next: cards.length > after + page ? String(after + page) : null }
+}
+
+/** Lets go of a zip that was sent, without bringing it in. */
+export const cancelImport = (tools: Pick<Tools, 'held'>, person: Person, key: string) => letGo(tools, person, key)
+
+function typeOf(person: Person, type: Plan['types'][number]): ImportType {
+  const { here, made } = type
+  const read = made?.read
+  return {
+    key: type.key,
+    name: here?.name ?? read?.name ?? type.called?.name ?? type.key,
+    plural: here?.plural ?? read?.plural ?? type.called?.plural ?? type.key,
+    ...(here ? { id: here.id } : {}),
+    ...(made ? { fields: made.type.fields.map(({ key, name, kind }) => ({ key, name, kind })) } : {}),
+    ...(type.refused.length ? { refused: type.refused } : {}),
+    unknown: [...type.unknown].map(([name, each]) => ({ name, ...each })),
+    canAdd: can(person.access, 'types'),
+    ...(type.folder?.suggested ? { suggested: type.folder.suggested } : {}),
+  }
+}
+
+/** Clashes and names a type doesn't have first, since they wait for a choice, then what comes in, and the same last. */
+function cardsOf(plan: Plan): ImportCard[] {
+  const order = ['added', 'changed', 'missing', 'unreadable', 'same']
+  const waits = (card: ImportCard) => Boolean(card.unknown?.length || card.changes?.some(each => each.clash))
+  const cards: ImportCard[] = plan.entries.map(entry => ({
+    path: entry.path,
+    is: entry.is,
+    type: entry.type.key,
+    ...(entry.is === 'added' || !entry.there ? {} : { entry: entry.id }),
+    title: entry.title,
+    ...(entry.is === 'added' && entry.values ? { values: entry.values } : {}),
+    ...(entry.changes.length ? { changes: entry.changes } : {}),
+    ...(entry.unknown.length ? { unknown: entry.unknown } : {}),
+    ...(entry.mistakes.length ? { mistakes: entry.mistakes } : {}),
+    ...(entry.notices.length ? { notices: [...new Set(entry.notices)] } : {}),
+    ...(entry.files.length > 1 ? { also: entry.files.slice(1).map(each => each.path) } : {}),
+  }))
+  for (const each of plan.missing)
+    cards.push({ path: each.path, is: 'missing', type: each.type.key, entry: each.id, title: each.title })
+  for (const each of plan.unreadable)
+    cards.push({
+      path: each.path,
+      is: 'unreadable',
+      type: /^(?:.*\/)?types\/([^/]+)\.md$/.exec(each.path)?.[1] ?? '',
+      title: each.path,
+      mistakes: each.mistakes,
+    })
+  const rank = (card: ImportCard) => (waits(card) ? -1 : order.indexOf(card.is))
+  return cards
+    .map((card, i) => ({ card, i }))
+    .sort((a, b) => rank(a.card) - rank(b.card) || a.i - b.i)
+    .map(each => each.card)
+}

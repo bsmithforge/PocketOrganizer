@@ -39,7 +39,10 @@ async function freePort() {
 /** Starts the app for real on its own folder, with one person signed in. */
 async function launch(folder = temporaryFolder(), mostUpload = 2) {
   const port = await freePort()
-  const app = await start({ port, folder, address: '', secret: '', setupCode: '', proxies: 0, mostUpload }, '.')
+  const app = await start(
+    { port, folder, address: '', secret: '', setupCode: '', proxies: 0, mostUpload, mostImport: 4 },
+    '.',
+  )
   let stopped = false
   const stop = async () => {
     if (!stopped) await app.stop()

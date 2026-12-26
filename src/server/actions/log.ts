@@ -14,7 +14,7 @@ import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { type Action, type Activity, record, recordAll } from '../data/activity.ts'
 import { forgetCopies } from '../data/as-file.ts'
 import { save } from '../data/database.ts'
-import { changeEntry, forget, nameEntries, type StoredEntry, touchEntry } from '../data/entries.ts'
+import { changeEntry, findEntry, forget, nameEntries, type StoredEntry, touchEntry } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
 import {
   addItems,
@@ -145,12 +145,13 @@ export async function showItems(
         links: field ? [] : (to ?? []),
       }
     }
-    const { id, marker, added, removed, earlier } = item
+    const { id, marker, added, removed, earlier, writer } = item
     return {
       id,
       ...say(item),
       ...(field ? { field: field.called } : {}),
       added,
+      ...(writer ? { writer } : {}),
       earlier: earlier.map(each => ({
         ...say(each),
         corrected: { at: each.on, by: { id: each.by, name: names.get(each.by) ?? '' } },
@@ -189,6 +190,8 @@ export interface SayingInput {
   text?: string | undefined
   translations?: Translations | undefined
   links?: string[] | undefined
+  /** Only for a note that comes with an entry brought in from a file: who wrote it there. Never from a request. */
+  writer?: string | undefined
 }
 
 interface Opened {
@@ -353,12 +356,14 @@ export async function changeLogAtOnce(
       if (field) touched.set(field.id, field)
       const start: Saying = { at: now, day: null, text: '', links: [], files: [] }
       const said = await check(db, person, { entry, field, now }, input, start)
-      items.push({ ...said, entry: id, field, by: person.id, on: now })
+      items.push({ ...said, entry: id, field, by: person.id, on: now, writer: input.writer })
     }
     const added = await addItems(db, brand, items)
     for (const made of added) tell('log_added', made)
 
-    for (const field of touched.values()) await showNewest(db, person, type, entry, field)
+    // Each one moves the entry's marker, so the next one starts from what it left.
+    let shown = entry
+    for (const field of touched.values()) shown = await showNewest(db, person, type, shown, field)
     await recordAll(db, told)
     return added
   })
@@ -526,7 +531,7 @@ function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' |
 
 /** Gives an entry the newest value of a running field, which is what lists and everything else go by. */
 async function showNewest(db: Db, person: Person, type: StoredType, entry: StoredEntry, field: Field) {
-  if (!field.running) return
+  if (!field.running) return entry
   const { value, links, files } = (await newestOf(db, { entry: entry.id }, field.id)).get(entry.id) ?? nothing
   const isExtra = entry.extra.some(each => each.id === field.id)
   const shared = { ...entry.shared }
@@ -538,11 +543,12 @@ async function showNewest(db: Db, person: Person, type: StoredType, entry: Store
     return value === undefined ? same : { ...same, value }
   })
   const had = [entry.shared, entry.extra, entry.links[field.id] ?? [], entry.files[field.id] ?? []]
-  if (same([shared, extra, links, files], had)) return
+  if (same([shared, extra, links, files], had)) return entry
   const { key, keyFollows, own } = entry
   const only = { links: { [field.id]: links }, files: { [field.id]: files } }
   const writing = { key, keyFollows, shared, own, extra, texts: {}, ...only }
   const raises = { shared: true, own: false }
   if (!(await changeEntry(db, person.brand.id, type.fields, entry, writing, { raises }))) throw changed()
   await reprint(db, type, { entries: [entry.id] })
+  return (await findEntry(db, person.brand.id, entry.id))!
 }

@@ -745,6 +745,82 @@ What one cell would send now, to post it by hand: the channel's own text, or the
 - **For:** Anyone who is signed in, about what they can see.
 - **Gives:** [Post](#post) (200)
 
+### At /export
+
+#### `GET /export`
+
+A list as you see it, or everything you can see, as a zip of Markdown files: the place’s settings, each type, each entry in every language you can read, and the files they use. A copy of each is kept for a while, so that changes made here since are known when it comes back.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `type`: text, optional. The ID of a type, for one list of it. Without it, everything you can see.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+  - `text`: text of up to 200 characters, optional. Words to look for.
+  - `shape`: text of up to 8,000 characters, optional. A Shape, as JSON.
+- **Gives:** a zip (200)
+
+### At /imports
+
+#### `POST /imports`
+
+Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. With "into", what it holds comes into that type, which you have to be able to change. Nothing is saved. It is kept for an hour, only for you.
+
+- **For:** Those who may change entries of any type, or change types.
+- **After the question mark:**
+  - `into`: text of up to 100 characters, optional. The ID of the type a folder or files were dropped on, which they come into.
+- **Takes:** a zip of up to MAX_IMPORT_MB
+- **Gives:** [ImportPreview](#importpreview) (201)
+
+#### `GET /imports/{id}/cards`
+
+The cards of the last preview of a zip you sent, 50 at a time.
+
+- **For:** Those who may change entries of any type, or change types.
+- **After the question mark:**
+  - `after`: a whole number from 0 to 1000000, optional, usually `0`. From "next" of the page before.
+- **Gives:** [ImportCards](#importcards) (200)
+
+#### `POST /imports/{id}/choices`
+
+What bringing in a zip you sent would do, worked out again, with the choices made so far checked. Nothing is saved.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Takes:** an object
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
+  - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
+  - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+- **Gives:** [ImportPreview](#importpreview) (200)
+
+#### `POST /imports/{id}`
+
+Brings in a zip you sent, as you chose, all of it or none of it, the same way as changes made here. For 10 minutes, you can take it all back.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Takes:** an object
+  - `marker`: text of up to 100 characters. From the preview. Refused if anything changed since.
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
+  - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
+  - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+- **Gives:** [ImportDone](#importdone) (200)
+
+#### `DELETE /imports/{id}`
+
+Lets go of a zip you sent, without bringing it in.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Gives:** nothing (204)
+
+#### `POST /imports/{id}/undo`
+
+Takes back a zip you brought in, all of it, if nothing it touched changed since. Only for 10 minutes.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Gives:** nothing (204)
+
 ### At /views
 
 #### `GET /views`
@@ -1310,7 +1386,7 @@ Who did what, the newest first. Only about what you can see.
 
 ### ErrorCode
 
-It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
+It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"zip_damaged"`, `"zip_unsafe"`, `"zip_unreadable"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
 
 ### ExtraField
 
@@ -1569,6 +1645,107 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 
 - `widgets`: a list of [Widget](#widget) or null. Null until you arrange your own.
 
+### ImportCard
+
+- `path`: text. The path of its file in the zip, which stands for it in choices.
+- `is`: one of `"added"`, `"changed"`, `"same"`, `"missing"`, `"unreadable"`.
+- `type`: text. The key in the zip of the type it is in.
+- `entry`: text, optional. The entry here, for one that is changed, the same or missing.
+- `title`: text.
+- `values`: an object with anything under each name, optional. Its values that lists show, for one that is added.
+- `changes`: a list of [FileChange](#filechange), optional. What it changes. Those with clash wait for a choice.
+- `unknown`: a list of [FileUnknown](#fileunknown), optional. Names its file has that its type doesn't.
+- `mistakes`: a list of [Problem](#problem), optional. Why it can't be read. It stays out, and the rest come in.
+- `notices`: a list of text, optional.
+- `also`: a list of text, optional. For a type with a file for each language, the other files of it.
+
+### ImportCards
+
+- `cards`: a list of [ImportCard](#importcard).
+- `next`: text or null. Gives the cards after these, as "after".
+
+### ImportDone
+
+- `added`: a whole number.
+- `changed`: a whole number.
+- `trashed`: a whole number.
+- `types`: a whole number. The types it made.
+- `notices`: a list of text.
+- `undo`: text, optional. Takes it all back for 10 minutes, if nothing changed since.
+
+### ImportPreview
+
+- `id`: text. What to ask for it by, for an hour, only for whoever sent it.
+- `marker`: text. Send it back to bring it in. Refused if anything changed in between.
+- `place`: an object.
+  - `timeZone`: text, optional. The time zone it takes, for a place with nothing in it yet.
+  - `languages`: a list of text. The languages it adds.
+  - `channels`: a list of text. The channels it adds.
+  - `refused`: a list of [Problem](#problem), optional. What of these you may not do.
+- `types`: a list of [ImportType](#importtype).
+- `counts`: an object.
+  - `added`: a whole number.
+  - `changed`: a whole number.
+  - `clashes`: a whole number.
+  - `same`: a whole number.
+  - `missing`: a whole number.
+  - `unreadable`: a whole number.
+- `cards`: a list of [ImportCard](#importcard).
+- `next`: text or null. Gives the cards after these, as "after".
+- `files`: a whole number. How many files that entries use come with it.
+- `stays`: a list of text. What is neither an entry nor the place’s, which stays where it is.
+- `notices`: a list of text.
+
+### ImportSuggested
+
+- `fields`: a list of objects.
+  - `key`: text. What choices name it by.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `from`: an object. Where each value comes from: a name at the top, the first heading, the file name, the day the name starts with, the folder, or the text.
+    - Either:
+      - `top`: text.
+    - Or:
+      - `heading`: `true`.
+    - Or:
+      - `file`: `true`.
+    - Or:
+      - `day`: `true`.
+    - Or:
+      - `folder`: `true`.
+    - Or:
+      - `text`: `true`.
+  - `perLanguage`: true or false.
+  - `options`: a list of text, optional.
+  - `files`: a whole number. How many files have it.
+  - `title`: `true`, optional. It names each entry, so it is always text and stays.
+  - `left`: `true`, optional. It was left out, and can be brought back.
+- `folders`: a list of text. The folders inside it, each of which can be left out.
+- `title`: one of `"top"`, `"heading"`, `"file"`. Where the name of each entry comes from first.
+- `languages`: an object, optional. The languages of its files, the first first, and whether a folder or the end of a name says each.
+  - `by`: one of `"folder"`, `"name"`.
+  - `codes`: a list of text.
+- `stays`: a list of text. Names at the top that hold names of their own, which stay in the files as they are.
+- `private`: true or false. Whether it looks like it holds personal details, so it is private at first.
+
+### ImportType
+
+- `key`: text. Its key in the zip, which stands for it in choices.
+- `name`: text.
+- `plural`: text.
+- `id`: text, optional. The type here. Missing for one that would be made.
+- `fields`: a list of objects, optional. The fields of one that would be made.
+  - `key`: text.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+- `refused`: a list of [Problem](#problem), optional. Why its entries can't come in.
+- `unknown`: a list of objects. Names its entries have that it doesn't, with how many have each.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `count`: a whole number.
+- `canAdd`: true or false. Whether those names can be added to it as fields.
+- `suggested`: [ImportSuggested](#importsuggested), optional. For a type suggested from a folder brought as it is: where each field comes from.
+
 ### Invitation
 
 - `id`: text.
@@ -1662,6 +1839,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `translations`: [Translations](#translations), optional.
 - `links`: a list of text. What a note links to, without what you can't see.
 - `added`: [Trace](#trace).
+- `writer`: text, optional. Who wrote it, as a file brought in from elsewhere names them.
 - `earlier`: a list of objects.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `value`: anything, optional. Depends on the kind of field.
@@ -1785,6 +1963,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `added`: [Trace](#trace).
 - `changed`: [Trace](#trace).
+- `writer`: text, optional. Who sent it, as a file brought in from elsewhere names them.
 
 ### SentOutcome
 

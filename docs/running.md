@@ -33,6 +33,7 @@ All of them are optional. Put them in a file called `.env` beside `compose.yaml`
 | `SETUP_CODE` | Made on first start and shown in the log | Claims a new install. At least 8 characters |
 | `TRUSTED_PROXIES` | `0` | How many proxies stand in front of PocketOrganizer |
 | `MAX_UPLOAD_MB` | `25` | The largest file that can be added, up to 2000 |
+| `MAX_IMPORT_MB` | `500` | The most that files, a folder or a zip brought in at once can have, up to 20000. Each file in it is still limited by `MAX_UPLOAD_MB` |
 
 If a setting is wrong, PocketOrganizer doesn't start, and the log lists every problem.
 
@@ -43,7 +44,9 @@ Passwords need HTTPS anywhere but your own computer. Container hosts provide it.
 - `APP_URL` to the public address, starting with `https://`. Links use it, and sign-ins are then only ever sent over HTTPS.
 - `TRUSTED_PROXIES` to `1`, or to the number of proxies if there are more. PocketOrganizer limits how often each visitor can get a password wrong. Without this setting, everyone behind the proxy shares one limit. Don't set it if there is no proxy, because visitors could then avoid the limit.
 
-Many proxies refuse large uploads by themselves. nginx stops at 1 MB, until you raise its `client_max_body_size` to at least `MAX_UPLOAD_MB`.
+Many proxies refuse large uploads by themselves. nginx stops at 1 MB, until you raise its `client_max_body_size` to at least `MAX_UPLOAD_MB`, or `MAX_IMPORT_MB` for bringing in files.
+
+What someone brings in waits in `uploads` in the data folder while they look at what it would do, for an hour at most. Each person can have three waiting, so that folder can briefly need three times `MAX_IMPORT_MB` for each person bringing something in. It is emptied whenever PocketOrganizer starts.
 
 ## When someone can't sign in
 

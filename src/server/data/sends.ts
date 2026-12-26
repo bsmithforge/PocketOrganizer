@@ -24,7 +24,7 @@ const all = (db: Database) =>
     .select(['sends.note', 'sends.copy', 'sends.fingerprint', 'sends.missing', 'sends.planned_on', 'sends.planned_at'])
     .select(['sends.marker', 'sends.added_at', 'sends.changed_at'])
     .select(['adder.id as adder_id', 'adder.name as adder_name', 'changer.id as changer_id'])
-    .select('changer.name as changer_name')
+    .select(['changer.name as changer_name', 'sends.writer'])
     .orderBy('sends.at', 'desc')
     .orderBy('sends.id', 'desc')
 
@@ -35,6 +35,7 @@ async function readAll(db: Database, rows: Row[]): Promise<StoredSend[]> {
   const kept = ids.length
     ? await db.selectFrom('send_files').select(['send_id', 'file_id']).where('send_id', 'in', ids).execute()
     : []
+  const keptBy = Map.groupBy(kept, file => file.send_id)
   return rows.map(each => ({
     id: each.id,
     entry: each.entry_id,
@@ -45,9 +46,10 @@ async function readAll(db: Database, rows: Row[]): Promise<StoredSend[]> {
     note: each.note,
     missing: readJson(each.missing),
     copy: readJson(each.copy),
-    kept: kept.filter(file => file.send_id === each.id).map(file => file.file_id),
+    kept: (keptBy.get(each.id) ?? []).map(file => file.file_id),
     marker: each.marker,
     added: { at: each.added_at, by: { id: each.adder_id, name: each.adder_name } },
+    ...(each.writer ? { writer: each.writer } : {}),
     changed: { at: each.changed_at, by: { id: each.changer_id, name: each.changer_name } },
     fingerprint: each.fingerprint,
     cleared: each.planned_on ? { day: each.planned_on, ...(each.planned_at ? { at: each.planned_at } : {}) } : null,
@@ -66,8 +68,11 @@ export const readSends = async (db: Database, entry: string, language: string, c
   )
 
 /** Every send of an entry, in all its cells, the newest first. */
-export const sendsOfEntry = async (db: Database, entry: string) =>
-  readAll(db, await all(db).where('sends.entry_id', '=', entry).execute())
+export const sendsOfEntry = async (db: Database, entry: string) => sendsOf(db, [entry])
+
+/** The same for several entries at once. */
+export const sendsOf = async (db: Database, entries: string[]) =>
+  entries.length ? readAll(db, await all(db).where('sends.entry_id', 'in', entries).execute()) : []
 
 export async function findSend(db: Database, brand: string, id: string): Promise<StoredSend | undefined> {
   const rows = await all(db).where('sends.brand_id', '=', brand).where('sends.id', '=', id).execute()
@@ -87,6 +92,8 @@ export interface NewSend {
   cleared: Plan | null
   /** Those in the copy that are still there to keep. */
   files: string[]
+  /** Who sent it, as a file brought in from elsewhere names them. */
+  writer?: string | undefined
 }
 
 export async function addSend(db: Database, brand: string, send: NewSend, by: string) {
@@ -113,6 +120,7 @@ export async function addSend(db: Database, brand: string, send: NewSend, by: st
       added_at: now,
       changed_by: by,
       changed_at: now,
+      writer: send.writer ?? null,
     })
     .execute()
   if (send.files.length)
