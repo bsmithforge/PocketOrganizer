@@ -84,14 +84,25 @@ async function readItems(
 ): Promise<StoredItem[]> {
   if (!rows.length) return []
   const ids = rows.map(each => each.id)
-  const links = await db.selectFrom('log_links').selectAll().where('log_id', 'in', ids).orderBy('place').execute()
-  const files = await db
-    .selectFrom('log_files')
-    .select(['log_id', 'file_id'])
-    .where('log_id', 'in', ids)
-    .where('earlier', '=', 0)
-    .orderBy('place')
-    .execute()
+  // In parts, since a database takes only so many values at once, and many entries can have many items.
+  const links = []
+  const files = []
+  for (let i = 0; i < ids.length; i += 5000) {
+    const some = ids.slice(i, i + 5000)
+    links.push(...(await db.selectFrom('log_links').selectAll().where('log_id', 'in', some).orderBy('place').execute()))
+    files.push(
+      ...(await db
+        .selectFrom('log_files')
+        .select(['log_id', 'file_id'])
+        .where('log_id', 'in', some)
+        .where('earlier', '=', 0)
+        .orderBy('place')
+        .execute()),
+    )
+  }
+  // Grouped first, because a list of many entries can have many thousands of each.
+  const linksBy = Map.groupBy(links, each => each.log_id)
+  const filesBy = Map.groupBy(files, each => each.log_id)
   return rows.map(row => ({
     id: row.id,
     entry: row.entry_id,
@@ -101,8 +112,8 @@ async function readItems(
     ...readValue(row.value),
     text: row.text,
     ...translationsOf(readJson(row.translations)),
-    links: links.filter(each => each.log_id === row.id).map(each => each.to_id),
-    files: files.filter(each => each.log_id === row.id).map(each => each.file_id),
+    links: (linksBy.get(row.id) ?? []).map(each => each.to_id),
+    files: (filesBy.get(row.id) ?? []).map(each => each.file_id),
     marker: row.marker,
     added: { at: row.added_at, by: { id: row.added_by, name: row.adder_name } },
     earlier: readJson(row.earlier),
@@ -173,6 +184,21 @@ export async function readLog(
     .orderBy('log.at', 'desc')
     .orderBy('log.id', 'desc')
     .limit(limit)
+    .execute()
+  return readItems(db, rows)
+}
+
+/** What is in the logs of these entries, apart from what was removed and fields removed from their type. */
+export async function logsOf(db: Database, brand: string, entries: string[], hidden: string[]): Promise<StoredItem[]> {
+  if (!entries.length) return []
+  const rows = await select(db, brand)
+    .where('log.entry_id', 'in', entries)
+    .where('log.removed_at', 'is', null)
+    .$if(hidden.length > 0, query =>
+      query.where(({ eb, or }) => or([eb('log.field_id', 'is', null), eb('log.field_id', 'not in', hidden)])),
+    )
+    .orderBy('log.at', 'desc')
+    .orderBy('log.id', 'desc')
     .execute()
   return readItems(db, rows)
 }

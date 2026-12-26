@@ -34,3 +34,14 @@ export async function placeBelow(
 export async function putAt(db: Database, brand: string, id: string, place: string) {
   await db.updateTable('entries').set({ place }).where('brand_id', '=', brand).where('id', '=', id).execute()
 }
+
+/** Where entries of these types were put on their boards, by their short names, in that order, for each type. */
+export async function boardsOf(db: Database, brand: string, types: string[]) {
+  const boards = new Map<string, [key: string, place: string][]>(types.map(each => [each, []]))
+  if (!types.length) return boards
+  const { rows } = await sql<{ type_id: string; key: string; place: string }>`select type_id, key, place from entries
+    where brand_id = ${brand} and type_id in (${sql.join(types)}) and trashed_at is null and place is not null
+    order by ${exact(db, sql<string>`place`)}`.execute(db)
+  for (const each of rows) boards.get(each.type_id)?.push([each.key, each.place])
+  return boards
+}

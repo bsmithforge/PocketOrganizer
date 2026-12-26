@@ -45,10 +45,13 @@ test('what someone sends waits in the data folder, under a random name, only for
     expect(() => heldFor(tools, other, key)).toThrow('There is nothing at this address.')
   expect(() => heldFor(tools, robin, 'not-a-key')).toThrow('There is nothing at this address.')
 
-  await letGo(tools, key)
+  // Nobody else can remove it.
+  await expect(letGo(tools, someone('kim'), key)).rejects.toThrow('There is nothing at this address.')
+  expect(readdirSync(place.uploads)).toHaveLength(1)
+  await letGo(tools, robin, key)
   expect(readdirSync(place.uploads)).toEqual([])
   expect(() => heldFor(tools, robin, key)).toThrow('There is nothing at this address.')
-  await letGo(tools, key)
+  await expect(letGo(tools, robin, key)).rejects.toThrow('There is nothing at this address.')
 })
 
 test('what is larger than MAX_IMPORT_MB is refused, and nothing is left', async () => {

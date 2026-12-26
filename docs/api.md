@@ -745,6 +745,20 @@ What one cell would send now, to post it by hand: the channel's own text, or the
 - **For:** Anyone who is signed in, about what they can see.
 - **Gives:** [Post](#post) (200)
 
+### At /export
+
+#### `GET /export`
+
+A list as you see it, or everything you can see, as a zip of Markdown files: the place’s settings, each type, each entry in every language you can read, and the files they use. A copy of each is kept for a while, so that changes made here since are known when it comes back.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `type`: text, optional. The ID of a type, for one list of it. Without it, everything you can see.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+  - `text`: text of up to 200 characters, optional. Words to look for.
+  - `shape`: text of up to 8,000 characters, optional. A Shape, as JSON.
+- **Gives:** a zip (200)
+
 ### At /views
 
 #### `GET /views`

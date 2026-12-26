@@ -124,7 +124,7 @@ function big(bytes: Buffer, at: number) {
 }
 
 /** Why a path can't be used, if it can't. Paths only ever become names, but they still have to be plain ones. */
-function pathProblem(path: string, limits: ZipLimits): string | undefined {
+export function pathProblem(path: string, limits: Pick<ZipLimits, 'depth'>): string | undefined {
   if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(path)) return 'has a character in its name that can’t be shown.'
   if (path.includes('\\')) return 'has a backslash, which some computers read as a folder.'
   if (path.startsWith('/') || /^[a-z]:/i.test(path)) return 'starts at the top of a disk, outside the zip.'
@@ -296,8 +296,10 @@ export async function openZip(source: Source, limits: ZipLimits): Promise<Zip> {
       })
       continue
     }
-    // A stored file is as large as its data, and deflate can't pack more than about 1,000 times.
-    if ((method === 0 && packed !== size) || (method === 8 && size > packed * 1100 + 1024)) {
+    // A stored file is as large as its data. Deflate can't pack more than about 1,000 times, and makes nothing more
+    // than a little larger, so that what is read for a file is never much more than it unpacks to.
+    const packedMost = size + Math.ceil(size / 100) + 1024
+    if ((method === 0 && packed !== size) || (method === 8 && (size > packed * 1100 + 1024 || packed > packedMost))) {
       problems.push(damaged(path))
       continue
     }

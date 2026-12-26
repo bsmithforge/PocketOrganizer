@@ -36,9 +36,9 @@ export async function hold(
       message: `What is brought in at once can be up to ${Math.floor(tools.mostImport / 1024 / 1024)} MB.`,
     })
   const theirs = [...tools.held].filter(([, each]) => each.user === person.id && each.brand === person.brand.id)
-  for (const [key] of theirs.slice(0, Math.max(0, theirs.length - mostEach + 1))) await letGo(tools, key)
+  for (const [key] of theirs.slice(0, Math.max(0, theirs.length - mostEach + 1))) await drop(tools, key)
   const key = randomUUID()
-  const timer = setTimeout(() => letGo(tools, key), lasts)
+  const timer = setTimeout(() => drop(tools, key), lasts)
   timer.unref()
   tools.held.set(key, { brand: person.brand.id, user: person.id, content: arrived, until: Date.now() + lasts, timer })
   return key
@@ -51,8 +51,13 @@ export function heldFor(tools: Pick<Tools, 'held'>, person: Person, key: string)
   return held.content
 }
 
-/** Removes what was sent, once it is brought in, or when it has waited too long. */
-export async function letGo(tools: Pick<Tools, 'held'>, key: string) {
+/** Removes what this person sent, once it is brought in, or when they cancel. Anyone else's is not found. */
+export async function letGo(tools: Pick<Tools, 'held'>, person: Person, key: string) {
+  heldFor(tools, person, key)
+  await drop(tools, key)
+}
+
+async function drop(tools: Pick<Tools, 'held'>, key: string) {
   const held = tools.held.get(key)
   if (!held) return
   tools.held.delete(key)
@@ -62,5 +67,5 @@ export async function letGo(tools: Pick<Tools, 'held'>, key: string) {
 
 /** Removes everything that is waiting, when the app stops. */
 export async function letGoOfAll(tools: Pick<Tools, 'held'>) {
-  await Promise.all([...tools.held.keys()].map(key => letGo(tools, key)))
+  await Promise.all([...tools.held.keys()].map(key => drop(tools, key)))
 }

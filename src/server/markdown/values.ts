@@ -19,6 +19,12 @@ export interface Context {
   ids: Map<string, string>
   /** The name of each file, by its ID. */
   files: Map<string, string>
+  /**
+   * In a zip of many files, the way from this file to the top of the zip, such as "../../", and the path from this
+   * file to each entry in it, by its ID. Links between them are written as those paths, which Markdown viewers and
+   * agents can follow. An entry that isn't in it keeps its name, as in a file of its own.
+   */
+  within?: { root: string; paths: Map<string, string> }
 }
 
 type Kinded = Pick<Field, 'kind' | 'name' | 'many' | 'options' | 'unit'>
@@ -32,17 +38,28 @@ const isId = (text: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.t
 /** Another entry, as a file names it: its type and short name, or its ID. */
 export const isEntryName = (text: string) => /^[a-z0-9_-]+\/[a-z0-9_-]+$/.test(text) || isId(text)
 
-export const fileName = (id: string, context: Pick<Context, 'files'>) =>
-  `files/${id}/${context.files.get(id) ?? 'file'}`
+export const fileName = (id: string, context: Pick<Context, 'files' | 'within'>) =>
+  `${context.within?.root ?? ''}files/${id}/${context.files.get(id) ?? 'file'}`
 /** A file the app already has, by its place in a folder or its ID. The name after the ID is only for reading. */
 const fileIn = (text: string) =>
   /^(?:files\/)?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\/[^/]+)?$/.exec(text)?.[1]
 
 /**
  * Formatted text, as it is written in a file: with the ID of each entry it links to, as the app's answers give them.
- * A link to an entry someone can't see is only its words already, and goes back in when the file does.
+ * A link to an entry someone can't see is only its words already, and goes back in when the file does. In a zip of
+ * many files, a link to an entry or a file in it is the path to its file.
  */
-export const textOut = (markdown: string) => markdown
+export function textOut(markdown: string, context: Pick<Context, 'files' | 'within'>) {
+  const { within } = context
+  if (!within) return markdown
+  return markdown.replace(
+    /(\]\(|\]:[ \t]*<?)(entry|file):([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/g,
+    (all, start: string, kind: string, id: string) => {
+      const path = kind === 'entry' ? within.paths.get(id) : context.files.has(id) ? fileName(id, context) : undefined
+      return path ? `${start}${encodeURI(path)}` : all
+    },
+  )
+}
 
 /** Formatted text from a file. A link that names an entry by its type and short name is kept with its ID. */
 export const textIn = (markdown: string, context: Pick<Context, 'ids'>) =>
@@ -116,13 +133,13 @@ export function valueOut(field: Kinded, value: unknown, context: Context): Out |
   const list = (each: Out[]) => (field.many ? each : each[0])
   switch (field.kind) {
     case 'link': {
-      const shown = (value as string[]).flatMap(id => context.names.get(id) ?? [])
+      const shown = (value as string[]).flatMap(id => context.within?.paths.get(id) ?? context.names.get(id) ?? [])
       return shown.length ? list(shown) : undefined
     }
     case 'file':
       return list((value as string[]).map(id => fileName(id, context)))
     case 'rich_text':
-      return textOut(value as string)
+      return textOut(value as string, context)
     case 'date_time':
       return dateTime.toText!(value as string | Moment, field as Field, context.zone) as string
     case 'choice':

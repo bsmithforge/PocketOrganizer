@@ -185,6 +185,13 @@ describe('a zip is refused', () => {
     ])
   })
 
+  test('when a file is packed much larger than it unpacks to', async () => {
+    const padded = Buffer.concat([deflateRawSync(Buffer.from('x'), { finishFlush: 2 }), Buffer.alloc(5000)])
+    expect(await refusalsOf([{ name: 'a.md', data: Buffer.from('x'), bytes: padded }])).toEqual([
+      'zip_damaged “a.md” is damaged in this zip.',
+    ])
+  })
+
   test('when a file stored as it is has another size than its data', async () => {
     expect(await refusalsOf([{ name: 'a.md', data: Buffer.from('abc'), method: 0, size: 5 }])).toEqual([
       'zip_damaged “a.md” is damaged in this zip.',

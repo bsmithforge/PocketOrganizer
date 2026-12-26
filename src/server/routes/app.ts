@@ -17,6 +17,7 @@ import { boardRoutes } from './boards.ts'
 import { brandRoutes } from './brand.ts'
 import { calendarRoutes } from './calendar.ts'
 import { entryRoutes } from './entries.ts'
+import { exportRoutes } from './export.ts'
 import { fileRoutes, lockFiles } from './files.ts'
 import { homeRoutes } from './home.ts'
 import { logRoutes } from './log.ts'
@@ -69,6 +70,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
     .route('/', typeRoutes(tools))
     .route('/', entryRoutes(tools))
     .route('/', fileOfEntryRoutes(tools))
+    .route('/', exportRoutes(tools))
     .route('/', logRoutes(tools))
     .route('/', viewRoutes(tools))
     .route('/', boardRoutes(tools))

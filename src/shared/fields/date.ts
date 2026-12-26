@@ -22,18 +22,29 @@ export const isDay = (text: string) => {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text)
 }
 
+/** Making one of these takes longer than using it, and an export writes thousands of times. */
+const clocks = new Map<string, Intl.DateTimeFormat>()
+const clockIn = (zone: string) => {
+  let clock = clocks.get(zone)
+  if (!clock) {
+    clock = new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    clocks.set(zone, clock)
+  }
+  return clock
+}
+
 /** Clock time in a zone, such as 2026-12-15 14:00 */
 export function localTime(at: string, zone: string) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(at))
+  const parts = clockIn(zone).formatToParts(new Date(at))
   const part = (type: string) => parts.find(each => each.type === type)!.value
   const seconds = part('second') === '00' ? '' : `:${part('second')}`
   return `${part('year').padStart(4, '0')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}${seconds}`

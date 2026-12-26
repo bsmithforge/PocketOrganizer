@@ -2,6 +2,7 @@
 
 import { crc32, deflateRawSync } from 'node:zlib'
 import { worthPacking, ZipLayout } from '../../shared/zip.ts'
+import { pathProblem } from './read.ts'
 
 /** A folder, a file in memory, or a file that is read twice: once for its check and once to send it. */
 export type ZipSource = { path: string; time: Date } & (
@@ -15,6 +16,9 @@ export async function* writeZip(sources: AsyncIterable<ZipSource> | Iterable<Zip
   const layout = new ZipLayout(always64)
   for await (const source of sources) {
     const { path, time } = source
+    // What the app writes is only ever made of keys and tidy names, and this makes sure no other path slips in.
+    const problem = pathProblem(path, { depth: 100 })
+    if (problem) throw new Error(`“${path}” ${problem}`)
     if ('folder' in source) {
       yield layout.add({ path, time, folder: true, method: 0, crc: 0, size: 0, packed: 0 })
     } else if ('bytes' in source) {

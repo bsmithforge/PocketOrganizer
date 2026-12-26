@@ -90,6 +90,7 @@ const addresses: Record<string, object | null> = {
   'POST /several/unsend': { sends: [':send'] },
   'POST /entries/:id/delete-for-good': null,
   'GET /entries/:id/file': null,
+  'GET /export?type=:type': null,
   'POST /entries/:id/file/preview': { file: '---\nname: Other\n---\n' },
   'POST /entries/:id/file': { file: '---\nname: Other\n---\n', marker: 'x' },
   'POST /entries/:id/file/undo': { undo: 'x' },

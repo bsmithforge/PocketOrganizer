@@ -1,5 +1,6 @@
 // The limits from the plan: 10,000 entries of one type, among 30,000.
 
+import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { sql } from 'kysely'
 import { expect, test } from 'vitest'
 import { copiesOf } from '../../src/server/data/copies.ts'
@@ -277,6 +278,8 @@ const farTooSlow = 3
 onBothEngines('with 10,000 entries', db => {
   /** Someone who changes 100 at once waits for it, but not long. */
   const mostForHundred = 1000
+  /** An export of everything is a wait, as a download is. */
+  const mostForExport = 10_000
 
   test('lists and searches stay quick', { timeout: 240_000 }, async () => {
     const { owner } = await setUpInstall(db())
@@ -497,6 +500,22 @@ onBothEngines('with 10,000 entries', db => {
     const best = Math.round(Math.min(...times))
     measured.push(`${best} ms changing 100 entries`)
     if (best > mostForHundred) slow.push(`changing 100 entries took ${best} ms, and the limit is ${mostForHundred}`)
+
+    // Every song in both languages as a zip, and the longest that anyone else would have waited meanwhile.
+    const paused = monitorEventLoopDelay({ resolution: 10 })
+    paused.enable()
+    const start = performance.now()
+    const exported = await owner.ask('GET', `/export?type=${main.id}`)
+    const took = Math.round(performance.now() - start)
+    paused.disable()
+    expect(exported.status).toBe(200)
+    const size = (exported.bytes.length / 1024 / 1024).toFixed(1)
+    const longest = Math.round(paused.max / 1e6)
+    measured.push(`${took} ms exporting 10,000 entries in two languages, ${size} MB, pausing up to ${longest} ms`)
+    if (took > mostForExport)
+      (onGitHub && took <= mostForExport * farTooSlow ? warnings : slow).push(
+        `exporting took ${took} ms, and the limit is ${mostForExport}`,
+      )
     if (process.env.SHOW_SPEED) console.info(measured.join('\n'))
     // GitHub shows these beside the run. Each has to start its own line, so the first one can't follow a color code.
     if (warnings.length) console.info(['', ...warnings.map(each => `::warning title=Slow::${each}`)].join('\n'))
