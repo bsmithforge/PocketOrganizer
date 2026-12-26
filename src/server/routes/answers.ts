@@ -402,6 +402,13 @@ export const fileSaved = named<FileSaved>()(
       .describe('Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed'),
   }),
 )
+/** What the card of an entry shows. */
+const carded = z.strictObject({
+  values,
+  linked: z.array(linked).describe('Everything its links point at'),
+  files: z.array(fileInfo).describe('The files in its fields'),
+  extra: z.array(extraField).describe('Fields that only this one has'),
+})
 const importCard = named<ImportCard>()(
   'ImportCard',
   z.strictObject({
@@ -411,6 +418,9 @@ const importCard = named<ImportCard>()(
     entry: id.optional().describe('The entry here, for one that is changed, the same or missing'),
     title: text,
     values: z.record(z.string(), value).optional().describe('Its values that lists show, for one that is added'),
+    card: carded
+      .optional()
+      .describe('For one that is here, its card as it is now, with only summary fields and the first picture'),
     changes: z.array(fileChange).optional().describe('What it changes. Those with clash wait for a choice'),
     unknown: z.array(fileUnknown).optional().describe("Names its file has that its type doesn't"),
     mistakes: z.array(problem).optional().describe("Why it can't be read. It stays out, and the rest come in"),
@@ -509,6 +519,7 @@ export const importPreview = named<ImportPreview>()(
     }),
     ...importCards_,
     files: count.describe('How many files that entries use come with it'),
+    brings: z.array(text).describe('The path of each of those files that is not here yet'),
     stays: z.array(text).describe('What is neither an entry nor the place’s, which stays where it is'),
     notices: z.array(text),
   }),
@@ -538,13 +549,7 @@ export const searchResult = named<SearchResult>()(
       })
       .optional()
       .describe('Where the words are, unless its title has them all'),
-    card: z
-      .strictObject({
-        values,
-        linked: z.array(linked).describe('Everything its links point at'),
-        files: z.array(fileInfo).describe('The files in its fields'),
-        extra: z.array(extraField).describe('Fields that only this one has'),
-      })
+    card: carded
       .optional()
       .describe(
         'List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone',

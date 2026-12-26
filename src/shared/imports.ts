@@ -1,6 +1,7 @@
 // What the API says about bringing in a zip of files, for the server and the interface alike.
 
 import type { FileChange, FileUnknown } from './as-file.ts'
+import type { Carded } from './entries.ts'
 import type { Problem } from './errors.ts'
 import type { Kind } from './types.ts'
 
@@ -18,6 +19,8 @@ export interface ImportCard {
   title: string
   /** Its values that lists show, by the keys of their fields, as the API gives them. Only for one that is added. */
   values?: Record<string, unknown>
+  /** For one that is here: its card as it is now, as search gives it, so that it looks as it does everywhere. */
+  card?: Carded
   /** What it changes, for one that is changed. Those with `clash` wait for a choice. */
   changes?: FileChange[]
   /** Names its file has that its type doesn't. */
@@ -126,6 +129,8 @@ export interface ImportPreview {
   next: string | null
   /** How many files that entries use come with it. */
   files: number
+  /** The path of each of those files that is not here yet, such as a picture a file shows. */
+  brings: string[]
   /** What is neither an entry nor the place's, which stays where it is. */
   stays: string[]
   notices: string[]

@@ -140,6 +140,11 @@ onBothEngines('bringing in a zip', db => {
       mistakes: [{ line: 5, field: 'weight' }],
     })
     expect(preview.cards.find(each => each.is === 'missing')).toMatchObject({ path: 'content/goat/bo.md', title: 'Bo' })
+    // Each one that is here is called as it is here, the same one too, and has its card as it is now.
+    for (const card of preview.cards.filter(each => each.entry)) {
+      const here = (await keeper.ask('GET', `/entries/${card.entry}`)).json
+      expect([card.title, Boolean(card.card)], card.path).toEqual([here.title, true])
+    }
 
     const checked = await keeper.ask('POST', `/imports/${preview.id}/choices`, { unknown: { goat: { horn: 'keep' } } })
     expect(checked.codes).toEqual(['required unknown.goat.horns', 'unknown_name unknown.goat.horn'])

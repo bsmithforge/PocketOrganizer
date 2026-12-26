@@ -64,7 +64,7 @@ export async function searchEntries(
 }
 
 /** A search row shows just the summary and a picture. Choose both after the entry has been shown to this person. */
-function shortCard(type: StoredType, entry: Entry): Carded {
+export function shortCard(type: StoredType, entry: Entry): Carded {
   const values: Entry['values'] = {}
   const links = new Set<string>()
   for (const field of summaryOf(entry, type)) {

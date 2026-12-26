@@ -4,10 +4,15 @@
 import { can } from '../../shared/access.ts'
 import type { ImportCard, ImportCards, ImportChoices, ImportPreview, ImportType } from '../../shared/imports.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
+import type { Database } from '../data/database.ts'
+import { readMany } from '../data/entries.ts'
+import { listTypes } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
+import { showMany } from './find.ts'
 import { heldWith, hold, letGo } from './held.ts'
 import { checkChoices, oneAtATime } from './import-bring.ts'
 import { type Plan, planImport } from './import-plan.ts'
+import { shortCard } from './search.ts'
 
 /** How many cards each page has. */
 const page = 50
@@ -61,18 +66,41 @@ export async function previewImport(
       missing: count('missing'),
       unreadable: count('unreadable'),
     },
-    cards: cards.slice(0, page),
+    cards: await withCards(tools.db, person, cards.slice(0, page)),
     next: cards.length > page ? String(page) : null,
     files: plan.bring.length,
+    brings: plan.bring.map(each => plan.bundle.files.get(each)?.file.path ?? each),
     stays: plan.bundle.others,
     notices: plan.notices,
   }
 }
 
 /** The cards of the last preview, after the first ones. */
-export function importCards(tools: Pick<Tools, 'held'>, person: Person, key: string, after: number): ImportCards {
+export async function importCards(
+  tools: Pick<Tools, 'db' | 'held'>,
+  person: Person,
+  key: string,
+  after: number,
+): Promise<ImportCards> {
   const cards = heldWith(tools, person, key).cards ?? []
-  return { cards: cards.slice(after, after + page), next: cards.length > after + page ? String(after + page) : null }
+  return {
+    cards: await withCards(tools.db, person, cards.slice(after, after + page)),
+    next: cards.length > after + page ? String(after + page) : null,
+  }
+}
+
+/** Gives each card of an entry that is here its card as it is now, a page at a time. */
+async function withCards(db: Database, person: Person, cards: ImportCard[]): Promise<ImportCard[]> {
+  const ids = cards.flatMap(each => (each.entry ? [each.entry] : []))
+  if (!ids.length) return cards
+  const types = await listTypes(db, person.brand.id)
+  const shown = await showMany(db, person, types, await readMany(db, person.brand.id, ids, false))
+  const found = new Map(shown.map(each => [each.id, each]))
+  return cards.map(card => {
+    const entry = card.entry === undefined ? undefined : found.get(card.entry)
+    const type = entry && types.find(each => each.id === entry.type)
+    return entry && type ? { ...card, card: shortCard(type, entry) } : card
+  })
 }
 
 /** Lets go of a zip that was sent, without bringing it in. */

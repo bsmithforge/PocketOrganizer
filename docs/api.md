@@ -1655,6 +1655,11 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `entry`: text, optional. The entry here, for one that is changed, the same or missing.
 - `title`: text.
 - `values`: an object with anything under each name, optional. Its values that lists show, for one that is added.
+- `card`: an object, optional. For one that is here, its card as it is now, with only summary fields and the first picture.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
+  - `linked`: a list of [Linked](#linked). Everything its links point at.
+  - `files`: a list of [File](#file). The files in its fields.
+  - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
 - `changes`: a list of [FileChange](#filechange), optional. What it changes. Those with clash wait for a choice.
 - `unknown`: a list of [FileUnknown](#fileunknown), optional. Names its file has that its type doesn't.
 - `mistakes`: a list of [Problem](#problem), optional. Why it can't be read. It stays out, and the rest come in.
@@ -1695,6 +1700,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `cards`: a list of [ImportCard](#importcard).
 - `next`: text or null. Gives the cards after these, as "after".
 - `files`: a whole number. How many files that entries use come with it.
+- `brings`: a list of text. The path of each of those files that is not here yet.
 - `stays`: a list of text. What is neither an entry nor the place’s, which stays where it is.
 - `notices`: a list of text.
 

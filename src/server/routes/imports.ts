@@ -99,7 +99,7 @@ export function importRoutes(tools: Tools) {
         query: cardsQuery,
         gives: importCards,
       }),
-      c => c.json(cardsOf(tools, c.get('person'), c.req.param('id'), readQuery(c, cardsQuery).after)),
+      async c => c.json(await cardsOf(tools, c.get('person'), c.req.param('id'), readQuery(c, cardsQuery).after)),
     )
     .post(
       '/imports/:id/choices',

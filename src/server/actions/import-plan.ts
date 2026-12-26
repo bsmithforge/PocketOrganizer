@@ -154,10 +154,11 @@ export async function planImport(
     else if (entry.is === 'changed' && isSame(entry)) entry.is = 'same'
     else if (entry.is === 'changed') await readChanged(db, person, entry, files, coming)
   }
+  // Each entry that is here is called as it is here, also one that is the same or can't be read.
   const named = await nameEntries(
     db,
     brand,
-    entries.filter(each => each.is === 'changed').map(each => each.id),
+    entries.filter(each => each.there).map(each => each.id),
   )
   for (const entry of entries) {
     const title = named.find(each => each.id === entry.id)?.title

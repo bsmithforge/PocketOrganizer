@@ -60,11 +60,14 @@ onBothEngines('a folder brought as it is', db => {
     const zip = await sample('recipes-cookbook', '', 'cookbook')
     const preview = await dropped(place, place.owner, zip)
     expect(preview.files).toBe(3)
+    expect(preview.brings).toHaveLength(3)
+    expect(preview.brings.every(each => each.startsWith('cookbook/'))).toBe(true)
     await brought(place.owner, preview)
     const { type, all } = await entriesOf(place.owner)
     const muffins = [...all.values()].find(each => String(each.values.text).includes('Banana Muffins'))!
     expect(muffins.values.text).toMatch(/!\[Image of Quick & Easy Banana Muffins\]\(file:[0-9a-f-]{36}\)/)
-    expect((await dropped(place, place.owner, zip, type.id)).files).toBe(0)
+    const again = await dropped(place, place.owner, zip, type.id)
+    expect([again.files, again.brings]).toEqual([0, []])
   })
 
   test('TOML at the top is read, with its dates as moments', async () => {
