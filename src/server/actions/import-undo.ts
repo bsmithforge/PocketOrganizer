@@ -7,7 +7,7 @@ import { Refused } from '../../shared/errors.ts'
 import type { Languages } from '../../shared/languages.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { changeBrand } from '../data/brand.ts'
-import { deleteCollection } from '../data/collections.ts'
+import { deleteCollection, putBack } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
 import { anythingElseAt, forget, readMany } from '../data/entries.ts'
 import { inMain, writeLanguages } from '../data/languages.ts'
@@ -22,6 +22,7 @@ import { nowOfMany, othersOf } from './file-now.ts'
 import { takeSteps, type Undo } from './file-steps.ts'
 import { removeUnused } from './files.ts'
 import { needsToBring } from './held.ts'
+import type { KeptFolders } from './import-as-is.ts'
 import { restore } from './trash.ts'
 import { deleteType, saveType } from './types.ts'
 
@@ -39,6 +40,8 @@ export interface ImportUndo {
   views: string[]
   channels: string[]
   collections: string[]
+  /** The files it changed in collections that were here, and what they were before. */
+  folders: KeptFolders['changed']
   /** The fields it added to types that were here, by the ID of each type. */
   fields: Record<string, string[]>
   place: { timeZone?: string; languages?: Languages }
@@ -149,6 +152,7 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
     await deleteEntries(db, person.brand.id, undo.added)
     for (const id of undo.views) await removeView(db, person.brand.id, id)
     for (const id of undo.collections) await deleteCollection(db, person.brand.id, id)
+    for (const { collection, given, had } of undo.folders) await putBack(db, person.brand.id, collection, given, had)
     for (const [id, fields] of Object.entries(undo.fields)) {
       const type = all.find(each => each.id === id)
       if (!type) continue

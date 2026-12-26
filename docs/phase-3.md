@@ -244,10 +244,61 @@ It leaves out members, the history of each entry, the activity, the exact copies
 
 **Left for later from part 5:**
 
-- A folder brought again into its type adds another collection beside the first. Part 6 should update the one there instead.
-- A link field read from `[[Name]]` has to be written back as `[[Name]]`, in part 6.
-- An entry with a log or sends still comes in one at a time. An export of a place with notes in most entries takes about 3 milliseconds for each, so the speed test in part 7 measures both.
-- The docs folder takes about 2.5 seconds to bring in, almost all of it reading its long pages as Markdown several times. Part 7's speed test says whether that matters for ordinary entries.
+- A folder brought again into its type added another collection beside the first. Part 6 updates the one there instead.
+- A link field read from `[[Name]]` had to be written back as `[[Name]]`. Part 6 does.
+- An entry with a log or sends still comes in one at a time. Part 6 looked at why, below, and part 7 batches the notes.
+- The docs folder takes about 2.5 seconds to bring in, almost all of it reading its long pages as Markdown several times. Part 7's speed test says whether that matters for ordinary entries. The editor takes 0.3 seconds to save a page of 155,000 letters, such as `phase-2.md`, as it did before part 6, because it reads the whole text again.
+
+**Folders written back, as part 6 built it,** in `src/server/markdown/folder-out.ts`, `folder-top.ts` and `src/server/actions/collection-out.ts`, with the real folders and `docs` as the tests, in `test/server/folder-back.test.ts` and `folder-again.test.ts`:
+
+- A file whose entry didn't change comes back exactly as it was kept, with its byte order mark and its line endings.
+- In a file that changed, only what changed is written again. A value at the top is written in its place, the way the file wrote the one before: bare, or in double or single quotes, a time with the same separators and offset, such as `2016-05-20 22:21:36 +0200`, and a day bare in TOML. In a list only the items that changed are written, and a list of one stays a single value where the file wrote one, as `categories: misc`. A value taken out takes its lines with it, and a new name goes at the end of the top, or in TOML before its first table. Comments and names the app doesn't know stay as they are. What is written is read again, and a value that wouldn't read back the same is written again whole, in the app's way.
+- A name that the first heading says changes only the words of that heading.
+- A changed block of text keeps what didn't change in it as it was written: the words, lines and marks around the change, the rows of a table with their spaces, the items of a list, the line under a heading, reference links, escapes and bare addresses. A new item of a list is written as the others are, with their marker, and numbered `1.` each time if they are. This is a three-way merge, in `src/shared/text/merge.ts`, of the block as the editor would have written it before, as it writes it now, and as it was written. When what it keeps wouldn't read the same as the change, the block is written as the editor writes it, as before part 6. It is the editor's own rule, so it holds for every entry, not only for folders.
+- Links follow the files they lead to. A file whose Folder changes moves, and every link to it, and each of its own, changes its path, written the way it was: with or without `./`, its ending, `%20` or a `/` first. In a notes folder, a renamed note's file is renamed, and each `[[Old name]]` becomes `[[New name]]`, in the text and in link fields, keeping the words after `|` and a heading after `#`. A link field read from `[[Name]]` goes back as `[[Name]]`.
+- A file's name follows its entry where the name says something: its day, as in Jekyll's `2016-05-20-welcome.md`, its name in a notes app, where the file is the name, or its short name where the file is named by it. A page bundle, an `index.md` in a folder of its own, is never renamed or moved, since its folder holds its pictures.
+- An entry added here gets a file written as the folder writes its others: in its Folder, named by its short name, by its day and short name in Jekyll, or by its name in a notes app. Its top is in YAML or TOML as the folder's files are, with each value written as another file writes that name, a time with its offset, and its name as a heading where the folder names its entries that way. A language with nothing of its own gets no file.
+- Bringing the same folder in again updates its collection rather than adding another. Each file is matched with an entry by its path first, then by its short name, and is compared with the copy kept of it, so that a change made here stays when its file didn't change. A file gone from the folder is offered for the trash, and leaves the collection when it goes. Undo puts the collection back as it was.
+- A file whose entry is in the trash waits until the entry is restored, as a change on its page does, and its card says "This is in the trash. Restore it first." Before, the preview showed it as changed, and bringing it in then refused everything, for the app's own zips too. Only someone who may change the type learns that the entry is in the trash: for anyone else it is as if it weren't there, as on its page.
+- A collection keeps each entry's short name as its file had it, so that a file named by it can follow a new one. Migration 0024 isn't on `main` yet, so it was changed rather than followed by another.
+- Writing a collection back has no address yet. Step 3's collection screen is the first to need one, a suggestion.
+
+**Measured after part 6,** on SQLite and PostgreSQL alike. Each folder is brought in and written back with nothing changed. Then a letter is typed into one block of each entry's text, saved as the editor saves it, and each file written back is compared with the one that came in. The block is the one in the middle of each text, so that lists, tables, quotes and links are typed into as well as first paragraphs.
+
+| Folder | Files written back | The same when nothing changed | Entries typed into | Characters changed outside that line |
+|---|---|---|---|---|
+| `plain-rust-book` | 24 | 24 | 24 | 0 |
+| `blog-minima` | 6 | 6 | 6 | 0 |
+| `blog-docusaurus` | 4 | 4 | 4 | 0 |
+| `components-docusaurus` | 5 | 5 | 5 | 0 |
+| `components-hugo` | 3 | 3 | 3 | 0 |
+| `frontmatter-hugo` | 5 | 5 | 5 | 0 |
+| `notes-para-vault` | 17 | 17 | 17 | 0. In one, the letter went into the words of a wikilink, which became `[[Health Habits\|QHealth Habits]]` on its line |
+| `notes-daily-vault` | 10 | 10 | 10 | 0 |
+| `recipes-cookbook` | 3 | 3 | 3 | 0 |
+| `multilingual-kubernetes` | 8, in 4 languages | 8 | 1: the other has no text | 0 |
+| `messy-generated` | 4 | 4 | 3: one file is empty | 0 |
+| `docs` | 26 | 26 | 26 | 0 |
+
+Typing a letter into every block that can be changed, one at a time, and saving it as the editor does: before the merge, 182 of the 792 blocks of the Rust book changed only by the letter, and 1,646 of the 1,723 of `docs`. After it, all of them do, and so do all of every other folder's. In 16, the words the editor shows differ from those written, as in a Hugo definition list, so the script couldn't find its letter by them, and the letter is still the only change.
+
+**What still changes beyond the letters typed,** found by trying each kind of block, and kept in `test/shared/text.test.ts`:
+
+- A cell of a table that grows keeps the spaces after it, so the columns may no longer line up. A new row has no spaces to line it up.
+- The line under a heading grows with its words, as `Part` and `---` become `PartQ` and `----`.
+- A new block, and a changed block whose kept parts would read differently, such as bold added across words that had marks of their own, are written as the editor writes them: `*` for emphasis, `**` for bold, and one space after a list's marker.
+- A link added here to an entry that isn't in the collection, such as one of another type, is written `entry:<id>`, which only the app can follow. A picture added here is linked as `files/<id>/<name>`, which step 3 has to write beside the files.
+- When a clash kept what is here, the file stays apart from its entry, so the collection keeps the copy it had, and the same file brought again shows the clash again until the folder is written back.
+- A TOML value in a new file is in double quotes, even where the folder's others use single ones.
+- A Jekyll post added here without a day gets none in its name, so Jekyll leaves it out.
+
+**Why an entry with notes still comes in by itself.** The batch takes only values. A note is written by the log's own save, which checks each note with queries of its own, for what its text links to and the files it shows, then adds the notes, then writes the entry again to show the newest value of each field that keeps a log. Each of those is for one entry. Batching them is reasonable, so part 7 does it, with its speed test measuring before and after: each note is checked by the same rules, with what they look up asked once for the batch, every note of the batch is added at once, and the newest value of each field that keeps a log is worked out before the entry is written, in the order the log keeps, by time and then by the order they were added. An entry with sends or where it goes, or whose other languages translate its notes, still comes in by itself.
+
+**Left for later from part 6:**
+
+- Batching the notes of new entries, in part 7.
+- An address to write a collection back, and writing its pictures beside it, in step 3.
+- A link to an entry outside the collection could be written as the app's address for it.
 
 **Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
 

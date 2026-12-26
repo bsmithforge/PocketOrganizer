@@ -14,8 +14,10 @@ import {
   type Markers,
   meaning,
   parseMarkdown,
+  type Written,
   writeMarkdown,
 } from './convert.ts'
+import { mergeTexts } from './merge.ts'
 import { textSchema } from './schema.ts'
 
 export interface Block {
@@ -112,9 +114,45 @@ function normalize(json: JSONContent, block: number | null): JSONContent {
   return node.toJSON()
 }
 
-const writeBlock = (node: JSONContent, markers: Markers = { bullet: '-', number: '.' }) => {
+const writeBlock = (node: JSONContent, markers: Markers = { bullet: '-', number: '.' }, how: Written = {}) => {
   const tree = blockFromEditor(node)
-  return tree ? writeMarkdown(tree, markers) : ''
+  return tree ? writeMarkdown(tree, markers, how) : ''
+}
+
+/**
+ * A block that changed, with what didn't change in it as it was written: the rows of a table, the items of a list, and
+ * the words, lines and marks around the change. Only when that reads back as the block should, or else as the editor
+ * writes it.
+ */
+function changedBlock(before: Block | undefined, node: JSONContent, markers: Markers, definitions: string[]) {
+  const source = before?.source.replaceAll('\r\n', '\n') ?? ''
+  // A heading underlined with "===" or "---" stays so, and a list numbered "1." each time goes on that way.
+  const setext = node.type === 'heading' && /\n[ \t]*(?:=+|-+)[ \t]*$/.test(source)
+  const numbers = new Set([...source.matchAll(/^(\d+)[.)][ \t]/gm)].map(each => each[1]))
+  const counted = !(node.type === 'orderedList' && source.split(/^\d+[.)][ \t]/m).length > 2 && numbers.size === 1)
+  const how = { setext, counted }
+  const written = writeBlock(node, markers, how)
+  if (!before || before.locked || before.node.type !== node.type) return written
+  const merged = mergeTexts(
+    writeBlock(before.node, markers, { ...how, aligned: false }),
+    writeBlock(node, markers, { ...how, aligned: false }),
+    source,
+  )
+  return merged !== written && readsAs(merged, written, definitions) ? merged : written
+}
+
+/** Whether a block reads as another, with the addresses that the text names apart from its links. */
+function readsAs(text: string, other: string, definitions: string[]) {
+  const [wanted] = parseMarkdown(other).children
+  if (!wanted) return false
+  const notes = notesIn(wanted)
+  const read = parseMarkdown([text, ...definitions, ...notes.map(each => `[^${each}]: -`)].join('\n\n'))
+  if (read.children.length !== 1 + definitions.length + notes.length) return false
+  const defs: Definitions = new Map()
+  walk(read, each => {
+    if (each.type === 'definition' && !defs.has(each.identifier)) defs.set(each.identifier, each)
+  })
+  return JSON.stringify(meaning(read.children[0]!, defs)) === JSON.stringify(meaning(wanted, new Map()))
 }
 
 /** The "-" of a bulleted list or the "." of a numbered one, if the text starts with a list. */
@@ -197,6 +235,7 @@ export function saveText(original: string, doc: JSONContent): string {
   const { blocks, head, newline } = openText(original)
   const nodes = doc.content ?? []
   const provided = new Set(nodes.map(node => blocks[node.attrs?.block]?.provides).filter(name => name !== undefined))
+  const definitions = blocks.flatMap(each => (each.provides && provided.has(each.provides) ? [each.source] : []))
 
   const parts = nodes.flatMap((json): Part[] => {
     const was: number = json.attrs?.block ?? -1
@@ -210,7 +249,7 @@ export function saveText(original: string, doc: JSONContent): string {
       ? before.source
       : node.type === 'locked'
         ? node.attrs!.source
-        : writeBlock(node, markersLike(listMark(before?.source))).replaceAll('\n', newline)
+        : changedBlock(before, node, markersLike(listMark(before?.source)), definitions).replaceAll('\n', newline)
     return text ? [{ text, node, was, kept, gap: newline + newline }] : []
   })
 

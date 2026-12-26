@@ -22,6 +22,8 @@ export async function up(db: Kysely<unknown>) {
     .addColumn('brand_id', 'text', column => column.notNull())
     .addColumn('entry_id', 'text', column => column.notNull())
     .addColumn('language', 'text', column => column.notNull())
+    // The entry's short name then, which its file's name may follow.
+    .addColumn('entry_key', 'text', column => column.notNull())
     .addColumn('path', 'text', column => column.notNull())
     .addColumn('file', 'text', column => column.notNull())
     // What the file held when it last matched, as the app keeps it.

@@ -83,22 +83,59 @@ export function topOf(file: string): { format: 'yaml' | 'toml' | null; top: Node
  * The first heading of a text, when it starts with one after blank lines, comments and lines of HTML, such as an
  * anchor, what came before it, which stays in the text, and what comes after it.
  */
-export function headingOf(
-  text: string,
-): { title: string; line: number; before: string; rest: string; restLine: number } | undefined {
+export function headingOf(text: string):
+  | {
+      title: string
+      line: number
+      before: string
+      rest: string
+      restLine: number
+      /** Where its words are in the text, and where the text after it starts. */
+      words: [number, number]
+      restAt: number
+    }
+  | undefined {
   const lead = /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n|[ \t]*<[a-z][^<>\n]*>(?:<\/[a-z]+>)?[ \t]*\n)*/i.exec(
     text,
   )![0]
-  const heading = /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
+  const heading = /^(#{1,6}[ \t]+)(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
   if (!heading) return undefined
   const after = text.slice(lead.length + heading[0].length)
   const gap = /^(?:[ \t]*\n)*/.exec(after)![0]
+  const from = lead.length + heading[1]!.length
   return {
-    title: heading[1]!.trim(),
+    title: heading[2]!.trim(),
     line: lineAt(text, lead.length),
     before: lead.trim(),
     rest: after.slice(gap.length),
     restLine: lineAt(text, lead.length + heading[0].length + gap.length),
+    words: [from, from + heading[2]!.length],
+    restAt: lead.length + heading[0].length + gap.length,
+  }
+}
+
+/**
+ * How a file of a folder is laid out: where its top ends, the first heading when that names the entry, and its words
+ * below, as readFolderFile reads them. Places are in the file with its line endings made "\n".
+ */
+export function layoutOf(file: string, folder: FolderShape, titleAtTop: boolean) {
+  const { text } = splitTop(file)
+  const textAt = file.length - text.length
+  const heading = folder.title?.heading && !titleAtTop ? headingOf(text) : undefined
+  // Lines of HTML before the heading, such as an anchor, stay with the words, before them.
+  const before = heading?.before ?? ''
+  const body = heading ? text.slice(heading.restAt) : text
+  const bodyAt = heading ? textAt + heading.restAt : textAt
+  const lead = /^(?:[ \t]*\n)*/.exec(body)![0]
+  const words = body.slice(lead.length).replace(/\s+$/, '')
+  const at = bodyAt + lead.length
+  return {
+    textAt,
+    heading: heading && { title: heading.title, words: heading.words.map(each => textAt + each) as [number, number] },
+    before,
+    /** What the text field holds, as it is written. */
+    words: before ? (words ? `${before}\n\n${words}` : before) : words,
+    at: [at, at + words.length] as [number, number],
   }
 }
 
@@ -175,6 +212,7 @@ export function readFolderFile(
   let body = text
   let bodyLine = start
   const title = byKey(folder.title?.field)
+  const layout = layoutOf(file, folder, !title || parts.fields.has(title.id))
   if (title && !parts.fields.has(title.id)) {
     const heading = folder.title!.heading ? headingOf(text) : undefined
     if (heading) {
@@ -189,7 +227,7 @@ export function readFolderFile(
   if (inFolder && where.folder) parts.fields.set(inFolder.id, value(where.folder, 1))
   const below = byKey(folder.text)
   const lead = /^(?:[ \t]*\n)*/.exec(body)![0]
-  const words = body.slice(lead.length).replace(/\s+$/, '')
+  const { words } = layout
   if (words && below) {
     const linked = folder.wiki ? wikiLinksIn(words, known) : words
     parts.fields.set(below.id, value(linked, bodyLine + lineAt(body, lead.length) - 1))

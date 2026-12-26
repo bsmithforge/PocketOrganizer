@@ -1,85 +1,21 @@
 // Bringing in a zip in the app's own shape: what it would do, all of it or none of it, and Undo.
 
 import { DatabaseSync } from 'node:sqlite'
-import { PGlite } from '@electric-sql/pglite'
-import { PGliteDialect } from 'kysely'
 import { expect, test } from 'vitest'
-import { isPostgres } from '../../src/server/data/column-types.ts'
-import { connect, type Database, update } from '../../src/server/data/database.ts'
+import { connect, update } from '../../src/server/data/database.ts'
 import { newId } from '../../src/server/data/ids.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
-import { openZip, zipLimits } from '../../src/server/zip/read.ts'
-import { writeZip } from '../../src/server/zip/write.ts'
 import { startingAccess } from '../../src/shared/access.ts'
-import type { ImportDone, ImportPreview } from '../../src/shared/imports.ts'
+import type { ImportPreview } from '../../src/shared/imports.ts'
 import { fullGoat } from './as-file-tools.ts'
-import { type Browser, setUpInstall } from './browser.ts'
+import { setUpInstall } from './browser.ts'
 import { Counting } from './counting.ts'
 import { onBothEngines } from './engines.ts'
 import { png } from './file-samples.ts'
 import { asJson, send, upload } from './file-tools.ts'
 import { edit, field, make, makeType, setUp } from './history-tools.ts'
+import { brought, comparable, emptyInstall, exported, sent, unzipped, zipOf } from './import-tools.ts'
 import { setUp as setUpSending } from './sends-tools.ts'
-import { inMemory } from './zip-making.ts'
-
-/** Another install, on the same kind of database, with nothing in it yet. */
-async function emptyInstall(db: Database) {
-  const other = isPostgres(db)
-    ? connect(new PGliteDialect({ pglite: new PGlite() }))
-    : connect(new NodeSqliteDialect(new DatabaseSync(':memory:')))
-  await update(other)
-  return { ...(await setUpInstall(other)), db: other }
-}
-
-async function exported(who: Browser) {
-  const { status, bytes, codes } = await who.ask('GET', '/export')
-  if (status !== 200) throw new Error(`Not given: ${status} ${codes}`)
-  return Buffer.from(bytes)
-}
-
-async function unzipped(bytes: Buffer) {
-  const zip = await openZip(inMemory(bytes), zipLimits(10 * 1024 * 1024))
-  const files = new Map<string, string>()
-  for (const each of zip.files) files.set(each.path, (await zip.read(each)).toString())
-  return files
-}
-
-async function zipOf(files: Map<string, string>) {
-  const parts: Buffer[] = []
-  const time = new Date()
-  async function* sources() {
-    for (const [path, text] of files) yield { path, time, bytes: Buffer.from(text) }
-  }
-  for await (const part of writeZip(sources())) parts.push(Buffer.from(part))
-  return Buffer.concat(parts)
-}
-
-type Place = { app: Parameters<typeof send>[0]['app'] }
-
-/** Sends a zip, and gives the preview. */
-async function sent(place: Place, who: Browser, zip: Buffer) {
-  const answer = await send(place, who, 'POST', '/imports', new Uint8Array(zip))
-  const json = await asJson(answer)
-  if (answer.status !== 201) throw new Error(`Not read: ${answer.status} ${JSON.stringify(json)}`)
-  return json as ImportPreview
-}
-
-async function brought(who: Browser, preview: ImportPreview, choices: object = {}) {
-  const { status, json, codes } = await who.ask('POST', `/imports/${preview.id}`, {
-    marker: preview.marker,
-    ...choices,
-  })
-  if (status !== 200) throw new Error(`Not brought in: ${status} ${codes} ${JSON.stringify(json)}`)
-  return json as ImportDone
-}
-
-/** What an export holds, apart from when it was made and the place it came from. */
-const comparable = (files: Map<string, string>) =>
-  new Map(
-    [...files].map(([path, text]) =>
-      path === '.pocketorganizer/export.json' ? [path, JSON.stringify(JSON.parse(text).files)] : [path, text],
-    ),
-  )
 
 onBothEngines('bringing in a zip', db => {
   test('a whole install goes into an empty one and comes out the same', async () => {
@@ -444,6 +380,34 @@ onBothEngines('bringing in a zip', db => {
     ])
     const boxes = (await sam.ask('GET', `/entries?type=${vault.id}`)).json.items
     expect(boxes.map((each: { title: string }) => each.title)).toEqual(['Box'])
+  })
+
+  test('a file whose entry is in the trash waits until it is restored, and only those who may restore it learn so', async () => {
+    const world = await setUp(db())
+    const { sam, keeper, ed, goats, vault } = world
+    const pip = await make(keeper, goats, { name: 'Pip' })
+    const box = await make(keeper, vault, { name: 'Box' })
+    const files = await unzipped(await exported(keeper))
+    const path = 'content/goat/pip.md'
+    files.set(path, files.get(path)!.replace('name: Pip', 'name: Pippa'))
+    for (const each of [pip, box]) expect((await keeper.ask('DELETE', `/entries/${each.id}`)).status).toBe(204)
+    const zip = await zipOf(files)
+    const preview = await sent(world, keeper, zip)
+    expect(preview.cards.find(each => each.path === path)).toMatchObject({
+      is: 'unreadable',
+      mistakes: [{ code: 'in_trash', message: 'This is in the trash. Restore it first.' }],
+    })
+    expect((await brought(keeper, preview)).changed).toBe(0)
+
+    // Someone who may only look at vaults isn't told that one is in the trash.
+    const found = (await sam.ask('GET', `/members/${ed.id}`)).json
+    const access = { ...startingAccess.editor, types: { [vault.id]: 'view' } }
+    expect((await sam.ask('PATCH', `/members/${ed.id}`, { marker: found.marker, access })).status).toBe(200)
+    const theirs = await sent(world, ed, zip)
+    expect(JSON.stringify(theirs)).not.toContain(box.id)
+    expect(theirs.cards.find(each => each.path === 'content/vault/box.md')?.mistakes?.map(each => each.code)).toEqual([
+      'not_allowed',
+    ])
   })
 
   test('the preview takes a link by ID, and names a file that is hidden or missing as bringing it in would', async () => {

@@ -80,6 +80,8 @@ export interface FromZip {
   shown?: Map<string, string>
   /** Entries that the same zip adds, which aren't here yet. Links to them are checked once they are. */
   coming?: Set<string>
+  /** For a file of a folder brought before: the file as it last matched its entry, which it is compared with. */
+  kept?: { file: string; state: unknown }
 }
 
 /** Takes links to entries that aren't here yet out of what is checked, and a link field left with none out too. */
@@ -196,14 +198,21 @@ export async function readBack(db: Database, person: Person, id: string, file: s
   const version = said.version?.text ?? zipped.version
   const copyIn = async (language: string) =>
     version && !mistakes.length ? findDownload(db, { entry: id, language, user: person.id, version }) : undefined
-  const ownCopy = await copyIn(groups ? everyCode : opened.at.key)
+  const ownCopy = zipped.kept
+    ? { file: zipped.kept.file, state: zipped.kept.state, madeAt: undefined }
+    : await copyIn(groups ? everyCode : opened.at.key)
   // A file with every language whose other languages were taken out is still known by its copy.
   const keptTogether = !ownCopy && !groups && type.languages ? await copyIn(everyCode) : undefined
   const copy = ownCopy ?? keptTogether
   const copyTogether = groups !== undefined || keptTogether !== undefined
   // Saving needs everything to be as it was when the file was looked at, also the copy it was compared with.
   const marker = createHash('sha256')
-    .update(JSON.stringify([sides.map(each => [markerOf(each.opened.entry), each.now.state]), copy ? version : null]))
+    .update(
+      JSON.stringify([
+        sides.map(each => [markerOf(each.opened.entry), each.now.state]),
+        zipped.kept ? versionOf(zipped.kept.file) : copy ? version : null,
+      ]),
+    )
     .digest('hex')
     .slice(0, 16)
   const answer = { sides, marker, mistakes, together: groups !== undefined, downloaded: copy?.madeAt }

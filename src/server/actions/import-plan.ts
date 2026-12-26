@@ -9,7 +9,7 @@ import type { FileChange, FileUnknown } from '../../shared/as-file.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import type { ImportChoices, ImportIs } from '../../shared/imports.ts'
 import { freeKey, isEntryKey, makeKey } from '../../shared/keys.ts'
-import { levelFor, notFound, type Person } from '../access.ts'
+import { levelFor, notFound, type Person, seesEntry } from '../access.ts'
 import { copyKey, entriesNamed, findDownloads, idsInUse, type Named } from '../data/as-file.ts'
 import type { Database } from '../data/database.ts'
 import { nameEntries, similarKeys } from '../data/entries.ts'
@@ -22,6 +22,7 @@ import { type Context, valueIn } from '../markdown/values.ts'
 import { plainOf } from '../markdown/yaml.ts'
 import type { Tools } from '../tools.ts'
 import { changesIn, type ReadBack, readBack } from './as-file.ts'
+import { inTrash } from './entries.ts'
 import { guessKind, mentionedIn } from './file-compare.ts'
 import { othersOf } from './file-now.ts'
 import { filesFor } from './files.ts'
@@ -44,6 +45,8 @@ export interface PlannedFile {
   within?: string
   where?: Where
   shown?: Map<string, string>
+  /** For a file of a folder brought before: the file as it last matched its entry, and what the app held then. */
+  kept?: { file: string; state: unknown }
 }
 
 export interface PlannedEntry {
@@ -113,7 +116,7 @@ export async function planImport(
   const held = heldWith(tools, person, key)
   const into = held.into ? all.find(each => each.id === held.into && levelFor(person, each.id) === 'edit') : undefined
   if (held.into && !into) throw notFound()
-  const { place, ahead, types, entries, files, bring, relink } = bundle.asIs
+  const { place, ahead, types, entries, files, bring, relink, missing } = bundle.asIs
     ? await folderParts(db, person, bundle, all, into, choices, pause)
     : await ownParts(db, person, bundle, all, into, !counts.size, unreadable, pause)
   const staysOut = () =>
@@ -135,6 +138,7 @@ export async function planImport(
   )
   const isSame = (entry: PlannedEntry) =>
     entry.files.every(file => {
+      if (file.kept) return file.kept.file === file.text
       const given = bundle.given.get(file.path)
       const copy = given && file.version && copies.get(copyKey({ entry: entry.id, ...given, version: file.version }))
       return copy === file.text
@@ -178,7 +182,6 @@ export async function planImport(
   }
 
   // ------------------------------------------------ what this place gave out that the zip doesn't have
-  const missing: Plan['missing'] = []
   if (ours) {
     const inZip = new Set(entries.map(each => each.id))
     const left = [...new Map([...bundle.given].map(([path, each]) => [each.id, path]))].filter(([id]) => !inZip.has(id))
@@ -294,7 +297,7 @@ async function ownParts(
   for (let i = 0; i < Math.max(ids.length, names.length); i += 1000)
     found.push(...(await entriesNamed(db, brand, { ids: ids.slice(i, i + 1000), names: names.slice(i, i + 1000) })))
   const idsTaken = await idsInUse(db, 'entries', ids)
-  const seen = (each: Named | undefined) => (each && levelFor(person, each.type) !== 'none' ? each : undefined)
+  const seen = (each: Named | undefined) => (each && seesEntry(person, each) ? each : undefined)
 
   const entries: PlannedEntry[] = []
   const pathTo = new Map<string, string>()
@@ -341,7 +344,8 @@ async function ownParts(
       title: zipKey,
       changes: [],
       unknown: [],
-      mistakes: [...type.refused],
+      // An entry in the trash isn't changed until someone restores it, as in the app, so that the rest still comes in.
+      mistakes: [...type.refused, ...(there?.trashed ? inTrash().problems : [])],
       notices: [],
     })
     for (const each of sorted) pathTo.set(each.path, id)
@@ -350,7 +354,7 @@ async function ownParts(
     for (const entry of entries) for (const file of entry.files) Object.assign(file, knownIn(file, pathTo, out))
   }
 
-  return { place, ahead, types, entries, files, bring, relink }
+  return { place, ahead, types, entries, files, bring, relink, missing: [] }
 }
 
 /** The ID a file of an entry says at its top, without reading the rest. */
@@ -386,7 +390,11 @@ export const zipTypeOf = (type: PlannedType) => type.made?.read?.type ?? type.ke
 /** How a file of a folder brought as it is is read back: through its shape, and with the pictures it shows. */
 export const asRead = (type: PlannedType, file: PlannedFile) =>
   type.folder && file.where
-    ? { folder: { shape: type.folder.shape, where: file.where }, ...(file.shown ? { shown: file.shown } : {}) }
+    ? {
+        folder: { shape: type.folder.shape, where: file.where },
+        ...(file.shown ? { shown: file.shown } : {}),
+        ...(file.kept ? { kept: file.kept } : {}),
+      }
     : {}
 
 /** An entry that is here: what each of its files would change, read back as one file is. */

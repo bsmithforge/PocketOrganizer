@@ -198,7 +198,7 @@ export interface Tables {
     writer: ColumnType<string | null, string | null | undefined, string | null>
   }
   send_files: { brand_id: string; send_id: string; file_id: string }
-  /** Files of entries given out by themselves, kept for whoever downloaded them. See data/as-file.ts. */
+  /** Folders someone brought as they are, and each of their files as it last matched its entry. See collections.ts. */
   collections: {
     id: string
     brand_id: string
@@ -214,12 +214,14 @@ export interface Tables {
     brand_id: string
     entry_id: string
     language: string
+    entry_key: string
     path: string
     file: string
     state: Json<unknown>
     fingerprint: string
     marker: number
   }
+  /** Files of entries given out by themselves, kept for whoever downloaded them. See data/as-file.ts. */
   downloads: {
     id: string
     brand_id: string

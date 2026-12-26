@@ -2,6 +2,13 @@
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import type { Person } from '../../src/server/access.ts'
+import { folderOut } from '../../src/server/actions/collection-out.ts'
+import { collectionsOf } from '../../src/server/data/collections.ts'
+import type { Database } from '../../src/server/data/database.ts'
+import { brandsOf, findMember } from '../../src/server/data/people.ts'
+import { listTypes, typesIn } from '../../src/server/data/types.ts'
+import type { FolderShape } from '../../src/server/markdown/folder.ts'
 import { writeZip } from '../../src/server/zip/write.ts'
 import type { ImportCard, ImportPreview } from '../../src/shared/imports.ts'
 import type { Browser } from './browser.ts'
@@ -50,4 +57,21 @@ async function allCards(who: Browser, preview: ImportPreview): Promise<ImportCar
     next = page.json.next
   }
   return cards
+}
+
+/** The person using a browser, as an action is given them, to call one that has no address yet. */
+export async function personOf(db: Database, who: Browser): Promise<Person> {
+  const { id, name, email } = (await who.ask('GET', '/session')).json.person
+  const [brand] = await brandsOf(db, id)
+  const member = await findMember(db, brand!.id, id)
+  return { id, name, email, brand: brand!, access: member!.access, types: await typesIn(db, brand!.id), session: '' }
+}
+
+/** Every file of the one folder brought into the one type, written back, by its path. */
+export async function writtenBack(db: Database, person: Person) {
+  const [type] = await listTypes(db, person.brand.id)
+  const collections = await collectionsOf(db, person.brand.id, type!.id)
+  const out = new Map<string, string>()
+  for await (const each of folderOut(db, person, type!, collections.at(-1)!)) out.set(each.path, each.text)
+  return { out, type: type!, folder: collections.at(-1)!.shape as FolderShape, collections }
 }

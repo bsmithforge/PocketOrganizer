@@ -39,8 +39,32 @@ export interface Markers {
   number: '.' | ')'
 }
 
-export const writeMarkdown = (node: RootContent, { bullet, number }: Markers) =>
-  toMarkdown({ type: 'root', children: [node] }, { ...style, bullet, bulletOrdered: number }).replace(/\n$/, '')
+/** How a block is written: unaligned, a table's cells have no spaces to line up its columns. */
+export interface Written {
+  aligned?: boolean
+  /** A heading of the first two levels underlined with "===" or "---". */
+  setext?: boolean
+  /** Whether a numbered list counts up, rather than numbering each item as the first. */
+  counted?: boolean
+}
+
+/** Writes one block. */
+export const writeMarkdown = (
+  node: RootContent,
+  { bullet, number }: Markers,
+  { aligned = true, setext, counted = true }: Written = {},
+) =>
+  toMarkdown(
+    { type: 'root', children: [node] },
+    {
+      ...style,
+      bullet,
+      bulletOrdered: number,
+      ...(setext ? { setext } : {}),
+      ...(counted ? {} : { incrementListMarker: false }),
+      ...(aligned ? {} : { extensions: [gfmToMarkdown({ tablePipeAlign: false })] }),
+    },
+  ).replace(/\n$/, '')
 
 // ---------------------------------------------------------------- to the editor
 

@@ -167,10 +167,10 @@ function word(text: string, inFlow: boolean) {
 }
 
 const escapes: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\t': '\\t', '\r': '\\r' }
-const quote = (text: string) =>
+export const quote = (text: string) =>
   `"${text.replace(new RegExp(`["\\\\\\n\\t\\r]|${unprintable.source}`, 'g'), each => escapes[each] ?? `\\u${each.charCodeAt(0).toString(16).padStart(4, '0')}`)}"`
 
-const scalar = (out: Out, inFlow = false) =>
+export const scalar = (out: Out, inFlow = false) =>
   typeof out === 'string' ? word(out, inFlow) : typeof out === 'number' ? String(out) : String(out)
 
 const flowList = (items: Out[]) => `[${items.map(each => scalar(each, true)).join(', ')}]`
@@ -192,7 +192,7 @@ function block(text: string, indent: number): string[] | undefined {
   return text.split('\n').map(line => (line ? pad(indent) + line : ''))
 }
 
-function pairLines(name: string, value: Out, indent: number): string[] {
+export function pairLines(name: string, value: Out, indent: number): string[] {
   const start = `${pad(indent)}${word(name, false)}:`
   // Only a language with nothing yet is empty at the top. It is left open, ready for what is written in it.
   if (isNames(value))

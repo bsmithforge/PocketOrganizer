@@ -69,13 +69,13 @@ const safeCode = (code: string) => {
   return reserved.test(made) ? `${made}-1` : made
 }
 /** A file's name as the zip has it. */
-const nameInZip = (name: string) => {
+export const nameInZip = (name: string) => {
   const tidy = tidyName(name)
   return reserved.test(tidy) ? `_${tidy}` : tidy
 }
 
 /** Every entry of a list, in its order, page by page. */
-async function idsOf(db: Database, person: Person, type: StoredType, asked: ExportAsked) {
+export async function idsOf(db: Database, person: Person, type: StoredType, asked: ExportAsked) {
   const at = languageIn(person, type, asked.language)
   const { asked: shaped } = await checkShape(db, person, type, asked.shape ?? emptyShape)
   const ids = new Set<string>()
@@ -343,7 +343,7 @@ function shapeWritten(type: StoredType, { lanes, group, columns, ...shape }: Sha
 const filePath = (id: string, name: string) => `files/${id}/${nameInZip(name)}`
 
 /** Every file a file of an entry names: in its fields, its own fields, its log and its texts. */
-function filesOf(type: StoredType, state: EntryState): string[] {
+export function filesOf(type: StoredType, state: EntryState): string[] {
   const kindOf = (id: string | undefined) => type.fields.find(each => each.id === id)?.kind
   const all: string[] = []
   const add = (kind: string | undefined, value: unknown) => {

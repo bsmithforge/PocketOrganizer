@@ -6,18 +6,25 @@ import { posix } from 'node:path'
 import { can } from '../../shared/access.ts'
 import type { ImportChoices } from '../../shared/imports.ts'
 import { freeKey, makeKey } from '../../shared/keys.ts'
-import { levelFor, type Person } from '../access.ts'
+import { levelFor, type Person, seesEntry } from '../access.ts'
 import { entriesNamed, type Named } from '../data/as-file.ts'
-import { addCollection, type CollectionFile, collectionsOf } from '../data/collections.ts'
+import {
+  addCollection,
+  type CollectionFile,
+  collectionFilesAt,
+  collectionPaths,
+  collectionsOf,
+  replaceFiles,
+} from '../data/collections.ts'
 import type { Database } from '../data/database.ts'
-import { readMany } from '../data/entries.ts'
+import { nameEntries, readMany } from '../data/entries.ts'
 import { filesWithHashes } from '../data/files.ts'
 import { newId } from '../data/ids.ts'
 import { inMain } from '../data/languages.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FolderShape } from '../markdown/folder.ts'
 import { versionOf } from '../markdown/shape.ts'
-import { languageIn } from './entries.ts'
+import { inTrash, languageIn } from './entries.ts'
 import { tidyName } from './file-check.ts'
 import { nowOfMany, othersOf } from './file-now.ts'
 import { filesFor } from './files.ts'
@@ -37,6 +44,8 @@ export interface FolderParts {
   bring: string[]
   /** Works out again where the links of each file lead, leaving out the entries that stay out. */
   relink: (out: Set<string>) => void
+  /** Entries of a folder brought before whose files it doesn't have now, which can go to the trash. */
+  missing: Plan['missing']
 }
 
 export async function folderParts(
@@ -56,17 +65,25 @@ export async function folderParts(
     read.push({ path: each.path, within: each.within, text: (await bundle.zip.read(each.file)).toString('utf8') })
   }
   const typeKey = into?.key ?? (makeKey(asIs.name, '-') || 'folder')
-  // A type that a folder was brought into before reads it in the shape it had then.
-  const kept = into && ((await collectionsOf(db, brand.id, into.id)).at(-1)?.shape as FolderShape | undefined)
-  const folder = planFolder(person, asIs, read, into, choices?.shape?.[typeKey], kept)
+  // A type that a folder was brought into before reads it in the shape it had then, and each of its files is
+  // compared with the copy it had then.
+  const collection = into && (await collectionsOf(db, brand.id, into.id)).at(-1)
+  const folder = planFolder(
+    person,
+    asIs,
+    read,
+    into,
+    choices?.shape?.[typeKey],
+    collection?.shape as FolderShape | undefined,
+  )
 
   // ------------------------------------------------ languages the place doesn't have yet
   const place: PlannedPlace = { channels: [], refused: [] }
-  const missing = folder.languages.filter(each => !brand.languages.includes(each))
+  const lacking = folder.languages.filter(each => !brand.languages.includes(each))
   const out = new Set(folder.out)
-  if (missing.length && choices?.languages !== false && can(person.access, 'types'))
-    place.languages = { languages: [...brand.languages, ...missing], language: brand.language }
-  else if (missing.length) {
+  if (lacking.length && choices?.languages !== false && can(person.access, 'types'))
+    place.languages = { languages: [...brand.languages, ...lacking], language: brand.language }
+  else if (lacking.length) {
     if (choices?.languages !== false)
       place.refused.push({
         code: 'not_allowed',
@@ -74,7 +91,7 @@ export async function folderParts(
       })
     for (const entry of folder.entries)
       entry.files = entry.files.filter(file => {
-        const stays = missing.includes(file.where.language!)
+        const stays = lacking.includes(file.where.language!)
         if (stays) out.add(file.path)
         return !stays
       })
@@ -86,7 +103,12 @@ export async function folderParts(
     key: typeKey,
     refused: [],
     unknown: new Map(),
-    folder: { shape: folder.shape, ...(folder.suggested ? { suggested: folder.suggested } : {}), name: asIs.name },
+    folder: {
+      shape: folder.shape,
+      ...(folder.suggested ? { suggested: folder.suggested } : {}),
+      name: asIs.name,
+      ...(collection ? { collection: collection.id } : {}),
+    },
   }
   if (into) type.here = into
   else {
@@ -112,15 +134,32 @@ export async function folderParts(
   if (folder.entries.length && !folder.entries[0]!.files.length)
     type.refused.push({ code: 'not_allowed', message: `Its files are in ${folder.languages[0]}, which isn't here.` })
 
-  // ------------------------------------------------ which entry each is
+  // ------------------------------------------------ which entry each is: by its file's place in the folder, then its name
+  const rows = collection
+    ? await collectionFilesAt(
+        db,
+        brand.id,
+        collection.id,
+        folder.entries.flatMap(each => each.files.map(file => file.within)),
+      )
+    : []
+  const rowAt = new Map(rows.map(each => [each.path, each]))
   const found: Named[] = []
   const names = into ? folder.entries.map(each => `${into.key}/${each.key}`) : []
-  for (let i = 0; i < names.length; i += 1000)
-    found.push(...(await entriesNamed(db, brand.id, { ids: [], names: names.slice(i, i + 1000) })))
+  const ids = [...new Set(rows.map(each => each.entry))]
+  for (let i = 0; i < Math.max(names.length, ids.length); i += 1000)
+    found.push(...(await entriesNamed(db, brand.id, { ids: ids.slice(i, i + 1000), names: names.slice(i, i + 1000) })))
+  const visible = found.filter(one => into && one.type === into.id && seesEntry(person, one))
+  const byId = new Map(visible.map(one => [one.id, one]))
+  const inRows = new Set(rows.map(one => one.entry))
+  // One whose file is elsewhere in the folder isn't found again by its name.
+  const byKey = new Map(visible.filter(one => !inRows.has(one.id)).map(one => [one.key, one]))
   const entries: PlannedEntry[] = []
   for (const each of folder.entries) {
     if (!each.files.length) continue
-    const there = found.find(one => one.key === each.key && levelFor(person, one.type) !== 'none')
+    const row = each.files.map(file => rowAt.get(file.within)).find(Boolean)
+    const there = (row && byId.get(row.entry)) || byKey.get(each.key)
+    if (there) byKey.delete(there.key)
     entries.push({
       path: each.files[0]!.path,
       type,
@@ -136,11 +175,14 @@ export async function folderParts(
         known: new Map(),
         left: new Set(),
         shown: new Map(),
+        ...(rowAt.get(file.within)?.entry === there?.id && there
+          ? { kept: { file: rowAt.get(file.within)!.file, state: rowAt.get(file.within)!.state } }
+          : {}),
       })),
       title: each.files[0]!.where.named,
       changes: [],
       unknown: [],
-      mistakes: [...type.refused],
+      mistakes: [...type.refused, ...(there?.trashed ? inTrash().problems : [])],
       notices: [],
     })
   }
@@ -188,7 +230,27 @@ export async function folderParts(
   await sameFiles(db, person, bundle, files, bring, pause)
   const shown = new Set(bring)
   bundle.others = bundle.others.filter(each => !shown.has(each))
-  return { place, ahead, types: [type], entries, files, bring, relink }
+
+  // ------------------------------------------------ files of the same folder brought before that it doesn't have now
+  const missing: FolderParts['missing'] = []
+  if (collection && collection.name === asIs.name) {
+    const inFolder = new Set(asIs.files.map(each => each.within))
+    const coming = new Set(entries.map(each => each.id))
+    const gone = (await collectionPaths(db, brand.id, collection.id)).filter(
+      each => !inFolder.has(each.path) && !coming.has(each.entry),
+    )
+    const ids = [...new Set(gone.map(each => each.entry))]
+    const named = new Map<string, Awaited<ReturnType<typeof nameEntries>>[number]>()
+    for (let i = 0; i < ids.length; i += 1000)
+      for (const each of await nameEntries(db, brand.id, ids.slice(i, i + 1000))) named.set(each.id, each)
+    for (const each of gone) {
+      const entry = named.get(each.entry)
+      if (!entry || entry.trashed || levelFor(person, entry.type) !== 'edit') continue
+      named.delete(each.entry)
+      missing.push({ path: each.path, id: each.entry, type, title: entry.title })
+    }
+  }
+  return { place, ahead, types: [type], entries, files, bring, relink, missing }
 }
 
 /**
@@ -252,9 +314,17 @@ function addressesIn(text: string) {
   return found
 }
 
+/** What bringing folders in did to the collections that keep them, so that Undo can take it back. */
+export interface KeptFolders {
+  made: string[]
+  changed: { collection: string; given: Pick<CollectionFile, 'entry' | 'language'>[]; had: CollectionFile[] }[]
+}
+
 /**
  * Keeps each folder brought as it is, in its shape, with each of its files as it now matches its entry, so that they
- * can go back out as they were. The same queries for each 500 entries.
+ * can go back out as they were. A folder brought into its type again updates the collection it has, and a file that
+ * stays apart from its entry, as when the app's side of a clash was kept, keeps the copy it had. The same queries for
+ * each 500 entries.
  */
 export async function keepFolders(
   db: Database,
@@ -262,41 +332,64 @@ export async function keepFolders(
   plan: Pick<Plan, 'types'>,
   coming: PlannedEntry[],
   stored: (type: PlannedType) => StoredType,
-): Promise<string[]> {
-  const made: string[] = []
+  apart: (entry: PlannedEntry) => boolean,
+): Promise<KeptFolders> {
+  const kept: KeptFolders = { made: [], changed: [] }
   for (const type of plan.types) {
-    const mine = coming.filter(each => each.type === type)
     // A type that can't be made brings nothing, and nor does one whose files all stay out.
+    const collection = type.folder?.collection
+    const mine = coming.filter(
+      each =>
+        each.type === type &&
+        (!collection ||
+          each.is === 'added' ||
+          (each.is === 'changed' && !apart(each)) ||
+          (each.is === 'same' && each.files.some(file => !file.kept))),
+    )
     if (!type.folder || !mine.length) continue
     const here = stored(type)
-    const kept: CollectionFile[] = []
-    for (let i = 0; i < mine.length; i += 500) {
-      const part = mine.slice(i, i + 500)
-      const ids = part.map(each => each.id)
-      const main = await readMany(db, person.brand.id, ids, true)
-      for (const code of [here.language, ...othersOf(here, person)]) {
-        const files = part.flatMap(entry =>
-          entry.files.filter(file => file.where?.language === code).map(file => ({ entry, file })),
-        )
-        if (!files.length) continue
-        const at = code === here.language ? inMain : languageIn(person, here, code)
-        const entries = at === inMain ? main : await readMany(db, person.brand.id, ids, true, at)
-        const nows = await nowOfMany(db, person, here, at, entries)
-        for (const { entry, file } of files)
-          kept.push({
-            entry: entry.id,
-            language: at.key,
-            path: file.within!,
-            file: file.text,
-            state: nows.get(entry.id)?.state ?? {},
-            fingerprint: versionOf(file.text),
-          })
-      }
+    const files = await filesNow(db, person, here, mine)
+    if (collection) {
+      const had = await replaceFiles(db, person.brand.id, collection, files)
+      kept.changed.push({ collection, given: files.map(({ entry, language }) => ({ entry, language })), had })
+    } else {
+      const name = type.folder.name || here.plural
+      const by = person.id
+      kept.made.push(
+        await addCollection(db, person.brand.id, { type: here.id, name, shape: type.folder.shape, by }, files),
+      )
     }
-    const name = type.folder.name || here.plural
-    made.push(
-      await addCollection(db, person.brand.id, { type: here.id, name, shape: type.folder.shape, by: person.id }, kept),
-    )
   }
-  return made
+  return kept
+}
+
+/** Each file of these entries, with what the app holds of it now, read 500 entries at a time. */
+async function filesNow(db: Database, person: Person, here: StoredType, mine: PlannedEntry[]) {
+  const files: CollectionFile[] = []
+  for (let i = 0; i < mine.length; i += 500) {
+    const part = mine.slice(i, i + 500)
+    const ids = part.map(each => each.id)
+    const main = await readMany(db, person.brand.id, ids, true)
+    const keys = new Map(main.map(each => [each.id, each.key]))
+    for (const code of [here.language, ...othersOf(here, person)]) {
+      const these = part.flatMap(entry =>
+        entry.files.filter(file => file.where?.language === code).map(file => ({ entry, file })),
+      )
+      if (!these.length) continue
+      const at = code === here.language ? inMain : languageIn(person, here, code)
+      const entries = at === inMain ? main : await readMany(db, person.brand.id, ids, true, at)
+      const nows = await nowOfMany(db, person, here, at, entries)
+      for (const { entry, file } of these)
+        files.push({
+          entry: entry.id,
+          language: at.key,
+          key: keys.get(entry.id) ?? entry.key,
+          path: file.within!,
+          file: file.text,
+          state: nows.get(entry.id)?.state ?? {},
+          fingerprint: versionOf(file.text),
+        })
+    }
+  }
+  return files
 }

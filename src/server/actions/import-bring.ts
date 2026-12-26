@@ -12,6 +12,7 @@ import { levelFor, type Person } from '../access.ts'
 import { record, recordAll } from '../data/activity.ts'
 import { entriesNamed } from '../data/as-file.ts'
 import { changeBrand } from '../data/brand.ts'
+import { removeFiles } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
 import { addFile, changeFile } from '../data/files.ts'
 import { newId } from '../data/ids.ts'
@@ -30,7 +31,7 @@ import type { Undo } from './file-steps.ts'
 import { letGo } from './held.ts'
 import { keepFolders } from './import-as-is.ts'
 import { addMany } from './import-many.ts'
-import { asRead, type Plan, planImport, zipTypeOf } from './import-plan.ts'
+import { asRead, type Plan, type PlannedEntry, planImport, zipTypeOf } from './import-plan.ts'
 import { describedIn, type TypeFile } from './import-read.ts'
 import { inputOf, type PlannedType } from './import-types.ts'
 import { again, fingerprintAll, type ImportUndo, keepUndo } from './import-undo.ts'
@@ -218,6 +219,7 @@ async function bring(
       views: [],
       channels: [],
       collections: [],
+      folders: [],
       fields: {},
       place: {},
     },
@@ -421,12 +423,19 @@ async function bring(
     if (entry.is === 'changed' && sides.length)
       undo.changed.push({ entry: entry.id, type: stored(entry.type).id, sides })
   }
-  undo.collections.push(...(await keepFolders(db, me, plan, coming, stored)))
+  // A file whose clash kept what is here stays apart from its entry, so it keeps the copy it had.
+  const apart = (entry: PlannedEntry) =>
+    entry.files.some(file => Object.values(choices.keep?.[file.path] ?? {}).includes('here'))
+  const folders = await keepFolders(db, me, plan, coming, stored, apart)
+  undo.collections.push(...folders.made)
+  undo.folders.push(...folders.changed)
   for (const path of choices.trash ?? []) {
     const { id, type } = plan.missing.find(each => each.path === path)!
     await trash(tools, me, id)
     undo.trashed.push(id)
     undo.within.push(stored(type).id)
+    const collection = type.folder?.collection
+    if (collection) undo.folders.push({ collection, given: [], had: await removeFiles(db, brand, collection, [id]) })
   }
   const touched = coming.filter(each => each.is !== 'same').map(each => stored(each.type).id)
   undo.within = [...new Set([...undo.within, ...touched])]

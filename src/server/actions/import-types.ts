@@ -25,7 +25,8 @@ export interface PlannedType {
    */
   made?: { input: TypeInput; type: StoredType; read?: TypeFile; path?: string }
   /** For a folder brought as it is, how its files hold its entries, and what the preview says of it. */
-  folder?: { shape: FolderShape; suggested?: ImportSuggested; name: string }
+  /** For a folder brought as it is: its shape, the type suggested for it, its name, and the collection it updates. */
+  folder?: { shape: FolderShape; suggested?: ImportSuggested; name: string; collection?: string }
   refused: Problem[]
   /** Names its entries have that it doesn't, with how many entries have each. */
   unknown: Map<string, { kind: Kind; count: number }>
