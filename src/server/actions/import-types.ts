@@ -101,6 +101,8 @@ export async function planTypes(
   bundle: Bundle,
   all: StoredType[],
   unreadable: Unreadable,
+  /** The list it was dropped on. Its type takes the zip's, when the zip holds one, and nothing else comes in. */
+  into?: StoredType,
 ): Promise<PlannedType[]> {
   const keys = new Set([...bundle.types.keys(), ...bundle.content.map(each => each.type)])
   const channels = await listChannels(db, person.brand.id)
@@ -110,7 +112,11 @@ export async function planTypes(
   for (const key of keys) {
     const type: PlannedType = { key, refused: [], unknown: new Map() }
     planned.push(type)
-    const here = all.find(each => each.key === key && levelFor(person, each.id) !== 'none')
+    if (into && key !== into.key && keys.size > 1) {
+      type.refused.push({ code: 'invalid_value', message: `This list holds ${into.plural.toLowerCase()} only.` })
+      continue
+    }
+    const here = into ?? all.find(each => each.key === key && levelFor(person, each.id) !== 'none')
     if (here) {
       type.here = here
       if (levelFor(person, here.id) !== 'edit')

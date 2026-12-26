@@ -8,8 +8,9 @@ import { notFound, type Person } from '../access.ts'
 import { changeBrand } from '../data/brand.ts'
 import { deleteCollection } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
-import { anythingElseAt, deleteEntry, forget, readMany } from '../data/entries.ts'
+import { anythingElseAt, forget, readMany } from '../data/entries.ts'
 import { inMain, writeLanguages } from '../data/languages.ts'
+import { deleteEntries } from '../data/many.ts'
 import { brandsOf, findMember } from '../data/people.ts'
 import { deleteChannel } from '../data/sending.ts'
 import { listTypes, typesIn } from '../data/types.ts'
@@ -126,10 +127,11 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
     const types = await listTypes(db, person.brand.id)
     for (const { entry, type, sides } of undo.changed) {
       const stored = types.find(each => each.id === type)!
-      for (const { code, steps, exactly } of sides) await takeSteps(done, person, entry, stored, code, steps, exactly)
+      for (const { code, steps, exactly } of sides)
+        await takeSteps(done, person, entry, stored, code, steps, { exactly })
     }
     for (const id of undo.trashed) await restore(done, person, id)
-    for (const id of undo.added) await deleteEntry(db, person.brand.id, id)
+    await deleteEntries(db, person.brand.id, undo.added)
     for (const id of undo.views) await removeView(db, person.brand.id, id)
     for (const id of undo.collections) await deleteCollection(db, person.brand.id, id)
     for (const [id, fields] of Object.entries(undo.fields)) {

@@ -60,6 +60,18 @@ const isThere = ({ or, eb }: From) =>
  * Which of these files someone may open: those used by an entry they can see. One that nothing uses
  * is only for whoever added it, or took it out of the last place that did.
  */
+/** The files with these fingerprints, of what they hold. Many at once. */
+export async function filesWithHashes(db: Database, brand: string, hashes: string[]) {
+  if (!hashes.length) return []
+  return db
+    .selectFrom('files')
+    .select(['id', 'hash'])
+    .where('brand_id', '=', brand)
+    .where('hash', 'in', hashes)
+    .orderBy('added_at')
+    .execute()
+}
+
 export async function openable(db: Database, brand: string, ids: string[], eyes: Eyes): Promise<string[]> {
   if (!ids.length) return []
   const { user, seen, edited, hidden } = eyes
@@ -303,25 +315,29 @@ export async function settle(db: Database, files: Iterable<string>, how: LetGo) 
 }
 
 /** The files that an entry uses, in its fields, its log, its history and what it sent. */
-export async function filesOf(db: Database, entry: string): Promise<string[]> {
-  const inFields = await db.selectFrom('file_uses').select('file_id').where('entry_id', '=', entry).execute()
+export const filesOf = (db: Database, entry: string) => filesOfAll(db, [entry])
+
+/** The same for many entries at once. */
+export async function filesOfAll(db: Database, entries: string[]): Promise<string[]> {
+  if (!entries.length) return []
+  const inFields = await db.selectFrom('file_uses').select('file_id').where('entry_id', 'in', entries).execute()
   const inLog = await db
     .selectFrom('log_files')
     .innerJoin('log', 'log.id', 'log_files.log_id')
     .select('log_files.file_id')
-    .where('log.entry_id', '=', entry)
+    .where('log.entry_id', 'in', entries)
     .execute()
   const inHistory = await db
     .selectFrom('revision_files')
     .innerJoin('revisions', 'revisions.id', 'revision_files.revision_id')
     .select('revision_files.file_id')
-    .where('revisions.entry_id', '=', entry)
+    .where('revisions.entry_id', 'in', entries)
     .execute()
   const inSends = await db
     .selectFrom('send_files')
     .innerJoin('sends', 'sends.id', 'send_files.send_id')
     .select('send_files.file_id')
-    .where('sends.entry_id', '=', entry)
+    .where('sends.entry_id', 'in', entries)
     .execute()
   return [...inFields, ...inLog, ...inHistory, ...inSends].map(each => each.file_id)
 }

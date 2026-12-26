@@ -390,7 +390,9 @@ export async function changeOne(
   const lists = listsIn(type, entry, input.values, { add, remove })
   const values = { ...input.values, ...lists.values }
   const before = back ? { ...entry, links: { ...entry.links, ...back } } : entry
-  const { change, problems } = await checkValues(db, person, type, { ...input, values }, before, at, back !== undefined)
+  const { change, problems } = await checkValues(db, person, type, { ...input, values }, before, at, {
+    exact: back !== undefined,
+  })
   problems.unshift(...lists.problems)
   const newSession = startsSession(entry, person)
   const follows = entry.keyFollows && !newSession && input.key === undefined

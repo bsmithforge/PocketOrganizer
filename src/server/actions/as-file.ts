@@ -17,7 +17,7 @@ import type { Context } from '../markdown/values.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
 import { checkValues, type ExtraInput } from './entry-check.ts'
-import { type Compared, compare, mentionedIn, type Step } from './file-compare.ts'
+import { type Compared, compare, mentionedIn, type Sides, type Step } from './file-compare.ts'
 import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
 import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
@@ -95,16 +95,60 @@ function leaveComing(type: StoredType, values: Record<string, unknown>, extra: E
   for (const each of extra) if (each.kind === 'link' || each.kind === undefined) each.value = without(each.value)
 }
 
+/** How a file of an entry is read: as the app writes it, or through the shape of a folder brought as it is. */
+export const partsOf = (type: StoredType, person: Person, text: string, zipped: FromZip) =>
+  zipped.folder
+    ? readFolderFile(text, { folder: zipped.folder.shape, fields: type.fields }, zipped.folder.where, zipped.known)
+    : readEntry(text, { shape: ownShape, type }, othersOf(type, person))
+
+/** What one language of a file would change, compared with what the entry holds there now. */
+export function compareSide(
+  db: Database,
+  person: Person,
+  side: Side,
+  file: FileParts,
+  base: Sides['base'],
+  ids: Map<string, string>,
+  zipped: FromZip,
+) {
+  const { type } = side.opened
+  const { folder } = zipped
+  const context: Context = {
+    ...side.now.part.context,
+    ids,
+    ...(zipped.files ? { fromZip: zipped.files } : {}),
+    ...(zipped.left ? { left: zipped.left } : {}),
+    ...(zipped.shown ? { shown: zipped.shown } : {}),
+  }
+  return compare(db, {
+    person,
+    type,
+    entry: side.opened.entry,
+    // A folder's file holds only the fields its shape takes. The others stay as they are.
+    part: folder
+      ? {
+          ...side.now.part,
+          context,
+          shape: shapeOf(folder.shape, type.fields),
+          fields: side.now.part.fields.filter(each => holds(folder.shape, each)),
+        }
+      : { ...side.now.part, context },
+    now: side.now.state,
+    items: side.now.items,
+    channels: side.now.channels,
+    file,
+    base,
+    context,
+    bringing: zipped.bringing,
+  })
+}
+
 /** What a file would change in an entry, worked out the same way for the preview and for saving it. */
 export async function readBack(db: Database, person: Person, id: string, file: string, zipped: FromZip = {}) {
   const first = await openEntry(db, person, id, 'edit')
   const { type } = first
   const others = othersOf(type, person)
-  const { folder } = zipped
-  const readOf = (text: string) =>
-    folder
-      ? readFolderFile(text, { folder: folder.shape, fields: type.fields }, folder.where, zipped.known)
-      : readEntry(text, { shape: ownShape, type }, others)
+  const readOf = (text: string) => partsOf(type, person, text, zipped)
   const parts = readOf(file)
   const mistakes: Problem[] = [...parts.problems]
   const wrong = (line: number | undefined, field: string, message: string) =>
@@ -196,34 +240,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     )
   const reads: Read[] = []
   for (const [i, side] of sides.entries()) {
-    const context: Context = {
-      ...side.now.part.context,
-      ids,
-      ...(zipped.files ? { fromZip: zipped.files } : {}),
-      ...(zipped.left ? { left: zipped.left } : {}),
-      ...(zipped.shown ? { shown: zipped.shown } : {}),
-    }
-    const compared = await compare(db, {
-      person,
-      type,
-      entry: side.opened.entry,
-      // A folder's file holds only the fields its shape takes. The others stay as they are.
-      part: folder
-        ? {
-            ...side.now.part,
-            context,
-            shape: shapeOf(folder.shape, type.fields),
-            fields: side.now.part.fields.filter(each => holds(folder.shape, each)),
-          }
-        : { ...side.now.part, context },
-      now: side.now.state,
-      items: side.now.items,
-      channels: side.now.channels,
-      file: fileOf(side, i),
-      base: baseOf(side),
-      context,
-      bringing: zipped.bringing,
-    })
+    const compared = await compareSide(db, person, side, fileOf(side, i), baseOf(side), ids, zipped)
     for (const each of compared.notices) notices.add(each)
     mistakes.push(...compared.mistakes)
     // In a file with every language, each change says its language when it is only that language's.
@@ -346,6 +363,8 @@ export async function applyFile(
   id: string,
   { reads, sides }: ReadBack,
   choices: Omit<FileChoices, 'marker'>,
+  /** The entry is being added from the file, so this is part of adding it. */
+  { adding = false }: { adding?: boolean } = {},
 ) {
   const problems: Problem[] = []
   const keep = choices.keep ?? {}
@@ -400,7 +419,7 @@ export async function applyFile(
   for (const [i, side] of sides.entries()) {
     const steps = chosen[i]!
     if (!steps.length) continue
-    const made: Made = await takeSteps(tools, person, id, type, side.code, steps)
+    const made: Made = await takeSteps(tools, person, id, type, side.code, steps, { adding })
     back.unshift({ code: side.code, ...stepsBack(type, side, steps, made) })
   }
   return { count, back }

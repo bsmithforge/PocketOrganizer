@@ -763,9 +763,11 @@ A list as you see it, or everything you can see, as a zip of Markdown files: the
 
 #### `POST /imports`
 
-Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. Nothing is saved. It is kept for an hour, only for you.
+Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. With "into", what it holds comes into that type, which you have to be able to change. Nothing is saved. It is kept for an hour, only for you.
 
 - **For:** Those who may change entries of any type, or change types.
+- **After the question mark:**
+  - `into`: text of up to 100 characters, optional. The ID of the type a folder or files were dropped on, which they come into.
 - **Takes:** a zip of up to MAX_IMPORT_MB
 - **Gives:** [ImportPreview](#importpreview) (201)
 
@@ -787,6 +789,8 @@ What bringing in a zip you sent would do, worked out again, with the choices mad
   - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
   - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
 - **Gives:** [ImportPreview](#importpreview) (200)
 
 #### `POST /imports/{id}`
@@ -799,6 +803,8 @@ Brings in a zip you sent, as you chose, all of it or none of it, the same way as
   - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
   - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
 - **Gives:** [ImportDone](#importdone) (200)
 
 #### `DELETE /imports/{id}`
@@ -1690,6 +1696,38 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `stays`: a list of text. What is neither an entry nor the place’s, which stays where it is.
 - `notices`: a list of text.
 
+### ImportSuggested
+
+- `fields`: a list of objects.
+  - `key`: text. What choices name it by.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `from`: an object. Where each value comes from: a name at the top, the first heading, the file name, the day the name starts with, the folder, or the text.
+    - Either:
+      - `top`: text.
+    - Or:
+      - `heading`: `true`.
+    - Or:
+      - `file`: `true`.
+    - Or:
+      - `day`: `true`.
+    - Or:
+      - `folder`: `true`.
+    - Or:
+      - `text`: `true`.
+  - `perLanguage`: true or false.
+  - `options`: a list of text, optional.
+  - `files`: a whole number. How many files have it.
+  - `title`: `true`, optional. It names each entry, so it is always text and stays.
+  - `left`: `true`, optional. It was left out, and can be brought back.
+- `folders`: a list of text. The folders inside it, each of which can be left out.
+- `title`: one of `"top"`, `"heading"`, `"file"`. Where the name of each entry comes from first.
+- `languages`: an object, optional. The languages of its files, the first first, and whether a folder or the end of a name says each.
+  - `by`: one of `"folder"`, `"name"`.
+  - `codes`: a list of text.
+- `stays`: a list of text. Names at the top that hold names of their own, which stay in the files as they are.
+- `private`: true or false. Whether it looks like it holds personal details, so it is private at first.
+
 ### ImportType
 
 - `key`: text. Its key in the zip, which stands for it in choices.
@@ -1706,6 +1744,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `kind`: [Kind](#kind).
   - `count`: a whole number.
 - `canAdd`: true or false. Whether those names can be added to it as fields.
+- `suggested`: [ImportSuggested](#importsuggested), optional. For a type suggested from a folder brought as it is: where each field comes from.
 
 ### Invitation
 

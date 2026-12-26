@@ -9,13 +9,14 @@ import type { ImportChoices, ImportDone } from '../../shared/imports.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import type { Condition, Order, Shape } from '../../shared/shape.ts'
 import { levelFor, type Person } from '../access.ts'
-import { record } from '../data/activity.ts'
+import { record, recordAll } from '../data/activity.ts'
 import { entriesNamed } from '../data/as-file.ts'
 import { changeBrand } from '../data/brand.ts'
 import { type Database, save } from '../data/database.ts'
-import { addEntry } from '../data/entries.ts'
 import { addFile, changeFile } from '../data/files.ts'
-import { addRevision } from '../data/history.ts'
+import { newId } from '../data/ids.ts'
+import { mainLanguage } from '../data/languages.ts'
+import { addEntries, addFirstRevisions, addPointers } from '../data/many.ts'
 import { putAll } from '../data/order.ts'
 import { listMembers } from '../data/people.ts'
 import { changeChannel, listChannels } from '../data/sending.ts'
@@ -28,7 +29,8 @@ import { type Checked, checkFile } from './file-check.ts'
 import type { Undo } from './file-steps.ts'
 import { letGo } from './held.ts'
 import { keepFolders } from './import-as-is.ts'
-import { asRead, type Plan, planImport } from './import-plan.ts'
+import { addMany } from './import-many.ts'
+import { asRead, type Plan, planImport, zipTypeOf } from './import-plan.ts'
 import { describedIn, type TypeFile } from './import-read.ts'
 import { inputOf, type PlannedType } from './import-types.ts'
 import { again, fingerprintAll, type ImportUndo, keepUndo } from './import-undo.ts'
@@ -37,8 +39,6 @@ import { makeChannel } from './sending.ts'
 import { trash } from './trash.ts'
 import { editType, makeType, saveType } from './types.ts'
 import { makeView } from './views.ts'
-
-const _batch = 500
 
 const changed = () =>
   new Refused({ code: 'changed', message: 'This changed since it was looked at. Look at what it would do again.' })
@@ -119,6 +119,34 @@ export function checkChoices(person: Person, plan: Plan, choices: ImportChoices)
     if (!files.has(path)) wrong('unknown_name', `keep.${path}`, 'There is no such clash.')
   for (const path of choices.trash ?? [])
     if (!plan.missing.some(each => each.path === path)) wrong('unknown_name', 'trash', `"${path}" isn't missing.`)
+  for (const [key, shape] of Object.entries(choices.shape ?? {})) {
+    const type = plan.types.find(each => each.key === key)
+    const suggested = type?.folder?.suggested
+    const at = `shape.${key}`
+    if (!suggested) {
+      wrong(
+        'unknown_name',
+        at,
+        type ? 'This type is here already, so it is used as it is.' : 'There is no such type here.',
+      )
+      continue
+    }
+    for (const name of ['name', 'plural'] as const)
+      if (shape[name] !== undefined && !shape[name].trim()) wrong('required', `${at}.${name}`, "This can't be empty.")
+    for (const [field, change] of Object.entries(shape.fields ?? {})) {
+      const found = suggested.fields.find(each => each.key === field)
+      if (!found) wrong('unknown_name', `${at}.fields.${field}`, 'There is no such field.')
+      else if (found.title && change.leave)
+        wrong('invalid_value', `${at}.fields.${field}.leave`, "Each entry needs a name, so this can't be left out.")
+      else if (found.title && change.kind && change.kind !== 'text')
+        wrong('invalid_value', `${at}.fields.${field}.kind`, 'A name is always text.')
+      if (change.name !== undefined && !change.name.trim())
+        wrong('required', `${at}.fields.${field}.name`, "This can't be empty.")
+    }
+    for (const folder of shape.leave ?? [])
+      if (!suggested.folders.includes(folder))
+        wrong('unknown_name', `${at}.leave`, `There is no folder "${folder}" in it.`)
+  }
   if (problems.length) throw new Refused(...(problems as [Problem]))
   return chosen
 }
@@ -327,17 +355,43 @@ async function bring(
 
   // ------------------------------------------------ entries
   const coming = plan.entries.filter(each => each.is === 'added' || each.is === 'changed' || each.is === 'same')
-  for (const entry of coming) {
-    if (entry.is !== 'added') continue
-    const type = stored(entry.type)
-    const empty = { key: entry.key, keyFollows: false, shared: {}, own: {}, extra: [], texts: {}, links: {}, files: {} }
-    await addEntry(db, brand, type, empty, { by: me.id, once: undefined, id: entry.id })
-    await addRevision(db, brand, { entry: entry.id, number: 1, kind: 'added', by: me.id })
-    await record(db, { action: 'entry_added', brand, user: me.id, subject: entry.id, details: { type: type.id } })
-    undo.added.push(entry.id)
+  const keeps = (type: PlannedType, name: string) => (chosen.get(type)?.get(name) === 'keep' ? 'keep' : 'leave')
+  const many = await addMany(
+    db,
+    me,
+    plan,
+    coming.filter(each => each.is === 'added'),
+    stored,
+    keeps,
+  )
+  undo.added.push(...many.added)
+  // Those that need more start empty, and their files then fill them, as a file dropped on each would.
+  const slow = new Set(many.slow)
+  for (const [type, entries] of Map.groupBy(many.slow, each => stored(each.type))) {
+    const empty = { keyFollows: false, shared: {}, own: {}, extra: [], texts: {}, links: {}, files: {} }
+    await addEntries(
+      db,
+      brand,
+      type,
+      entries.map(each => ({ id: each.id, writing: { ...empty, key: each.key } })),
+      me.id,
+    )
+    const ids = entries.map(each => each.id)
+    await addFirstRevisions(
+      db,
+      brand,
+      ids.map(entry => ({ id: newId(), entry, language: mainLanguage, kind: 'added' as const })),
+      me.id,
+    )
+    await recordAll(
+      db,
+      ids.map(subject => ({ action: 'entry_added' as const, brand, user: me.id, subject, details: { type: type.id } })),
+    )
+    undo.added.push(...ids)
   }
+  await addPointers(db, brand, many.pointers, me.id)
   for (const entry of coming) {
-    if (entry.is === 'same') continue
+    if (entry.is === 'same' || (entry.is === 'added' && !slow.has(entry))) continue
     const sides: Undo['sides'] = []
     for (const file of entry.files) {
       const read = await readBack(db, me, entry.id, file.text, {
@@ -346,7 +400,7 @@ async function bring(
         left: file.left,
         files: plan.files,
         bringing: entry.is === 'added',
-        as: { id: entry.zipId, type: entry.type.made?.read?.type },
+        as: { id: entry.zipId, type: zipTypeOf(entry.type) },
         ...asRead(entry.type, file),
       })
       if (read.mistakes.length)
@@ -357,12 +411,10 @@ async function bring(
         )
       if (entry.is === 'changed' && read.marker !== file.read?.marker) throw changed()
       const unknown = Object.fromEntries(
-        (read.reads[0]?.compared.unknown ?? []).map(
-          each => [each.name, chosen.get(entry.type)?.get(each.name) === 'keep' ? 'keep' : 'leave'] as const,
-        ),
+        (read.reads[0]?.compared.unknown ?? []).map(each => [each.name, keeps(entry.type, each.name)] as const),
       )
       const keep = choices.keep && Object.hasOwn(choices.keep, file.path) ? choices.keep[file.path]! : {}
-      const applied = await applyFile(tools, me, entry.id, read, { keep, unknown })
+      const applied = await applyFile(tools, me, entry.id, read, { keep, unknown }, { adding: entry.is === 'added' })
       sides.push(...applied.back)
     }
     if (entry.is === 'changed' && sides.length)

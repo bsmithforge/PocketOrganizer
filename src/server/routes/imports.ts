@@ -10,11 +10,20 @@ import { about } from './about.ts'
 import { importCards, importDone, importPreview } from './answers.ts'
 import { readBody, readQuery } from './input.ts'
 import type { SignedIn } from './people.ts'
+import { kind } from './shapes.ts'
 
 const cardsQuery = z.strictObject({
   after: z.coerce.number().int().min(0).max(1_000_000).default(0).describe('From "next" of the page before'),
 })
+const sendQuery = z.strictObject({
+  into: z
+    .string()
+    .max(100)
+    .optional()
+    .describe('The ID of the type a folder or files were dropped on, which they come into'),
+})
 const path = z.string().max(2000)
+const words = z.string().max(100)
 const choices = {
   keep: z
     .record(path, z.record(z.string().max(200), z.enum(['file', 'here'])))
@@ -27,6 +36,35 @@ const choices = {
       "For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out",
     ),
   trash: z.array(path).max(50_000).optional().describe('The paths of missing entries to put in the trash'),
+  shape: z
+    .record(
+      z.string().max(100),
+      z.strictObject({
+        name: words.optional(),
+        plural: words.optional(),
+        private: z.boolean().optional(),
+        fields: z
+          .record(
+            z.string().max(200),
+            z.strictObject({ name: words.optional(), kind: kind.optional(), leave: z.boolean().optional() }),
+          )
+          .optional()
+          .describe('For each field, by its key in "suggested": another name or kind, or leaving it out'),
+        title: z
+          .enum(['heading', 'file'])
+          .optional()
+          .describe("Where each entry's name comes from when the top doesn't say it"),
+        leave: z.array(path).max(1000).optional().describe('The folders inside it whose files stay out'),
+      }),
+    )
+    .optional()
+    .describe("For a folder brought as it is, by its type's key: changes to the type suggested for it"),
+  languages: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out",
+    ),
 }
 const choicesShape = z.strictObject(choices)
 const bringShape = z.strictObject({
@@ -40,10 +78,13 @@ export function importRoutes(tools: Tools) {
       '/imports',
       about(
         'bring',
-        'Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. Nothing is saved. It is kept for an hour, only for you.',
-        { takesFile: 'a zip of up to MAX_IMPORT_MB', gives: importPreview, isNew: true },
+        'Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. With "into", what it holds comes into that type, which you have to be able to change. Nothing is saved. It is kept for an hour, only for you.',
+        { query: sendQuery, takesFile: 'a zip of up to MAX_IMPORT_MB', gives: importPreview, isNew: true },
       ),
-      async c => c.json(await sendImport(tools, c.get('person'), c.req.raw.body ?? emptyBody()), 201),
+      async c => {
+        const { into } = readQuery(c, sendQuery)
+        return c.json(await sendImport(tools, c.get('person'), c.req.raw.body ?? emptyBody(), into), 201)
+      },
     )
     .get(
       '/imports/:id/cards',

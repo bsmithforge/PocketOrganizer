@@ -3,7 +3,7 @@
 
 import { can } from '../../shared/access.ts'
 import type { ImportCard, ImportCards, ImportChoices, ImportPreview, ImportType } from '../../shared/imports.ts'
-import type { Person } from '../access.ts'
+import { levelFor, notFound, type Person } from '../access.ts'
 import type { Tools } from '../tools.ts'
 import { heldWith, hold, letGo } from './held.ts'
 import { checkChoices, oneAtATime } from './import-bring.ts'
@@ -13,8 +13,15 @@ import { type Plan, planImport } from './import-plan.ts'
 const page = 50
 
 /** Takes in a zip, and gives what bringing it in would do. */
-export async function sendImport(tools: Tools, person: Person, content: ReadableStream<Uint8Array>) {
-  const key = await hold(tools, person, content)
+export async function sendImport(
+  tools: Tools,
+  person: Person,
+  content: ReadableStream<Uint8Array>,
+  into?: string | undefined,
+) {
+  // A type that can't be changed, or can't be seen, is not found, before anything is taken in.
+  if (into !== undefined && levelFor(person, into) !== 'edit') throw notFound()
+  const key = await hold(tools, person, content, into)
   try {
     return await previewImport(tools, person, key)
   } catch (error) {
@@ -83,6 +90,7 @@ function typeOf(person: Person, type: Plan['types'][number]): ImportType {
     ...(type.refused.length ? { refused: type.refused } : {}),
     unknown: [...type.unknown].map(([name, each]) => ({ name, ...each })),
     canAdd: can(person.access, 'types'),
+    ...(type.folder?.suggested ? { suggested: type.folder.suggested } : {}),
   }
 }
 

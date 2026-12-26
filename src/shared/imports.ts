@@ -62,6 +62,10 @@ export interface ImportSuggested {
     options?: string[]
     /** How many files have it. */
     files: number
+    /** It names each entry, so it can't be left out, and it is always text. */
+    title?: true
+    /** It was left out, so it can be brought back. */
+    left?: true
   }[]
   /** The folders inside it, each of which can be left out. */
   folders: string[]

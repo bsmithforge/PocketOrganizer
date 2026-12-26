@@ -33,6 +33,7 @@ export async function hold(
   tools: Pick<Tools, 'files' | 'held' | 'mostImport'>,
   person: Person,
   content: ReadableStream<Uint8Array>,
+  into?: string | undefined,
 ): Promise<string> {
   needsToBring(person)
   const arrived = await tools.files.take(content, tools.mostImport)
@@ -47,7 +48,10 @@ export async function hold(
   const key = randomUUID()
   const timer = setTimeout(() => drop(tools, key), lasts)
   timer.unref()
-  tools.held.set(key, { brand: person.brand.id, user: person.id, content: arrived, until: Date.now() + lasts, timer })
+  tools.held.set(key, {
+    ...{ brand: person.brand.id, user: person.id, content: arrived, until: Date.now() + lasts, timer },
+    ...(into ? { into } : {}),
+  })
   return key
 }
 

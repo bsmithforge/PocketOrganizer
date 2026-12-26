@@ -9,7 +9,7 @@ import { codeOf } from '../../shared/languages.ts'
 import type { Kind } from '../../shared/types.ts'
 import type { Person } from '../access.ts'
 import type { StoredType } from '../data/types.ts'
-import { type FolderShape, headingOf, isNested, topOf, type Where } from '../markdown/folder.ts'
+import { type FolderShape, hasWikiLinks, headingOf, isNested, topOf, type Where } from '../markdown/folder.ts'
 import { reserved } from '../markdown/shape.ts'
 import type { Node } from '../markdown/yaml.ts'
 import { tidyName } from './file-check.ts'
@@ -52,7 +52,10 @@ const dayAtStart = /^(\d{4}-\d{2}-\d{2})(?:[-_ ]|$)/
 
 /** A name as people write it, from one a file or a folder has: "linkTitle" and "link_title" become "Link title". */
 export function nameFrom(written: string) {
-  const words = tidyName(written)
+  // One with spaces is written as people write names already, as notes apps name files, and a date stays a date.
+  const tidy = tidyName(written).trim()
+  if (/\s/.test(tidy) || /^[\d_-]+$/.test(tidy)) return tidy
+  const words = tidy
     .replace(/^[_\d\s-]+(?=\D)/, '')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .replace(/[_-]+/g, ' ')
@@ -69,6 +72,8 @@ export function planFolder(
   files: FolderFile[],
   into: StoredType | undefined,
   chosen: ImportShape = {},
+  /** The shape the folder was brought into its type in before. */
+  kept?: FolderShape,
 ): FolderPlan {
   const { brand } = person
   // ------------------------------------------------ languages: by folder, or by the end of the name
@@ -122,8 +127,9 @@ export function planFolder(
   )
   const common: string[] = []
   for (let i = 0; dirs.every(each => each.length > i && each[i] === dirs[0]![i]); i++) common.push(dirs[0]![i]!)
+  const isIndex = (path: string) => /^_?index$/i.test(stem(path))
   const folderOf = (i: number) =>
-    dirs[i]!.slice(common.length)
+    dirs[i]!.slice(common.length, isIndex(placed[i]!.path) ? -1 : undefined)
       .map(each => tidyName(each))
       .join('/') || undefined
   const left = new Set(chosen.leave ?? [])
@@ -201,18 +207,24 @@ export function planFolder(
   const all = tops.flat()
   const headings = all.filter(each => headingOf(each.text)).length
   const days = entries.filter(each => each.files[0]!.where.day).length
-  const wiki = all.some(each => /\[\[[^[\]\n]+\]\]/.test(each.text))
+  const wiki = all.some(each => hasWikiLinks(each.text))
   const varies = (name: string) =>
     [...(seen.get(name)?.byEntry.values() ?? [])].some(values => new Set(values.values()).size > 1)
 
   const by = byFolder ? 'folder' : 'name'
   if (into)
-    return { ...intoType(into, seen, headings > 0, days > 0, wiki, multilingual && by), entries, languages, out }
+    return {
+      shape: kept ?? intoType(into, seen, headings > 0, days > 0, wiki, multilingual && by).shape,
+      entries,
+      languages,
+      out,
+    }
 
   // ------------------------------------------------ a type suggested from them
   const fields: TypeInput['fields'] = []
   const from: ImportSuggested['fields'] = []
   const keys = [...reserved]
+  const leftNames: string[] = []
   const add = (
     wantedKey: string,
     name: string,
@@ -221,7 +233,11 @@ export function planFolder(
     more: { perLanguage?: boolean; options?: string[]; title?: boolean; files: number },
   ) => {
     const change = chosen.fields?.[wantedKey]
-    if (change?.leave && !more.title) return undefined
+    if (change?.leave && !more.title) {
+      from.push({ key: wantedKey, name, kind, from: source, perLanguage: false, files: more.files, left: true })
+      if ('top' in source) leftNames.push(source.top)
+      return undefined
+    }
     const key = freeKey(makeKey(wantedKey, '_').replace(/^[\d_]+/, '') || 'field', keys, '_')
     keys.push(key)
     const finalKind = more.title ? 'text' : (change?.kind ?? kind)
@@ -241,7 +257,7 @@ export function planFolder(
       ...(finalKind === 'choice' || finalKind === 'choices'
         ? { options: (more.options ?? []).map(each => ({ name: each, hidden: false })) }
         : {}),
-      ...(finalKind === 'tags' || finalKind === 'link' || finalKind === 'file' ? { many: true } : {}),
+      ...(finalKind === 'link' || finalKind === 'file' ? { many: true } : {}),
     })
     from.push({
       key: wantedKey,
@@ -251,6 +267,7 @@ export function planFolder(
       perLanguage,
       files: more.files,
       ...(more.options ? { options: more.options } : {}),
+      ...(more.title ? { title: true as const } : {}),
     })
     return key
   }
@@ -263,7 +280,8 @@ export function planFolder(
   const titleName = [...seen.keys()].find(
     each => /^(title|name)$/i.test(each) && (seen.get(each)?.nodes.length ?? 0) >= 1,
   )
-  const fromHeading = chosen.title !== 'file' && headings > 0
+  // Notes apps name each note by its file, and link to it by that name.
+  const fromHeading = (chosen.title ? chosen.title === 'heading' : !wiki) && headings > 0
   const title = add(
     titleName ?? 'name',
     titleName ? nameFrom(titleName) : 'Name',
@@ -286,7 +304,7 @@ export function planFolder(
   }
   for (const [name, { nodes }] of seen) {
     if (name === titleName) continue
-    const kind = kindOf(nodes)
+    const kind = kindOf(nodes, varies(name))
     const options =
       kind === 'choice' ? [...new Set(nodes.map(each => (each.is === 'value' ? each.written : '')))] : undefined
     const key = add(
@@ -300,9 +318,10 @@ export function planFolder(
     shape.names[key] = name
     if (name === dateName && days) shape.date = key
   }
+  if (leftNames.length) shape.left = leftNames
   const folders = [...new Set(placed.map((_, i) => folderOf(i)).filter(each => each !== undefined))].sort()
   const inFolders = entries.map(each => each.files[0]!.where.folder)
-  if (new Set(inFolders).size > 1 && !chosen.fields?.folder?.leave) {
+  if (new Set(inFolders).size > 1) {
     const key = add(
       'folder',
       'Folder',
@@ -335,7 +354,7 @@ export function planFolder(
   const suggested: ImportSuggested = {
     fields: from,
     folders,
-    title: shape.title.heading ? 'heading' : titleName ? 'top' : 'file',
+    title: titleName ? 'top' : shape.title.heading ? 'heading' : 'file',
     ...(multilingual ? { languages: { by: byFolder ? 'folder' : 'name', codes: languages } } : {}),
     stays: [...stays],
     private: personal,
@@ -376,20 +395,31 @@ function intoType(
   return { shape }
 }
 
-/** The kind that suits every value a name has in the files. Words that repeat, in a few ways only, are a choice. */
-function kindOf(nodes: Node[]): Kind {
+/**
+ * The kind that suits every value a name has in the files, leaving out empty ones. Words that repeat, in a few ways
+ * only, are a choice, unless they differ between languages. [[Name]] is a link, as notes apps make it, and one word
+ * where the others are lists is a list of one.
+ */
+function kindOf(given: Node[], varies: boolean): Kind {
+  const nodes = given.filter(each => !(each.is === 'value' && (each.value === null || each.written === '')))
+  if (!nodes.length) return 'text'
+  const wiki = (each: Node) => each.is === 'value' && /^\[\[[^[\]\n]+\]\]$/.test(each.written)
+  if (nodes.every(each => wiki(each) || (each.is === 'list' && each.items.length && each.items.every(wiki))))
+    return 'link'
   const kinds = new Set(nodes.map(guessKind))
   const one = kinds.size === 1 ? [...kinds][0]! : undefined
   if (one && one !== 'text') return one
   if (!one) {
     if ([...kinds].every(each => each === 'date' || each === 'date_time')) return 'date_time'
+    if (kinds.has('tags') && [...kinds].every(each => each === 'tags' || each === 'text')) return 'tags'
     if ([...kinds].every(each => each === 'text' || each === 'long_text' || each === 'url' || each === 'email'))
       return kinds.has('long_text') ? 'long_text' : 'text'
     return 'text'
   }
   const words = nodes.map(each => (each.is === 'value' ? each.written : ''))
   const distinct = new Set(words)
-  return words.length > 1 &&
+  return !varies &&
+    words.length > 1 &&
     distinct.size < words.length &&
     distinct.size <= 12 &&
     words.every(each => each.length <= 60)

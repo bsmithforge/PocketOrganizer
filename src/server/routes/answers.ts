@@ -24,7 +24,14 @@ import { errorCodes } from '../../shared/errors.ts'
 import type { FileDetails, FileInfo } from '../../shared/files.ts'
 import type { History, Version, VersionItem } from '../../shared/history.ts'
 import { changes, type Home, type RecentChange, type Widget } from '../../shared/home.ts'
-import type { ImportCard, ImportCards, ImportDone, ImportPreview, ImportType } from '../../shared/imports.ts'
+import type {
+  ImportCard,
+  ImportCards,
+  ImportDone,
+  ImportPreview,
+  ImportSuggested,
+  ImportType,
+} from '../../shared/imports.ts'
 import type { Languages } from '../../shared/languages.ts'
 import type { Log, LogItem } from '../../shared/log.ts'
 import type { Invitation, LinkPurpose, Member, NewLink, Session } from '../../shared/people.ts'
@@ -411,6 +418,43 @@ const importCard = named<ImportCard>()(
     also: z.array(text).optional().describe('For a type with a file for each language, the other files of it'),
   }),
 )
+const importSuggested = named<ImportSuggested>()(
+  'ImportSuggested',
+  z.strictObject({
+    fields: z.array(
+      z.strictObject({
+        key: text.describe('What choices name it by'),
+        name: text,
+        kind,
+        from: z
+          .union([
+            z.strictObject({ top: text }),
+            z.strictObject({ heading: z.literal(true) }),
+            z.strictObject({ file: z.literal(true) }),
+            z.strictObject({ day: z.literal(true) }),
+            z.strictObject({ folder: z.literal(true) }),
+            z.strictObject({ text: z.literal(true) }),
+          ])
+          .describe(
+            'Where each value comes from: a name at the top, the first heading, the file name, the day the name starts with, the folder, or the text',
+          ),
+        perLanguage: z.boolean(),
+        options: z.array(text).optional(),
+        files: count.describe('How many files have it'),
+        title: z.literal(true).optional().describe('It names each entry, so it is always text and stays'),
+        left: z.literal(true).optional().describe('It was left out, and can be brought back'),
+      }),
+    ),
+    folders: z.array(text).describe('The folders inside it, each of which can be left out'),
+    title: z.enum(['top', 'heading', 'file']).describe('Where the name of each entry comes from first'),
+    languages: z
+      .strictObject({ by: z.enum(['folder', 'name']), codes: z.array(text) })
+      .optional()
+      .describe('The languages of its files, the first first, and whether a folder or the end of a name says each'),
+    stays: z.array(text).describe('Names at the top that hold names of their own, which stay in the files as they are'),
+    private: z.boolean().describe('Whether it looks like it holds personal details, so it is private at first'),
+  }),
+)
 const importCards_ = {
   cards: z.array(importCard),
   next: text.nullable().describe('Gives the cards after these, as "after"'),
@@ -443,6 +487,9 @@ export const importPreview = named<ImportPreview>()(
             .array(z.strictObject({ name: text, kind, count }))
             .describe("Names its entries have that it doesn't, with how many have each"),
           canAdd: z.boolean().describe('Whether those names can be added to it as fields'),
+          suggested: importSuggested
+            .optional()
+            .describe('For a type suggested from a folder brought as it is: where each field comes from'),
         }),
       ),
     ),

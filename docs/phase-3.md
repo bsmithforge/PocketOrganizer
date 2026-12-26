@@ -146,7 +146,7 @@ What still gets in the way:
 
 A view or everything goes out as a zip of files. An import shows the cards of what it will add or change before anything happens, and names what it can't read. Suggested types are offered for files that match none.
 
-Front matter in TOML, between `+++` lines, is read as well as YAML, with the `smol-toml` package: BSD-3-Clause license, 140 KB, no other package, and only on the server.
+Front matter in TOML, between `+++` lines, is read as well as YAML, with the `smol-toml` package, version 1.9.1: BSD-3-Clause license, no other package, and only on the server. It is needed because Hugo and Zola sites write their tops in TOML, as the `frontmatter-hugo` sample does, and a reader of our own would be several hundred more lines to keep right, with TOML's dates and tables. It is 140 KB unpacked with its README, of which the server loads 57 KB. Only `src/server/markdown/toml.ts` uses it, so writing our own reader, or leaving TOML out, changes that one file.
 
 A folder taken as it is, such as this project's `docs`, becomes a new type and its entries. The type, its fields and the folder's shape are suggested from the files, even when they have no fields at the top, and links between the files become links between entries. Files that aren't Markdown, such as pictures, stay where they are and are listed. The folders inside it become a choice field called Folder, which the preview can leave out. A link can lead to a heading in another entry, such as `phase-3.md#keeping-it-light-and-safe`. When an entry changes, the rows, items and runs of words of its file that didn't change stay exactly as they were, even inside a table or a list that changed.
 
@@ -208,9 +208,45 @@ It leaves out members, the history of each entry, the activity, the exact copies
 **Speed and limits after part 4,** measured on SQLite:
 
 - A preview takes the same 14 queries for 40 new entries as for 10, and an export brought back unchanged takes 11, with no file read again.
-- Bringing in takes about 60 queries and about 3 milliseconds for each simple entry, because each goes through the same save as one file. For 10,000 entries that is about 30 seconds in one save, which on SQLite holds up everyone else. A faster way for new entries, 500 at a time, is left for part 7's speed test.
+- Bringing in takes about 60 queries and about 3 milliseconds for each simple entry, because each goes through the same save as one file. For 10,000 entries that is about 30 seconds in one save, which on SQLite holds up everyone else. Part 5 brings new entries in 500 at a time instead: see below.
 - The preview reads new entries with the same reader but checks less than the save does. A mistake found only while bringing in refuses all of it, and names the file and line.
 - One list brought into another place refuses each link to an entry that isn't in the zip. Everything brought into an empty place keeps all of them.
+
+**Folders as they are, as part 5 built it,** with the real folders in `test/folders/samples` and this project's `docs` as the main tests, in `test/server/import-folders.test.ts` and `import-folder-rules.test.ts`:
+
+- A folder that isn't in the app's shape gets one suggested type, named after the folder, with a field for each name at the top of its files, its text, and Folder when it has folders inside. Each kind is guessed from the values: a list of `[[wikilinks]]` is a link, a list that is sometimes one word is tags, an empty value counts for nothing, and a value that differs between languages is never a choice.
+- Each entry is named by `title` or `name` at the top, or else by its first heading, or else by its file's name. In a folder with `[[wikilinks]]` the file's name comes before the heading, since notes apps name each note by its file and link to it by that name. A name with spaces, or one that is only a number, is kept as it is written.
+- A page bundle, a folder whose `index.md` or `_index.md` is the page, is one entry, and its folder isn't a Folder.
+- The preview can change the suggested type before it is made: its name, plural and privacy, the name and kind of each field, leaving a field or a folder inside out, and whether names come from the first heading or the file. A name that is left out stays in the files as it is, and isn't asked about. A change that makes no sense is refused, each with why, such as leaving out the field that names each entry.
+- A picture is matched by what it holds with one here that the person can open, so the same folder brought again brings none of its pictures again.
+- Files, a folder or a zip dropped on a list come into its type, through `POST /imports?into=`. Only someone who may change that type's entries can, and for anyone else it isn't found, with nothing kept. A folder brought before keeps the shape it had then. A zip in the app's own shape with more than one type brings only that type's entries, and says "This list holds goats only." for the others.
+- Each folder's shape, and the copy of each of its files, are kept in a collection, which Undo takes back with the rest.
+
+**Many new entries at once,** since part 5. New entries come in 500 at a time. Each file goes through the same reader as one file dropped on an entry, is compared with a blank entry kept in memory, and is checked by the same rules as a change on the page, with what the checks look up asked for once for the whole batch. Then each batch is written in the same queries, however many entries it has: on SQLite, 60 queries bring in 100 or 500 new notes, 82 bring in 600 or 1,000, and Undo takes 32 and 46. 1,000 short notes come in in 0.8 seconds, and 5,000 in 3.6, about 0.7 milliseconds each, where each took 3 before. `test/server/import-many.test.ts` counts them, and checks that what a batch writes is what one save writes: the words that search finds, links both ways, the files used, the first point in each entry's story, and each language's text. An entry with a log, sends or where it goes, or a mistake to show, still comes in by itself, through step 1's rules, which say what the mistake is. A new entry now has one point in its story, as one made on the page has. Before, a stage set by its file added a second.
+
+**Measured after part 5,** on SQLite and PostgreSQL alike. "Same again" counts the files that a second import of the unchanged folder finds the same. Writing them back out exactly is part 6.
+
+| Folder | Markdown files | Read as entries | Fields its tool agrees with | Same again |
+|---|---|---|---|---|
+| `plain-rust-book` | 24 | 24 | 2 of 2 | 24 |
+| `blog-minima` | 6 | 6 | 8 of 9: Jekyll takes categories as a list, and they became a choice | 6 |
+| `blog-docusaurus` | 4 | 4 | 6 of 6 | 4 |
+| `components-docusaurus` | 5 | 5 | 4 of 4 | 5 |
+| `components-hugo` | 3 | 3 | 6 of 6 | 3 |
+| `frontmatter-hugo` | 5 | 5 | 6 of 6 | 5 |
+| `notes-para-vault` | 20 | 17: three templates hold `{{date}}`, which isn't YAML, and can't be read, each with its line | 12 of 12 | 17 |
+| `notes-daily-vault` | 11 | 10: one template | 4 of 5: the template's date made the date text | 10 |
+| `recipes-cookbook` | 3 | 3 | 11 of 12: each is named by its first heading, and Jekyll names it by its file | 3 |
+| `multilingual-kubernetes` | 8, in 4 languages | 2 | 14 of 14 | 2 |
+| `messy-generated` | 4 | 4 | 6 of 6 | 4 |
+| `docs` | 26 | 26 | 3 of 3 | 26 |
+
+**Left for later from part 5:**
+
+- A folder brought again into its type adds another collection beside the first. Part 6 should update the one there instead.
+- A link field read from `[[Name]]` has to be written back as `[[Name]]`, in part 6.
+- An entry with a log or sends still comes in one at a time. An export of a place with notes in most entries takes about 3 milliseconds for each, so the speed test in part 7 measures both.
+- The docs folder takes about 2.5 seconds to bring in, almost all of it reading its long pages as Markdown several times. Part 7's speed test says whether that matters for ordinary entries.
 
 **Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
 

@@ -28,6 +28,8 @@ export interface FolderShape {
   languages?: { by: 'folder' | 'name'; first: string }
   /** Whether links are written as [[Name]], as notes apps write them. */
   wiki: boolean
+  /** Names at the top that were left out of the type. They stay in the files as they are, and nothing asks about them. */
+  left?: string[]
 }
 
 /** What a file's place says about it, since a folder's files say some of what they are by where they are. */
@@ -77,9 +79,16 @@ export function topOf(file: string): { format: 'yaml' | 'toml' | null; top: Node
   return { format, top: read.top ?? none, problems: read.problems, text }
 }
 
-/** The first heading of a text, when it starts with one after blank lines and comments, and what comes after it. */
-export function headingOf(text: string): { title: string; line: number; rest: string; restLine: number } | undefined {
-  const lead = /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n)*/.exec(text)![0]
+/**
+ * The first heading of a text, when it starts with one after blank lines, comments and lines of HTML, such as an
+ * anchor, what came before it, which stays in the text, and what comes after it.
+ */
+export function headingOf(
+  text: string,
+): { title: string; line: number; before: string; rest: string; restLine: number } | undefined {
+  const lead = /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n|[ \t]*<[a-z][^<>\n]*>(?:<\/[a-z]+>)?[ \t]*\n)*/i.exec(
+    text,
+  )![0]
   const heading = /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
   if (!heading) return undefined
   const after = text.slice(lead.length + heading[0].length)
@@ -87,6 +96,7 @@ export function headingOf(text: string): { title: string; line: number; rest: st
   return {
     title: heading[1]!.trim(),
     line: lineAt(text, lead.length),
+    before: lead.trim(),
     rest: after.slice(gap.length),
     restLine: lineAt(text, lead.length + heading[0].length + gap.length),
   }
@@ -118,6 +128,16 @@ export function wikiLinksIn(text: string, known: Map<string, string>) {
   )
 }
 
+/** Whether a text links as notes apps do, with [[Name]] outside its code. */
+export function hasWikiLinks(text: string) {
+  let found = false
+  outsideCode(text, part => {
+    found ||= /\[\[[^[\]\n]+\]\]/.test(part)
+    return part
+  })
+  return found
+}
+
 /** Changes a text only outside its code, in blocks or in a line. */
 function outsideCode(text: string, change: (part: string) => string) {
   return text
@@ -146,9 +166,9 @@ export function readFolderFile(
   const value = (text: string, line: number): Node => ({ is: 'value', line, value: text, written: text, quoted: true })
   for (const pair of top.is === 'names' ? top.pairs : []) {
     const field = named.get(pair.name)
-    if (field) parts.fields.set(field.id, pair.node)
+    if (field) parts.fields.set(field.id, field.kind === 'link' ? unwiki(pair.node) : pair.node)
     // What holds names of its own can't be one field, so it stays in the file as it is.
-    else if (!isNested(pair.node)) parts.unknown.push(pair)
+    else if (!isNested(pair.node) && !folder.left?.includes(pair.name)) parts.unknown.push(pair)
   }
   if (where.language) parts.said.language = { text: where.language, line: 1 }
   const start = lineAt(file, file.length - text.length)
@@ -159,8 +179,8 @@ export function readFolderFile(
     const heading = folder.title!.heading ? headingOf(text) : undefined
     if (heading) {
       parts.fields.set(title.id, value(heading.title, start + heading.line - 1))
-      body = heading.rest
-      bodyLine = start + heading.restLine - 1
+      body = heading.before ? `${heading.before}\n\n${heading.rest}` : heading.rest
+      if (!heading.before) bodyLine = start + heading.restLine - 1
     } else parts.fields.set(title.id, value(where.named, 1))
   }
   const date = byKey(folder.date)
@@ -175,6 +195,14 @@ export function readFolderFile(
     parts.fields.set(below.id, value(linked, bodyLine + lineAt(body, lead.length) - 1))
   }
   return parts
+}
+
+/** A link at the top written as [[Name]], as notes apps write one, as the name it leads to. */
+function unwiki(node: Node): Node {
+  if (node.is === 'list') return { ...node, items: node.items.map(unwiki) }
+  const name =
+    node.is === 'value' ? /^\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|[^[\]\n]*)?\]\]$/.exec(node.written)?.[1] : undefined
+  return name && node.is === 'value' ? { ...node, value: name.trim(), written: name.trim() } : node
 }
 
 /** A value with names inside it, such as Hugo's "menu", which can't be one field. */

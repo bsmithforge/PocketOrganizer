@@ -115,7 +115,7 @@ export async function planImport(
   if (held.into && !into) throw notFound()
   const { place, ahead, types, entries, files, bring, relink } = bundle.asIs
     ? await folderParts(db, person, bundle, all, into, choices, pause)
-    : await ownParts(db, person, bundle, all, !counts.size, unreadable, pause)
+    : await ownParts(db, person, bundle, all, into, !counts.size, unreadable, pause)
   const staysOut = () =>
     new Set(entries.filter(each => each.mistakes.length).flatMap(each => each.files.map(one => one.path)))
   relink(staysOut())
@@ -226,6 +226,7 @@ async function ownParts(
   person: Person,
   bundle: Bundle,
   all: StoredType[],
+  into: StoredType | undefined,
   noEntries: boolean,
   unreadable: Unreadable,
   pause: () => Promise<void>,
@@ -238,7 +239,7 @@ async function ownParts(
     ...person,
     brand: { ...person.brand, ...(place.languages ?? {}), timeZone: place.timeZone ?? person.brand.timeZone },
   }
-  const types = await planTypes(db, ahead, bundle, all, unreadable)
+  const types = await planTypes(db, ahead, bundle, all, unreadable, into)
   const typeOf = new Map(types.map(each => [each.key, each]))
 
   // ------------------------------------------------ files
@@ -379,6 +380,9 @@ function knownIn(file: Pick<PlannedFile, 'path' | 'text'>, pathTo: Map<string, s
 const inFile = (entry: PlannedEntry, file: PlannedFile, problem: Problem): Problem =>
   file === entry.files[0] ? problem : { ...problem, field: `${file.path}${problem.field ? `:${problem.field}` : ''}` }
 
+/** What the zip calls an entry's type, which its files say at their top. */
+export const zipTypeOf = (type: PlannedType) => type.made?.read?.type ?? type.key
+
 /** How a file of a folder brought as it is is read back: through its shape, and with the pictures it shows. */
 export const asRead = (type: PlannedType, file: PlannedFile) =>
   type.folder && file.where
@@ -401,7 +405,7 @@ async function readChanged(
       left: file.left,
       coming,
       // What the zip called it, as bringing it in says too.
-      as: { id: entry.zipId, type: entry.type.made?.read?.type },
+      as: { id: entry.zipId, type: zipTypeOf(entry.type) },
       ...asRead(entry.type, file),
     })
     file.read = read
@@ -442,7 +446,7 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
       const where = (each: Problem) => inFile(entry, file, each)
       entry.mistakes.push(...part.problems.map(where))
       const said = part.said
-      if (said.type && said.type.text !== type.key && said.type.text !== entry.type.made?.read?.type)
+      if (said.type && said.type.text !== type.key && said.type.text !== zipTypeOf(entry.type))
         entry.mistakes.push(
           where({
             code: 'invalid_value',

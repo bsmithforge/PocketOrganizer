@@ -48,8 +48,15 @@ export async function takeSteps(
   type: StoredType,
   code: string,
   steps: Step[],
-  /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
-  exactly?: Record<string, string[]>,
+  {
+    exactly,
+    adding = false,
+  }: {
+    /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
+    exactly?: Record<string, string[]> | undefined
+    /** The entry is being added from a file, so this is part of adding it, as for one made on the page. */
+    adding?: boolean
+  } = {},
 ): Promise<Made> {
   const { db } = tools
   // Values first, since the log and where it goes may need what they add.
@@ -61,7 +68,7 @@ export async function takeSteps(
       person,
       id,
       { marker: markerOf(entry), values, extra, language: code },
-      exactly ? { back: exactly } : {},
+      { ...(exactly ? { back: exactly } : {}), adding },
     )
   }
   const translations = new Map<string, ExtraInput[]>()
@@ -261,7 +268,7 @@ export async function takeBack(tools: Tools, person: Person, id: string, key: st
       const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
       const markers = new Map((await findItems(db, person.brand.id, id, corrected)).map(each => [each.id, each.marker]))
       const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
-      await takeSteps(done, person, id, type, code, ready, exactly)
+      await takeSteps(done, person, id, type, code, ready, { exactly })
     }
   })
   tools.undos.delete(key)

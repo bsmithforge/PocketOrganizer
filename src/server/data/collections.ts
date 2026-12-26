@@ -35,11 +35,11 @@ export async function addCollection(
       marker: 1,
     })
     .execute()
-  for (let i = 0; i < files.length; i += 200)
+  for (let i = 0; i < files.length; i += 500)
     await db
       .insertInto('collection_files')
       .values(
-        files.slice(i, i + 200).map(each => ({
+        files.slice(i, i + 500).map(each => ({
           collection_id: id,
           brand_id: brand,
           entry_id: each.entry,

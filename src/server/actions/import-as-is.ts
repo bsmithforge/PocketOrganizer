@@ -1,22 +1,26 @@
 // The part of planning an import that is about a folder brought as it is: reading its files, the type they come into,
 // which entry each is, and where their links and pictures lead. See import-folder.ts for its shape.
 
+import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { can } from '../../shared/access.ts'
 import type { ImportChoices } from '../../shared/imports.ts'
 import { freeKey, makeKey } from '../../shared/keys.ts'
 import { levelFor, type Person } from '../access.ts'
 import { entriesNamed, type Named } from '../data/as-file.ts'
-import { addCollection, type CollectionFile } from '../data/collections.ts'
+import { addCollection, type CollectionFile, collectionsOf } from '../data/collections.ts'
 import type { Database } from '../data/database.ts'
 import { readMany } from '../data/entries.ts'
+import { filesWithHashes } from '../data/files.ts'
 import { newId } from '../data/ids.ts'
 import { inMain } from '../data/languages.ts'
 import type { StoredType } from '../data/types.ts'
+import type { FolderShape } from '../markdown/folder.ts'
 import { versionOf } from '../markdown/shape.ts'
 import { languageIn } from './entries.ts'
 import { tidyName } from './file-check.ts'
 import { nowOfMany, othersOf } from './file-now.ts'
+import { filesFor } from './files.ts'
 import { type FolderFile, planFolder } from './import-folder.ts'
 import type { Plan, PlannedEntry } from './import-plan.ts'
 import type { Bundle } from './import-read.ts'
@@ -52,7 +56,9 @@ export async function folderParts(
     read.push({ path: each.path, within: each.within, text: (await bundle.zip.read(each.file)).toString('utf8') })
   }
   const typeKey = into?.key ?? (makeKey(asIs.name, '-') || 'folder')
-  const folder = planFolder(person, asIs, read, into, choices?.shape?.[typeKey])
+  // A type that a folder was brought into before reads it in the shape it had then.
+  const kept = into && ((await collectionsOf(db, brand.id, into.id)).at(-1)?.shape as FolderShape | undefined)
+  const folder = planFolder(person, asIs, read, into, choices?.shape?.[typeKey], kept)
 
   // ------------------------------------------------ languages the place doesn't have yet
   const place: PlannedPlace = { channels: [], refused: [] }
@@ -179,9 +185,55 @@ export async function folderParts(
       }
   }
   relink(new Set())
+  await sameFiles(db, person, bundle, files, bring, pause)
   const shown = new Set(bring)
   bundle.others = bundle.others.filter(each => !shown.has(each))
   return { place, ahead, types: [type], entries, files, bring, relink }
+}
+
+/**
+ * A picture that is here already, as the same bytes, is used again rather than brought twice, so that a folder brought
+ * again changes nothing. Only one this person can open counts, so nothing hidden shows.
+ */
+async function sameFiles(
+  db: Database,
+  person: Person,
+  bundle: Bundle,
+  files: Map<string, string>,
+  bring: string[],
+  pause: () => Promise<void>,
+) {
+  const hashes = new Map<string, string>()
+  for (const [i, path] of bring.entries()) {
+    if (i % 200 === 199) await pause()
+    const hash = createHash('sha256')
+    for await (const part of bundle.zip.stream(bundle.files.get(path)!.file)) hash.update(part)
+    hashes.set(path, hash.digest('hex'))
+  }
+  const reused = new Set<string>()
+  for (let i = 0; i < bring.length; i += 500) {
+    const part = bring.slice(i, i + 500)
+    const found = await filesWithHashes(
+      db,
+      person.brand.id,
+      part.map(each => hashes.get(each)!),
+    )
+    const may = new Set(
+      await filesFor(
+        db,
+        person,
+        found.map(each => each.id),
+      ),
+    )
+    for (const path of part) {
+      const same = found.find(each => each.hash === hashes.get(path) && may.has(each.id))
+      if (!same) continue
+      files.set(path, same.id)
+      reused.add(path)
+    }
+  }
+  const left = bring.filter(each => !reused.has(each))
+  bring.splice(0, bring.length, ...left)
 }
 
 /** Each address a Markdown file's links and pictures have, as written and as a path without its heading. */
@@ -213,9 +265,10 @@ export async function keepFolders(
 ): Promise<string[]> {
   const made: string[] = []
   for (const type of plan.types) {
-    if (!type.folder) continue
-    const here = stored(type)
     const mine = coming.filter(each => each.type === type)
+    // A type that can't be made brings nothing, and nor does one whose files all stay out.
+    if (!type.folder || !mine.length) continue
+    const here = stored(type)
     const kept: CollectionFile[] = []
     for (let i = 0; i < mine.length; i += 500) {
       const part = mine.slice(i, i + 500)
