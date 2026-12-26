@@ -1262,6 +1262,6 @@ On 26 December 2026, after the phase:
 | When a field whose kind changed is removed and brought back, does its "(before)" field come back too? | **No, it stays removed** with its values, until someone brings it back from Removed fields itself. Nothing is lost either way, as step 4 of [phase 1](phase-1.md) asks, and only the field someone chose shows. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
 | Does a removed field come back when a change to its type leaves out `hidden`? | **No, a field that is there already stays as it was,** shown or removed, and a new one shows. Before, leaving it out brought a removed field back. The builder always sends it, so only other programs that use the API notice. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
 
-Left for later, waiting for the maintainer:
+Left for phase 3:
 
-- **Removed fields doesn't say what a "(before)" field holds,** so "Category (before)" can be taken for a way to undo a change of kind. Brought back, it is a field of its own, which entries and their files show, as happened on 25 December 2026. Suggested: its line says what it holds, such as "What didn't fit when Category became a number", which needs the field to remember where it came from. Undo right after a change of kind would help too.
+- **Putting back a change of kind.** Bringing back "Category (before)" adds a second field beside Category, as happened on 25 December 2026, when someone only wanted the old values back. The maintainer decided on 26 December 2026 that more words beside it wouldn't solve that: a type gets a history, where a change of kind is put back together with the values it changed. It is planned on a page of its own.
