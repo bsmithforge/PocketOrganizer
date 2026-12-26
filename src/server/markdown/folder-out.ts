@@ -3,11 +3,13 @@
 // or the words, rows and items of the text, each the way the file writes it. Links follow the files they lead to.
 
 import { posix } from 'node:path'
+import { Refused } from '../../shared/errors.ts'
 import { isDay, isMoment, localTime, type Moment } from '../../shared/fields/date.ts'
 import { makeKey } from '../../shared/keys.ts'
+import { checkedMerge } from '../../shared/text/by-block.ts'
 import { type Gap, mergeTexts } from '../../shared/text/merge.ts'
 import type { Field } from '../../shared/types.ts'
-import { type FolderShape, holds, layoutOf, splitTop, topOf } from './folder.ts'
+import { type FolderShape, holds, layoutOf, leadOf, splitTop, topOf } from './folder.ts'
 import { changeTop, type TopChange } from './folder-top.ts'
 import type { EntryState } from './form.ts'
 import { type Context, valueIn, valueOut } from './values.ts'
@@ -69,7 +71,14 @@ export function writeFolderFile(given: FolderFileOut): string {
     // Lines of HTML before the heading stay there, as long as they didn't change.
     else if (words.startsWith(`${layout.before}\n\n`))
       edits.push({ from, to, text: words.slice(layout.before.length + 2) })
-    else edits.push({ from, to, text: words })
+    else {
+      // Those that start the words now take their place, and the rest go below the heading, so that none is there twice.
+      const lead = leadOf(`${words}\n`).slice(0, words.length)
+      const [start, end] = layout.beforeAt
+      const next = lead.trim()
+      edits.push({ from: start, to: next ? end : end + (file[end] === '\n' ? 1 : 0), text: next })
+      edits.push({ from, to, text: words.slice(lead.length).replace(/^\s+/, '') })
+    }
   }
 
   // ------------------------------------------------ the name, as the first heading says it
@@ -263,10 +272,10 @@ function bodyBack(given: FolderFileOut, words: string, field: Field): string | u
   }
   followed += words.slice(at)
   if (before === after) return followed
-  return mergeTexts(before, after, followed, {
-    ...(spans ? { differs } : {}),
-    fresh: text => writtenIn(given, text, addresses, to),
-  })
+  const fresh = (text: string) => writtenIn(given, text, addresses, to)
+  const merged = mergeTexts(before, after, followed, { ...(spans ? { differs } : {}), fresh })
+  // Each block it changed reads as the text now does, or else is written again, as the editor's save does.
+  return checkedMerge(merged, { original: followed, was: fresh(before), wanted: fresh(after) })
 }
 
 /** A link of a file, changed only when the file it leads to, or the file it is in, moved or was renamed. */
@@ -392,9 +401,42 @@ export function pathNow(
     const [old, next] = [name(state.values[inFolder.id]), name(now.values[inFolder.id])]
     const parts = dir === '.' ? [] : dir.split('/')
     const kept = old ? parts.slice(0, parts.length - old.split('/').length) : parts
-    dir = [...kept, ...(next ? next.split('/') : [])].join('/') || '.'
+    dir = [...kept, ...(next ? folderNamed(next) : [])].join('/') || '.'
   }
-  return posix.join(dir, `${day}${rest}${code}${ending}`)
+  return inside(posix.join(dir, `${day}${rest}${code}${ending}`))
+}
+
+/** The folders a Folder's name stands for. One that could lead out of the folder, or that a computer can't hold, is refused. */
+function folderNamed(name: string): string[] {
+  const parts = name.split('/')
+  if (parts.some(each => !each.trim() || each === '.' || each === '..' || /[\p{Cc}\\]/u.test(each))) throw outside(name)
+  return parts
+}
+
+/** A path inside the folder, written the one way it can be. */
+function inside(path: string): string {
+  const normal = posix.normalize(path)
+  if (normal === '..' || normal.startsWith('../') || normal.startsWith('/') || /[\p{Cc}\\]/u.test(normal))
+    throw outside(path)
+  return normal
+}
+
+const outside = (name: string) =>
+  new Refused({
+    code: 'invalid_value',
+    field: 'folder',
+    message: `"${name}" can't be the name of a folder inside the folder. Rename it in Folder.`,
+  })
+
+/** Another name for a file whose name another already has: the same, with a number at its end, as "Ideas-2.md". */
+export function numbered(path: string, n: number, language: string, folder: FolderShape) {
+  const base = posix.basename(path)
+  const ending = /\.(?:md|mdx|markdown)$/i.exec(base)?.[0] ?? ''
+  let stem = base.slice(0, base.length - ending.length)
+  const said = folder.languages?.by === 'name' && stem.toLowerCase().endsWith(`.${language.toLowerCase()}`)
+  const code = said ? stem.slice(stem.length - language.length - 1) : ''
+  stem = stem.slice(0, stem.length - code.length)
+  return posix.join(posix.dirname(path), `${stem}-${n}${code}${ending}`)
 }
 
 /** A name a file can have on any computer. */
@@ -485,5 +527,5 @@ export function newPath(
   const other = given.language !== given.first
   const code = folder.languages?.by === 'name' && other ? `.${given.language}` : ''
   const lang = folder.languages?.by === 'folder' ? [given.language] : []
-  return posix.join(...lang, given.root || '.', place ?? '.', `${stem}${code}.md`)
+  return inside(posix.join(...lang, given.root || '.', ...(place ? folderNamed(place) : []), `${stem}${code}.md`))
 }

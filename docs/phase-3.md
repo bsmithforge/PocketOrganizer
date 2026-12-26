@@ -258,10 +258,21 @@ It leaves out members, the history of each entry, the activity, the exact copies
 - Links follow the files they lead to. A file whose Folder changes moves, and every link to it, and each of its own, changes its path, written the way it was: with or without `./`, its ending, `%20` or a `/` first. In a notes folder, a renamed note's file is renamed, and each `[[Old name]]` becomes `[[New name]]`, in the text and in link fields, keeping the words after `|` and a heading after `#`. A link field read from `[[Name]]` goes back as `[[Name]]`.
 - A file's name follows its entry where the name says something: its day, as in Jekyll's `2016-05-20-welcome.md`, its name in a notes app, where the file is the name, or its short name where the file is named by it. A page bundle, an `index.md` in a folder of its own, is never renamed or moved, since its folder holds its pictures.
 - An entry added here gets a file written as the folder writes its others: in its Folder, named by its short name, by its day and short name in Jekyll, or by its name in a notes app. Its top is in YAML or TOML as the folder's files are, with each value written as another file writes that name, a time with its offset, and its name as a heading where the folder names its entries that way. A language with nothing of its own gets no file.
-- Bringing the same folder in again updates its collection rather than adding another. Each file is matched with an entry by its path first, then by its short name, and is compared with the copy kept of it, so that a change made here stays when its file didn't change. A file gone from the folder is offered for the trash, and leaves the collection when it goes. Undo puts the collection back as it was.
+- Bringing the same folder in again updates its collection rather than adding another. A folder with another name is another folder, kept in a collection of its own with a shape of its own, so that it never mixes into the one brought before. That is a suggestion, which the maintainer hasn't decided yet. Each file is matched with an entry by its path first, then by its short name, and is compared with the copy kept of it, so that a change made here stays when its file didn't change. A file gone from the folder is offered for the trash, and leaves the collection when it goes. Undo puts the collection back as it was.
 - A file whose entry is in the trash waits until the entry is restored, as a change on its page does, and its card says "This is in the trash. Restore it first." Before, the preview showed it as changed, and bringing it in then refused everything, for the app's own zips too. Only someone who may change the type learns that the entry is in the trash: for anyone else it is as if it weren't there, as on its page.
 - A collection keeps each entry's short name as its file had it, so that a file named by it can follow a new one. Migration 0024 isn't on `main` yet, so it was changed rather than followed by another.
 - Writing a collection back has no address yet. Step 3's collection screen is the first to need one, a suggestion.
+
+**The focused security review of part 6** found nothing high or medium, and five things to fix, with three small ones, most of them about never losing what someone wrote. Each is now fixed, with a test that fails when the fix is broken, in `test/server/folder-paths.test.ts` and `folder-write.test.ts`:
+
+- A Folder's name went into a file's path as it was, so a Folder called `../../../../etc/cron.d` led out of the folder. Now each part of a Folder's name is refused when it is empty, `.` or `..`, or has a control character or a backslash, and every path is made the one way it can be written and refused when it starts with `..` or `/`, where the path is made, so that every caller has it.
+- Two entries could get the same path, so that one file took the place of another, as a note renamed "Ideas" beside a new note "Ideas". A file that stays where it was keeps its name, and any other that would have the same name, also with other capitals, as macOS and Windows see them, gets a number at its end, as `Ideas-2.md`.
+- Taking a name out of TOML could take a line out of a value in three double quotes, since the scan didn't skip what was escaped inside it. Now it does, and every other value has to read back the same after any change, not only the one changed.
+- Changing a YAML list dropped the comments between its items. They stay where they were, and any left over follow the last item.
+- A folder with another name brought into a type mixed into the collection of the one brought before. It now starts its own, as above.
+- Lines of HTML before a heading were written twice when they changed: once before the heading, where they were, and again below it. Now they take the place of the old ones.
+- The server's merge of a text now has the editor's check: each block it changed has to read as the same block written whole, or it is written whole, and blocks it didn't change stay as they were.
+- `folderOut` now refuses a collection that isn't the type's, or a type the person can't see, as not found, and `collectionsOf` gives each collection's type.
 
 **Measured after part 6,** on SQLite and PostgreSQL alike. Each folder is brought in and written back with nothing changed. Then a letter is typed into one block of each entry's text, saved as the editor saves it, and each file written back is compared with the one that came in. The block is the one in the middle of each text, so that lists, tables, quotes and links are typed into as well as first paragraphs.
 
@@ -297,7 +308,8 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 **Left for later from part 6:**
 
 - Batching the notes of new entries, in part 7.
-- An address to write a collection back, and writing its pictures beside it, in step 3.
+- An address to write a collection back, and writing its pictures beside it, in step 3. It has to check that the person can see the type and that the collection belongs to it, before anything else. `folderOut` refuses both too, as a second guard.
+- A Folder renamed here doesn't move the files already in it, since their entries still hold the same option. Only an entry moved to another Folder moves.
 - A link to an entry outside the collection could be written as the app's address for it.
 
 **Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
@@ -348,7 +360,7 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 
 ### 3. Collections in the app
 
-A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
+A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape, through `folderOut`. Its address checks first that the person can see the type and that the collection belongs to that type. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
 
 **Done when** someone can make a collection from a view, give its folder to an AI agent with the guide, and bring the agent's changes back with their history, resolving a clash without losing either side. Its journeys pass.
 

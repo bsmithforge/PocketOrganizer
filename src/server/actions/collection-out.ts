@@ -4,7 +4,7 @@
 import { posix } from 'node:path'
 import { setImmediate as othersTurn } from 'node:timers/promises'
 import { isEmpty } from '../../shared/fields/rules.ts'
-import type { Person } from '../access.ts'
+import { levelFor, notFound, type Person } from '../access.ts'
 import { entriesNamed } from '../data/as-file.ts'
 import {
   type Collection,
@@ -19,7 +19,7 @@ import { describeFiles } from '../data/files.ts'
 import { inMain } from '../data/languages.ts'
 import type { StoredType } from '../data/types.ts'
 import { type FolderShape, topOf } from '../markdown/folder.ts'
-import { newFolderFile, newPath, type Places, pathNow, writeFolderFile } from '../markdown/folder-out.ts'
+import { newFolderFile, newPath, numbered, type Places, pathNow, writeFolderFile } from '../markdown/folder-out.ts'
 import type { EntryState } from '../markdown/form.ts'
 import type { Node } from '../markdown/yaml.ts'
 import { languageIn } from './entries.ts'
@@ -48,6 +48,7 @@ export async function* folderOut(
   collection: Collection,
 ): AsyncGenerator<WrittenFile> {
   const brand = person.brand.id
+  if (collection.type !== type.id || levelFor(person, type.id) === 'none') throw notFound()
   const folder = collection.shape as FolderShape
   const ids = await idsOf(db, person, type, {})
   const keys = new Map<string, string>()
@@ -80,8 +81,7 @@ export async function* folderOut(
     rows.find(each => each.entry === entry && each.language === language)
 
   // ------------------------------------------------ where each file goes
-  const places: Places = { was: new Map(), now: new Map() }
-  const paths = new Map<string, string>()
+  const wanted: { id: string; side: { code: string; key: string }; path: string; was?: string }[] = []
   for await (const { some, rows, sides } of batches())
     for (const id of some)
       for (const side of sides) {
@@ -111,13 +111,26 @@ export async function* folderOut(
                 language: side.code,
                 first: type.language,
               })
-        if (!path) continue
-        paths.set(`${id} ${side.key}`, path)
-        if (side.code === type.language) {
-          places.now.set(id, path)
-          if (row) places.was.set(id, row.path)
-        }
+        if (path) wanted.push({ id, side, path, ...(row ? { was: row.path } : {}) })
       }
+  // A file that stays where it was keeps its name. Another that would have the same one, also with other capitals, as
+  // macOS and Windows see it, gets a number at its end, so that no file takes the place of another.
+  const places: Places = { was: new Map(), now: new Map() }
+  const paths = new Map<string, string>()
+  const fold = (path: string) => path.normalize('NFC').toLowerCase()
+  const used = new Set(wanted.flatMap(each => (each.path === each.was ? [fold(each.path)] : [])))
+  for (const { id, side, path: first, was } of wanted) {
+    let path = first
+    if (path !== was) {
+      for (let n = 2; used.has(fold(path)); n++) path = numbered(first, n, side.code, folder)
+      used.add(fold(path))
+    }
+    paths.set(`${id} ${side.key}`, path)
+    if (side.code === type.language) {
+      places.now.set(id, path)
+      if (was) places.was.set(id, was)
+    }
+  }
 
   // ------------------------------------------------ each file
   const toml = await writesToml(db, brand, collection.id)

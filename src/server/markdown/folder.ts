@@ -93,11 +93,11 @@ export function headingOf(text: string):
       /** Where its words are in the text, and where the text after it starts. */
       words: [number, number]
       restAt: number
+      /** Where the lines before it are in the text. */
+      beforeAt: [number, number]
     }
   | undefined {
-  const lead = /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n|[ \t]*<[a-z][^<>\n]*>(?:<\/[a-z]+>)?[ \t]*\n)*/i.exec(
-    text,
-  )![0]
+  const lead = leadOf(text)
   const heading = /^(#{1,6}[ \t]+)(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
   if (!heading) return undefined
   const after = text.slice(lead.length + heading[0].length)
@@ -111,8 +111,13 @@ export function headingOf(text: string):
     restLine: lineAt(text, lead.length + heading[0].length + gap.length),
     words: [from, from + heading[2]!.length],
     restAt: lead.length + heading[0].length + gap.length,
+    beforeAt: [lead.length - lead.trimStart().length, lead.length - lead.trimStart().length + lead.trim().length],
   }
 }
+
+/** The blank lines, comments and lines of HTML that start a text, such as an anchor before its first heading. */
+export const leadOf = (text: string) =>
+  /^(?:[ \t]*\n|[ \t]*<!--[\s\S]*?-->[ \t]*\n|[ \t]*<[a-z][^<>\n]*>(?:<\/[a-z]+>)?[ \t]*\n)*/i.exec(text)![0]
 
 /**
  * How a file of a folder is laid out: where its top ends, the first heading when that names the entry, and its words
@@ -133,6 +138,7 @@ export function layoutOf(file: string, folder: FolderShape, titleAtTop: boolean)
     textAt,
     heading: heading && { title: heading.title, words: heading.words.map(each => textAt + each) as [number, number] },
     before,
+    beforeAt: (heading?.beforeAt.map(each => textAt + each) ?? [textAt, textAt]) as [number, number],
     /** What the text field holds, as it is written. */
     words: before ? (words ? `${before}\n\n${words}` : before) : words,
     at: [at, at + words.length] as [number, number],

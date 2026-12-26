@@ -4,7 +4,7 @@
 
 import { isScalar, isSeq, type Node as Parsed, type Pair as ParsedPair, parseDocument, type Scalar } from 'yaml'
 import { readToml } from './toml.ts'
-import { find, type Node, type Out, pairLines, quote, readTop, scalar } from './yaml.ts'
+import { find, type Node, type Out, type Pair, pairLines, quote, readTop, scalar } from './yaml.ts'
 
 /** A value at the top to change, or to take out, and whether what is read back is right. */
 export interface TopChange {
@@ -23,22 +23,34 @@ type Edit = { from: number; to: number; text: string }
 /** The inside of a top with these values changed. One that can't be changed in its place is written again whole. */
 export function changeTop(inside: string, format: 'yaml' | 'toml', changes: TopChange[]): string {
   const change = format === 'yaml' ? changeYaml : changeToml
+  const readOf = (text: string) => (format === 'yaml' ? readTop(text) : readToml(text))
+  // Every other value has to read back as it did, so that a change never takes part of another with it.
+  const names = new Set(changes.map(each => each.name))
+  const others = ({ top }: ReturnType<typeof readOf>) =>
+    JSON.stringify(top?.is === 'names' ? top.pairs.filter(each => !names.has(each.name)).map(fully) : [])
+  const before = others(readOf(inside))
   const whole = new Set<string>()
   for (let tries = 0; tries < 2; tries++) {
     const changed = change(inside, changes, whole)
-    const read = format === 'yaml' ? readTop(changed) : readToml(changed)
-    const wrong = read.problems.length
-      ? changes
-      : changes.filter(each => {
-          const node = find(read.top, each.name)?.node
-          if (each.out === undefined) return node !== undefined
-          return !node || !(each.reads ?? sameAs(each.out))(node)
-        })
+    const read = readOf(changed)
+    const wrong =
+      read.problems.length || others(read) !== before
+        ? changes
+        : changes.filter(each => {
+            const node = find(read.top, each.name)?.node
+            if (each.out === undefined) return node !== undefined
+            return !node || !(each.reads ?? sameAs(each.out))(node)
+          })
     if (!wrong.length) return changed
     for (const each of wrong) whole.add(each.name)
   }
   throw new Error(`The top would be read back differently: ${changes.map(each => each.name).join(', ')}`)
 }
+
+/** All that a name says, with what is inside it. */
+const fully = ({ name, node }: Pair): unknown => [name, everything(node)]
+const everything = (node: Node): unknown =>
+  node.is === 'value' ? node.value : node.is === 'list' ? node.items.map(everything) : node.pairs.map(fully)
 
 /** Whether a value says what was meant to be written. */
 const sameAs = (out: Out) => (node: Node) => JSON.stringify(plainOf(node)) === JSON.stringify(plainOut(out))
@@ -133,9 +145,14 @@ function changeYaml(inside: string, changes: TopChange[], whole: Set<string>) {
         const lines = items.map(one => [lineStart(inside, one.range![0]), lineEnd(inside, one.range![1])])
         // A new item starts as the first does, such as "  - ".
         const dash = inside.slice(lines[0]![0], items[0]!.range![0])
-        const text = out
-          .map((one, i) => (keep[i]! >= 0 ? inside.slice(...lines[keep[i]!]!) : `${dash}${write(one, i)}\n`))
-          .join('')
+        const parts = out.map((one, i) =>
+          keep[i]! >= 0 ? inside.slice(...lines[keep[i]!]!) : `${dash}${write(one, i)}\n`,
+        )
+        // Comments and blank lines between items stay where they were, and any left over follow the last item.
+        const gaps = lines.slice(1).map((line, k) => inside.slice(lines[k]![1], line[0]))
+        const text =
+          parts.map((part, i) => part + (i < parts.length - 1 ? (gaps[i] ?? '') : '')).join('') +
+          gaps.slice(parts.length - 1).join('')
         edits.push({ from: lines[0]![0]!, to: lines.at(-1)![1]!, text })
       }
     } else again()
@@ -189,8 +206,13 @@ function tomlPairs(inside: string) {
 function pastWords(text: string, at: number): number | undefined {
   const long = text.startsWith('"""', at) ? '"""' : text.startsWith("'''", at) ? "'''" : undefined
   if (long) {
-    const close = text.indexOf(long, at + 3)
-    return close < 0 ? text.length : close + 3
+    // Only words in double quotes have escapes, such as \" or \\. Up to two more quotes at the end are words too.
+    let i = at + 3
+    while (i < text.length && !text.startsWith(long, i)) i += long === '"""' && text[i] === '\\' ? 2 : 1
+    if (i >= text.length) return text.length
+    i += 3
+    for (let more = 0; more < 2 && text[i] === long[0]; more++) i++
+    return i
   }
   if (text[at] === "'") {
     const close = text.indexOf("'", at + 1)

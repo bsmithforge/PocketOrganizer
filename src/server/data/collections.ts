@@ -19,6 +19,8 @@ export interface CollectionFile {
 
 export interface Collection {
   id: string
+  /** The type it was brought into. */
+  type: string
   name: string
   shape: unknown
   marker: number
@@ -81,7 +83,13 @@ export async function collectionsOf(db: Database, brand: string, type: string): 
     .where('type_id', '=', type)
     .orderBy('made_at')
     .execute()
-  return rows.map(row => ({ id: row.id, name: row.name, shape: readJson(row.shape), marker: row.marker }))
+  return rows.map(row => ({
+    id: row.id,
+    type: row.type_id,
+    name: row.name,
+    shape: readJson(row.shape),
+    marker: row.marker,
+  }))
 }
 
 const fileOf = (row: {

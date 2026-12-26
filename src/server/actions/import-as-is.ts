@@ -65,9 +65,9 @@ export async function folderParts(
     read.push({ path: each.path, within: each.within, text: (await bundle.zip.read(each.file)).toString('utf8') })
   }
   const typeKey = into?.key ?? (makeKey(asIs.name, '-') || 'folder')
-  // A type that a folder was brought into before reads it in the shape it had then, and each of its files is
-  // compared with the copy it had then.
-  const collection = into && (await collectionsOf(db, brand.id, into.id)).at(-1)
+  // A folder brought into its type before is read in the shape it had then, and each of its files is compared with
+  // the copy it had then. A folder with another name is another folder, which is kept apart, with a shape of its own.
+  const collection = into && (await collectionsOf(db, brand.id, into.id)).findLast(each => each.name === asIs.name)
   const folder = planFolder(
     person,
     asIs,
@@ -233,7 +233,7 @@ export async function folderParts(
 
   // ------------------------------------------------ files of the same folder brought before that it doesn't have now
   const missing: FolderParts['missing'] = []
-  if (collection && collection.name === asIs.name) {
+  if (collection) {
     const inFolder = new Set(asIs.files.map(each => each.within))
     const coming = new Set(entries.map(each => each.id))
     const gone = (await collectionPaths(db, brand.id, collection.id)).filter(
