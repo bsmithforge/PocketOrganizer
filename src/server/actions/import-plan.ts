@@ -1,0 +1,423 @@
+// What bringing in a zip in the app's own shape would do, worked out the same way for the preview and for bringing it
+// in. Nothing is saved here. Entries that are here already are read back as one file is, with step 1's rules; new
+// ones are read through the same reader, and come in through those rules too. See import-bring.ts.
+
+import { createHash } from 'node:crypto'
+import { posix } from 'node:path'
+import { setImmediate as othersTurn } from 'node:timers/promises'
+import type { FileChange, FileUnknown } from '../../shared/as-file.ts'
+import { type Problem, Refused } from '../../shared/errors.ts'
+import type { ImportIs } from '../../shared/imports.ts'
+import { freeKey, isEntryKey, makeKey } from '../../shared/keys.ts'
+import { levelFor, type Person } from '../access.ts'
+import { copyKey, entriesNamed, findDownloads, idsInUse, type Named } from '../data/as-file.ts'
+import type { Database } from '../data/database.ts'
+import { nameEntries, similarKeys } from '../data/entries.ts'
+import { newId } from '../data/ids.ts'
+import { listTypes } from '../data/types.ts'
+import { readEntry } from '../markdown/form.ts'
+import { ownShape } from '../markdown/shape.ts'
+import { type Context, valueIn } from '../markdown/values.ts'
+import { plainOf } from '../markdown/yaml.ts'
+import type { Tools } from '../tools.ts'
+import { changesIn, type ReadBack, readBack } from './as-file.ts'
+import { guessKind, mentionedIn } from './file-compare.ts'
+import { othersOf } from './file-now.ts'
+import { filesFor } from './files.ts'
+import { type Bundle, type EntryFile, openBundle } from './import-read.ts'
+import { type PlannedPlace, type PlannedType, planPlace, planTypes, type Unreadable } from './import-types.ts'
+
+/** One file of an entry. */
+export interface PlannedFile {
+  path: string
+  text: string
+  /** The version of the copy it was given out as, when this place gave it out. */
+  version?: string | undefined
+  /** The entry each path in it leads to, and the paths to those of the zip that stay out. */
+  known: Map<string, string>
+  left: Set<string>
+  read?: ReadBack
+}
+
+export interface PlannedEntry {
+  path: string
+  type: PlannedType
+  is: ImportIs
+  /** Whether it is here already. */
+  there: boolean
+  /** Its ID here, or the one it will have. */
+  id: string
+  key: string
+  /** The ID its file says, when that is another one here. */
+  zipId?: string | undefined
+  files: PlannedFile[]
+  title: string
+  values?: Record<string, unknown>
+  changes: FileChange[]
+  unknown: FileUnknown[]
+  mistakes: Problem[]
+  notices: string[]
+}
+
+export interface Plan {
+  bundle: Bundle
+  place: PlannedPlace
+  types: PlannedType[]
+  entries: PlannedEntry[]
+  /** Entries this place gave out that the zip doesn't have, which can go to the trash. */
+  missing: { path: string; id: string; type: PlannedType; title: string }[]
+  /** The place's own files that can't be read, such as a type's. */
+  unreadable: Unreadable
+  /** The file here that each file of the zip is, or will be, by the ID the zip gives it, and those still to bring. */
+  files: Map<string, string>
+  bring: string[]
+  marker: string
+  notices: string[]
+}
+
+/** How long reading may take, so that one zip can't keep the app busy. */
+const mostTime = 2 * 60_000
+const batch = 500
+
+const tooLong = () =>
+  new Refused({ code: 'too_large', message: 'This takes too long to read. Bring in fewer files at once.' })
+
+/** Reads what someone sent, and works out what bringing it in would do. */
+export async function planImport(
+  tools: Pick<Tools, 'db' | 'held' | 'mostUpload'>,
+  person: Person,
+  key: string,
+): Promise<Plan> {
+  const { db } = tools
+  const until = Date.now() + mostTime
+  const bundle = await openBundle(tools, person, key)
+  const brand = person.brand.id
+  const ours = bundle.from === brand
+  const notices = new Set<string>()
+  const unreadable: Plan['unreadable'] = []
+  const all = await listTypes(db, brand)
+
+  const place = await planPlace(db, person, bundle, all.length === 0, unreadable)
+  // The types are checked as if the place already had what the zip adds to it.
+  const ahead: Person = {
+    ...person,
+    brand: { ...person.brand, ...(place.languages ?? {}), timeZone: place.timeZone ?? person.brand.timeZone },
+  }
+  const types = await planTypes(db, ahead, bundle, all, unreadable)
+  const typeOf = new Map(types.map(each => [each.key, each]))
+
+  // ------------------------------------------------ files
+  const zipFiles = [...bundle.files.keys()]
+  const openable = new Set(await filesFor(db, person, zipFiles))
+  const inUse = await idsInUse(db, 'files', zipFiles)
+  const files = new Map<string, string>()
+  const bring: string[] = []
+  for (const id of zipFiles) {
+    if (openable.has(id)) files.set(id, id)
+    else {
+      files.set(id, inUse.has(id) ? newId() : id)
+      bring.push(id)
+    }
+  }
+
+  // ------------------------------------------------ which entry each file is
+  const groups = new Map<string, EntryFile[]>()
+  for (const each of bundle.content) {
+    const at = `${each.type}/${each.key}`
+    groups.set(at, [...(groups.get(at) ?? []), each])
+  }
+  const texts = new Map<string, string>()
+  let read = 0
+  for (const each of bundle.content) {
+    if (++read % 200 === 0) {
+      await othersTurn()
+      if (Date.now() > until) throw tooLong()
+    }
+    texts.set(each.path, (await bundle.zip.read(each.file)).toString('utf8'))
+  }
+  const zipIdOf = (files: EntryFile[]) => {
+    for (const file of files) {
+      const given = bundle.given.get(file.path)?.id
+      if (given) return given
+      const said = idIn(texts.get(file.path)!)
+      if (said) return said
+    }
+    return undefined
+  }
+  const asked = [...groups.values()].map(files => ({ files, zipId: zipIdOf(files) }))
+  const ids = asked.flatMap(each => (each.zipId ? [each.zipId] : []))
+  const names = asked.flatMap(({ files: [first] }) => {
+    const here = typeOf.get(first!.type)?.here
+    return here ? [`${here.key}/${first!.key}`] : []
+  })
+  const found: Named[] = []
+  for (let i = 0; i < Math.max(ids.length, names.length); i += 1000)
+    found.push(...(await entriesNamed(db, brand, { ids: ids.slice(i, i + 1000), names: names.slice(i, i + 1000) })))
+  const idsTaken = await idsInUse(db, 'entries', ids)
+  const seen = (each: Named | undefined) => (each && levelFor(person, each.type) !== 'none' ? each : undefined)
+
+  const entries: PlannedEntry[] = []
+  const pathTo = new Map<string, string>()
+  const keysTaken = new Map<string, Set<string>>()
+  for (const { files: given, zipId } of asked) {
+    const type = typeOf.get(given[0]!.type)!
+    const here = type.here
+    const stored = here ?? type.made?.type
+    const first = stored?.language
+    const sorted = [...given].sort((a, b) => Number(b.code === first) - Number(a.code === first))
+    const path = sorted[0]!.path
+    const zipKey = sorted[0]!.key
+    const byId = zipId ? seen(found.find(each => each.id === zipId)) : undefined
+    const byKey = here && !zipId ? seen(found.find(each => each.name === `${here.key}/${zipKey}`)) : undefined
+    const there = here && (byId?.type === here.id ? byId : byKey)
+    let key = zipKey
+    if (!there && here && found.some(each => each.type === here.id && each.key === zipKey)) {
+      const taken = keysTaken.get(here.id) ?? new Set(await similarKeys(db, here.id, zipKey))
+      keysTaken.set(here.id, taken)
+      key = freeKey(zipKey, taken, '-')
+      taken.add(key)
+    }
+    if (!isEntryKey(key)) key = makeKey(key, '-') || 'entry'
+    const id = there?.id ?? (zipId && !idsTaken.has(zipId) ? zipId : newId())
+    entries.push({
+      path,
+      type,
+      is: there ? 'changed' : 'added',
+      there: Boolean(there),
+      id,
+      key,
+      ...(zipId && zipId !== id ? { zipId } : {}),
+      files: sorted.map(each => ({
+        path: each.path,
+        text: texts.get(each.path)!,
+        ...(ours ? { version: bundle.given.get(each.path)?.version } : {}),
+        known: new Map(),
+        left: new Set<string>(),
+      })),
+      title: zipKey,
+      changes: [],
+      unknown: [],
+      mistakes: [...type.refused],
+      notices: [],
+    })
+    for (const each of sorted) pathTo.set(each.path, id)
+  }
+  const leads = (out: Set<string>) => {
+    for (const entry of entries) for (const file of entry.files) Object.assign(file, knownIn(file, pathTo, out))
+  }
+  const staysOut = () =>
+    new Set(entries.filter(each => each.mistakes.length).flatMap(each => each.files.map(one => one.path)))
+  leads(staysOut())
+
+  // ------------------------------------------------ what each would change
+  const copies = await findDownloads(
+    db,
+    person.id,
+    entries.flatMap(entry =>
+      entry.is === 'changed'
+        ? entry.files.flatMap(file => {
+            const given = bundle.given.get(file.path)
+            return given && file.version ? [{ entry: entry.id, language: given.language, version: file.version }] : []
+          })
+        : [],
+    ),
+  )
+  const isSame = (entry: PlannedEntry) =>
+    entry.files.every(file => {
+      const given = bundle.given.get(file.path)
+      const copy = given && file.version && copies.get(copyKey({ entry: entry.id, ...given, version: file.version }))
+      return copy === file.text
+    })
+  for (const [n, entry] of entries.entries()) {
+    if (n % 100 === 99) {
+      await othersTurn()
+      if (Date.now() > until) throw tooLong()
+    }
+    if (entry.mistakes.length) entry.is = 'unreadable'
+    // A file that is just as it was given out changes nothing, without reading it.
+    else if (entry.is === 'changed' && isSame(entry)) entry.is = 'same'
+    else if (entry.is === 'changed') await readChanged(db, person, entry, files)
+  }
+  const named = await nameEntries(
+    db,
+    brand,
+    entries.filter(each => each.is === 'changed').map(each => each.id),
+  )
+  for (const entry of entries) {
+    const title = named.find(each => each.id === entry.id)?.title
+    if (title !== undefined) entry.title = title
+  }
+  const fresh = entries.filter(each => each.is === 'added')
+  for (let i = 0; i < fresh.length; i += batch) {
+    await checkNew(db, ahead, fresh.slice(i, i + batch), files)
+    await othersTurn()
+    if (Date.now() > until) throw tooLong()
+  }
+  // Links to what can't be read are left out, so that the rest can come in.
+  const out = staysOut()
+  leads(out)
+  for (const entry of entries) {
+    if (entry.mistakes.length) entry.is = 'unreadable'
+    else if (entry.files.some(file => file.left.size))
+      entry.notices.push('Its links to entries that stay out are left out.')
+    for (const each of entry.unknown) {
+      const had = entry.type.unknown.get(each.name)
+      entry.type.unknown.set(each.name, { kind: had?.kind ?? each.kind, count: (had?.count ?? 0) + 1 })
+    }
+  }
+
+  // ------------------------------------------------ what this place gave out that the zip doesn't have
+  const missing: Plan['missing'] = []
+  if (ours) {
+    const inZip = new Set(entries.map(each => each.id))
+    const left = [...new Map([...bundle.given].map(([path, each]) => [each.id, path]))].filter(([id]) => !inZip.has(id))
+    const there = await nameEntries(
+      db,
+      brand,
+      left.map(([id]) => id),
+    )
+    for (const [id, path] of left) {
+      const entry = there.find(each => each.id === id)
+      if (!entry || entry.trashed || levelFor(person, entry.type) !== 'edit') continue
+      let type = types.find(each => each.here?.id === entry.type)
+      if (!type) {
+        const here = all.find(each => each.id === entry.type)!
+        type = { key: here.key, here, refused: [], unknown: new Map() }
+        types.push(type)
+      }
+      missing.push({ path, id, type, title: entry.title })
+    }
+  }
+
+  const parts = JSON.stringify([
+    key,
+    [person.brand.timeZone, person.brand.languages, person.brand.language, place.channels.map(each => each.name)],
+    types.map(each => [each.key, each.here?.id, each.here?.marker, each.made?.type.key]),
+    entries.map(each => [each.path, each.is, each.there ? each.id : null, each.files.map(one => one.read?.marker)]),
+    missing.map(each => each.id),
+    [...openable],
+  ])
+  const marker = createHash('sha256').update(parts).digest('hex').slice(0, 16)
+  for (const each of entries) for (const notice of each.notices) notices.add(notice)
+  return { bundle, place, types, entries, missing, unreadable, files, bring, marker, notices: [...notices] }
+}
+
+/** The ID a file of an entry says at its top, without reading the rest. */
+const idIn = (text: string) =>
+  /^id:[ \t]*["']?([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})["']?[ \t]*$/m.exec(text.split(/\n---[ \t]*\n/)[0]!)?.[1]
+
+/** The entry that each path in a file leads to, from where the file is, as an export writes them. */
+function knownIn(file: Pick<PlannedFile, 'path' | 'text'>, pathTo: Map<string, string>, out: Set<string>) {
+  const known = new Map<string, string>()
+  const left = new Set<string>()
+  for (const [written] of file.text.matchAll(/[^\s[\]()<>,"'`|]+\.md\b/g)) {
+    let path = written
+    try {
+      path = decodeURI(written)
+    } catch {}
+    const to = posix.join(posix.dirname(file.path), path)
+    const id = pathTo.get(to)
+    if (id && out.has(to)) for (const each of [written, path]) left.add(each)
+    else if (id) for (const each of [written, path]) known.set(each, id)
+  }
+  return { known, left }
+}
+
+// ---------------------------------------------------------------- entries
+
+/** A mistake in a file after an entry's first, of a type with a file for each language, says which file it is in. */
+const inFile = (entry: PlannedEntry, file: PlannedFile, problem: Problem): Problem =>
+  file === entry.files[0] ? problem : { ...problem, field: `${file.path}${problem.field ? `:${problem.field}` : ''}` }
+
+/** An entry that is here: what each of its files would change, read back as one file is. */
+async function readChanged(db: Database, person: Person, entry: PlannedEntry, files: Map<string, string>) {
+  for (const file of entry.files) {
+    const read = await readBack(db, person, entry.id, file.text, {
+      version: file.version,
+      known: file.known,
+      files,
+      left: file.left,
+    })
+    file.read = read
+    entry.mistakes.push(...read.mistakes.map(each => inFile(entry, file, each)))
+    if (read.mistakes.length) continue
+    entry.changes.push(...changesIn(read.reads))
+    if (file === entry.files[0])
+      entry.unknown.push(...(read.reads[0]?.compared.unknown ?? []).map(({ extra: _, ...each }) => each))
+    entry.notices.push(...read.notices)
+  }
+  if (!entry.mistakes.length && !entry.changes.length && !entry.unknown.length) entry.is = 'same'
+}
+
+/**
+ * New entries, read through the same reader as any file, with each value checked as a file's is. What only the
+ * database can say, such as whether a linked entry may be seen, is checked when they come in.
+ */
+async function checkNew(db: Database, person: Person, entries: PlannedEntry[], files: Map<string, string>) {
+  const read = entries.map(entry => {
+    const type = (entry.type.here ?? entry.type.made?.type)!
+    return {
+      entry,
+      type,
+      parts: entry.files.map(file => ({
+        file,
+        parts: readEntry(file.text, { shape: ownShape, type }, othersOf(type, person)),
+      })),
+    }
+  })
+  const asked = [...new Set(read.flatMap(({ type, parts }) => parts.flatMap(each => mentionedIn(each.parts, type))))]
+  const found = (
+    await entriesNamed(db, person.brand.id, { ids: [], names: asked.filter(each => /^[\w-]+\/[\w-]+$/.test(each)) })
+  ).filter(each => levelFor(person, each.type) !== 'none')
+  for (const { entry, type, parts } of read)
+    for (const [i, { file, parts: part }] of parts.entries()) {
+      const where = (each: Problem) => inFile(entry, file, each)
+      entry.mistakes.push(...part.problems.map(where))
+      const said = part.said
+      if (said.type && said.type.text !== type.key && said.type.text !== entry.type.made?.read.type)
+        entry.mistakes.push(
+          where({
+            code: 'invalid_value',
+            line: said.type.line,
+            field: 'type',
+            message: "This is the file of another type's entry.",
+          }),
+        )
+      const code = said.language?.text ?? type.language
+      if (type.languages && !person.brand.languages.includes(code))
+        entry.mistakes.push(
+          where({
+            code: 'invalid_value',
+            line: said.language?.line ?? 2,
+            field: 'language',
+            message: `There is no language "${code}" here.`,
+          }),
+        )
+      const ids = new Map(file.known)
+      for (const each of found) ids.set(each.name, each.id)
+      const context: Context = {
+        ...{ zone: person.brand.timeZone, code, first: type.language, names: new Map(), ids, files: new Map() },
+        ...{ fromZip: files, left: file.left },
+      }
+      const values: Record<string, unknown> = {}
+      for (const [id, node] of part.fields) {
+        const field = type.fields.find(each => each.id === id)!
+        const value = valueIn(field, node, context)
+        if ('problem' in value)
+          entry.mistakes.push(
+            where({ code: 'invalid_value', line: node.line, field: field.key, message: value.problem }),
+          )
+        else if (i === 0 && (field.title || field.inList)) values[field.key] = value.value
+      }
+      if (i > 0) continue
+      const title = type.fields.find(each => each.title)
+      if (title && typeof values[title.key] === 'string') entry.title = values[title.key] as string
+      entry.values = values
+      entry.unknown = part.unknown.map(({ name, line, node }) => ({
+        name,
+        line,
+        kind: guessKind(node),
+        value: plainOf(node),
+      }))
+    }
+}

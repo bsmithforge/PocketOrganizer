@@ -1,5 +1,6 @@
 import type { Undos } from './actions/file-steps.ts'
 import type { Holding } from './actions/held.ts'
+import type { Imports } from './actions/import-bring.ts'
 import type { Openings } from './actions/openings.ts'
 import type { Database } from './data/database.ts'
 import type { Sessions } from './data/sign-in.ts'
@@ -23,4 +24,6 @@ export interface Tools {
   held: Holding
   /** The most that can be brought in at once, in bytes. */
   mostImport: number
+  /** Which places are reading a zip now, and Undo of each one brought in a moment ago. */
+  imports: Imports
 }

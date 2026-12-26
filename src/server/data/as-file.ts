@@ -158,3 +158,37 @@ export async function forgetCopies(db: Database, of: { entry: string } | { type:
   else query = query.where('file', 'like', `%${of.naming}%`)
   await query.execute()
 }
+
+/** The copies that someone was given of these files, by entry, language and version, in one query for each 500. */
+export async function findDownloads(
+  db: Database,
+  user: string,
+  asked: Pick<Download, 'entry' | 'language' | 'version'>[],
+): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  for (let i = 0; i < asked.length; i += 500) {
+    const some = asked.slice(i, i + 500)
+    const rows = await db
+      .selectFrom('downloads')
+      .select(['entry_id', 'language', 'version', 'file'])
+      .where('user_id', '=', user)
+      .where('entry_id', 'in', [...new Set(some.map(each => each.entry))])
+      .where('version', 'in', [...new Set(some.map(each => each.version))])
+      .execute()
+    for (const row of rows) found.set(copyKey({ entry: row.entry_id, ...row }), row.file)
+  }
+  return found
+}
+export const copyKey = ({ entry, language, version }: Pick<Download, 'entry' | 'language' | 'version'>) =>
+  `${entry} ${language} ${version}`
+
+/** Which of these IDs anything in the install has already, in any place, so that what is brought in gets another. */
+export async function idsInUse(db: Database, table: 'entries' | 'files', ids: string[]): Promise<Set<string>> {
+  const found = new Set<string>()
+  for (let i = 0; i < ids.length; i += 1000) {
+    const some = ids.slice(i, i + 1000)
+    if (!some.length) continue
+    for (const row of await db.selectFrom(table).select('id').where('id', 'in', some).execute()) found.add(row.id)
+  }
+  return found
+}

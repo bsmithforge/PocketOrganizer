@@ -23,6 +23,7 @@ import * as boards from './0019-boards.ts'
 import * as oneName from './0020-names-in-one-language.ts'
 import * as downloads from './0021-downloads.ts'
 import * as languageFiles from './0022-language-files.ts'
+import * as writers from './0023-writers.ts'
 
 export const migrations: Record<string, Migration> = {
   '0001-start': start,
@@ -47,4 +48,5 @@ export const migrations: Record<string, Migration> = {
   '0020-names-in-one-language': oneName,
   '0021-downloads': downloads,
   '0022-language-files': languageFiles,
+  '0023-writers': writers,
 }

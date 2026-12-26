@@ -272,9 +272,8 @@ export async function addEntry(
   brand: string,
   { id: type, fields }: StoredType,
   writing: Writing,
-  { by, once }: { by: string; once: string | undefined },
+  { by, once, id = newId() }: { by: string; once: string | undefined; id?: string | undefined },
 ): Promise<string> {
-  const id = newId()
   const at = new Date().toISOString()
   const copies = copiesOf(fields, writing)
   await db

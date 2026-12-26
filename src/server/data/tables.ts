@@ -194,6 +194,8 @@ export interface Tables {
     added_at: string
     changed_by: string
     changed_at: string
+    /** Who sent it, as a file brought in from elsewhere names them. */
+    writer: ColumnType<string | null, string | null | undefined, string | null>
   }
   send_files: { brand_id: string; send_id: string; file_id: string }
   /** Files of entries given out by themselves, kept for whoever downloaded them. See data/as-file.ts. */
@@ -261,6 +263,8 @@ export interface Tables {
     added_at: string
     removed_by: string | null
     removed_at: string | null
+    /** Who wrote it, as a file brought in from elsewhere names them. */
+    writer: ColumnType<string | null, string | null | undefined, string | null>
   }
   log_links: { brand_id: string; log_id: string; to_id: string; place: number }
   files: {

@@ -112,6 +112,8 @@ export interface Send {
   marker: number
   added: { at: string; by: { id: string; name: string } }
   changed: { at: string; by: { id: string; name: string } }
+  /** Who sent it, as a file brought in from elsewhere names them. Whoever brought it in added it. */
+  writer?: string
 }
 
 /** What a cell would send now, for posting it by hand: the title first, then each text. */

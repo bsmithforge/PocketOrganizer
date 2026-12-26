@@ -2,8 +2,10 @@
 // arrive, in the data folder, under a name nobody can guess, which is emptied whenever the app starts.
 
 import { randomUUID } from 'node:crypto'
+import { can } from '../../shared/access.ts'
 import { Refused } from '../../shared/errors.ts'
-import { notFound, type Person } from '../access.ts'
+import type { ImportCard } from '../../shared/imports.ts'
+import { levelFor, notFound, type Person } from '../access.ts'
 import type { Arrived } from '../data/storage.ts'
 import type { Tools } from '../tools.ts'
 
@@ -14,6 +16,8 @@ export interface Held {
   content: Arrived
   until: number
   timer: NodeJS.Timeout
+  /** The cards of the last preview of it, to give them a page at a time. */
+  cards?: ImportCard[]
 }
 /** Only kept in memory, because the page that shows it is gone when the app stops. */
 export type Holding = Map<string, Held>
@@ -28,6 +32,7 @@ export async function hold(
   person: Person,
   content: ReadableStream<Uint8Array>,
 ): Promise<string> {
+  needsToBring(person)
   const arrived = await tools.files.take(content, tools.mostImport)
   if (!arrived)
     throw new Refused({
@@ -44,11 +49,24 @@ export async function hold(
   return key
 }
 
+/** Someone who may only look has nothing to bring in, so they keep nothing here. */
+export function needsToBring(person: Person) {
+  if (!can(person.access, 'types') && !person.types.some(each => levelFor(person, each.id) === 'edit'))
+    throw new Refused({ code: 'not_allowed', message: "You don't have permission to do this." })
+}
+
 /** What this person sent, as long as it is still kept. Anyone else's is not found, as if it never was. */
 export function heldFor(tools: Pick<Tools, 'held'>, person: Person, key: string): Arrived {
+  needsToBring(person)
   const held = tools.held.get(key)
   if (!held || held.user !== person.id || held.brand !== person.brand.id || held.until < Date.now()) throw notFound()
   return held.content
+}
+
+/** What is kept beside what this person sent. Anyone else's is not found. */
+export function heldWith(tools: Pick<Tools, 'held'>, person: Person, key: string): Held {
+  heldFor(tools, person, key)
+  return tools.held.get(key)!
 }
 
 /** Removes what this person sent, once it is brought in, or when they cancel. Anyone else's is not found. */

@@ -45,6 +45,8 @@ export interface StoredItem extends Saying {
   added: Trace
   earlier: StoredEarlier[]
   removed: Trace | undefined
+  /** Who wrote it, as a file brought in from elsewhere names them. Whoever brought it in added it. */
+  writer?: string
 }
 
 export interface NewItem extends Saying {
@@ -57,6 +59,7 @@ export interface NewItem extends Saying {
   once?: string | undefined
   earlier?: StoredEarlier[]
   removed?: Trace | undefined
+  writer?: string | undefined
 }
 
 const translationsOf = (translations: Translations) => (isTranslated(translations) ? { translations } : {})
@@ -72,7 +75,7 @@ const select = (db: Database, brand: string) =>
     .innerJoin('users as adder', 'adder.id', 'log.added_by')
     .leftJoin('users as remover', 'remover.id', 'log.removed_by')
     .select(['log.id', 'log.entry_id', 'log.field_id', 'log.at', 'log.day', 'log.text', 'log.earlier', 'log.marker'])
-    .select('log.translations')
+    .select(['log.translations', 'log.writer'])
     .select(['log.added_at', 'log.added_by', 'adder.name as adder_name'])
     .select(['log.removed_at', 'log.removed_by', 'remover.name as remover_name'])
     .select(valueText.as('value'))
@@ -116,6 +119,7 @@ async function readItems(
     files: (filesBy.get(row.id) ?? []).map(each => each.file_id),
     marker: row.marker,
     added: { at: row.added_at, by: { id: row.added_by, name: row.adder_name } },
+    ...(row.writer ? { writer: row.writer } : {}),
     earlier: readJson(row.earlier),
     removed: row.removed_at
       ? { at: row.removed_at, by: { id: row.removed_by!, name: row.remover_name ?? '' } }
@@ -243,25 +247,28 @@ export async function addItems(db: Database, brand: string, items: NewItem[]): P
     await db
       .insertInto('log')
       .values(
-        some.map(({ id, entry, field, at, day, value, text, translations, by, on, once, earlier = [], removed }) => ({
-          id,
-          brand_id: brand,
-          entry_id: entry,
-          field_id: field?.id ?? null,
-          at,
-          day,
-          value: writeValue(value),
-          text,
-          words: logWords(field?.kind, value, text, translations),
-          translations: JSON.stringify(translations ?? {}),
-          earlier: JSON.stringify(earlier),
-          once: once ?? null,
-          marker: 1,
-          added_by: by,
-          added_at: on,
-          removed_by: removed?.by.id ?? null,
-          removed_at: removed?.at ?? null,
-        })),
+        some.map(
+          ({ id, entry, field, at, day, value, text, translations, by, on, once, earlier = [], removed, writer }) => ({
+            id,
+            brand_id: brand,
+            entry_id: entry,
+            field_id: field?.id ?? null,
+            at,
+            day,
+            value: writeValue(value),
+            text,
+            words: logWords(field?.kind, value, text, translations),
+            translations: JSON.stringify(translations ?? {}),
+            earlier: JSON.stringify(earlier),
+            once: once ?? null,
+            marker: 1,
+            added_by: by,
+            added_at: on,
+            removed_by: removed?.by.id ?? null,
+            removed_at: removed?.at ?? null,
+            writer: writer ?? null,
+          }),
+        ),
       )
       .execute()
     const links = some.flatMap(({ id, links }) =>

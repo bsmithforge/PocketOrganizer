@@ -229,20 +229,37 @@ export const refuse = (problems: Problem[]) => {
   if (problems.length) throw new Refused(...(problems as [Problem]))
 }
 
-export async function makeType({ db }: Tools, person: Person, input: TypeInput): Promise<EntryType> {
-  needs(person, 'types')
-  return save(db, async db => {
-    const others = await listTypes(db, person.brand.id)
-    const { fields, problems } = await checkFields(
-      input.fields,
-      circumstances(db, person, undefined, input.sending ?? false),
-    )
-    const language = await checkLanguage(db, person, input.language)
-    const channels = await checkChannels(db, person, input.channels)
-    const dated = checkDates(input.dates, input.fields, fields)
-    const laned = checkLanes(input.lanes, input.fields, fields, undefined)
-    const layout = checkLanguageFiles(input.languageFiles, fields, undefined, person.brand.languages)
-    refuse([
+/** What makeType would make of what someone sends, or everything that is wrong with it. Nothing is saved. */
+export async function typeFrom(db: Db, person: Person, input: TypeInput) {
+  const others = await listTypes(db, person.brand.id)
+  const { fields, problems } = await checkFields(
+    input.fields,
+    circumstances(db, person, undefined, input.sending ?? false),
+  )
+  const language = await checkLanguage(db, person, input.language)
+  const channels = await checkChannels(db, person, input.channels)
+  const dated = checkDates(input.dates, input.fields, fields)
+  const laned = checkLanes(input.lanes, input.fields, fields, undefined)
+  const layout = checkLanguageFiles(input.languageFiles, fields, undefined, person.brand.languages)
+  const taken = others.map(each => each.key)
+  const key = input.key ?? freeKey(makeKey(input.name, '-').replace(/^[\d-]+/, '') || 'type', taken, '-')
+  const { lanes: _, languageFiles: _files, ...rest } = input
+  const type = {
+    ...rest,
+    ...(laned.lanes ? { lanes: laned.lanes } : {}),
+    ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
+    languages: input.languages ?? false,
+    language: input.language ?? person.brand.language,
+    sending: input.sending ?? false,
+    channels: channels.channels,
+    calendar: input.calendar ?? false,
+    dates: dated.dates,
+    key,
+    fields,
+  }
+  return {
+    type,
+    problems: [
       ...checkNames(person, input, others),
       ...language,
       ...channels.problems,
@@ -250,23 +267,15 @@ export async function makeType({ db }: Tools, person: Person, input: TypeInput):
       ...dated.problems,
       ...laned.problems,
       ...layout.problems,
-    ])
-    const taken = others.map(each => each.key)
-    const key = input.key ?? freeKey(makeKey(input.name, '-').replace(/^[\d-]+/, '') || 'type', taken, '-')
-    const { lanes: _, languageFiles: _files, ...rest } = input
-    const type = {
-      ...rest,
-      ...(laned.lanes ? { lanes: laned.lanes } : {}),
-      ...(layout.languageFiles ? { languageFiles: layout.languageFiles } : {}),
-      languages: input.languages ?? false,
-      language: input.language ?? person.brand.language,
-      sending: input.sending ?? false,
-      channels: channels.channels,
-      calendar: input.calendar ?? false,
-      dates: dated.dates,
-      key,
-      fields,
-    }
+    ],
+  }
+}
+
+export async function makeType({ db }: Tools, person: Person, input: TypeInput): Promise<EntryType> {
+  needs(person, 'types')
+  return save(db, async db => {
+    const { type, problems } = await typeFrom(db, person, input)
+    refuse(problems)
     const id = await addType(db, person.brand.id, type, person.id)
     const now = await keepAccess(db, person, { id, private: input.private })
     await record(db, { action: 'type_added', brand: person.brand.id, user: person.id, subject: id })

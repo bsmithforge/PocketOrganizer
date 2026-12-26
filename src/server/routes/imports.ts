@@ -1,0 +1,93 @@
+// Addresses for bringing in a zip of files: sending it, looking at what it would do, and bringing it in.
+
+import { Hono } from 'hono'
+import { z } from 'zod'
+import { cancelImport, importCards as cardsOf, previewImport, sendImport } from '../actions/import.ts'
+import { bringIn, undoImport } from '../actions/import-bring.ts'
+import type { Tools } from '../tools.ts'
+import { about } from './about.ts'
+import { importCards, importDone, importPreview } from './answers.ts'
+import { readBody, readQuery } from './input.ts'
+import type { SignedIn } from './people.ts'
+
+const cardsQuery = z.strictObject({
+  after: z.coerce.number().int().min(0).max(1_000_000).default(0).describe('From "next" of the page before'),
+})
+const path = z.string().max(2000)
+const choices = {
+  keep: z
+    .record(path, z.record(z.string().max(200), z.enum(['file', 'here'])))
+    .optional()
+    .describe('For each clash, by the path of its file and then its part: keep what the file says, or what is here'),
+  unknown: z
+    .record(z.string().max(100), z.record(z.string().max(200), z.enum(['type', 'keep', 'leave'])))
+    .optional()
+    .describe(
+      "For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out",
+    ),
+  trash: z.array(path).max(50_000).optional().describe('The paths of missing entries to put in the trash'),
+}
+const choicesShape = z.strictObject(choices)
+const bringShape = z.strictObject({
+  marker: z.string().max(100).describe('From the preview. Refused if anything changed since'),
+  ...choices,
+})
+
+export function importRoutes(tools: Tools) {
+  return new Hono<SignedIn>()
+    .post(
+      '/imports',
+      about(
+        'bring',
+        'Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. Nothing is saved. It is kept for an hour, only for you.',
+        { takesFile: 'a zip of up to MAX_IMPORT_MB', gives: importPreview, isNew: true },
+      ),
+      async c => c.json(await sendImport(tools, c.get('person'), c.req.raw.body ?? emptyBody()), 201),
+    )
+    .get(
+      '/imports/:id/cards',
+      about('bring', 'The cards of the last preview of a zip you sent, 50 at a time.', {
+        query: cardsQuery,
+        gives: importCards,
+      }),
+      c => c.json(cardsOf(tools, c.get('person'), c.req.param('id'), readQuery(c, cardsQuery).after)),
+    )
+    .post(
+      '/imports/:id/choices',
+      about(
+        'bring',
+        'What bringing in a zip you sent would do, worked out again, with the choices made so far checked. Nothing is saved.',
+        { body: choicesShape, gives: importPreview },
+      ),
+      async c => {
+        const given = await readBody(c, choicesShape)
+        return c.json(await previewImport(tools, c.get('person'), c.req.param('id'), given))
+      },
+    )
+    .post(
+      '/imports/:id',
+      about(
+        'bring',
+        'Brings in a zip you sent, as you chose, all of it or none of it, the same way as changes made here. For 10 minutes, you can take it all back.',
+        { body: bringShape, gives: importDone },
+      ),
+      async c => c.json(await bringIn(tools, c.get('person'), c.req.param('id'), await readBody(c, bringShape))),
+    )
+    .post(
+      '/imports/:id/undo',
+      about(
+        'bring',
+        'Takes back a zip you brought in, all of it, if nothing it touched changed since. Only for 10 minutes.',
+      ),
+      async c => {
+        await undoImport(tools, c.get('person'), c.req.param('id'))
+        return c.body(null, 204)
+      },
+    )
+    .delete('/imports/:id', about('bring', 'Lets go of a zip you sent, without bringing it in.'), async c => {
+      await cancelImport(tools, c.get('person'), c.req.param('id'))
+      return c.body(null, 204)
+    })
+}
+
+const emptyBody = () => new ReadableStream<Uint8Array>({ start: each => each.close() })

@@ -45,3 +45,14 @@ export async function boardsOf(db: Database, brand: string, types: string[]) {
   for (const each of rows) boards.get(each.type_id)?.push([each.key, each.place])
   return boards
 }
+
+/** Puts many entries in their places at once, in one query for each 500. */
+export async function putAll(db: Database, brand: string, places: [id: string, place: string][]) {
+  for (let i = 0; i < places.length; i += 500) {
+    const some = places.slice(i, i + 500)
+    await sql`update entries set place = case id ${sql.join(
+      some.map(([id, place]) => sql`when ${id} then ${place}`),
+      sql` `,
+    )} end where brand_id = ${brand} and id in (${sql.join(some.map(([id]) => id))})`.execute(db)
+  }
+}

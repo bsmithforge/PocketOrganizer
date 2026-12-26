@@ -20,6 +20,7 @@ import { entryRoutes } from './entries.ts'
 import { exportRoutes } from './export.ts'
 import { fileRoutes, lockFiles } from './files.ts'
 import { homeRoutes } from './home.ts'
+import { importRoutes } from './imports.ts'
 import { logRoutes } from './log.ts'
 import { keep, openRoutes } from './open.ts'
 import { peopleRoutes, type SignedIn } from './people.ts'
@@ -41,8 +42,12 @@ const limitBody = bodyLimit({
 export function createApp(tools: Tools, webFolder: string, proxies = 0) {
   let description: object | undefined
   const api: Hono<SignedIn> = new Hono<SignedIn>()
-    // Files have a limit of their own.
-    .use((c, next) => (c.req.method === 'POST' && c.req.path === '/api/v1/files' ? next() : limitBody(c, next)))
+    // Files, and zips to bring in, have limits of their own, counted as they arrive.
+    .use((c, next) =>
+      c.req.method === 'POST' && (c.req.path === '/api/v1/files' || c.req.path === '/api/v1/imports')
+        ? next()
+        : limitBody(c, next),
+    )
     .use(sameSite(tools.address))
     .use(async (c, next) => {
       c.header('Cache-Control', 'no-store')
@@ -71,6 +76,7 @@ export function createApp(tools: Tools, webFolder: string, proxies = 0) {
     .route('/', entryRoutes(tools))
     .route('/', fileOfEntryRoutes(tools))
     .route('/', exportRoutes(tools))
+    .route('/', importRoutes(tools))
     .route('/', logRoutes(tools))
     .route('/', viewRoutes(tools))
     .route('/', boardRoutes(tools))

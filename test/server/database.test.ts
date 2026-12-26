@@ -37,6 +37,8 @@ const put = (db: Database, name: string, value: unknown = {}) =>
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
   // The home screens, the settings, the languages, the translations, sending, the calendar and boards came after
   // history, so they go first.
+  if (names.includes('0023-writers'))
+    for (const table of ['log', 'sends'] as const) await db.schema.alterTable(table).dropColumn('writer').execute()
   if (names.includes('0022-language-files')) await db.schema.alterTable('types').dropColumn('language_files').execute()
   if (names.includes('0021-downloads')) await db.schema.dropTable('downloads').execute()
   if (names.includes('0019-boards')) await dropBoards(db)
@@ -90,6 +92,7 @@ const ofHome = [
   '0020-names-in-one-language',
   '0021-downloads',
   '0022-language-files',
+  '0023-writers',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -291,6 +294,7 @@ onBothEngines('an install from before names were spelled the American way', db =
       .insertInto('activity')
       .values(done.map(action => ({ id: action, brand_id, user_id, action, details: '{}', at: '2026-12-02' })))
       .execute()
+    for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
     await db().schema.dropTable('downloads').execute()
     await dropBoards(db())
@@ -303,6 +307,7 @@ onBothEngines('an install from before names were spelled the American way', db =
         '0020-names-in-one-language',
         '0021-downloads',
         '0022-language-files',
+        '0023-writers',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')
@@ -506,8 +511,8 @@ onBothEngines('an install from before there was a history', db => {
           .selectFrom(name as 'entries')
           .selectAll()
           .execute()
-        // The settings, the languages, the translations, sending, the calendar, boards and the files of several
-        // languages are only there after the update.
+        // The settings, the languages, the translations, sending, the calendar, boards, the files of several
+        // languages and who wrote what was brought in are only there after the update.
         const later: Record<string, readonly string[]> = {
           brands: ofSettings,
           types: [
@@ -523,7 +528,7 @@ onBothEngines('an install from before there was a history', db => {
           entries: ['place'],
           views: ['translations'],
           files: ['translations'],
-          log: ['translations'],
+          log: ['translations', 'writer'],
         }
         // Admins and Editors may also plan what is sent, from then on.
         const withoutSend = ([key, value]: [string, unknown]) => {

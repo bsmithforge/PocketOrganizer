@@ -155,6 +155,41 @@ onBothEngines('an export', db => {
     expect(wrong.status).toBe(400)
   })
 
+  test('a type file never names a removed field, in its dates, its lanes or its views', async () => {
+    const world = await setUp(db())
+    const { sam, vi, goats } = world
+    const [born, seen, status, weight] = ['Born', 'Seen', 'Status', 'Weight'].map(name => field(goats, name))
+    const changed = await sam.ask('PATCH', `/types/${goats.id}`, {
+      ...{ marker: goats.marker, calendar: true, lanes: status!.key },
+      dates: [{ field: born!.key }, { field: seen!.key }],
+    })
+    expect(changed.status, String(changed.codes)).toBe(200)
+    const shape = {
+      ...emptyShape,
+      conditions: [{ field: weight!.id, is: 'above', value: 3 }],
+      sort: [{ field: weight!.id }, { field: seen!.id }],
+      group: { field: status!.id },
+      columns: [weight!.id, seen!.id],
+    }
+    const view = await sam.ask('POST', '/views', { type: goats.id, name: 'Heavy', shared: true, shape })
+    expect(view.status, String(view.codes)).toBe(201)
+    const removing = ['Born', 'Status', 'Weight']
+    const removed = await sam.ask('PATCH', `/types/${goats.id}`, {
+      marker: changed.json.marker,
+      fields: changed.json.fields.map((each: { name: string }) => ({ ...each, hidden: removing.includes(each.name) })),
+    })
+    expect(removed.status, String(removed.codes)).toBe(200)
+    for (const who of [vi, sam]) {
+      const file = (await exported(who, `?type=${goats.id}`)).files.get('types/goat.md')!
+      for (const gone of [born!, status!, weight!])
+        for (const word of [gone.id, gone.key, gone.name]) expect([word, file.includes(word)]).toEqual([word, false])
+      // What uses only fields that are still there stays.
+      expect(file).toContain('calendar: true\ndates:\n  - { field: seen }\n')
+      expect(file).toContain('views:\n  - name: Heavy\n    shared: true\n    shape:\n')
+      expect(file).toContain('sort:\n        - { field: seen }\n      columns: [seen]\n---\n')
+    }
+  })
+
   test('a type with a file for each language has a folder for each entry', async () => {
     const world = await setUpSending(db())
     const { owner, make, write, author } = world

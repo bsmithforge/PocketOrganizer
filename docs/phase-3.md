@@ -185,6 +185,29 @@ It leaves out members, the history of each entry, the activity, the exact copies
 - Every path is made only of keys, codes and file names made safe. A key that isn't safe, which the app never saves, is made into one, and gets a number when it would be the same as another, or is a name Windows keeps for itself, such as `con`. The zip writer refuses any other path.
 - A copy of each file is kept for whoever exported it, as for one file downloaded alone, so that a file that comes back is compared with what it was. The zip is sent as it is made, so it is never held whole.
 - Entries are read and written 500 at a time, in the same queries for each 500, and other requests get their turn after each 100, so that an export doesn't hold up everyone else. 10,000 entries in two languages take 5.4 seconds on SQLite and 9.8 on PostgreSQL in the tests, and the longest anyone else waits is 0.2 seconds.
+- A type's file names no field that was removed, not in its dates, its lanes, its views, their columns or their order, for anyone. That is stricter than the type's page, which shows them to someone who may change types, and is a suggestion: a removed field has no values in the export, so naming it would only bring back an empty field.
+
+**The import, as part 4 built it,** for a zip in the app's own shape. Folders as they are come in part 5.
+
+- The preview and the bringing in work it out the same way, in `import-plan.ts` and `import-types.ts`. An entry that is here already is read back as step 1 reads one file, against the copy that was given out. A new one goes through the same reader and the same rules, so there is no second reader.
+- Everything comes in in one save, or nothing does: the time zone and the languages, the channels, the new types and their fields, the files, the entries, the trash of those chosen, the views and the order of each board. A file that is refused, such as a picture that isn't what its name says, is removed again with the rest.
+- A type the person can see with the zip's key is used as it is, and its file in the zip is not read. A type that isn't here is made from its file. When anything here has its key, hidden types too, it gets a number, as makeType does for one made by hand. Both are suggestions.
+- A place with no types takes the zip's time zone, for someone who may change settings, and its languages in order. Any other place keeps its own and adds the languages it lacks, after its own. A full export doesn't bring the place's name or its look, so a new place keeps its own.
+- A name the type doesn't have can be added to the type, which needs the right to change types, kept on those entries, or left out, once for each type.
+- Entries this place gave out that the zip doesn't have are listed as missing, and go to the trash only if they are chosen.
+- A link to an entry of the zip that stays out, such as one whose type can't come in, is left out, and the preview says so. A link to an entry that is neither here nor in the zip is refused on its line, as for one file.
+- A view that names a field, an option, an entry or a person that isn't here leaves out that condition. One that can't be made at all is named in a notice, and the rest comes in.
+- A note or a send in a new entry keeps the name of whoever the file says wrote it, in a new `writer` column of the log and of sends, and shows whoever brought it in as the one who added it. In an entry that is here already, a file still can't speak for others, as in step 1.
+- Undo takes all of it back, for whoever brought it in, within 10 minutes, and only while nothing it brought changed since. It deletes the entries, views, types and channels it added, puts back the entries it changed and those it trashed, the languages and the time zone, and hides the fields it added to types that were here. Hiding rather than deleting them is a suggestion, so that nothing else written in them meanwhile is lost. Like Undo of one file, it is kept in memory, so a restart forgets it.
+- Someone who may only look can't send a zip, and only whoever sent one can see its preview, bring it in, or let it go.
+- Two bugs of step 1 were found and fixed on the way: a second field that keeps a running log was compared with the entry as it was before the first changed, and a new field of the entry's own that keeps a log got its first item twice. Log items brought in at one moment now keep their order.
+
+**Speed and limits after part 4,** measured on SQLite:
+
+- A preview takes the same 14 queries for 40 new entries as for 10, and an export brought back unchanged takes 11, with no file read again.
+- Bringing in takes about 60 queries and about 3 milliseconds for each simple entry, because each goes through the same save as one file. For 10,000 entries that is about 30 seconds in one save, which on SQLite holds up everyone else. A faster way for new entries, 500 at a time, is left for part 7's speed test.
+- The preview reads new entries with the same reader but checks less than the save does. A mistake found only while bringing in refuses all of it, and names the file and line.
+- One list brought into another place refuses each link to an entry that isn't in the zip. Everything brought into an empty place keeps all of them.
 
 **Zips** are read and written by the app's own code, on Node's `zlib`, and zipped in the browser with `CompressionStream`, so no package is added. A suggestion, which part 2 builds while the maintainer decides. The package it would otherwise be is `yauzl` 3.4: MIT, 110 KB and one more package, for reading only. A zip is read as if anyone could have made it:
 
@@ -201,11 +224,12 @@ It leaves out members, the history of each entry, the activity, the exact copies
 **The addresses,** each with who may use it:
 
 - `GET /export`: anyone who is signed in. It gives everything they can see, or one list as they see it, by its view, filters and language.
-- `POST /imports`: anyone who may change some type's entries, or change types, with a zip. It gives the preview, and keeps the zip for whoever sent it. What the preview offers then depends on what they may do: bringing entries into a type needs the right to change that type's entries, making a new type needs the right to change types, and adding a language or a channel needs the right to change settings. What they may not do is said, and nothing they can't see is named.
+- `POST /imports`: anyone who may change some type's entries, or change types, with a zip. It gives the preview, and keeps the zip for whoever sent it. What the preview offers then depends on what they may do: bringing entries into a type needs the right to change that type's entries, making a new type or adding a language or a channel needs the right to change types, as it does anywhere else, and taking the zip's time zone needs the right to change settings. What they may not do is said, and nothing they can't see is named.
 - `GET /imports/:id/cards`: only whoever sent the zip. The cards of the preview, 50 at a time.
 - `POST /imports/:id/choices`: only whoever sent the zip. The preview again, after changing the suggested type, the names a type doesn't have, the past, the clashes, or what goes to the trash.
 - `POST /imports/:id`: only whoever sent the zip, with the marker of the preview they saw. It brings in all of it, or none of it if anything changed since.
 - `POST /imports/:id/undo`: only whoever brought it in, within 10 minutes, and only while nothing changed since, as for one file.
+- `DELETE /imports/:id`: only whoever sent the zip. It lets go of it without bringing it in.
 
 **The screens,** as the rough version shows them, which the maintainer approved on 25 December 2026, as the Decided table says:
 
@@ -223,6 +247,9 @@ It leaves out members, the history of each entry, the activity, the exact copies
 3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 3.
 4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
 5. Zips are read and written by the app's own code, as above, rather than with a package.
+6. A type's file in an export names no removed field for anyone, as part 3 says.
+7. On import, a type that is here is used as it is, a type made from the zip gets a number when its key is taken, only an empty place takes the zip's time zone, and Undo hides the fields it added to types that were here, as part 4 says.
+8. Someone who may change entries of some type, or change types, may send a zip. In the list of addresses this is called "bring".
 
 **What is measured,** for each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
 

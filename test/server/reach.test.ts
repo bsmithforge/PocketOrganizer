@@ -91,6 +91,12 @@ const addresses: Record<string, object | null> = {
   'POST /entries/:id/delete-for-good': null,
   'GET /entries/:id/file': null,
   'GET /export?type=:type': null,
+  'POST /imports': {},
+  'GET /imports/:id/cards': null,
+  'POST /imports/:id/choices': {},
+  'POST /imports/:id': { marker: 'x' },
+  'POST /imports/:id/undo': null,
+  'DELETE /imports/:id': null,
   'POST /entries/:id/file/preview': { file: '---\nname: Other\n---\n' },
   'POST /entries/:id/file': { file: '---\nname: Other\n---\n', marker: 'x' },
   'POST /entries/:id/file/undo': { undo: 'x' },
@@ -156,6 +162,7 @@ onBothEngines('every address', db => {
       types: await add('Kim', { ...all, permissions: ['purge', 'people', 'settings', 'send'] }),
       purge: await add('Max', { ...all, permissions: ['types', 'people', 'settings', 'send'] }),
       edit: await add('Pat', { ...all, usual: 'view', permissions: ['types', 'purge', 'people', 'settings'] }),
+      bring: await add('Cy', { ...all, usual: 'view', permissions: ['purge', 'people', 'settings'] }),
       send: await add('Sky', { ...all, permissions: ['types', 'purge', 'people', 'settings'] }),
     }
     const channel = (await owner.ask('POST', '/channels', { name: 'Blog' })).json

@@ -49,6 +49,7 @@ export async function start(settings: Settings, webFolder: string) {
     mostUpload: settings.mostUpload * 1024 * 1024,
     held: new Map(),
     mostImport: settings.mostImport * 1024 * 1024,
+    imports: { reading: new Set<string>(), undos: new Map() },
   }
   const code = await prepareSetup(tools, settings.setupCode)
   const app = createApp(tools, webFolder, settings.proxies)

@@ -24,7 +24,7 @@ const all = (db: Database) =>
     .select(['sends.note', 'sends.copy', 'sends.fingerprint', 'sends.missing', 'sends.planned_on', 'sends.planned_at'])
     .select(['sends.marker', 'sends.added_at', 'sends.changed_at'])
     .select(['adder.id as adder_id', 'adder.name as adder_name', 'changer.id as changer_id'])
-    .select('changer.name as changer_name')
+    .select(['changer.name as changer_name', 'sends.writer'])
     .orderBy('sends.at', 'desc')
     .orderBy('sends.id', 'desc')
 
@@ -49,6 +49,7 @@ async function readAll(db: Database, rows: Row[]): Promise<StoredSend[]> {
     kept: (keptBy.get(each.id) ?? []).map(file => file.file_id),
     marker: each.marker,
     added: { at: each.added_at, by: { id: each.adder_id, name: each.adder_name } },
+    ...(each.writer ? { writer: each.writer } : {}),
     changed: { at: each.changed_at, by: { id: each.changer_id, name: each.changer_name } },
     fingerprint: each.fingerprint,
     cleared: each.planned_on ? { day: each.planned_on, ...(each.planned_at ? { at: each.planned_at } : {}) } : null,
@@ -91,6 +92,8 @@ export interface NewSend {
   cleared: Plan | null
   /** Those in the copy that are still there to keep. */
   files: string[]
+  /** Who sent it, as a file brought in from elsewhere names them. */
+  writer?: string | undefined
 }
 
 export async function addSend(db: Database, brand: string, send: NewSend, by: string) {
@@ -117,6 +120,7 @@ export async function addSend(db: Database, brand: string, send: NewSend, by: st
       added_at: now,
       changed_by: by,
       changed_at: now,
+      writer: send.writer ?? null,
     })
     .execute()
   if (send.files.length)

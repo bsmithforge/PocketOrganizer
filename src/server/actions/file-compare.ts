@@ -47,7 +47,7 @@ export type Step =
   | { correct: string; marker: number; input: SayingInput }
   | { remove: string }
   | { cell: string; input: { going?: boolean; planned?: string | null; hold?: boolean; text?: string | null } }
-  | { sent: string; at: string; link: string | null; note: string }
+  | { sent: string; at: string; link: string | null; note: string; writer?: string }
   /** Only Undo puts an item back, and takes out what was marked sent. */
   | { restore: string }
   | { unsent: string }
@@ -77,6 +77,8 @@ export interface Sides {
   file: FileParts
   base?: { state: EntryState; parts: FileParts } | undefined
   context: Context
+  /** The entry is being brought in from the file, so the notes and sends in it keep who wrote them. */
+  bringing?: boolean | undefined
 }
 
 const isPointer = (kind: Kind) => kind === 'link' || kind === 'file'
@@ -280,23 +282,23 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
         ...(clash ? { clash: true } : {}),
       }
       const valueChanged = !same(old?.value ?? null, after.value ?? null)
+      // A field of its own that keeps every value gets its value from the log, as one of the type does, also a new one.
+      const keeps = Boolean(after.running && (!old || old.running))
       const input: ExtraInput = {
         id: after.id,
         name,
         kind: after.kind,
         unit: after.unit,
         running: after.running ?? false,
-        ...(old?.running && after.running ? {} : { value: after.value ?? null }),
+        ...(keeps ? {} : { value: after.value ?? null }),
       }
       const steps: Step[] = [{ extra: input }]
       for (const code of new Set([...Object.keys(after.translations ?? {}), ...Object.keys(old?.translations ?? {})]))
         if (after.translations?.[code] !== old?.translations?.[code])
           steps.push({ translation: code, extra: { id: after.id, value: after.translations?.[code] ?? '' } })
       if (!old) extras.push(after)
-      // A field of its own that keeps every value gets its new one in the log, as one of the type does.
-      const keeps = old?.running && after.running
       if (keeps && valueChanged) lines.set(after.id, { value: after.value, line: valueNode?.line, change })
-      if (!keeps || !same({ ...comparable(old), value: null }, { ...comparable(after), value: null }))
+      if (!keeps || !old || !same({ ...comparable(old), value: null }, { ...comparable(after), value: null }))
         planned.push({ change, steps })
     }
     let recorded: Set<string> | undefined

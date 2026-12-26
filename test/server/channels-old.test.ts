@@ -46,6 +46,7 @@ onBothEngines('an install from before channels', db => {
         .execute()
     }
     // The calendar, boards, downloads and the files of several languages came after, so they go first.
+    for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
     await db().schema.dropTable('downloads').execute()
     await db().schema.alterTable('types').dropColumn('lanes').execute()
@@ -72,6 +73,7 @@ onBothEngines('an install from before channels', db => {
         '0020-names-in-one-language',
         '0021-downloads',
         '0022-language-files',
+        '0023-writers',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

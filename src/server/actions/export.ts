@@ -25,6 +25,7 @@ import { versionOf } from '../markdown/shape.ts'
 import { names, writeTop } from '../markdown/yaml.ts'
 import type { Tools } from '../tools.ts'
 import { writeZip, type ZipSource } from '../zip/write.ts'
+import { fitted } from './calendar.ts'
 import { languageIn } from './entries.ts'
 import { tidyName } from './file-check.ts'
 import { layoutOf, nowOfMany, othersOf } from './file-now.ts'
@@ -164,8 +165,13 @@ export async function exportOf(tools: Pick<Tools, 'db' | 'files'>, person: Perso
       yield text(
         `types/${typeKeys.get(type.id)}.md`,
         writeType(
-          type,
-          { views: views.filter(each => each.type === type.id), board: boards.get(type.id) ?? [] },
+          asWritten(type),
+          {
+            views: views
+              .filter(each => each.type === type.id)
+              .map(each => ({ ...each, shape: shapeWritten(type, each.shape) })),
+            board: boards.get(type.id) ?? [],
+          },
           naming,
         ),
       )
@@ -309,6 +315,29 @@ export async function exportOf(tools: Pick<Tools, 'db' | 'files'>, person: Perso
   }
 
   return { name: `${name || 'export'}.zip`, zip: writeZip(sources()) }
+}
+
+/**
+ * A type as its file holds it. Removed fields are left out, as their values are, so nothing in the file names one:
+ * not a date of the calendar, the lanes of its boards, nor a view. As show() in types.ts does for anyone who may not
+ * change types, and for everyone here, since the field itself isn't in the file.
+ */
+function asWritten({ lanes, ...type }: StoredType): StoredType {
+  const fields = type.fields.filter(each => !each.hidden)
+  const dates = type.dates.flatMap(each => fitted(each, type.fields) ?? [])
+  return { ...type, fields, dates, ...(lanes && fields.some(each => each.id === lanes) ? { lanes } : {}) }
+}
+function shapeWritten(type: StoredType, { lanes, group, columns, ...shape }: Shape): Shape {
+  const removed = new Set(type.fields.filter(each => each.hidden).flatMap(each => [each.id, `log:${each.id}`]))
+  const kept = (ref: string) => !removed.has(ref)
+  return {
+    ...shape,
+    conditions: shape.conditions.filter(each => kept(each.field)),
+    sort: shape.sort.filter(each => kept(each.field)),
+    group: group && kept(group.field) ? group : null,
+    columns: columns?.filter(kept) ?? null,
+    ...(lanes && kept(lanes) ? { lanes } : {}),
+  }
 }
 
 const filePath = (id: string, name: string) => `files/${id}/${nameInZip(name)}`

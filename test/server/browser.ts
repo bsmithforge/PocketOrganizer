@@ -38,6 +38,7 @@ export function toolsFor(db: Database, address = ''): Tools {
     mostUpload: 1024 * 1024,
     held: new Map(),
     mostImport: 4 * 1024 * 1024,
+    imports: { reading: new Set<string>(), undos: new Map() },
   }
   folders.set(tools, folder)
   return tools

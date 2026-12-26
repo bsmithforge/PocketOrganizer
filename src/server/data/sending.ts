@@ -246,3 +246,8 @@ export async function clearPlans(db: Database, entry: string) {
     .where('planned_on', 'is not', null)
     .execute()
 }
+
+/** Deletes a channel that nothing was ever sent to or planned for, such as one that bringing in a zip made. */
+export async function deleteChannel(db: Database, brand: string, id: string) {
+  await db.deleteFrom('channels').where('brand_id', '=', brand).where('id', '=', id).execute()
+}

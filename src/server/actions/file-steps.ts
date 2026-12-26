@@ -72,14 +72,17 @@ export async function takeSteps(
     const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, language)))!
     await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
   }
-  const added = await changeLogAtOnce(tools, person, id, {
-    remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
-    restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
-    correct: steps.flatMap(each =>
-      'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
-    ),
-    add: steps.flatMap(each => ('add' in each ? [each.add] : [])),
-  })
+  // A file lists the log newest first, and the log puts what was added later first among those at the same moment.
+  const added = (
+    await changeLogAtOnce(tools, person, id, {
+      remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
+      restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
+      correct: steps.flatMap(each =>
+        'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
+      ),
+      add: steps.flatMap(each => ('add' in each ? [each.add] : [])).reverse(),
+    })
+  ).reverse()
   // Where it goes is read again before each change, since each one moves the marker of its cell.
   const markersOf = async () => {
     const here = (await readReleases(db, id)).filter(each => each.language === keyOf(type, code))
@@ -93,9 +96,10 @@ export async function takeSteps(
       await changeRelease(tools, person, id, code, step.cell, { marker: cellMarker(step.cell), ...step.input })
   }
   const sent: string[] = []
-  for (const { sent: channel, at, link, note } of steps.flatMap(each => ('sent' in each ? [each] : []))) {
+  for (const { sent: channel, at, link, note, writer } of steps.flatMap(each => ('sent' in each ? [each] : []))) {
     const marker = (await markersOf())(channel)
-    sent.push((await markSent(tools, person, id, code, channel, { marker, at, link, note, anyway: true })).id)
+    const input = { marker, at, link, note, anyway: true, writer }
+    sent.push((await markSent(tools, person, id, code, channel, input)).id)
   }
   return { added, sent }
 }

@@ -134,7 +134,7 @@ export async function nowOfMany(
           id: item.id,
           marker: item.marker,
           at: whenOut(item.at, item.day, zone),
-          by: item.added.by.name,
+          by: item.writer ?? item.added.by.name,
           ...(field ? { field: field.id } : {}),
           ...(isEmpty(value) ? {} : { value }),
           text: said(item.text),
@@ -166,7 +166,7 @@ export async function nowOfMany(
             .map(each => ({
               id: each.id,
               at: localTime(each.at, zone),
-              by: each.added.by.name,
+              by: each.writer ?? each.added.by.name,
               link: each.link,
               note: each.note,
             })),

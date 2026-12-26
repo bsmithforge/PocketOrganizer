@@ -23,6 +23,7 @@ export const whoInWords: Record<Who, string> = {
   open: 'Everyone, also without signing in.',
   own: 'Anyone who is signed in, about what they can see.',
   edit: 'Those who may change entries of that type.',
+  bring: 'Those who may change entries of any type, or change types.',
   mine: 'Only whoever made it.',
   purge: 'Those who may change entries of that type, with the permission "purge".',
   types: 'Those with the permission "types".',
