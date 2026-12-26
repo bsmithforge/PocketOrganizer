@@ -15,6 +15,8 @@ Each part after the fields, such as languages or sending, is one line that says 
 
 Two or three fields are plenty to begin with. You can add, rename and remove fields at any time. A removed field keeps what was written in it, so you can bring it back.
 
+Changing a field's kind keeps what doesn't fit in a removed field, such as "Year (before)". Brought back, it is a field of its own, which entries and their files show. Remove it again to hide it, or delete it for good once nothing in it is needed.
+
 ## Add entries
 
 Open the type, type a name in the line at the top, such as **New animal…**, and press Enter. The line is ready for the next one at once. **Add Animal** opens the whole page of a new one instead.

@@ -1254,3 +1254,14 @@ On 25 December 2026, after the phase:
 | Is the name of the home screen's board still a link? | **No, only Open is,** as on the calendar, so that there is one way to the full board and one stop for the keyboard. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
 | How does a card reach a lane out of sight on a phone? | **The names of the lanes show over the name of the board while a card is dragged,** and take it, as the names above the full board do. They show only then, so that the home screen stays as it was. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
 | Where does a card go when it is dropped below the 3 cards a lane shows? | **Right after the last one,** where the line showed it, and it stays in sight there once the board is loaded again, though the lane shows its first 3 cards. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
+
+On 26 December 2026, after the phase:
+
+| Question | Decision |
+|---|---|
+| When a field whose kind changed is removed and brought back, does its "(before)" field come back too? | **No, it stays removed** with its values, until someone brings it back from Removed fields itself. Nothing is lost either way, as step 4 of [phase 1](phase-1.md) asks, and only the field someone chose shows. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
+| Does a removed field come back when a change to its type leaves out `hidden`? | **No, a field that is there already stays as it was,** shown or removed, and a new one shows. Before, leaving it out brought a removed field back. The builder always sends it, so only other programs that use the API notice. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
+
+Left for later, waiting for the maintainer:
+
+- **Removed fields doesn't say what a "(before)" field holds,** so "Category (before)" can be taken for a way to undo a change of kind. Brought back, it is a field of its own, which entries and their files show, as happened on 25 December 2026. Suggested: its line says what it holds, such as "What didn't fit when Category became a number", which needs the field to remember where it came from. Undo right after a change of kind would help too.
