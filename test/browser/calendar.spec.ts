@@ -36,6 +36,13 @@ const widget = (page: Page) =>
   page.locator('[data-widget]').filter({ has: page.getByRole('heading', { name: 'Calendar', exact: true }) })
 const dayButton = (page: Page, day: string, locale: string) =>
   widget(page).getByRole('button', { name: new RegExp(`^${said(day, locale)}(,|$)`) })
+/** A day ahead, after showing the next month when the one shown ends before it, as it does near the end of a month. */
+async function dayAhead(page: Page, day: string) {
+  const each = dayButton(page, day, 'en-US')
+  await expect(widget(page).getByRole('button', { name: 'Next month' })).toBeVisible()
+  if (!(await each.count())) await widget(page).getByRole('button', { name: 'Next month' }).click()
+  return each
+}
 /** The day's box in the list, which is there on a phone too. */
 const listOf = (page: Page, day: string) => page.locator(`section[aria-labelledby="day-${day}"]`)
 const cellOf = (page: Page, day: string) => page.locator('td', { has: page.locator(`time[datetime="${day}"]`) })
@@ -144,12 +151,12 @@ for (const size of [
     await expect(widget(page)).toBeVisible()
     await expect(widget(page).getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
     for (const day of [2, 3, 4].map(plus => addDays(today, plus))) {
-      await dayButton(page, day, 'en-US').click()
+      await (await dayAhead(page, day)).click()
       await expect(widget(page).getByRole('link', { name: 'Harbour fair' })).toBeVisible()
     }
-    await dayButton(page, addDays(today, 5), 'en-US').click()
+    await (await dayAhead(page, addDays(today, 5))).click()
     await expect(widget(page).getByText('Nothing on this day.')).toBeVisible()
-    await dayButton(page, addDays(today, 8), 'en-US').click()
+    await (await dayAhead(page, addDays(today, 8))).click()
     await expect(widget(page).getByRole('link', { name: 'Ada' })).toBeVisible()
 
     // Opening the full month leads to the month that was shown, and its list has each day.
@@ -212,10 +219,10 @@ for (const zone of ['Asia/Tokyo', 'America/Los_Angeles']) {
 
       // The home screen says the same.
       await page.goto('/')
-      await dayButton(page, day, 'en-US').click()
+      await (await dayAhead(page, day)).click()
       await expect(widget(page).getByRole('link', { name: 'Late talk' })).toBeVisible()
       for (const plus of [5, 6, 7]) {
-        await dayButton(page, addDays(today, plus), 'en-US').click()
+        await (await dayAhead(page, addDays(today, plus))).click()
         await expect(widget(page).getByRole('link', { name: 'Harbour fair' })).toBeVisible()
       }
     })
