@@ -213,6 +213,7 @@ async function bring(
       added: [],
       changed: [],
       trashed: [],
+      within: [],
       types: [],
       views: [],
       channels: [],
@@ -422,10 +423,13 @@ async function bring(
   }
   undo.collections.push(...(await keepFolders(db, me, plan, coming, stored)))
   for (const path of choices.trash ?? []) {
-    const { id } = plan.missing.find(each => each.path === path)!
+    const { id, type } = plan.missing.find(each => each.path === path)!
     await trash(tools, me, id)
     undo.trashed.push(id)
+    undo.within.push(stored(type).id)
   }
+  const touched = coming.filter(each => each.is !== 'same').map(each => stored(each.type).id)
+  undo.within = [...new Set([...undo.within, ...touched])]
 
   // ------------------------------------------------ views and boards of the types it made
   const members = await listMembers(db, brand, '', 1000)

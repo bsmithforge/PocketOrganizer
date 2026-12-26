@@ -437,10 +437,19 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
       })),
     }
   })
+  // What they link to, by name or by ID, among the entries this person can see.
   const asked = [...new Set(read.flatMap(({ type, parts }) => parts.flatMap(each => mentionedIn(each.parts, type))))]
-  const found = (
-    await entriesNamed(db, person.brand.id, { ids: [], names: asked.filter(each => /^[\w-]+\/[\w-]+$/.test(each)) })
-  ).filter(each => levelFor(person, each.type) !== 'none')
+  const names = asked.filter(each => /^[\w-]+\/[\w-]+$/.test(each))
+  const ids = asked.filter(isId)
+  const found: Named[] = []
+  for (let i = 0; i < Math.max(ids.length, names.length); i += 1000)
+    found.push(
+      ...(await entriesNamed(db, person.brand.id, { ids: ids.slice(i, i + 1000), names: names.slice(i, i + 1000) })),
+    )
+  const seen = found.filter(each => levelFor(person, each.type) !== 'none')
+  // The files their file fields name that are here already. Those coming in the zip are in `files`.
+  const coming = new Set(files.values())
+  const named: { entry: PlannedEntry; problem: Problem; ids: string[] }[] = []
   for (const { entry, type, parts } of read)
     for (const [i, { file, parts: part }] of parts.entries()) {
       const where = (each: Problem) => inFile(entry, file, each)
@@ -478,7 +487,10 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
           }),
         )
       const ids = new Map(file.known)
-      for (const each of found) ids.set(each.name, each.id)
+      for (const each of seen) {
+        ids.set(each.id, each.id)
+        ids.set(each.name, each.id)
+      }
       const context: Context = {
         ...{ zone: person.brand.timeZone, code, first: type.language, names: new Map(), ids, files: new Map() },
         ...{ fromZip: files, left: file.left, ...(file.shown ? { shown: file.shown } : {}) },
@@ -492,6 +504,16 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
             where({ code: 'invalid_value', line: node.line, field: field.key, message: value.problem }),
           )
         else if (i === 0 && (field.title || field.inList)) values[field.key] = value.value
+        if (field.kind === 'file' && 'value' in value && Array.isArray(value.value)) {
+          const ids = (value.value as string[]).filter(each => !coming.has(each))
+          const problem = where({
+            code: 'invalid_value',
+            line: node.line,
+            field: field.key,
+            message: `"${field.name}" has a file that isn't there.`,
+          })
+          if (ids.length) named.push({ entry, problem, ids })
+        }
       }
       if (i > 0) continue
       const title = type.fields.find(each => each.title)
@@ -504,4 +526,7 @@ async function checkNew(db: Database, person: Person, entries: PlannedEntry[], f
         value: plainOf(node),
       }))
     }
+  // A file that is hidden from this person gets the same answer as one that isn't there, as bringing it in gives.
+  const may = new Set(await filesFor(db, person, [...new Set(named.flatMap(each => each.ids))]))
+  for (const { entry, problem, ids } of named) if (!ids.every(each => may.has(each))) entry.mistakes.push(problem)
 }

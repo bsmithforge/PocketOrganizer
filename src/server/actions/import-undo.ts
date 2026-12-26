@@ -2,9 +2,10 @@
 // brought changed since and nothing else now leads to it. See import-bring.ts.
 
 import { createHash } from 'node:crypto'
+import { can } from '../../shared/access.ts'
 import { Refused } from '../../shared/errors.ts'
 import type { Languages } from '../../shared/languages.ts'
-import { notFound, type Person } from '../access.ts'
+import { levelFor, notFound, type Person } from '../access.ts'
 import { changeBrand } from '../data/brand.ts'
 import { deleteCollection } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
@@ -32,6 +33,8 @@ export interface ImportUndo {
   added: string[]
   changed: { entry: string; type: string; sides: Undo['sides'] }[]
   trashed: string[]
+  /** The types whose entries it added, changed or trashed, which Undo needs the right to change again. */
+  within: string[]
   types: string[]
   views: string[]
   channels: string[]
@@ -107,6 +110,18 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
   if (!undo || undo.brand !== person.brand.id || undo.user !== person.id || undo.until < Date.now()) throw notFound()
   await save(tools.db, async db => {
     const done = { ...tools, db }
+    // What they may do now, which may be less than when they brought it in. What they lost the right to isn't named.
+    const me = await again(db, person)
+    const types = undo.types.length || Object.keys(undo.fields).length || undo.channels.length || undo.place.languages
+    if (
+      !undo.within.every(each => levelFor(me, each) === 'edit') ||
+      (types && !can(me.access, 'types')) ||
+      (undo.place.timeZone && !can(me.access, 'settings'))
+    )
+      throw new Refused({
+        code: 'not_allowed',
+        message: 'You may no longer change all that it brought in, so it can’t be undone.',
+      })
     const touched = [...undo.added, ...undo.changed.map(each => each.entry), ...undo.trashed]
     if ((await fingerprintAll(db, person, touched, undo.types)) !== undo.marker)
       throw new Refused({
@@ -124,9 +139,9 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
         code: 'changed',
         message: 'Something now links to what it brought in, or was added to it, so it can’t be undone.',
       })
-    const types = await listTypes(db, person.brand.id)
+    const all = await listTypes(db, person.brand.id)
     for (const { entry, type, sides } of undo.changed) {
-      const stored = types.find(each => each.id === type)!
+      const stored = all.find(each => each.id === type)!
       for (const { code, steps, exactly } of sides)
         await takeSteps(done, person, entry, stored, code, steps, { exactly })
     }
@@ -135,7 +150,7 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
     for (const id of undo.views) await removeView(db, person.brand.id, id)
     for (const id of undo.collections) await deleteCollection(db, person.brand.id, id)
     for (const [id, fields] of Object.entries(undo.fields)) {
-      const type = types.find(each => each.id === id)
+      const type = all.find(each => each.id === id)
       if (!type) continue
       await saveType(db, person, {
         ...type,

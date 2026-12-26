@@ -56,10 +56,6 @@ const isUsed = ({ or, exists, selectFrom }: From) =>
 const isThere = ({ or, eb }: From) =>
   or([eb('files.remove_at', 'is', null), eb('files.remove_at', '>', new Date().toISOString())])
 
-/**
- * Which of these files someone may open: those used by an entry they can see. One that nothing uses
- * is only for whoever added it, or took it out of the last place that did.
- */
 /** The files with these fingerprints, of what they hold. Many at once. */
 export async function filesWithHashes(db: Database, brand: string, hashes: string[]) {
   if (!hashes.length) return []
@@ -72,6 +68,10 @@ export async function filesWithHashes(db: Database, brand: string, hashes: strin
     .execute()
 }
 
+/**
+ * Which of these files someone may open: those used by an entry they can see. One that nothing uses
+ * is only for whoever added it, or took it out of the last place that did.
+ */
 export async function openable(db: Database, brand: string, ids: string[], eyes: Eyes): Promise<string[]> {
   if (!ids.length) return []
   const { user, seen, edited, hidden } = eyes

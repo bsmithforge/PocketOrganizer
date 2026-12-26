@@ -6,15 +6,18 @@ import { PGliteDialect } from 'kysely'
 import { expect, test } from 'vitest'
 import { isPostgres } from '../../src/server/data/column-types.ts'
 import { connect, type Database, update } from '../../src/server/data/database.ts'
+import { newId } from '../../src/server/data/ids.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
 import { openZip, zipLimits } from '../../src/server/zip/read.ts'
 import { writeZip } from '../../src/server/zip/write.ts'
+import { startingAccess } from '../../src/shared/access.ts'
 import type { ImportDone, ImportPreview } from '../../src/shared/imports.ts'
 import { fullGoat } from './as-file-tools.ts'
 import { type Browser, setUpInstall } from './browser.ts'
 import { Counting } from './counting.ts'
 import { onBothEngines } from './engines.ts'
-import { asJson, send } from './file-tools.ts'
+import { png } from './file-samples.ts'
+import { asJson, send, upload } from './file-tools.ts'
 import { edit, field, make, makeType, setUp } from './history-tools.ts'
 import { setUp as setUpSending } from './sends-tools.ts'
 import { inMemory } from './zip-making.ts'
@@ -418,6 +421,85 @@ onBothEngines('bringing in a zip', db => {
     const linked = await undo(third)
     expect([linked.status, linked.json.errors]).toEqual([409, [refused]])
     expect((await jo.ask('GET', `/entries/${jos.id}`)).json.values.home).toEqual([lu.id])
+  })
+
+  test('Undo is refused once whoever brought it in may no longer change what it touched', async () => {
+    const world = await setUp(db())
+    const { sam, keeper, vault } = world
+    const files = await unzipped(await exported(keeper))
+    files.set('content/vault/box.md', '---\ntype: vault\nkey: box\nname: Box\n---\n')
+    const preview = await sent(world, keeper, await zipOf(files))
+    expect(preview.counts).toMatchObject({ added: 1 })
+    await brought(keeper, preview)
+    const found = (await sam.ask('GET', `/members/${keeper.id}`)).json
+    const done = await sam.ask('PATCH', `/members/${keeper.id}`, {
+      marker: found.marker,
+      access: { ...startingAccess.editor, types: {} },
+    })
+    expect(done.status).toBe(200)
+    const undone = await keeper.ask('POST', `/imports/${preview.id}/undo`)
+    expect([undone.status, undone.json.errors]).toEqual([
+      403,
+      [{ code: 'not_allowed', message: 'You may no longer change all that it brought in, so it can’t be undone.' }],
+    ])
+    const boxes = (await sam.ask('GET', `/entries?type=${vault.id}`)).json.items
+    expect(boxes.map((each: { title: string }) => each.title)).toEqual(['Box'])
+  })
+
+  test('the preview takes a link by ID, and names a file that is hidden or missing as bringing it in would', async () => {
+    const world = await setUp(db())
+    const { ed, keeper, goats, vault } = world
+    const pip = await make(ed, goats, { name: 'Pip' })
+    const secret = await make(keeper, vault, { name: 'Secret' })
+    // A file nothing uses yet is only for whoever added it.
+    const hidden = await upload(world, keeper, 'hidden.png', png())
+    const files = await unzipped(await exported(ed))
+    // Each is new, as the first is brought in.
+    let n = 0
+    const cards = async (more: string) => {
+      const path = `content/goat/kid${++n}.md`
+      const zip = new Map([...files, [path, `---\ntype: goat\nkey: kid${n}\nname: kid\n${more}---\n`]])
+      const preview = await sent(world, ed, await zipOf(zip))
+      const card = preview.cards.find(each => each.path === path)!
+      return { preview, card: { ...card, path: '' } }
+    }
+
+    // A link by the ID of an entry Ed can see is taken, as bringing it in takes it.
+    const linked = await cards(`friends: ["${pip.id}"]\n`)
+    expect([linked.card.is, linked.card.mistakes ?? []]).toEqual(['added', []])
+    await brought(ed, linked.preview)
+    const kid = (await ed.ask('GET', `/entries?type=${goats.id}`)).json.items.find(
+      (each: { title: string }) => each.title === 'kid',
+    )
+    expect((await ed.ask('GET', `/entries/${kid.id}`)).json.values.friends).toEqual([pip.id])
+
+    // One by the ID of a hidden entry is as if it weren't there.
+    const toHidden = await cards(`friends: ["${secret.id}"]\n`)
+    const toNothing = await cards(`friends: ["${newId()}"]\n`)
+    expect(toHidden.card.mistakes).toEqual(toNothing.card.mistakes)
+    expect(toHidden.card.mistakes).toMatchObject([{ line: 5, field: 'friends' }])
+
+    // A picture in a field that is hidden from Ed, or isn't there, is named on its line, the same both ways.
+    const inHidden = await cards(`photos: ["files/${hidden.id}/hidden.png"]\n`)
+    const inNothing = await cards(`photos: ["files/${newId()}/hidden.png"]\n`)
+    expect([inHidden.card.is, inHidden.card.mistakes]).toEqual([
+      'unreadable',
+      [{ code: 'invalid_value', line: 5, field: 'photos', message: '"Photos" has a file that isn\'t there.' }],
+    ])
+    expect(inNothing.card).toEqual(inHidden.card)
+  })
+
+  test("a link to a heading keeps it as it was written, so it can't end the link or the line", async () => {
+    const world = await setUp(db())
+    const { ed, goats } = world
+    const files = await unzipped(await exported(ed))
+    files.set('content/goat/pip.md', '---\ntype: goat\nkey: pip\nname: Pip\n---\n')
+    files.set('content/goat/kid.md', '---\ntype: goat\nkey: kid\nname: Kid\n---\n\n[Pip](pip.md#a%29b%0Ac)\n')
+    await brought(ed, await sent(world, ed, await zipOf(files)))
+    const items = (await ed.ask('GET', `/entries?type=${goats.id}`)).json.items
+    const id = (title: string) => items.find((each: { title: string }) => each.title === title).id
+    const body = (await ed.ask('GET', `/entries/${id('Kid')}`)).json.values.body
+    expect(body).toBe(`[Pip](entry:${id('Pip')}#a%29b%0Ac)`)
   })
 
   test("a time zone that isn't one is a mistake in settings.md, and the place keeps its own", async () => {

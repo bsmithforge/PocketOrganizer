@@ -89,10 +89,12 @@ export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip
     try {
       plain = decodeURI(path)
     } catch {}
-    // A link to a heading in another entry keeps the heading.
-    const [to, heading] = /^([^#]*)(#.*)?$/.exec(plain)!.slice(1) as [string, string | undefined]
+    // A link to a heading in another entry keeps the heading, as it was written, so that nothing in it can end the
+    // link or the line.
+    const to = plain.replace(/#[\s\S]*$/, '')
+    const heading = /#[^\s)#]*$/.exec(path)?.[0] ?? ''
     const entry = context.ids.get(plain) ?? (to && context.ids.get(to))
-    if (entry) return `${start}entry:${entry}${context.ids.has(plain) ? '' : (heading ?? '')}`
+    if (entry) return `${start}entry:${entry}${context.ids.has(plain) ? '' : heading}`
     const file = fileIn(plain) ?? context.shown?.get(plain)
     return file ? `${start}file:${fromZip.get(file) ?? file}` : all
   })

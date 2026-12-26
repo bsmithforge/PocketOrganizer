@@ -68,8 +68,13 @@ export async function collectionsOf(db: Database, brand: string, type: string) {
 }
 
 /** The files of a folder that was brought in, as they last matched their entries. */
-export async function collectionFiles(db: Database, collection: string): Promise<CollectionFile[]> {
-  const rows = await db.selectFrom('collection_files').selectAll().where('collection_id', '=', collection).execute()
+export async function collectionFiles(db: Database, brand: string, collection: string): Promise<CollectionFile[]> {
+  const rows = await db
+    .selectFrom('collection_files')
+    .selectAll()
+    .where('brand_id', '=', brand)
+    .where('collection_id', '=', collection)
+    .execute()
   return rows.map(row => ({
     entry: row.entry_id,
     language: row.language,
@@ -81,6 +86,6 @@ export async function collectionFiles(db: Database, collection: string): Promise
 }
 
 export async function deleteCollection(db: Database, brand: string, id: string) {
-  await db.deleteFrom('collection_files').where('collection_id', '=', id).execute()
+  await db.deleteFrom('collection_files').where('brand_id', '=', brand).where('collection_id', '=', id).execute()
   await db.deleteFrom('collections').where('brand_id', '=', brand).where('id', '=', id).execute()
 }
