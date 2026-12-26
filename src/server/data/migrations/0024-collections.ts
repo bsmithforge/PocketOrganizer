@@ -36,4 +36,6 @@ export async function up(db: Kysely<unknown>) {
       each.onDelete('cascade'),
     )
     .execute()
+  // Otherwise deleting an entry reads every file of every collection.
+  await db.schema.createIndex('collection_files_of_entry').on('collection_files').column('entry_id').execute()
 }

@@ -154,6 +154,8 @@ onBothEngines('names that were translated before they had one language', db => {
     const blog = JSON.stringify(fr('Blogue'))
     await db().updateTable('channels').set({ translations: blog }).where('id', '=', channel.id).execute()
     // The changes since then go, with what they made.
+    await db().schema.dropIndex('log_once').execute()
+    await db().schema.createIndex('log_once').on('log').columns(['brand_id', 'once']).unique().execute()
     for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
@@ -167,6 +169,7 @@ onBothEngines('names that were translated before they had one language', db => {
         '0022-language-files',
         '0023-writers',
         '0024-collections',
+        '0025-log-once',
       ])
       .execute()
 

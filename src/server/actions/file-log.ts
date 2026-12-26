@@ -280,6 +280,7 @@ export async function compareLog(
   }
 
   // The log's own checks, before anything is saved, so that each mistake can name its line.
+  if (sides.notesLater) return
   const nowAt = new Date().toISOString()
   const fields = fieldsOf(type, withExtra)
   for (const { change, steps } of planned) {

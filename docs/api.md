@@ -791,6 +791,7 @@ What bringing in a zip you sent would do, worked out again, with the choices mad
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
   - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
   - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+  - `past`: an object with an object with one of `"sent"`, `"not_planned"`, `"not_going"` under each name under each name, optional. For each type that asks, by its key and then the ID of a channel: where its new entries were sent before. Not planned by default.
 - **Gives:** [ImportPreview](#importpreview) (200)
 
 #### `POST /imports/{id}`
@@ -805,6 +806,7 @@ Brings in a zip you sent, as you chose, all of it or none of it, the same way as
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
   - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
   - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+  - `past`: an object with an object with one of `"sent"`, `"not_planned"`, `"not_going"` under each name under each name, optional. For each type that asks, by its key and then the ID of a channel: where its new entries were sent before. Not planned by default.
 - **Gives:** [ImportDone](#importdone) (200)
 
 #### `DELETE /imports/{id}`
@@ -1745,6 +1747,9 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `count`: a whole number.
 - `canAdd`: true or false. Whether those names can be added to it as fields.
 - `suggested`: [ImportSuggested](#importsuggested), optional. For a type suggested from a folder brought as it is: where each field comes from.
+- `past`: a list of objects, optional. For a folder brought into a type that sends, to someone who may send: its channels, to say where its new entries were sent before.
+  - `id`: text.
+  - `name`: text.
 
 ### Invitation
 

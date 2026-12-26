@@ -25,6 +25,7 @@ import * as downloads from './0021-downloads.ts'
 import * as languageFiles from './0022-language-files.ts'
 import * as writers from './0023-writers.ts'
 import * as collections from './0024-collections.ts'
+import * as logOnce from './0025-log-once.ts'
 
 export const migrations: Record<string, Migration> = {
   '0001-start': start,
@@ -51,4 +52,5 @@ export const migrations: Record<string, Migration> = {
   '0022-language-files': languageFiles,
   '0023-writers': writers,
   '0024-collections': collections,
+  '0025-log-once': logOnce,
 }

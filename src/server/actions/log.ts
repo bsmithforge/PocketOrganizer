@@ -37,7 +37,7 @@ import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
 import { linkValue, openEntry, seenTypes, startsSession } from './entries.ts'
-import { checkLinks, checkOne, isIn, linksInText, seenAmong } from './entry-check.ts'
+import { checkLinks, checkOne, isIn, linksInText, lookIn, seenAmong } from './entry-check.ts'
 import { checkFiles, filesInText, removeUnused } from './files.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 
@@ -398,6 +398,8 @@ export async function check(
   { entry, field, now }: { entry: StoredEntry; field: Field | undefined; now: string },
   input: SayingInput,
   before: Saying,
+  /** What it looks up, which many new entries brought in at once ask for together. */
+  look = lookIn(db, person),
 ): Promise<Saying> {
   const problems: Problem[] = []
   const wrong = (code: Problem['code'], at: string, message: string) => problems.push({ code, field: at, message })
@@ -408,7 +410,8 @@ export async function check(
   const tidy = (text: string) => (rules[kind].check(text, {} as Field, zone) as string | undefined) ?? ''
   // Links to what this person wasn't shown go back where their words still are.
   const texts = [before.text, ...Object.values(before.translations ?? {}).map(each => each.text ?? '')]
-  const isSeen = !field && texts.some(each => each.includes('entry:')) && (await seenAmong(db, person, before.links))
+  const isSeen =
+    !field && texts.some(each => each.includes('entry:')) && (await seenAmong(db, person, before.links, look))
   const back = (had: string | undefined, text: string, mayKeep?: (id: string) => boolean) =>
     isSeen && had ? withUnseen(had, text, isSeen, mayKeep) : text
   const text = input.text === undefined ? before.text : back(before.text, tidy(input.text))
@@ -432,8 +435,14 @@ export async function check(
       )
   }
   const toEntries = async (given: unknown, at: string, to: Pick<Field, 'name' | 'to' | 'many'>) => {
-    next.links = await checkLinks(db, person, to, given, { had: before.links, self: entry.id }, message =>
-      wrong('invalid_value', at, message),
+    next.links = await checkLinks(
+      db,
+      person,
+      to,
+      given,
+      { had: before.links, self: entry.id },
+      message => wrong('invalid_value', at, message),
+      look,
     )
     // Only what was sent counts, since what it links to that this person can't see stays without being sent.
     if (new Set([given ?? []].flat()).size > mostInLog.links)
@@ -447,7 +456,14 @@ export async function check(
     if (input.links) wrong('unknown_name', 'links', 'Only a note can link to other entries.')
     if ('value' in input && field.kind === 'link') await toEntries(input.value, 'value', field)
     else if ('value' in input && field.kind === 'file')
-      next.files = await checkFiles(db, person, field, input.value, message => wrong('invalid_value', 'value', message))
+      next.files = await checkFiles(
+        db,
+        person,
+        field,
+        input.value,
+        message => wrong('invalid_value', 'value', message),
+        look.files,
+      )
     else if ('value' in input) {
       const value = isEmpty(input.value) ? undefined : checkOne(field, input.value, zone, before.value)
       if (!isEmpty(input.value) && value === undefined)
@@ -459,14 +475,14 @@ export async function check(
   if (problems.length) throw new Refused(...(problems as [Problem]))
   if (!field && (input.links || text !== before.text)) {
     // Links in the text count as well. Those that the text had before only stay when it still has them.
-    const inText = await linksInText(db, person, text, { had: before.links, self: entry.id })
+    const inText = await linksInText(db, person, text, { had: before.links, self: entry.id }, look)
     const were = entriesIn(before.text)
     const apart = input.links ? next.links : before.links.filter(each => !were.includes(each))
     const links = [...new Set([...apart, ...inText])]
     const isSame = links.length === before.links.length && links.every(each => before.links.includes(each))
     next.links = isSame ? before.links : links
   }
-  if (!field && text !== before.text) next.files = await filesInText(db, person, text)
+  if (!field && text !== before.text) next.files = await filesInText(db, person, text, look.files)
   if (input.translations) next.translations = translate(input.translations, next, tidy, back, person)
   return next
 }

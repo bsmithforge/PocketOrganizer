@@ -91,6 +91,7 @@ function typeOf(person: Person, type: Plan['types'][number]): ImportType {
     unknown: [...type.unknown].map(([name, each]) => ({ name, ...each })),
     canAdd: can(person.access, 'types'),
     ...(type.folder?.suggested ? { suggested: type.folder.suggested } : {}),
+    ...(type.folder?.past ? { past: type.folder.past } : {}),
   }
 }
 

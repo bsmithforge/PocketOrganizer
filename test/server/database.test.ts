@@ -37,6 +37,10 @@ const put = (db: Database, name: string, value: unknown = {}) =>
 async function goBack(db: Database, tables: (keyof Tables)[], names: string[]) {
   // The home screens, the settings, the languages, the translations, sending, the calendar and boards came after
   // history, so they go first.
+  if (names.includes('0025-log-once')) {
+    await db.schema.dropIndex('log_once').execute()
+    await db.schema.createIndex('log_once').on('log').columns(['brand_id', 'once']).unique().execute()
+  }
   if (names.includes('0024-collections'))
     for (const table of ['collection_files', 'collections'] as const) await db.schema.dropTable(table).execute()
   if (names.includes('0023-writers'))
@@ -96,6 +100,7 @@ const ofHome = [
   '0022-language-files',
   '0023-writers',
   '0024-collections',
+  '0025-log-once',
 ]
 /** Sets up an install on a database from before the settings, which the code of today can't read without their columns. */
 async function setUpOld(db: Database) {
@@ -297,6 +302,8 @@ onBothEngines('an install from before names were spelled the American way', db =
       .insertInto('activity')
       .values(done.map(action => ({ id: action, brand_id, user_id, action, details: '{}', at: '2026-12-02' })))
       .execute()
+    await db().schema.dropIndex('log_once').execute()
+    await db().schema.createIndex('log_once').on('log').columns(['brand_id', 'once']).unique().execute()
     for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
@@ -313,6 +320,7 @@ onBothEngines('an install from before names were spelled the American way', db =
         '0022-language-files',
         '0023-writers',
         '0024-collections',
+        '0025-log-once',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

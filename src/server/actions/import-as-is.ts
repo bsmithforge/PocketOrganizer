@@ -21,6 +21,7 @@ import { nameEntries, readMany } from '../data/entries.ts'
 import { filesWithHashes } from '../data/files.ts'
 import { newId } from '../data/ids.ts'
 import { inMain } from '../data/languages.ts'
+import { listChannels } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FolderShape } from '../markdown/folder.ts'
 import { versionOf } from '../markdown/shape.ts'
@@ -110,8 +111,15 @@ export async function folderParts(
       ...(collection ? { collection: collection.id } : {}),
     },
   }
-  if (into) type.here = into
-  else {
+  if (into) {
+    type.here = into
+    // Files as they are never say where their entries were sent, so someone who may send is asked.
+    if (into.channels.length && can(person.access, 'send')) {
+      const theirs = new Set(into.channels.map(each => each.id))
+      const channels = (await listChannels(db, brand.id)).filter(each => theirs.has(each.id) && !each.removed)
+      if (channels.length) type.folder!.past = channels.map(({ id, name }) => ({ id, name }))
+    }
+  } else {
     const input = folder.input!
     type.called = { name: input.name, plural: input.plural }
     if (!can(person.access, 'types'))

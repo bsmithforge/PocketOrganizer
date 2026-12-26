@@ -490,6 +490,12 @@ export const importPreview = named<ImportPreview>()(
           suggested: importSuggested
             .optional()
             .describe('For a type suggested from a folder brought as it is: where each field comes from'),
+          past: z
+            .array(z.strictObject({ id, name: text }))
+            .optional()
+            .describe(
+              'For a folder brought into a type that sends, to someone who may send: its channels, to say where its new entries were sent before',
+            ),
         }),
       ),
     ),

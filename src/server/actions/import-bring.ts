@@ -30,7 +30,8 @@ import { type Checked, checkFile } from './file-check.ts'
 import type { Undo } from './file-steps.ts'
 import { letGo } from './held.ts'
 import { keepFolders } from './import-as-is.ts'
-import { addMany } from './import-many.ts'
+import { addMany, addNotes } from './import-many.ts'
+import { sayPast } from './import-past.ts'
 import { asRead, type Plan, type PlannedEntry, planImport, zipTypeOf } from './import-plan.ts'
 import { describedIn, type TypeFile } from './import-read.ts'
 import { inputOf, type PlannedType } from './import-types.ts'
@@ -120,6 +121,14 @@ export function checkChoices(person: Person, plan: Plan, choices: ImportChoices)
     if (!files.has(path)) wrong('unknown_name', `keep.${path}`, 'There is no such clash.')
   for (const path of choices.trash ?? [])
     if (!plan.missing.some(each => each.path === path)) wrong('unknown_name', 'trash', `"${path}" isn't missing.`)
+  for (const [key, said] of Object.entries(choices.past ?? {})) {
+    const asks = plan.types.find(each => each.key === key)?.folder?.past
+    if (!asks) wrong('unknown_name', `past.${key}`, 'Nothing is asked about where these were sent.')
+    else
+      for (const channel of Object.keys(said))
+        if (!asks.some(each => each.id === channel))
+          wrong('unknown_name', `past.${key}.${channel}`, 'There is no such channel.')
+  }
   for (const [key, shape] of Object.entries(choices.shape ?? {})) {
     const type = plan.types.find(each => each.key === key)
     const suggested = type?.folder?.suggested
@@ -393,6 +402,8 @@ async function bring(
     undo.added.push(...ids)
   }
   await addPointers(db, brand, many.pointers, me.id)
+  const typesOf = new Map(coming.map(each => [each.id, stored(each.type).id]))
+  await addNotes(db, me, many.notes, entry => typesOf.get(entry)!)
   for (const entry of coming) {
     if (entry.is === 'same' || (entry.is === 'added' && !slow.has(entry))) continue
     const sides: Undo['sides'] = []
@@ -429,6 +440,14 @@ async function bring(
   const folders = await keepFolders(db, me, plan, coming, stored, apart)
   undo.collections.push(...folders.made)
   undo.folders.push(...folders.changed)
+  await sayPast(
+    tools,
+    me,
+    plan,
+    choices,
+    coming.filter(each => each.is === 'added'),
+    stored,
+  )
   for (const path of choices.trash ?? []) {
     const { id, type } = plan.missing.find(each => each.path === path)!
     await trash(tools, me, id)

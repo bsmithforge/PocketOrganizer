@@ -46,6 +46,8 @@ onBothEngines('an install from before channels', db => {
         .execute()
     }
     // The calendar, boards, downloads and the files of several languages came after, so they go first.
+    await db().schema.dropIndex('log_once').execute()
+    await db().schema.createIndex('log_once').on('log').columns(['brand_id', 'once']).unique().execute()
     for (const table of ['collection_files', 'collections'] as const) await db().schema.dropTable(table).execute()
     for (const table of ['log', 'sends'] as const) await db().schema.alterTable(table).dropColumn('writer').execute()
     await db().schema.alterTable('types').dropColumn('language_files').execute()
@@ -76,6 +78,7 @@ onBothEngines('an install from before channels', db => {
         '0022-language-files',
         '0023-writers',
         '0024-collections',
+        '0025-log-once',
       ])
       .execute()
     expect(await checkVersion(db())).toBe('old')

@@ -59,24 +59,25 @@ export interface Activity {
 
 export const record = (db: Database, activity: Activity) => recordAll(db, [activity])
 
-/** Several at once, in one query. */
+/** Several at once, a thousand to a query. */
 export async function recordAll(db: Database, all: Activity[]) {
-  if (!all.length) return
   const at = new Date().toISOString()
-  await db
-    .insertInto('activity')
-    .values(
-      all.map(({ action, brand, user, subject, details = {} }) => ({
-        id: newId(),
-        brand_id: brand ?? null,
-        user_id: user ?? null,
-        action,
-        subject: subject ?? null,
-        details: JSON.stringify(details),
-        at,
-      })),
-    )
-    .execute()
+  // A query can only take so many values.
+  for (let i = 0; i < all.length; i += 1000)
+    await db
+      .insertInto('activity')
+      .values(
+        all.slice(i, i + 1000).map(({ action, brand, user, subject, details = {} }) => ({
+          id: newId(),
+          brand_id: brand ?? null,
+          user_id: user ?? null,
+          action,
+          subject: subject ?? null,
+          details: JSON.stringify(details),
+          at,
+        })),
+      )
+      .execute()
 }
 
 /** What the record of something that happened lately says about it, such as the field a board was made with. */

@@ -79,6 +79,8 @@ export interface Sides {
   context: Context
   /** The entry is being brought in from the file, so the notes and sends in it keep who wrote them. */
   bringing?: boolean | undefined
+  /** Its notes are checked later, with what many entries look up at once. One that is refused then is read again. */
+  notesLater?: boolean | undefined
 }
 
 const isPointer = (kind: Kind) => kind === 'link' || kind === 'file'

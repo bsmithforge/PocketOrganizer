@@ -2,6 +2,7 @@
 
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { importPasts } from '../../shared/imports.ts'
 import { cancelImport, importCards as cardsOf, previewImport, sendImport } from '../actions/import.ts'
 import { bringIn } from '../actions/import-bring.ts'
 import { undoImport } from '../actions/import-undo.ts'
@@ -64,6 +65,12 @@ const choices = {
     .optional()
     .describe(
       "Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out",
+    ),
+  past: z
+    .record(z.string().max(100), z.record(z.string().max(100), z.enum(importPasts)))
+    .optional()
+    .describe(
+      'For each type that asks, by its key and then the ID of a channel: where its new entries were sent before. Not planned by default',
     ),
 }
 const choicesShape = z.strictObject(choices)

@@ -47,7 +47,16 @@ export interface ImportType {
   canAdd: boolean
   /** For a type suggested from a folder brought as it is: where each field comes from, and what else it found. */
   suggested?: ImportSuggested
+  /**
+   * For a folder brought into a type that sends: its channels, since the files don't say where their entries were sent.
+   * See ImportChoices' "past".
+   */
+  past?: { id: string; name: string }[]
 }
+
+/** What is said of where new entries were sent before, once for each channel: already sent, not planned, or not going. */
+export type ImportPast = 'sent' | 'not_planned' | 'not_going'
+export const importPasts: ImportPast[] = ['sent', 'not_planned', 'not_going']
 
 /** A type suggested from a folder brought as it is, which can be changed before it is made. See ImportShape. */
 export interface ImportSuggested {
@@ -143,6 +152,12 @@ export interface ImportChoices {
   shape?: Record<string, ImportShape>
   /** Whether languages that a folder's files are in and the place doesn't have are added. Otherwise their files stay out. */
   languages?: boolean
+  /**
+   * For each type that asks, by its key and then the ID of a channel: where its new entries were before. Already sent
+   * records a send at each entry's own day, or now, not going says it isn't going there, and not planned, the default,
+   * leaves it as a new entry is.
+   */
+  past?: Record<string, Record<string, ImportPast>>
 }
 
 /** What bringing it in did. */

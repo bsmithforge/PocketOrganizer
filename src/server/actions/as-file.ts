@@ -82,6 +82,8 @@ export interface FromZip {
   coming?: Set<string>
   /** For a file of a folder brought before: the file as it last matched its entry, which it is compared with. */
   kept?: { file: string; state: unknown }
+  /** Its notes are checked later, by the same rules, with what many new entries look up at once. */
+  notesLater?: boolean
 }
 
 /** Takes links to entries that aren't here yet out of what is checked, and a link field left with none out too. */
@@ -142,6 +144,7 @@ export function compareSide(
     base,
     context,
     bringing: zipped.bringing,
+    notesLater: zipped.notesLater,
   })
 }
 

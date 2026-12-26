@@ -240,8 +240,9 @@ export const readRecords = async (db: Database, brand: string, type: string, fie
       .execute(),
   )
 
-export async function addItems(db: Database, brand: string, items: NewItem[]): Promise<string[]> {
-  const rows = items.map(item => ({ ...item, id: newId() }))
+/** Their IDs can be given where their order matters before they are written, since an ID sorts by when it was made. */
+export async function addItems(db: Database, brand: string, items: NewItem[], ids?: string[]): Promise<string[]> {
+  const rows = items.map((item, i) => ({ ...item, id: ids?.[i] ?? newId() }))
   for (let i = 0; i < rows.length; i += 500) {
     const some = rows.slice(i, i + 500)
     await db

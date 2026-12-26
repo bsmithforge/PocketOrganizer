@@ -1,19 +1,21 @@
 // New entries of a zip, many at a time. Each file is read by the same reader as one file dropped on an entry, compared
-// with a blank entry kept in memory, and checked by the same rules as a change made on the page. A batch is then
-// written in the same few queries, however many entries it has. An entry that needs more than values and fields of its
-// own, such as a log, sends or a mistake to show, comes in one at a time instead, through step 1's rules, which say
-// the same about it. See import-bring.ts.
+// with a blank entry kept in memory, and checked by the same rules as a change made on the page, or as a note added to
+// its log. A batch is then written in the same few queries, however many entries it has. An entry that needs more than
+// values, fields of its own and its log, such as sends or a mistake to show, comes in one at a time instead, through
+// step 1's rules, which say the same about it. See import-bring.ts.
 
 import type { Linked } from '../../shared/entries.ts'
+import { Refused } from '../../shared/errors.ts'
 import { same } from '../../shared/same.ts'
 import { levelFor, type Person } from '../access.ts'
-import { recordAll } from '../data/activity.ts'
+import { type Activity, recordAll } from '../data/activity.ts'
 import { entriesNamed } from '../data/as-file.ts'
 import type { Database } from '../data/database.ts'
 import { nameEntries, type StoredEntry, type Writing } from '../data/entries.ts'
 import { type Content, contentOf } from '../data/history.ts'
 import { newId } from '../data/ids.ts'
 import { type InLanguage, inMain, keyFor, mainLanguage } from '../data/languages.ts'
+import { addItems, type NewItem as Item, type Saying } from '../data/log.ts'
 import { addEntries, addFirstRevisions, addLanguage, blankEntry, type NewEntry } from '../data/many.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FileParts } from '../markdown/form.ts'
@@ -26,6 +28,7 @@ import { valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
 import { asRead, type Plan, type PlannedEntry, type PlannedFile, zipTypeOf } from './import-plan.ts'
 import type { PlannedType } from './import-types.ts'
+import { check as checkSaying, findField, type SayingInput } from './log.ts'
 
 const batch = 500
 /** The most IDs one lookup asks for. */
@@ -70,6 +73,7 @@ export async function addMany(
   const byName = new Map([...coming.values()].map(each => [each.name, each.id]))
   const added: string[] = []
   const pointers: Written[] = []
+  const notes: Note[] = []
   const slow: PlannedEntry[] = []
   for (let i = 0; i < fresh.length; i += batch) {
     const some = fresh.slice(i, i + batch)
@@ -109,17 +113,41 @@ export async function addMany(
         details: { type: stored(entry.type).id },
       })),
     )
-    for (const { entry, sides } of ready) {
+    for (const { entry, sides, items } of ready) {
       added.push(entry.id)
       for (const { at, writing } of sides) pointers.push({ id: entry.id, at, writing })
+      notes.push(...items)
     }
   }
-  return { added, pointers, slow }
+  return { added, pointers, notes, slow }
+}
+
+/**
+ * Adds the logs of new entries, once every entry is there, since a note may link to any of them. Each item says it was
+ * added, as the log's own save says.
+ */
+export async function addNotes(db: Database, me: Person, notes: Note[], typeOf: (entry: string) => string) {
+  const brand = me.brand.id
+  const made = await addItems(
+    db,
+    brand,
+    notes,
+    notes.map(each => each.id),
+  )
+  const told: Activity[] = made.map((item, i) => ({
+    action: 'log_added',
+    brand,
+    user: me.id,
+    subject: notes[i]!.entry,
+    details: { type: typeOf(notes[i]!.entry), item },
+  }))
+  await recordAll(db, told)
 }
 
 interface Ready {
   entry: PlannedEntry
   sides: (NewEntry & { at: InLanguage; before?: Content })[]
+  items: Note[]
 }
 
 /** Reads and checks a batch in memory. Gives what each entry that needs nothing more would write, by its ID. */
@@ -146,6 +174,7 @@ async function readBatch(
         bringing: true,
         as: { id: entry.zipId, type: zipTypeOf(entry.type) },
         ...asRead(entry.type, file),
+        notesLater: true,
       }
       const parts = partsOf(type, me, file.text, zipped)
       const first = { file, parts, zipped, code: parts.said.language?.text ?? type.language, grouped: false }
@@ -182,7 +211,14 @@ async function readBatch(
   }
 
   // Each language of each entry compared with a blank one, in memory.
-  type Compared = { read: Read; i: number; side: Side; values: Record<string, unknown>; extra: ExtraInput[] }
+  type Compared = {
+    read: Read
+    i: number
+    side: Side
+    values: Record<string, unknown>
+    extra: ExtraInput[]
+    adds: Adding[]
+  }
   const compared: Compared[] = []
   const slow = new Set<string>()
   const sideOf = (read: Read, i: number, entry: StoredEntry, at: InLanguage) => ({
@@ -209,26 +245,27 @@ async function readBatch(
         const result = await compareSide(db, me, side, parts, undefined, known, zipped)
         const steps = result.planned.flatMap(each => each.steps)
         const isPlainStep = (step: (typeof steps)[number]) =>
-          'value' in step || ('extra' in step && !('translation' in step) && i === 0)
+          'value' in step || (('add' in step || ('extra' in step && !('translation' in step))) && i === 0)
         if (result.mistakes.length || result.planned.some(each => each.change.clash) || !steps.every(isPlainStep)) {
           slow.add(read.entry.id)
           continue
         }
         const { values, extra } = valuesIn(steps.map(each => [each, undefined] as const))
+        const adds = steps.flatMap(each => ('add' in each ? [each.add] : []))
         for (const each of result.unknown) {
           if (unknown(read.entry.type, each.name) !== 'keep') continue
           if (!each.extra || i > 0) slow.add(read.entry.id)
           else extra.push(each.extra)
         }
-        compared.push({ read, i, side, values, extra })
+        compared.push({ read, i, side, values, extra, adds })
       }
     }
   }
 
   // What the checks look up, once for the whole batch: every ID in the values, and perhaps more, asked for at once.
   const noted = { entries: new Set<string>(), files: new Set<string>() }
-  for (const { values, extra } of compared)
-    for (const id of idsIn(values, extra)) {
+  for (const { values, extra, adds } of compared)
+    for (const id of idsIn(values, extra, adds)) {
       noted.entries.add(id)
       noted.files.add(id)
     }
@@ -257,7 +294,7 @@ async function readBatch(
 
   // Then the same checks again, with what they look up. The first language first, since the others start from it.
   const ready = new Map<string, Ready>()
-  for (const { read, i, side, values, extra } of compared) {
+  for (const { read, i, side, values, extra, adds } of compared) {
     const id = read.entry.id
     if (slow.has(id)) continue
     const at = side.opened.at
@@ -267,12 +304,18 @@ async function readBatch(
     missed = false
     const { change, problems } = await checkValues(db, me, read.type, { values, extra }, before, at, { look })
     const writing: Writing = { ...change, key: read.entry.key, keyFollows: false }
-    if (problems.length || missed || change.extra.some(each => each.running) || !isOwn(writing, before, at)) {
+    if (problems.length || missed || !isOwn(writing, before, at)) {
       slow.add(id)
       continue
     }
-    if (i === 0) ready.set(id, { entry: read.entry, sides: [{ id, at, writing }] })
-    else if (isWritten(writing, before, at)) {
+    if (i === 0) {
+      const items = await itemsOf(db, me, read.type, { ...before, extra: writing.extra }, adds, { now, look })
+      if (!items || missed) {
+        slow.add(id)
+        continue
+      }
+      ready.set(id, { entry: read.entry, sides: [{ id, at, writing: withNewest(writing, items) }], items })
+    } else if (isWritten(writing, before, at)) {
       const [part, was] = partIn(read.type, before, at)
       ready.get(id)!.sides.push({ id, at, writing, before: contentOf(was, part.fields) })
     }
@@ -282,8 +325,9 @@ async function readBatch(
 }
 
 /**
- * Whether a file says nothing that only reading it back one at a time can deal with, such as a log, what was sent or
- * which entry it is for. Anything else, or anything wrong, is left to those rules, which also say what it is.
+ * Whether a file says nothing that only reading it back one at a time can deal with, such as what was sent, a log in
+ * another language than the first, or which entry it is for. Anything else, or anything wrong, is left to those rules,
+ * which also say what it is.
  */
 function isPlain(
   type: StoredType,
@@ -293,7 +337,8 @@ function isPlain(
   i: number,
 ) {
   const { said } = parts
-  if (parts.problems.length || parts.log || parts.releases) return false
+  // Only the first language's file has a log.
+  if (parts.problems.length || (parts.log && i > 0) || parts.releases) return false
   if (grouped) return true
   if (said.type && said.type.text !== type.key && said.type.text !== zipTypeOf(entry.type)) return false
   if (said.id && said.id.text !== entry.id && said.id.text !== entry.zipId) return false
@@ -348,5 +393,67 @@ const isWritten = (writing: Writing, before: StoredEntry, at: InLanguage) =>
  * Every ID that checking these values could look up, and perhaps more, found without reading any text. A check that
  * asks for one that isn't among them sends its entry to the rules for one file instead.
  */
-const idsIn = (values: Record<string, unknown>, extra: ExtraInput[]) =>
-  JSON.stringify([values, extra.map(each => each.value)]).match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g) ?? []
+const idsIn = (values: Record<string, unknown>, extra: ExtraInput[], adds: Adding[]) =>
+  JSON.stringify([values, extra.map(each => each.value), adds]).match(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g) ??
+  []
+
+type Adding = SayingInput & { field?: string | undefined }
+/** An item of a log, with the ID it will have. */
+type Note = Item & { id: string }
+
+/**
+ * What a file adds to a new entry's log, each checked as the log's own save checks it, in the order the log keeps them.
+ * Nothing when one is refused, so that its entry comes in alone and the log's rules say why.
+ */
+async function itemsOf(
+  db: Database,
+  me: Person,
+  type: StoredType,
+  entry: StoredEntry,
+  adds: Adding[],
+  { now, look }: { now: string; look: LookUp },
+): Promise<Note[] | undefined> {
+  const items: Note[] = []
+  // A file lists the log newest first, and the log puts what was added later first among those at the same moment.
+  for (const { field: name, ...input } of adds.toReversed())
+    try {
+      const field = name === undefined ? undefined : findField(type, entry, name)
+      if (field && !field.running) return undefined
+      const start: Saying = { at: now, day: null, text: '', links: [], files: [] }
+      const said = await checkSaying(db, me, { entry, field, now }, input, start, look)
+      items.push({ ...said, id: newId(), entry: entry.id, field, by: me.id, on: now, writer: input.writer })
+    } catch (error) {
+      if (error instanceof Refused) return undefined
+      throw error
+    }
+  return items
+}
+
+/**
+ * What the entry shows of each field that keeps a log: its newest value, as the log orders them, by when each was and
+ * then by when it was added. The same as the log's own save works out once its items are written.
+ */
+function withNewest(writing: Writing, items: Note[]): Writing {
+  const shared = { ...writing.shared }
+  let extra = writing.extra
+  const links = { ...writing.links }
+  const files = { ...writing.files }
+  for (const [field, theirs] of Map.groupBy(
+    items.filter(each => each.field),
+    each => each.field!.id,
+  )) {
+    const newest = theirs.reduce((a, b) => (b.at > a.at || (b.at === a.at && b.id > a.id) ? b : a))
+    const { value, links: to, files: has } = newest
+    const isExtra = extra.some(each => each.id === field)
+    if (value === undefined || isExtra) delete shared[field]
+    else shared[field] = value
+    extra = extra.map(each => {
+      if (each.id !== field) return each
+      const { value: _, ...rest } = each
+      return value === undefined ? rest : { ...rest, value }
+    })
+    links[field] = to
+    files[field] = has
+  }
+  return { ...writing, shared, extra, links, files }
+}
