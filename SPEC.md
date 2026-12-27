@@ -230,6 +230,8 @@ Where a date ends, as the type's dates pair them, begins at its start when it is
 
 Fields have a permanent internal ID, so renaming one never loses data. Removing a field hides it and keeps its values until someone deletes them for good. Changing a field's kind shows which entries won't convert before anything is saved.
 
+A type keeps one history of its changes, shown for each field, and one change can be put back at a time, with Undo. A change of kind keeps the values it changed with it, so putting it back gives them back too, except on entries changed since. Planned in phase 3: [docs/phase-3-history.md](docs/phase-3-history.md) says how it works.
+
 ### Starter templates
 
 Most types start from Blank: name it, add fields, done. A few templates save time on common ones. Using one creates an ordinary type that you can change or delete like any other.
@@ -1179,7 +1181,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 
 **Phase 2: dates, sending, and each entry as one thing.** Finished on 24 December 2026. The plan is in [docs/phase-2.md](docs/phase-2.md). Languages and translations, channels, the grid, sends and holds, and a light calendar. Then each entry becomes one thing, with its card and its page (section 9), what people do often takes fewer steps, and a list can be a board, where cards move through the options of a choice field. Boards are checked on a phone, by keyboard and with a screen reader, like the rest, before the phase ends.
 
-**Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
+**Phase 3: Markdown collections.** The plan is in [docs/phase-3.md](docs/phase-3.md). One entry as a Markdown file, then export and import with preview and suggested types, then a history of each type's changes, then collections: a type or a view managed as its folder of files, with the guide for AI agents, then keeping a collection in step with a folder on the server. It ends when someone feels they are managing their collection of Markdown things. Each part is planned from its journeys, and checked against "Ease of use" in section 9, like everything from phase 2 on. An entry goes out as a file from its own page and comes back by dropping it there, and an import's preview shows the cards of what it will make.
 
 **Phase 4: connections and running anywhere.** The plan is in [docs/phase-4.md](docs/phase-4.md). Running on your own computer with no hosting, in a window of its own, and the same desktop app keeping a folder there in step with a collection on a remote server. Then calendar links, API tokens and reference, webhooks, and channels read by a website. It ends with a demo with sample data (section 14), which is the first journey of someone who has never seen the app.
 
@@ -1255,6 +1257,7 @@ Field values are stored as JSON keyed by the field's permanent ID. That lets use
 | The clock of plans and sends (24 December 2026) | Plans and sends go by the place's clock, so that one moment reads the same in the grid, the dialog and the story. For someone whose own clock is another, they name the place's zone, such as "Paris time". The spec said "shown in your time zone" before, and the dialog of a channel showed both clocks without saying which |
 | Notices (24 December 2026) | A new notice takes the place of the one shown, so that Undo, and Ctrl or Cmd and Z, are always about the last thing done. A notice waited for the one shown before, so right after a plan, Undo took back the plan instead of the send |
 | A file's details (24 December 2026) | Name only the entries someone can see that use it, and count only those. They said "It is also used somewhere you can't see", which reveals that something hidden exists. Everyone who uses a file sees a change to its name or description, as its details say |
+| A type's history (26 December 2026) | A type keeps one list of its changes, shown for each field, and one change can be put back at a time, with Undo. A change of kind keeps its values with it, instead of in a removed field called "(before)", so putting it back gives back both. Asked for by the maintainer, in phase 3, after a "Category (before)" field brought back on 25 December 2026 couldn't be told apart from Category. The details in [docs/phase-3-history.md](docs/phase-3-history.md) are suggestions until the maintainer agrees |
 | License | MIT |
 
 ### Open
