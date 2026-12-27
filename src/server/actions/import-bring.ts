@@ -42,7 +42,7 @@ import { trash } from './trash.ts'
 import { editType, makeType, saveType } from './types.ts'
 import { makeView } from './views.ts'
 
-const changed = () =>
+export const changed = () =>
   new Refused({ code: 'changed', message: 'This changed since it was looked at. Look at what it would do again.' })
 
 /** Reads a zip for one place at a time. */

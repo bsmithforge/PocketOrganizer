@@ -147,36 +147,63 @@ export async function writeRelease(
   db: Database,
   brand: string,
   entry: string,
-  { language, channel, going, planned, hold, text, marker }: Omit<Release, 'changed'>,
+  release: Omit<Release, 'changed'>,
   by: string,
 ) {
-  const values = {
-    going: going ? 1 : 0,
-    planned_on: planned?.day ?? null,
-    planned_at: planned?.at ?? null,
-    hold: hold ? 1 : 0,
-    text,
-    marker: marker + 1,
-    changed_by: by,
-    changed_at: new Date().toISOString(),
-  }
-  if (marker === 0) {
-    const added = await db
-      .insertInto('releases')
-      .values({ brand_id: brand, entry_id: entry, language, channel_id: channel, ...values })
-      .onConflict(conflict => conflict.columns(['entry_id', 'language', 'channel_id']).doNothing())
-      .executeTakeFirst()
-    return (added.numInsertedOrUpdatedRows ?? 0n) > 0n
-  }
+  const { language, channel, marker } = release
+  if (marker === 0) return (await addReleases(db, brand, [{ ...release, entry }], by)) === 1
   const { numUpdatedRows } = await db
     .updateTable('releases')
-    .set(values)
+    .set(columnsOf(release, by, new Date().toISOString()))
     .where('entry_id', '=', entry)
     .where('language', '=', language)
     .where('channel_id', '=', channel)
     .where('marker', '=', marker)
     .executeTakeFirst()
   return numUpdatedRows > 0n
+}
+
+const columnsOf = ({ going, planned, hold, text, marker }: Omit<Release, 'changed'>, by: string, at: string) => ({
+  going: going ? 1 : 0,
+  planned_on: planned?.day ?? null,
+  planned_at: planned?.at ?? null,
+  hold: hold ? 1 : 0,
+  text,
+  marker: marker + 1,
+  changed_by: by,
+  changed_at: at,
+})
+
+/**
+ * Stores releases that nobody had changed yet, of any entries, a few hundred to a query. Gives how many were added:
+ * one that someone else added first stays as it is.
+ */
+export async function addReleases(
+  db: Database,
+  brand: string,
+  releases: (Omit<Release, 'changed'> & { entry: string })[],
+  by: string,
+) {
+  const at = new Date().toISOString()
+  let added = 0
+  for (let i = 0; i < releases.length; i += 500) {
+    const rows = await db
+      .insertInto('releases')
+      .values(
+        releases.slice(i, i + 500).map(({ entry, ...release }) => ({
+          brand_id: brand,
+          entry_id: entry,
+          language: release.language,
+          channel_id: release.channel,
+          ...columnsOf(release, by, at),
+        })),
+      )
+      .onConflict(conflict => conflict.columns(['entry_id', 'language', 'channel_id']).doNothing())
+      .returning('entry_id')
+      .execute()
+    added += rows.length
+  }
+  return added
 }
 
 /** A cell to plan, of any entry, with its language as a key. */

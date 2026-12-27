@@ -14,8 +14,12 @@ export interface ImportCard {
   is: ImportIs
   /** The key in the zip of the type it is in. See ImportType. */
   type: string
-  /** The entry here, for one that is changed, the same or missing. */
+  /**
+   * The entry here, for one that is changed, the same or missing. One that someone can't see any more, or that went,
+   * is a card that can't be read, since it changed, and a missing one isn't listed.
+   */
   entry?: string
+  /** For one that is here, its name as it is now, as its card is. */
   title: string
   /** Its values that lists show, by the keys of their fields, as the API gives them. Only for one that is added. */
   values?: Record<string, unknown>

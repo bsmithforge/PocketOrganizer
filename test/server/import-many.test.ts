@@ -8,7 +8,7 @@ import { connect, update } from '../../src/server/data/database.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
 import { type Browser, setUpInstall } from './browser.ts'
 import { Counting } from './counting.ts'
-import { onBothEngines } from './engines.ts'
+import { mostValuesInOneQuery, onBothEngines } from './engines.ts'
 import { upload } from './file-tools.ts'
 import { dropped, zipOf } from './folder-tools.ts'
 import { brought, emptyInstall, exported, sent } from './import-tools.ts'
@@ -109,15 +109,18 @@ onBothEngines('new entries many at a time', db => {
   const search = async (who: Browser, text: string) =>
     (await who.ask('GET', `/search?text=${text}`)).json.items.map((each: { title: string }) => each.title)
 
-  test('a folder of 1,000 files is found again when it is brought into its type', async () => {
+  test('a folder of 2,500 files is found again when it is brought into its type, a thousand at a time', async () => {
     const place = await setUpInstall(db())
     const { owner } = place
-    const zip = await zipOf(notes(1000), 'notes')
-    expect((await brought(owner, await dropped(place, owner, zip))).added).toBe(1000)
+    const zip = await zipOf(notes(2500), 'notes')
+    expect((await brought(owner, await dropped(place, owner, zip))).added).toBe(2500)
     const [type] = (await owner.ask('GET', '/types')).json.items
+    mostValuesInOneQuery()
     const again = await dropped(place, owner, zip, type.id)
-    expect([again.counts.same, again.counts.added]).toEqual([1000, 0])
-  }, 60_000)
+    expect([again.counts.same, again.counts.added]).toEqual([2500, 0])
+    // A query that took a value for each would be refused by SQLite past about 32,000 of them.
+    expect(mostValuesInOneQuery()).toBeLessThan(2500)
+  }, 120_000)
 
   test('are written as one save writes each', async () => {
     const place = await setUpInstall(db())

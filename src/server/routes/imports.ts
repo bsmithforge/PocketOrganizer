@@ -95,10 +95,14 @@ export function importRoutes(tools: Tools) {
     )
     .get(
       '/imports/:id/cards',
-      about('bring', 'The cards of the last preview of a zip you sent, 50 at a time.', {
-        query: cardsQuery,
-        gives: importCards,
-      }),
+      about(
+        'bring',
+        'The cards of the last preview of a zip you sent, 50 at a time, with each entry here as it is now.',
+        {
+          query: cardsQuery,
+          gives: importCards,
+        },
+      ),
       async c => c.json(await cardsOf(tools, c.get('person'), c.req.param('id'), readQuery(c, cardsQuery).after)),
     )
     .post(

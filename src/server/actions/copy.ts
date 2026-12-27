@@ -97,10 +97,12 @@ const atIn = (type: StoredType, code: string, languages: string[]): InLanguage =
 
 /**
  * What entries that went out link to said: their title and shared fields, in the same language where
- * they have it. Links of their own aren't followed. One whose type shares nothing is only its ID.
+ * they have it, with the files of those fields. Links of their own aren't followed. One whose type shares nothing is
+ * only its ID.
  */
 async function linkedIn(db: Database, person: Person, ids: string[], code: string) {
-  if (!ids.length) return { linked: [], files: [] }
+  const said = new Map<string, { entry: CopiedEntry; files: string[] }>()
+  if (!ids.length) return said
   const brand = person.brand.id
   const types = await listTypes(db, brand)
   const typeOf = (entry: StoredEntry) => types.find(each => each.id === entry.type)!
@@ -115,51 +117,69 @@ async function linkedIn(db: Database, person: Person, ids: string[], code: strin
     const ids = entries.map(entry => entry.id)
     for (const each of await readMany(db, brand, ids, true, at)) found.set(each.id, each)
   }
-  const files: string[] = []
-  const linked = ids.map((id): CopiedEntry => {
+  for (const id of ids) {
     const entry = found.get(id)
-    if (!entry) return { id, fields: [] }
-    const type = typeOf(entry)
-    const title = type.fields.find(each => each.title)
-    const shared = sharedIn(type, entry).filter(({ field }) => !field.title && field.kind !== 'link')
-    if (!title?.shared && !shared.length) return { id, fields: [] }
-    files.push(...filesOf(entry, shared))
-    return {
-      id,
-      type: type.id,
-      ...(title?.shared ? { title: entry.title } : {}),
-      fields: shared.map(({ field, value }) => copied(field, value)),
-    }
-  })
-  return { linked, files }
+    const type = entry && typeOf(entry)
+    const title = type?.fields.find(each => each.title)
+    const shared = entry ? sharedIn(type!, entry).filter(({ field }) => !field.title && field.kind !== 'link') : []
+    if (!entry || (!title?.shared && !shared.length)) said.set(id, { entry: { id, fields: [] }, files: [] })
+    else
+      said.set(id, {
+        entry: {
+          id,
+          type: type!.id,
+          ...(title?.shared ? { title: entry.title } : {}),
+          fields: shared.map(({ field, value }) => copied(field, value)),
+        },
+        files: filesOf(entry, shared),
+      })
+  }
+  return said
 }
 
 /** An exact copy of what an entry sends in one language, and the files it has, to keep. */
-export async function copyOf(
+export const copyOf = async (
   db: Database,
   person: Person,
   type: StoredType,
   entry: Held,
   code: string,
   text: string | null,
-): Promise<{ copy: Copy; files: string[] }> {
-  const shared = sharedIn(type, entry)
-  const links = [
-    ...new Set(shared.filter(({ field }) => field.kind === 'link').flatMap(({ value }) => value as string[])),
-  ]
-  const { linked, files: theirs } = await linkedIn(db, person, links, code)
-  const described = await describeFiles(db, [...new Set([...filesOf(entry, shared), ...theirs])])
-  const copy: Copy = {
-    fields: shared.map(({ field, value }) => copied(field, value)),
-    ...(text ? { text } : {}),
-    linked,
-    files: described.map(({ translations, added: _, ...file }) => ({
-      ...file,
-      name: translated({ ...file, translations }, 'name', code),
-      description: translated({ ...file, translations }, 'description', code),
-    })),
-  }
-  return { copy, files: described.map(each => each.id) }
+): Promise<{ copy: Copy; files: string[] }> => (await copiesOf(db, person, type, [{ entry, code, text }]))[0]!
+
+/** The same for many entries of a type at once, in the same queries for each language. */
+export async function copiesOf(
+  db: Database,
+  person: Person,
+  type: StoredType,
+  asked: { entry: Held; code: string; text: string | null }[],
+): Promise<{ copy: Copy; files: string[] }[]> {
+  const shared = asked.map(each => sharedIn(type, each.entry))
+  const links = shared.map(fields => [
+    ...new Set(fields.filter(({ field }) => field.kind === 'link').flatMap(({ value }) => value as string[])),
+  ])
+  const linked = new Map<string, Awaited<ReturnType<typeof linkedIn>>>()
+  for (const [code, some] of Map.groupBy(asked.keys(), i => asked[i]!.code))
+    linked.set(code, await linkedIn(db, person, [...new Set(some.flatMap(i => links[i]!))], code))
+  const said = (i: number) => links[i]!.map(id => linked.get(asked[i]!.code)!.get(id)!)
+  const wanted = asked.map((each, i) => [
+    ...new Set([...filesOf(each.entry, shared[i]!), ...said(i).flatMap(one => one.files)]),
+  ])
+  const described = new Map((await describeFiles(db, wanted.flat())).map(each => [each.id, each]))
+  return asked.map(({ code, text }, i) => {
+    const files = wanted[i]!.flatMap(id => described.get(id) ?? [])
+    const copy: Copy = {
+      fields: shared[i]!.map(({ field, value }) => copied(field, value)),
+      ...(text ? { text } : {}),
+      linked: said(i).map(one => one.entry),
+      files: files.map(({ translations, added: _, ...file }) => ({
+        ...file,
+        name: translated({ ...file, translations }, 'name', code),
+        description: translated({ ...file, translations }, 'description', code),
+      })),
+    }
+    return { copy, files: files.map(each => each.id) }
+  })
 }
 
 /** What a cell would send now, to post by hand: the channel's own text, or the entry's shared texts. */

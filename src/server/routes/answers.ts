@@ -415,8 +415,12 @@ const importCard = named<ImportCard>()(
     path: text.describe('The path of its file in the zip, which stands for it in choices'),
     is: z.enum(['added', 'changed', 'same', 'missing', 'unreadable']),
     type: text.describe('The key in the zip of the type it is in'),
-    entry: id.optional().describe('The entry here, for one that is changed, the same or missing'),
-    title: text,
+    entry: id
+      .optional()
+      .describe(
+        "The entry here, for one that is changed, the same or missing. One you can't see any more is a card that can't be read, since it changed",
+      ),
+    title: text.describe('For one that is here, its name as it is now'),
     values: z.record(z.string(), value).optional().describe('Its values that lists show, for one that is added'),
     card: carded
       .optional()

@@ -3,14 +3,14 @@
 
 import { can } from '../../shared/access.ts'
 import type { ImportCard, ImportCards, ImportChoices, ImportPreview, ImportType } from '../../shared/imports.ts'
-import { levelFor, notFound, type Person } from '../access.ts'
+import { levelFor, notFound, type Person, seesEntry } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import { readMany } from '../data/entries.ts'
 import { listTypes } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { showMany } from './find.ts'
 import { heldWith, hold, letGo } from './held.ts'
-import { checkChoices, oneAtATime } from './import-bring.ts'
+import { changed, checkChoices, oneAtATime } from './import-bring.ts'
 import { type Plan, planImport } from './import-plan.ts'
 import { shortCard } from './search.ts'
 
@@ -89,17 +89,26 @@ export async function importCards(
   }
 }
 
-/** Gives each card of an entry that is here its card as it is now, a page at a time. */
+/**
+ * Gives each card of an entry that is here its name and card as they are now, a page at a time.
+ * Someone may have lost sight of an entry since the preview, or it may have gone to the trash or been deleted. Then
+ * nothing the preview learned from it is given again, and a missing one isn't listed, as if it weren't there.
+ */
 async function withCards(db: Database, person: Person, cards: ImportCard[]): Promise<ImportCard[]> {
   const ids = cards.flatMap(each => (each.entry ? [each.entry] : []))
   if (!ids.length) return cards
   const types = await listTypes(db, person.brand.id)
-  const shown = await showMany(db, person, types, await readMany(db, person.brand.id, ids, false))
-  const found = new Map(shown.map(each => [each.id, each]))
-  return cards.map(card => {
-    const entry = card.entry === undefined ? undefined : found.get(card.entry)
+  const seen = (await readMany(db, person.brand.id, ids, false)).filter(each =>
+    seesEntry(person, { type: each.type, trashed: each.trashed !== null }),
+  )
+  const found = new Map((await showMany(db, person, types, seen)).map(each => [each.id, each]))
+  return cards.flatMap((card): ImportCard[] => {
+    if (card.entry === undefined) return [card]
+    const entry = found.get(card.entry)
     const type = entry && types.find(each => each.id === entry.type)
-    return entry && type ? { ...card, card: shortCard(type, entry) } : card
+    if (entry && type) return [{ ...card, title: entry.title, card: shortCard(type, entry) }]
+    if (card.is === 'missing') return []
+    return [{ path: card.path, is: 'unreadable', type: card.type, title: card.path, mistakes: changed().problems }]
   })
 }
 

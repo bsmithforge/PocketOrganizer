@@ -11,8 +11,7 @@ import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import type { Plan, PlannedEntry } from './import-plan.ts'
 import type { PlannedType } from './import-types.ts'
-import { changeRelease } from './sending.ts'
-import { markSent } from './sends.ts'
+import { type PastCell, recordPast } from './sends-many.ts'
 
 /** The field that says when an entry is from: the first of its dates on the calendar, or else its first date. */
 const whenOf = (type: StoredType) =>
@@ -28,10 +27,7 @@ function sentAt(value: unknown, zone: string) {
   return at && Date.parse(at) < Date.now() ? at : undefined
 }
 
-/**
- * Records what was said, for the entries that are new, in each language a file gave them that the channel takes.
- * One entry at a time, as several sends are.
- */
+/** Records what was said, for the entries that are new, in each language a file gave them that the channel takes. */
 export async function sayPast(
   tools: Tools,
   me: Person,
@@ -41,6 +37,7 @@ export async function sayPast(
   stored: (type: PlannedType) => StoredType,
 ) {
   const channels = await listChannels(tools.db, me.brand.id)
+  const cells: PastCell[] = []
   for (const [key, said] of Object.entries(choices.past ?? {})) {
     const type = plan.types.find(each => each.key === key)!
     const chosen = Object.entries(said).filter(([, is]) => is !== 'not_planned')
@@ -59,11 +56,10 @@ export async function sayPast(
       const at = sentAt(days.get(entry.id), me.brand.timeZone)
       const languages = new Set(entry.files.map(each => each.where?.language ?? here.language))
       for (const language of languages)
-        for (const [id, is] of chosen) {
-          if (!takes(channels.find(each => each.id === id)!, language)) continue
-          if (is === 'sent') await markSent(tools, me, entry.id, language, id, { marker: 0, at, anyway: true })
-          else await changeRelease(tools, me, entry.id, language, id, { marker: 0, going: false })
-        }
+        for (const [channel, is] of chosen)
+          if (takes(channels.find(each => each.id === channel)!, language))
+            cells.push({ entry: entry.id, language, channel, is: is === 'sent' ? 'sent' : 'not_going', at })
     }
   }
+  await recordPast(tools.db, me, cells)
 }

@@ -94,6 +94,13 @@ const batch = 500
 const tooLong = () =>
   new Refused({ code: 'too_large', message: 'This takes too long to read. Bring in fewer files at once.' })
 
+/** Each of these entries by its name, asked a thousand at a time, since SQLite takes only so many values in one query. */
+async function namedInBatches(db: Database, brand: string, ids: string[]) {
+  const named: Linked[] = []
+  for (let i = 0; i < ids.length; i += 1000) named.push(...(await nameEntries(db, brand, ids.slice(i, i + 1000))))
+  return named
+}
+
 /** Reads what someone sent, and works out what bringing it in would do. */
 export async function planImport(
   tools: Pick<Tools, 'db' | 'held' | 'mostUpload'>,
@@ -157,13 +164,17 @@ export async function planImport(
     else if (entry.is === 'changed') await readChanged(db, person, entry, files, coming)
   }
   // Each entry that is here is called as it is here, also one that is the same or can't be read.
-  const named = await nameEntries(
-    db,
-    brand,
-    entries.filter(each => each.there).map(each => each.id),
+  const named = new Map(
+    (
+      await namedInBatches(
+        db,
+        brand,
+        entries.filter(each => each.there).map(each => each.id),
+      )
+    ).map(each => [each.id, each.title]),
   )
   for (const entry of entries) {
-    const title = named.find(each => each.id === entry.id)?.title
+    const title = named.get(entry.id)
     if (title !== undefined) entry.title = title
   }
   const fresh = entries.filter(each => each.is === 'added')
@@ -195,13 +206,17 @@ export async function planImport(
   if (ours) {
     const inZip = new Set(entries.map(each => each.id))
     const left = [...new Map([...bundle.given].map(([path, each]) => [each.id, path]))].filter(([id]) => !inZip.has(id))
-    const there = await nameEntries(
-      db,
-      brand,
-      left.map(([id]) => id),
+    const there = new Map(
+      (
+        await namedInBatches(
+          db,
+          brand,
+          left.map(([id]) => id),
+        )
+      ).map(each => [each.id, each]),
     )
     for (const [id, path] of left) {
-      const entry = there.find(each => each.id === id)
+      const entry = there.get(id)
       if (!entry || entry.trashed || levelFor(person, entry.type) !== 'edit') continue
       let type = types.find(each => each.here?.id === entry.type)
       if (!type) {

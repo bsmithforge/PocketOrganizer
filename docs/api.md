@@ -773,7 +773,7 @@ Sends a zip to bring in, if you may change entries of any type, or change types,
 
 #### `GET /imports/{id}/cards`
 
-The cards of the last preview of a zip you sent, 50 at a time.
+The cards of the last preview of a zip you sent, 50 at a time, with each entry here as it is now.
 
 - **For:** Those who may change entries of any type, or change types.
 - **After the question mark:**
@@ -1652,8 +1652,8 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `path`: text. The path of its file in the zip, which stands for it in choices.
 - `is`: one of `"added"`, `"changed"`, `"same"`, `"missing"`, `"unreadable"`.
 - `type`: text. The key in the zip of the type it is in.
-- `entry`: text, optional. The entry here, for one that is changed, the same or missing.
-- `title`: text.
+- `entry`: text, optional. The entry here, for one that is changed, the same or missing. One you can't see any more is a card that can't be read, since it changed.
+- `title`: text. For one that is here, its name as it is now.
 - `values`: an object with anything under each name, optional. Its values that lists show, for one that is added.
 - `card`: an object, optional. For one that is here, its card as it is now, with only summary fields and the first picture.
   - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
