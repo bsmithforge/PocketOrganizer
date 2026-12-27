@@ -217,12 +217,12 @@ test('labels: sent, sent twice, and changed since sent only after a shared field
   const { posts } = await setUp(page)
   const entry = await addEntry(page, posts, { name: 'Tide' })
   await markSent(page, entry.id)
-  await expect(cell(page, /^Blog: Sent (\d+ \w+|\w+ \d+)$/)).toBeVisible()
+  await expect(cell(page, /^Blog: Sent (\d+ \w+|\w+ \d+)(, \d{4})?$/)).toBeVisible()
 
   // A field that isn't shared changes nothing.
   await change(page, `/entries/${entry.id}`, { values: { secret: 'private note' } })
   await page.reload()
-  await expect(cell(page, /^Blog: Sent (\d+ \w+|\w+ \d+)$/)).toBeVisible()
+  await expect(cell(page, /^Blog: Sent (\d+ \w+|\w+ \d+)(, \d{4})?$/)).toBeVisible()
   await expect(cell(page, /Changed since sent/)).toHaveCount(0)
 
   await change(page, `/entries/${entry.id}`, { values: { name: 'Tide, new' } })
@@ -445,9 +445,10 @@ test.describe('someone in another time zone than the place', () => {
     // yesterday by the clock in New York, but the story goes by the place's clock, as the grid does.
     await page.clock.setFixedTime(new Date(`${day(0)}T03:00:00+01:00`))
     await page.goto(`/entries/${entry.id}`)
-    const sent = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
-      new Date(`${day(-2)}T00:00:00Z`),
-    )
+    // A day of another year says so. In New York it is still yesterday.
+    const year = day(-2).slice(0, 4) === day(-1).slice(0, 4) ? {} : { year: 'numeric' as const }
+    const style = { month: 'short', day: 'numeric', timeZone: 'UTC', ...year } as const
+    const sent = new Intl.DateTimeFormat('en-US', style).format(new Date(`${day(-2)}T00:00:00Z`))
     await expect(cell(page, `Blog: Sent ${sent}`)).toBeVisible()
     const story = page.getByRole('listitem').filter({ hasText: 'Sent to Blog' })
     await expect(story.locator('time')).toHaveText(sent)
