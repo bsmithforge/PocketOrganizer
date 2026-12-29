@@ -496,6 +496,31 @@ test('Tab goes into the small window of a link in the first item of a list, and 
   await expectSaved(page, id, '- [one](https://one.example.com)\n  - [two](https://two.example.com)')
 })
 
+test('a space typed in a note just before its editor has loaded stays', async ({ page }) => {
+  const { id } = await addEntry(page, await addType(page, post), { name: 'Winter' })
+  let arrive = () => {}
+  const wait = new Promise<void>(done => {
+    arrive = done
+  })
+  await page.route('**/assets/editor-*.js', async route => {
+    await wait
+    await route.continue()
+  })
+  await page.goto(`/entries/${id}`)
+  const note = page.getByRole('textbox', { name: 'Note', exact: true })
+  await note.click()
+  await page.keyboard.type('Met ')
+  const loaded = page.waitForResponse(/\/assets\/editor-/)
+  arrive()
+  await (await loaded).finished()
+  await page.waitForTimeout(300)
+  await page.keyboard.type('Mara')
+  await expect(note).toHaveAttribute('contenteditable', 'true')
+  await expect(note).toHaveText('Met Mara')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Met Mara' })).toBeVisible()
+})
+
 test('everything else works when the editor cannot be loaded', async ({ page }) => {
   const { id } = await addEntry(page, await addType(page, post), { name: 'Winter', body: 'Kept' })
   await page.route('**/assets/editor-*.js', route => route.abort())

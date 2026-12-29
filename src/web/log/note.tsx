@@ -1,4 +1,5 @@
-// Keep the first line editable while the formatting tools load. A composition stays in its original box.
+// Keep the first line editable while the formatting tools load. A composition stays in its original box, and so does a
+// space just typed, which the editor would leave out as the end of a text, until the next letter.
 
 import { type ComponentProps, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,7 @@ export function Note({ onStart, ...props }: ComponentProps<typeof Editor> & { on
     setFiles(all => [...all, ...given])
     props.onBusy?.(true)
   }
-  if (Write && !composing)
+  if (Write && !composing && (files.length || !/\s$/.test(props.value)))
     return <Write {...props} attributes={{ ...props.attributes, autoFocus: focused.current }} initialFiles={files} />
 
   return (
