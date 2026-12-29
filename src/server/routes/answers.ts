@@ -130,7 +130,12 @@ export const linked = named<Linked>()(
 )
 const last = named<Last>()(
   'Last',
-  z.strictObject({ at: when, by, count: count.describe('How many there are altogether') }),
+  z.strictObject({
+    at: when,
+    by,
+    writer: text.optional().describe('Who wrote it, as a file brought in from elsewhere names them'),
+    count: count.describe('How many there are altogether'),
+  }),
 )
 
 const file = {
@@ -666,12 +671,22 @@ const storyItem = named<StoryItem>()(
       now: id.nullable(),
     }),
     z.strictObject({
-      kind: z.enum(['plan', 'send']),
+      kind: z.literal('plan'),
       id,
       at: when,
       by,
       channel: text.describe('The name of the channel'),
       language: text,
+    }),
+    z.strictObject({
+      kind: z.literal('send'),
+      id,
+      at: when.describe('When it went out'),
+      by,
+      channel: text.describe('The name of the channel'),
+      language: text,
+      recorded: time.describe('When "by" wrote it down, which can be long after it went out'),
+      writer: text.optional().describe('Who sent it, as a file brought in from elsewhere names them'),
     }),
   ]),
 )

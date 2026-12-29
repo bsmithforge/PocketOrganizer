@@ -46,6 +46,8 @@ export interface Last {
   /** A moment, or only a day such as 2026-12-15. */
   at: string
   by: { id: string; name: string }
+  /** Who wrote it, as a file brought in from elsewhere names them. "by" is then whoever brought it in. */
+  writer?: string
   /** How many there are altogether. */
   count: number
 }

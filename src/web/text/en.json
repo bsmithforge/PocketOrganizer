@@ -772,6 +772,7 @@
     "yesterday": "Yesterday",
     "by": "· {{name}}",
     "byLater": "· {{name}} wrote it down on {{day}}",
+    "recordedLater": "· {{name}} recorded it on {{day}}",
     "channelIn": "{{channel}} in {{language}}",
     "added": "Added",
     "sent": "Sent to {{channel}}",

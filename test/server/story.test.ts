@@ -69,6 +69,27 @@ onBothEngines('the story', db => {
     expect(edit).toMatchObject({ fields: ['Vet'] })
   })
 
+  test('says when a send was recorded, and who sent or wrote what a file brought in', async () => {
+    const { owner, entry, blog } = await setUp()
+    const before = new Date().toISOString()
+    const cell = `/entries/${entry.id}/releases/en/${blog.id}`
+    const { marker } = (await owner.ask('GET', `/entries/${entry.id}/releases`)).json.releases[0]
+    const past = { marker, at: '2016-05-20T12:00:00.000Z', anyway: true }
+    expect((await owner.ask('POST', `${cell}/sends`, past)).status).toBe(201)
+    const sends = async () => (await story(owner, entry.id, 'kind=send')).items
+    const [, old] = await sends()
+    expect(old).toMatchObject({ kind: 'send', at: past.at, by: { name: 'Sam' }, recorded: expect.any(String) })
+    expect(old && 'recorded' in old && old.recorded >= before).toBe(true)
+    expect(old).not.toHaveProperty('writer')
+    const last = async () => (await owner.ask('GET', `/entries/${entry.id}`)).json.last
+    expect(Object.values(await last())).toEqual([expect.not.objectContaining({ writer: expect.anything() })])
+
+    // As bringing in a file that says so writes them.
+    for (const table of ['sends', 'log'] as const) await db().updateTable(table).set({ writer: 'Alex Kim' }).execute()
+    expect((await sends()).map(each => 'writer' in each && each.writer)).toEqual(['Alex Kim', 'Alex Kim'])
+    expect(Object.values(await last())).toEqual([expect.objectContaining({ writer: 'Alex Kim' })])
+  })
+
   test('says it was added when it was, though what is written soon after is part of adding it', async () => {
     const { owner } = await setUpInstall(db())
     const type = await makeType(owner, {

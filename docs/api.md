@@ -1802,6 +1802,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 
 - `at`: text. A moment, or only a day such as 2026-12-15.
 - `by`: [Person](#person).
+- `writer`: text, optional. Who wrote it, as a file brought in from elsewhere names them.
 - `count`: a whole number. How many there are altogether.
 
 ### LinkBack
@@ -2107,12 +2108,21 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `was`: text or null.
   - `now`: text or null.
 - Or:
-  - `kind`: one of `"plan"`, `"send"`.
+  - `kind`: `"plan"`.
   - `id`: text.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `by`: [Person](#person).
   - `channel`: text. The name of the channel.
   - `language`: text.
+- Or:
+  - `kind`: `"send"`.
+  - `id`: text.
+  - `at`: text. When it went out.
+  - `by`: [Person](#person).
+  - `channel`: text. The name of the channel.
+  - `language`: text.
+  - `recorded`: text. When "by" wrote it down, which can be long after it went out.
+  - `writer`: text, optional. Who sent it, as a file brought in from elsewhere names them.
 
 ### Test
 

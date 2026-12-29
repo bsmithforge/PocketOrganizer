@@ -157,6 +157,8 @@ async function sending(
         by: { id: each.added_by, name: each.name },
         channel: name(each.channel_id),
         language: codeOf(type, each.language),
+        recorded: each.added_at,
+        ...(each.writer ? { writer: each.writer } : {}),
       })
   }
   if (show('plan')) {

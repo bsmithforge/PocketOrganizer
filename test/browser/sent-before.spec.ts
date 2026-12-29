@@ -74,4 +74,9 @@ test('says who sent what a file says was sent', async ({ page }) => {
   await expect(first!.getByTitle(/^Brought in by Sam Lee, /)).toBeVisible()
   // One that whoever brings it recorded is theirs, as always.
   await expect(second!).toContainText('recorded by Sam Lee')
+  await page.keyboard.press('Escape')
+  // The story says the same, with the day it was written down when that is another. Nobody said it was noon.
+  const story = page.getByRole('region', { name: 'Story' })
+  await expect(story.getByText('Sent to Posts blog · Alex Kim, from a file')).toBeVisible()
+  await expect(story.getByText(/^Sent to Posts blog · Sam Lee recorded it on /)).toBeVisible()
 })

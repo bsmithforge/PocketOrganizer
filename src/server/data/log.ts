@@ -555,12 +555,14 @@ export async function lastOf(
     at: string
     by: string
     name: string
+    writer: string | null
     count: number | string
   }>`
     select numbered.entry as entry, numbered.field as field, numbered.at as at, numbered.by as by, users.name as name,
-      numbered.count as count
+      numbered.writer as writer, numbered.count as count
     from (
       select items.entry as entry, items.field as field, coalesce(log.day, log.at) as at, log.added_by as by,
+        log.writer as writer,
         row_number() over (partition by items.entry, items.field order by log.at desc, log.id desc) as place,
         count(*) over (partition by items.entry, items.field) as count
       from (${itemsOf(sql`in (${sql.join(entries)})`, seen)}) as items
@@ -569,9 +571,9 @@ export async function lastOf(
     ) as numbered
     inner join users on users.id = numbered.by
     where numbered.place = 1`.execute(db)
-  for (const { entry, field, at, by, name, count } of rows) {
+  for (const { entry, field, at, by, name, writer, count } of rows) {
     if (!found.has(entry)) found.set(entry, new Map())
-    found.get(entry)!.set(field, { at, by: { id: by, name }, count: Number(count) })
+    found.get(entry)!.set(field, { at, by: { id: by, name }, ...(writer ? { writer } : {}), count: Number(count) })
   }
   return found
 }

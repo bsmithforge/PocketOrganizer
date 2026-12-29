@@ -142,7 +142,8 @@ function FileThumb({ id }: { id: string }) {
 /** When a running field last got a value, in few letters. It leads to the others in the story. */
 export function Since({ last, onShow }: { last: Last; onShow?: (() => void) | undefined }) {
   const { t } = useTranslation()
-  const said = `${t('log.said', { time: formatWhen(last.at), name: last.by.name })}`
+  const name = last.writer ? t('fromFile.writer', { name: last.writer }) : last.by.name
+  const said = t('log.said', { time: formatWhen(last.at), name })
   const look = 'shrink-0 text-xs text-muted-foreground'
   if (!onShow)
     return (
