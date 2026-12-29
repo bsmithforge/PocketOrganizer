@@ -157,7 +157,7 @@ A folder taken as it is, such as this project's `docs`, becomes a new type and i
 
 A type keeps one list of its changes, shown for each field, and one change can be put back at a time, with Undo. A change of kind keeps the values it changed with the change, instead of in a removed field called "(before)", so that putting it back gives back both. [Its own page](phase-3-history.md) says how it works.
 
-The maintainer asked for it on 26 December 2026, in this phase, after a "Category (before)" field brought back by mistake couldn't be told apart from Category. It belongs with files because what a type says is what every file of it says. Its place, right after export and import, is the assistant's suggestion until the maintainer agrees.
+The maintainer asked for it on 26 December 2026, in this phase, after a "Category (before)" field brought back by mistake couldn't be told apart from Category. It belongs with files because what a type says is what every file of it says. It comes right after export and import, before collections, because it needs nothing from them. The maintainer agreed to that on 29 December 2026.
 
 **Done when** the journeys on [its page](phase-3-history.md#tests-and-journeys) pass, the maintainer's own first: Category changed from a choice to a number by mistake, and "one" back without a second field. No change of kind makes a "(before)" field, every put-back can be taken back exactly, on both engines, and 100,000 values stay within the aim on that page.
 
@@ -255,4 +255,4 @@ On 26 December 2026:
 
 | Question | Decision |
 |---|---|
-| Does a type keep a history of its changes? | Yes, in this phase: one list for the type, shown for each field, with one change put back at a time and Undo, and a change of kind keeping its values with it rather than in a "(before)" field. Asked for by the maintainer. How it works, on [its page](phase-3-history.md), is suggestions until the maintainer agrees |
+| Does a type keep a history of its changes? | Yes, in this phase: one list for the type, shown for each field, with one change put back at a time and Undo, and a change of kind keeping its values with it rather than in a "(before)" field. Asked for by the maintainer, who agreed to how it works, on [its page](phase-3-history.md), on 29 December 2026 |

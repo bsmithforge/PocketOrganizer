@@ -1,6 +1,6 @@
 # Phase 3: a history for each type
 
-How a type keeps its changes, and how one is put back, for building step 3 of [phase 3](phase-3.md). The maintainer asked for it on 26 December 2026, as "Why" says. How it works, from "Its shape" on, is the assistant's suggestion until the maintainer agrees, and the larger choices are listed at the end. Where something isn't said here, "Ease of use" in section 9 of [SPEC.md](../SPEC.md) decides.
+How a type keeps its changes, and how one is put back, for building step 3 of [phase 3](phase-3.md). The maintainer asked for it on 26 December 2026, as "Why" says. The assistant suggested how it works, from "Its shape" on, and the maintainer agreed on 29 December 2026, to the ten choices at the end too. Where something isn't said here, "Ease of use" in section 9 of [SPEC.md](../SPEC.md) decides.
 
 The step says when this is built and how we know it is done. This page says how it works and looks. Neither repeats the other.
 
@@ -149,7 +149,9 @@ As "Ease of use" asks, the clicks are counted to find a field's change and put i
 - **One action can save a type twice,** such as Make a board, so a group is one action, not one call of `saveType`, the one place where a type is written.
 - **Checks read values,** such as which options entries use, so whether a row can be put back is worked out once for each field, for the groups shown.
 
-## Choices waiting for the maintainer
+## Choices
+
+The maintainer agreed to what is recommended in each on 29 December 2026.
 
 1. **Where the step goes:** right after export and import, before collections. Recommended, as it needs nothing from them.
 2. **Where a field's History opens.** Point 1 of its shape says a field's "⋯", but a field's row in the builder has none. Either each saved field's row gets one, or History is a quiet link in its settings, beside Change kind, where someone who just changed the kind looks first. Recommended: in its settings, which adds nothing to the closed rows. The rough version tries both.
