@@ -62,7 +62,7 @@ releases:
     sent:
       - { at: `)
     expect(fr).toContain('by: Sam, link: https://blog.example/bonjour, note: Went }\n  Social:\n    going: false\n')
-    expect(sentAt).toMatch(/^2026-/)
+    expect(sentAt).toMatch(/^\d{4}-/)
 
     const before = [(await owner.ask('GET', `/entries/${post.id}`)).json, await world.gridOf(owner, post.id)]
     for (const [file, language] of [
@@ -119,7 +119,7 @@ releases:
       "What was sent can't be changed from a file. Change it where it goes, on the entry's page.",
     ])
     expect(await messages(fr.replace(/ {4}sent:\n.*\n/, ''))).toEqual([
-      expect.stringMatching(/^What was sent can't be taken out from a file\. Blog keeps its send of 2026-/),
+      expect.stringMatching(/^What was sent can't be taken out from a file\. Blog keeps its send of \d{4}-/),
     ])
     expect(await messages(fr.replace(/ {2}Blog:\n {4}sent:\n.*\n/, ''))).toEqual([
       "What was sent can't be taken out from a file. Blog keeps what went out.",
