@@ -1,13 +1,16 @@
 // Adding a type: from nothing, or from a starting point for something common.
 
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { FolderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { useTypes } from '../api.ts'
+import { useBringIn } from '../bring/start.tsx'
 import { Builder } from '../builder/builder.tsx'
 import { lookOf, type Place, startFrom } from '../builder/from-template.ts'
 import { type Template, templates } from '../builder/templates.ts'
+import { Button } from '../parts/button.tsx'
 import { ProblemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
@@ -45,6 +48,7 @@ export function NewType() {
             </li>
           ))}
         </ul>
+        <FromFolder />
       </Page>
     )
   return (
@@ -62,6 +66,23 @@ export function NewType() {
         <ProblemText error={error ?? noChannels} />
       )}
     </Page>
+  )
+}
+
+/** A folder someone already has becomes a type, with an entry for each of its files. */
+function FromFolder() {
+  const { t } = useTranslation()
+  const bring = useBringIn(undefined, 'new')
+  return (
+    <section {...panel('empty', 'gap-2 p-4')}>
+      <h2 className="font-medium">{t('bring.folderTitle')}</h2>
+      <p className="text-sm text-muted-foreground">{t('bring.folderHint')}</p>
+      <Button variant="outline" onClick={bring.choose}>
+        <FolderIcon data-icon="inline-start" />
+        {t('bring.folder')}
+      </Button>
+      {bring.dialog}
+    </section>
   )
 }
 

@@ -97,9 +97,14 @@ const bring = createRoute({
   getParentRoute: () => inside,
   path: '/bring/$id',
   component: BringScreen,
-  // The key of the type whose list they came to, and what they are called.
-  validateSearch: ({ type, name }: Record<string, unknown>): { type?: string; name?: string } => ({
+  // The key of the type whose list they came to, or where they were chosen without one, and what they are called.
+  validateSearch: ({
+    type,
+    name,
+    from,
+  }: Record<string, unknown>): { type?: string; name?: string; from?: 'new' | 'settings' } => ({
     ...(typeof type === 'string' ? { type } : {}),
+    ...(from === 'new' || from === 'settings' ? { from } : {}),
     ...(name === undefined ? {} : { name: String(name) }),
   }),
 })

@@ -145,7 +145,7 @@ test('shows what a changed export would do, does what was chosen, and Undo takes
 
   const pick = part(page, /^Choose which to keep/)
   await expect(pick).toContainText('Weight changed here too, after you downloaded it.')
-  await expect(part(page, /^Not in Goats/)).toContainText('In 1 file: Bramble, such as “Curious”')
+  await expect(part(page, /^Not in Goats/)).toContainText('“Curious”, in 1 file: Bramble')
   await expect(part(page, /^New/).locator('[data-card=tile]')).toContainText('Nettle')
   await expect(part(page, /^Changed/)).toContainText('Orchard')
   await expect(part(page, /^Missing from goats.zip/)).toContainText('Hazel')

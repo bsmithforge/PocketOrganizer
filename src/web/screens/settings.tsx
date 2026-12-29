@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Settings, versionsKept } from '../../shared/brand.ts'
 import { ask, queries, refreshSession, send } from '../api.ts'
+import { Everything } from '../bring/everything.tsx'
 import { Field, FieldDescription, FieldLabel } from '../parts/field.tsx'
 import { Form, ProblemText, TextField } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
@@ -36,6 +37,7 @@ export function SettingsScreen() {
     return (
       <Page title={t('settings.title')}>
         <p>{t('settings.notAllowed')}</p>
+        <Everything />
       </Page>
     )
   return (
@@ -55,6 +57,7 @@ export function SettingsScreen() {
       )}
       {hasLanguages && <LanguageList />}
       {hasChannels && <ChannelList />}
+      <Everything />
     </Page>
   )
 }

@@ -15,6 +15,7 @@ import { cardOf } from '../card/content.ts'
 import { useLine } from '../card/line.ts'
 import { useChangeRow } from '../entry/file-changes.tsx'
 import { useMe } from '../screens/shell.tsx'
+import { folderLook } from './shape.tsx'
 
 /** What a card shows of an entry, here or coming. */
 function useShown() {
@@ -23,7 +24,11 @@ function useShown() {
   return (card: ImportCard, type: EntryType | undefined, made: ImportType | undefined): Shown => {
     const shown: Shown = {
       id: card.entry ?? card.path,
-      type: type ? { icon: type.icon, color: type.color } : { icon: 'file-text', color: 'blue' },
+      type: type
+        ? { icon: type.icon, color: type.color }
+        : made?.suggested
+          ? folderLook
+          : { icon: 'file-text', color: 'blue' },
       title: card.title,
       line: '',
       unlinked: true,

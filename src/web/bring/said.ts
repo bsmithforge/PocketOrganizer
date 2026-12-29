@@ -1,7 +1,7 @@
 // What bringing something in adds up to, in words: the button before, and the notice after.
 
 import type { TFunction } from 'i18next'
-import type { ImportCard, ImportDone } from '../../shared/imports.ts'
+import type { ImportCard, ImportDone, ImportPast, ImportShape } from '../../shared/imports.ts'
 import { formatList } from '../text/format.ts'
 
 export interface Choices {
@@ -10,6 +10,12 @@ export interface Choices {
   /** For each name a type doesn't have, by the type's key and then the name. Kept on the entries until said. */
   unknown: Record<string, Record<string, 'type' | 'keep' | 'leave'>>
   trash: string[]
+  /** Changes to the type suggested for a folder, by its key. */
+  shape: Record<string, ImportShape>
+  /** Whether a folder's languages that aren't here are added, which they are until someone says not. */
+  languages: boolean
+  /** For each type that asks, by its key and then a channel: where its new entries were before. */
+  past: Record<string, Record<string, ImportPast>>
 }
 
 export const clashesOf = (card: ImportCard) => card.changes?.filter(each => each.clash) ?? []

@@ -129,6 +129,9 @@ Any entry can go out as a Markdown file, to read or change in any text editor, o
 
 - **To take a list out,** choose **Download as files** in the list's "⋯" menu. You get a zip of Markdown files with the entries as the list shows them.
 - **To bring files in,** choose **Bring in files…** in the same menu, or drop files, a folder or a zip on the list. You see what would be new, changed or missing first, and choose which to keep where both changed. Nothing is saved until you press the button at the bottom. **Undo** in the notice takes it back.
+- **To make a type from a folder you have,** choose **Bring in a folder…** under **Add a type**. You can rename what it suggests, change the kind of a field, or leave fields and folders out before it is made. The folder itself isn't changed.
+- **When a folder comes into a list that sends,** you are asked once for each channel whether its entries were already sent, aren't planned, or aren't going. Nothing is sent.
+- **To take everything out,** choose **Download everything** in Settings, and **Bring in everything…** to bring such a zip back. It doesn't hold people, history, the trash or the place's name and look. A [backup](running.md) keeps everything.
 
 ## Find things again
 

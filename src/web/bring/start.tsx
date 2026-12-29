@@ -21,8 +21,11 @@ type Step =
   | { is: 'reading'; name: string; reading: Reading }
   | { is: 'refused'; name: string; reasons: string[] }
 
-/** "into" is the type whose list the files were brought to. */
-export function useBringIn(into: EntryType) {
+/**
+ * "into" is the type whose list the files were brought to. Without one, "from" says where someone chose to bring them
+ * in: New type, for a folder, or Settings, for everything.
+ */
+export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [step, setStep] = useState<Step>()
@@ -56,11 +59,15 @@ export function useBringIn(into: EntryType) {
       if (!found.length) return setStep({ is: 'refused', name, reasons: [t('bring.nothingInIt')] })
       const say = (reading: Reading) => now.signal.aborted || setStep({ is: 'reading', name, reading })
       say('working')
-      const preview = await sendBrought(found, into.id, say, now.signal)
+      const preview = await sendBrought(found, into?.id, say, now.signal)
       if (now.signal.aborted) return
       queries.setQueryData(['import', preview.id], preview)
       setStep(undefined)
-      await navigate({ to: '/bring/$id', params: { id: preview.id }, search: { type: into.key, name } })
+      await navigate({
+        to: '/bring/$id',
+        params: { id: preview.id },
+        search: { name, ...(into ? { type: into.key } : {}), ...(from ? { from } : {}) },
+      })
     } catch (error) {
       if (now.signal.aborted) return
       const reasons =
@@ -111,23 +118,35 @@ export function useBringIn(into: EntryType) {
 
   const dialog = (
     <>
-      {input(files, {})}
+      {input(files, from ? { accept: '.zip,application/zip', multiple: false } : {})}
       {input(folder, { webkitdirectory: '' })}
       {step && (
         <Dialog open onOpenChange={open => open || close()}>
           <DialogContent className={content} data-part="bring-in" showCloseButton={step.is !== 'reading'}>
             {step.is === 'choosing' && (
               <>
-                {head(<UploadIcon />, t('bring.choose'), t('bring.chooseHint'))}
+                {from === 'new' && head(<FolderIcon />, t('bring.chooseNew'), t('bring.chooseNewHint'))}
+                {from === 'settings' && head(<UploadIcon />, t('bring.chooseAll'), t('bring.chooseAllHint'))}
+                {!from && head(<UploadIcon />, t('bring.choose'), t('bring.chooseHint'))}
                 <div className="flex flex-col gap-2">
-                  <Button variant="outline" className="justify-start" onClick={() => files.current?.click()}>
-                    <FileArchiveIcon data-icon="inline-start" />
-                    {t('bring.chooseFiles')}
-                  </Button>
-                  <Button variant="outline" className="justify-start" onClick={() => folder.current?.click()}>
-                    <FolderIcon data-icon="inline-start" />
-                    {t('bring.chooseFolder')}
-                  </Button>
+                  {from !== 'new' && (
+                    <Button variant="outline" className="justify-start" onClick={() => files.current?.click()}>
+                      <FileArchiveIcon data-icon="inline-start" />
+                      {t(from ? 'bring.chooseZip' : 'bring.chooseFiles')}
+                    </Button>
+                  )}
+                  {from !== 'settings' && (
+                    <Button variant="outline" className="justify-start" onClick={() => folder.current?.click()}>
+                      <FolderIcon data-icon="inline-start" />
+                      {t('bring.chooseFolder')}
+                    </Button>
+                  )}
+                  {from === 'new' && (
+                    <Button variant="outline" className="justify-start" onClick={() => files.current?.click()}>
+                      <FileArchiveIcon data-icon="inline-start" />
+                      {t('bring.chooseZip')}
+                    </Button>
+                  )}
                 </div>
               </>
             )}
