@@ -1254,3 +1254,14 @@ On 25 December 2026, after the phase:
 | Is the name of the home screen's board still a link? | **No, only Open is,** as on the calendar, so that there is one way to the full board and one stop for the keyboard. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
 | How does a card reach a lane out of sight on a phone? | **The names of the lanes show over the name of the board while a card is dragged,** and take it, as the names above the full board do. They show only then, so that the home screen stays as it was. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
 | Where does a card go when it is dropped below the 3 cards a lane shows? | **Right after the last one,** where the line showed it, and it stays in sight there once the board is loaded again, though the lane shows its first 3 cards. Suggested while building it, and agreed by the maintainer on 25 December 2026 |
+
+On 26 December 2026, after the phase:
+
+| Question | Decision |
+|---|---|
+| When a field whose kind changed is removed and brought back, does its "(before)" field come back too? | **No, it stays removed** with its values, until someone brings it back from Removed fields itself. Nothing is lost either way, as step 4 of [phase 1](phase-1.md) asks, and only the field someone chose shows. Suggested by the assistant that fixed it, and agreed by the maintainer on 29 December 2026 |
+| Does a removed field come back when a change to its type leaves out `hidden`? | **No, a field that is there already stays as it was,** shown or removed, and a new one shows. Before, leaving it out brought a removed field back. The builder always sends it, so only other programs that use the API notice. Suggested by the assistant that fixed it, and agreed by the maintainer on 29 December 2026 |
+
+Left for phase 3:
+
+- **Putting back a change of kind.** Bringing back "Category (before)" adds a second field beside Category, as happened on 25 December 2026, when someone only wanted the old values back. The maintainer decided on 26 December 2026 that more words beside it wouldn't solve that: a type gets a history, where a change of kind is put back together with the values it changed. It is planned on a page of its own.

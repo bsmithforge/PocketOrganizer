@@ -15,6 +15,7 @@ It works the other way too. Someone can bring a folder of Markdown they already 
 - One entry as one Markdown file, out and back in, from its own page
 - Export and import of a view or of everything, with a preview of what will change
 - Suggested types for files that match no type
+- A history of each type's changes, where one change can be put back
 - A folder of Markdown someone already has, taken as it is: a new type and a collection, without changing how its files are written
 - Collections: a type or a view shown and managed as its folder of files, with the changes brought back through a preview
 - A guide for AI agents to a collection's types, fields, choices and file format
@@ -80,13 +81,13 @@ Whether a folder is brought back by hand or kept in step, the same happens:
 
 The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were. A type with Languages gets its setting for one file for each language or one file with every language, and this step works out how one file holds several languages, as a rough version tried before it is built.
 
-The rough version also settles how a folder is read as it is, because one file and a whole folder follow the same rules: names, layouts, languages, links, dates and which file is which entry. Building that comes in steps 2 and 3.
+The rough version also settles how a folder is read as it is, because one file and a whole folder follow the same rules: names, layouts, languages, links, dates and which file is which entry. Building that comes in steps 2 and 4.
 
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
 **How the server side is built.** The rough version is in the maintainer's documents, under `rough-version-file`, and the maintainer approved it on 24 December 2026, with what it suggested, as the Decided table says. The server side of the app's own shape is built, for one language and for one file for each language.
 
-- Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 3.
+- Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 4.
 - `GET /entries/:id/file` gives an entry as a file, in one language, as the person can see it. The app keeps a copy of what it gave, for that person alone: the last five for each entry and language.
 - `POST /entries/:id/file/preview` says what a file would change, and `POST /entries/:id/file` saves it, all of it or none of it, through the same actions as a change on the page, with the usual history and activity. Each part is compared with the copy that was given out and with the entry now: what only the file changed is a change, what only the app changed stays, and what both changed is a clash, for someone to choose.
 - A file is read as if anyone could have written it: up to 1 MB, as YAML 1.2, at most 20 levels deep, and without anchors, aliases, merges, directives or tags other than YAML's own. Names such as `__proto__` are refused. Each mistake is named with its line, and a name the type doesn't know is offered, never dropped.
@@ -261,7 +262,7 @@ It leaves out members, the history of each entry, the activity, the exact copies
 - Bringing the same folder in again updates its collection rather than adding another. A folder with another name is another folder, kept in a collection of its own with a shape of its own, so that it never mixes into the one brought before. That is a suggestion, which the maintainer hasn't decided yet. Each file is matched with an entry by its path first, then by its short name, and is compared with the copy kept of it, so that a change made here stays when its file didn't change. A file gone from the folder is offered for the trash, and leaves the collection when it goes. Undo puts the collection back as it was.
 - A file whose entry is in the trash waits until the entry is restored, as a change on its page does, and its card says "This is in the trash. Restore it first." Before, the preview showed it as changed, and bringing it in then refused everything, for the app's own zips too. Only someone who may change the type learns that the entry is in the trash: for anyone else it is as if it weren't there, as on its page.
 - A collection keeps each entry's short name as its file had it, so that a file named by it can follow a new one. Migration 0024 isn't on `main` yet, so it was changed rather than followed by another.
-- Writing a collection back has no address yet. Step 3's collection screen is the first to need one, a suggestion.
+- Writing a collection back has no address yet. Step 4's collection screen is the first to need one, a suggestion.
 
 **The focused security review of part 6** found nothing high or medium, and five things to fix, with three small ones, most of them about never losing what someone wrote. Each is now fixed, with a test that fails when the fix is broken, in `test/server/folder-paths.test.ts` and `folder-write.test.ts`:
 
@@ -298,7 +299,7 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 - A cell of a table that grows keeps the spaces after it, so the columns may no longer line up. A new row has no spaces to line it up.
 - The line under a heading grows with its words, as `Part` and `---` become `PartQ` and `----`.
 - A new block, and a changed block whose kept parts would read differently, such as bold added across words that had marks of their own, are written as the editor writes them: `*` for emphasis, `**` for bold, and one space after a list's marker.
-- A link added here to an entry that isn't in the collection, such as one of another type, is written `entry:<id>`, which only the app can follow. A picture added here is linked as `files/<id>/<name>`, which step 3 has to write beside the files.
+- A link added here to an entry that isn't in the collection, such as one of another type, is written `entry:<id>`, which only the app can follow. A picture added here is linked as `files/<id>/<name>`, which step 4 has to write beside the files.
 - When a clash kept what is here, the file stays apart from its entry, so the collection keeps the copy it had, and the same file brought again shows the clash again until the folder is written back.
 - A TOML value in a new file is in double quotes, even where the folder's others use single ones.
 - A Jekyll post added here without a day gets none in its name, so Jekyll leaves it out.
@@ -336,7 +337,7 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 **Left for later from part 6:**
 
 - Batching the notes of new entries, in part 7.
-- An address to write a collection back, and writing its pictures beside it, in step 3. It has to check that the person can see the type and that the collection belongs to it, before anything else. `folderOut` refuses both too, as a second guard.
+- An address to write a collection back, and writing its pictures beside it, in step 4. It has to check that the person can see the type and that the collection belongs to it, before anything else. `folderOut` refuses both too, as a second guard.
 - A Folder renamed here doesn't move the files already in it, since their entries still hold the same option. Only an entry moved to another Folder moves.
 - A link to an entry outside the collection could be written as the app's address for it.
 
@@ -375,7 +376,7 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 
 1. An entry or a file from a zip keeps its ID only in a place with no entries yet, as when everything is restored, unless another place in the install has it. In any other place it gets an ID made from the place and the one it had, so the ID it ends up with says nothing about which are in use, hidden ones too. The same zip brought in again gets the same IDs, so it finds what it brought the first time, and an export brought back where it came from finds each entry by the ID it has. Its card is the same either way. This was first planned as keeping the ID unless anything had it, which showed whether an ID was in use, as the focused review of parts 3 and 4 found.
 2. Links between entries in an export are written as paths from one file to the other, such as `../people/jo-park.md`, which Markdown viewers and agents follow. One file downloaded alone keeps step 1's way.
-3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 3.
+3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 4.
 4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
 5. Zips are read and written by the app's own code, as above, rather than with a package.
 6. A type's file in an export names no removed field for anyone, as part 3 says.
@@ -386,13 +387,21 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 
 **Speed:** the speed test exports 10,000 entries in two languages, previews 100 changes to them, and brings all of them into an empty place, counting queries for each batch of 500, which must be the same for 1,000 entries as for 10,000. The aims are under 10 seconds to export or preview and 30 to bring in, and it says the longest the app paused.
 
-### 3. Collections in the app
+### 3. A history for each type
+
+A type keeps one list of its changes, shown for each field, and one change can be put back at a time, with Undo. A change of kind keeps the values it changed with the change, instead of in a removed field called "(before)", so that putting it back gives back both. [Its own page](phase-3-history.md) says how it works.
+
+The maintainer asked for it on 26 December 2026, in this phase, after a "Category (before)" field brought back by mistake couldn't be told apart from Category. It belongs with files because what a type says is what every file of it says. It comes right after export and import, before collections, because it needs nothing from them. The maintainer agreed to that on 29 December 2026.
+
+**Done when** the journeys on [its page](phase-3-history.md#tests-and-journeys) pass, the maintainer's own first: Category changed from a choice to a number by mistake, and "one" back without a second field. No change of kind makes a "(before)" field, every put-back can be taken back exactly, on both engines, and 100,000 values stay within the aim on that page.
+
+### 4. Collections in the app
 
 A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape, through `folderOut`. Its address checks first that the person can see the type and that the collection belongs to that type. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
 
 **Done when** someone can make a collection from a view, give its folder to an AI agent with the guide, and bring the agent's changes back with their history, resolving a clash without losing either side. Its journeys pass.
 
-### 4. Keeping a folder in step
+### 5. Keeping a folder in step
 
 The same collection, kept in step with a folder that whoever runs the server chose, such as one mounted into the container. This builds the common reading, writing, matching and clash rules that every folder connection uses. It is watched while the app runs, and read again when it starts, because watching can miss a change.
 
@@ -405,6 +414,7 @@ The same collection, kept in step with a folder that whoever runs the server cho
 - **Safety:** nothing outside the chosen folder, including through links in the file system, no keys in the files, and no hidden entry in a collection.
 - **Changes from files:** added, changed, renamed, moved, missing, a clash, and a stop halfway.
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
+- **A type's history:** as [its page](phase-3-history.md#tests-and-journeys) says.
 - **The API:** every new address has strict shapes, steady errors, permissions and its place in the reference.
 - **Journeys:** make a collection, have an agent change it, bring it back, resolve a clash, and open the same entry from each place.
 
@@ -418,6 +428,7 @@ Phase 3 is finished when someone can:
 4. Keep the collection in step with a folder on the server, and see a change on either side reach the other.
 5. Export and import, after seeing exactly what will change.
 6. Bring a folder of Markdown they already have, such as this project's `docs`, and manage it as a collection without changing how its files are written.
+7. Change a field's kind by mistake, and put the change back without ending up with a second field.
 
 Someone who hasn't seen the app does these from goals alone. What gets in the way is fixed, or written down with why it stays.
 
@@ -495,3 +506,9 @@ On 25 December 2026, after the rough version of the screens was tried:
 | What happens to a zip with something wrong in it? | A zip with something unsafe in it is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in. Decided by the maintainer |
 | What can someone do with a name the type doesn't have, if they may change entries but not types? | Keep it on those entries, or leave it out, but not add it to the type, and the page says why. Decided by the maintainer |
 | What does Ask about the past offer? | Already sent, not planned and not going, once for each channel, with a short line under each saying what it means. Decided by the maintainer |
+
+On 26 December 2026:
+
+| Question | Decision |
+|---|---|
+| Does a type keep a history of its changes? | Yes, in this phase: one list for the type, shown for each field, with one change put back at a time and Undo, and a change of kind keeping its values with it rather than in a "(before)" field. Asked for by the maintainer, who agreed to how it works, on [its page](phase-3-history.md), on 29 December 2026 |

@@ -1455,7 +1455,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `required`: true or false, optional, usually `false`.
 - `steps`: true or false, optional. Show a single choice as steps on each entry.
 - `inList`: true or false, optional, usually `false`. A starting column in lists.
-- `hidden`: true or false, optional, usually `false`. Takes it off entries, with its values kept.
+- `hidden`: true or false, optional. Takes it off entries, with its values kept. Left out, a new field shows, and one that is there already stays as it was.
 - `running`: true or false, optional, usually `false`. Each new value is added with its date.
 - `perLanguage`: true or false, optional. Whether each language has its own value. Long text does unless you say otherwise. Always for the title, and never for a field that keeps every value.
 - `shared`: true or false, optional. Whether it goes out with what is sent. A new field of a type that sends does, apart from email and phone.
