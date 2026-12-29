@@ -3,7 +3,6 @@
 // ones are read through the same reader, and come in through those rules too. See import-bring.ts.
 
 import { createHash } from 'node:crypto'
-import { setImmediate as othersTurn } from 'node:timers/promises'
 import type { FileChange, FileUnknown } from '../../shared/as-file.ts'
 import type { Linked } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
@@ -23,6 +22,7 @@ import { type FileParts, readEntry } from '../markdown/form.ts'
 import { inTurn, type Known, knownFrom } from '../markdown/known.ts'
 import { ownShape } from '../markdown/shape.ts'
 import { type Context, valueIn } from '../markdown/values.ts'
+import { few, mostNames } from '../markdown/yaml.ts'
 import type { Tools } from '../tools.ts'
 import { changesIn, type FromZip, type ReadBack, readBack, saidIn } from './as-file.ts'
 import { checkOne } from './entry-check.ts'
@@ -35,6 +35,7 @@ import { ownParts, takeOwn, together } from './import-own.ts'
 import { type Bundle, isId, openBundle } from './import-read.ts'
 import { checkRest, type RestOf } from './import-rest.ts'
 import { channelsToBe, type PlannedPlace, type PlannedType, type Unreadable } from './import-types.ts'
+import { inTurns } from './turns.ts'
 
 /** One file of an entry. */
 export interface PlannedFile {
@@ -98,8 +99,25 @@ export interface Plan {
 
 /** How long reading may take, so that one zip can't keep the app busy, and how long before others have a turn. */
 const mostTime = 2 * 60_000
-const mostAtOnce = 50
-const batch = 500
+/** The most new entries that are read at once, and the most of their files, in letters. */
+const mostAtOnce = { entries: 500, text: 1024 * 1024 }
+
+/** New entries, a few at a time, so that a zip of large files never has all of them read at once. */
+export function* inBatches(entries: PlannedEntry[]) {
+  let some: PlannedEntry[] = []
+  let text = 0
+  for (const entry of entries) {
+    const size = entry.files.reduce((sum, file) => sum + file.text.length, 0)
+    if (some.length && (some.length === mostAtOnce.entries || text + size > mostAtOnce.text)) {
+      yield some
+      some = []
+      text = 0
+    }
+    some.push(entry)
+    text += size
+  }
+  if (some.length) yield some
+}
 
 const tooLong = () =>
   new Refused({ code: 'too_large', message: 'This takes too long to read. Bring in fewer files at once.' })
@@ -132,13 +150,9 @@ export async function planImport(
   const isOwner = person.access.role === 'owner'
   const empty = { types: isOwner && !all.length, entries: isOwner && !(await countEntries(db, brand)).size }
   // Asked for beside anything that is done for each file, and does nothing until enough time has gone by.
-  let since = Date.now()
-  const pause = async () => {
-    if (Date.now() - since < mostAtOnce) return
-    await othersTurn()
-    since = Date.now()
-    if (since > until) throw tooLong()
-  }
+  const pause = inTurns(now => {
+    if (now > until) throw tooLong()
+  })
   const held = heldWith(tools, person, key)
   const texts = new Map<string, string>()
   for (const { path, file } of [...bundle.content, ...(bundle.asIs?.files ?? [])]) {
@@ -193,7 +207,7 @@ export async function planImport(
     if (entry.mistakes.length) entry.is = 'unreadable'
     // A file that is just as it was given out changes nothing, without reading it.
     else if (entry.is === 'changed' && isSame(entry)) entry.is = 'same'
-    else if (entry.is === 'changed') await readChanged(db, person, entry, files, { coming, toBe })
+    else if (entry.is === 'changed') await readChanged(db, person, entry, files, { coming, toBe, pause })
   }
   // Each entry that is here is called as it is here, also one that is the same or can't be read.
   const named = new Map(
@@ -217,9 +231,7 @@ export async function planImport(
     const linked = { id: each.id, type: type.id, title: '', trashed: false }
     arriving.set(each.id, linked).set(`${type.key}/${each.key}`, linked)
   }
-  for (let i = 0; i < fresh.length; i += batch) {
-    await checkNew(db, ahead, fresh.slice(i, i + batch), files, { arriving, toBe }, pause)
-  }
+  for (const some of inBatches(fresh)) await checkNew(db, ahead, some, files, { arriving, toBe }, pause)
   // Links to what can't be read are left out, so that the rest can come in. What was read with them is read again.
   const leaves = (entry: PlannedEntry) => entry.files.reduce((sum, file) => sum + file.left.size, 0)
   const left = new Map(entries.map(each => [each, leaves(each)]))
@@ -227,7 +239,7 @@ export async function planImport(
   for (const entry of entries) {
     await pause()
     if (entry.is === 'changed' && !entry.mistakes.length && leaves(entry) !== left.get(entry))
-      await readChanged(db, person, entry, files, { coming, toBe })
+      await readChanged(db, person, entry, files, { coming, toBe, pause })
     if (entry.mistakes.length) Object.assign(entry, { is: 'unreadable', unknown: [] })
     else if (entry.files.some(file => file.left.size))
       entry.notices.push('Its links to entries that stay out are left out.')
@@ -242,6 +254,21 @@ export async function planImport(
       // Called the same on every card, as the choice for it goes by.
       each.name = unknown.get(name)!.name
     }
+  }
+
+  // More names than anyone would go through are left out, those that the fewest entries have first.
+  for (const { unknown, here, made } of types) {
+    if (unknown.size <= mostNames) continue
+    const rare = [...unknown].sort(([, a], [, b]) => b.count - a.count).slice(mostNames)
+    notices.add(
+      `These files have ${unknown.size} names that "${(here ?? made?.type)!.plural}" don't have. The ${rare.length} that the fewest entries have are left out.`,
+    )
+    for (const [name] of rare) unknown.delete(name)
+  }
+  for (const entry of entries) {
+    if (!entry.unknown.length) continue
+    entry.unknown = entry.unknown.filter(each => entry.type.unknown.has(plain(each.name)))
+    if (entry.is === 'changed' && !entry.changes.length && !entry.unknown.length) entry.is = 'same'
   }
 
   // ------------------------------------------------ what this place gave out that the zip doesn't have
@@ -357,7 +384,7 @@ async function readChanged(
   person: Person,
   entry: PlannedEntry,
   files: Map<string, string>,
-  arriving: Pick<FromZip, 'coming' | 'toBe'>,
+  arriving: Pick<FromZip, 'coming' | 'toBe' | 'pause'>,
 ) {
   Object.assign(entry, { changes: [], unknown: [], notices: [] })
   for (const file of entry.files) {
@@ -456,7 +483,7 @@ async function checkNew(
     await pause()
     for (const [i, { file, parts: part }] of parts.entries()) {
       const where = (each: Problem) => inFile(entry, file, each)
-      entry.mistakes.push(...part.problems.map(where))
+      entry.mistakes.push(...few(part.problems).map(where))
       // The suggestion of a new type says so once, for the whole folder.
       if (entry.type.here)
         for (const name of part.nested ?? [])
@@ -546,5 +573,5 @@ async function checkNew(
       types: { ...person.access.types, ...Object.fromEntries(made.map(id => [id, 'edit'])) },
     },
   }
-  await checkRest(db, maker, rest, { linked: [linked, arriving], coming, toBe })
+  await checkRest(db, maker, rest, { linked: [linked, arriving], coming, toBe }, pause)
 }

@@ -540,15 +540,25 @@ export async function itemsWith(
   return readItems(db, rows)
 }
 
-/** When something was last added to the log of each entry, by field, and under "" for its notes. */
+/**
+ * When something was last added to the log of each entry, by field, and under "" for its notes. A value of one of the
+ * link fields in `links` that leads only to what this person can't see doesn't count, as in the log itself.
+ */
 export async function lastOf(
   db: Database,
   brand: string,
   entries: string[],
   seen: string[],
+  links: string[],
 ): Promise<Map<string, Map<string, Last>>> {
   const found = new Map<string, Map<string, Last>>()
   if (!entries.length) return found
+  const unseen = sql`
+        and not (log.field_id in (${sql.join(links)})
+          and exists (select 1 from log_links where log_links.log_id = log.id)
+          and not exists (
+            select 1 from log_links inner join entries as target on target.id = log_links.to_id
+            where log_links.log_id = log.id and target.type_id in (${sql.join(seen)})))`
   const { rows } = await sql<{
     entry: string
     field: string
@@ -567,7 +577,7 @@ export async function lastOf(
         count(*) over (partition by items.entry, items.field) as count
       from (${itemsOf(sql`in (${sql.join(entries)})`, seen)}) as items
       inner join log on log.id = items.id
-      where log.brand_id = ${brand}
+      where log.brand_id = ${brand}${links.length && seen.length ? unseen : sql``}
     ) as numbered
     inner join users on users.id = numbered.by
     where numbered.place = 1`.execute(db)

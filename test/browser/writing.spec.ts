@@ -517,6 +517,10 @@ test('a space typed in a note just before its editor has loaded stays', async ({
   await page.keyboard.type('Mara')
   await expect(note).toHaveAttribute('contenteditable', 'true')
   await expect(note).toHaveText('Met Mara')
+  // And then it stays, also after a space or a new line at the end.
+  await page.keyboard.type(' ')
+  await expect(note).toHaveAttribute('contenteditable', 'true')
+  await page.keyboard.press('Backspace')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('listitem').filter({ hasText: 'Met Mara' })).toBeVisible()
 })

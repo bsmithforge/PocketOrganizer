@@ -27,11 +27,10 @@ import { mentionedIn } from './file-compare.ts'
 import { nowOfMany, othersOf, type Side } from './file-now.ts'
 import { valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
-import { type Plan, type PlannedEntry, type PlannedFile, zippedAs, zipTypeOf } from './import-plan.ts'
+import { inBatches, type Plan, type PlannedEntry, type PlannedFile, zippedAs, zipTypeOf } from './import-plan.ts'
 import type { PlannedType } from './import-types.ts'
 import { check as checkSaying, findField, type SayingInput } from './log.ts'
 
-const batch = 500
 /** The most IDs one lookup asks for. */
 const mostAsked = 1000
 
@@ -76,8 +75,7 @@ export async function addMany(
   const pointers: Written[] = []
   const notes: Note[] = []
   const slow: PlannedEntry[] = []
-  for (let i = 0; i < fresh.length; i += batch) {
-    const some = fresh.slice(i, i + batch)
+  for (const some of inBatches(fresh)) {
     const done = await readBatch(db, me, plan, some, stored, unknown, { coming, byName })
     slow.push(...some.filter(each => !done.has(each.id)))
     const ready = some.flatMap(each => done.get(each.id) ?? [])

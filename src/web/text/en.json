@@ -706,6 +706,7 @@
     "stay": "Stay",
     "lose": "Leave and lose it",
     "removeValues": "Remove {{name}} and its values?",
+    "removeValuesHint_zero": "Any links it was given go from the story with it, and can't come back.",
     "removeValuesHint_one": "Its value in the story goes with it, and can't come back.",
     "removeValuesHint_other": "Its {{count}} values in the story go with it, and can't come back.",
     "keepIt": "Keep it",

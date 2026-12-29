@@ -9,7 +9,18 @@ import type { Translations } from '../../shared/translations.ts'
 import type { Field } from '../../shared/types.ts'
 import { fieldNamed, nameOf, type Shape, textField } from './shape.ts'
 import { type Context, valueOut } from './values.ts'
-import { find, mostInFile, type Names, type Node, names, type Out, type Pair, readTop, writeTop } from './yaml.ts'
+import {
+  find,
+  mostInFile,
+  type Names,
+  type Node,
+  names,
+  type Out,
+  type Pair,
+  readTop,
+  tooMany,
+  writeTop,
+} from './yaml.ts'
 
 /** A field that only this entry has. Links and files are their IDs. */
 export interface ExtraState {
@@ -282,7 +293,8 @@ export function readEntry(
   const { fields: top, text: below } = splitFile(file)
   const inside = top.replace(/^\uFEFF?---[ \t]*\n?/, '').replace(/(?:^|\n)---[ \t]*\n?$/, '')
   const read = top ? readTop(inside, 2) : { top: { is: 'names', line: 1, pairs: [] } as Node, problems: [] }
-  if (read.problems.length || !read.top) return { ...parts, problems: read.problems }
+  const problems = [...read.problems, ...tooMany(read.top)]
+  if (problems.length || !read.top) return { ...parts, problems }
   const { shape } = part
   const fields = part.type.fields.filter(each => !each.hidden)
   const codes = part.type.languages ? others : []
@@ -359,7 +371,7 @@ export function readEntry(
   for (const { code, from, to, line: marked } of pieces) {
     const piece = below.slice(from, to)
     const lead = /^(?:[ \t]*\n)*/.exec(piece)![0].length
-    const body = piece.slice(lead).replace(/\s+$/, '')
+    const body = piece.slice(lead).trimEnd()
     const line = lineOf(file, start + from + lead)
     if (code !== undefined && (!codes.includes(code) || told.has(code))) {
       const message = told.has(code)

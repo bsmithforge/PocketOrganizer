@@ -210,6 +210,20 @@ test('a note shows up on what it links to, and can be taken back', async ({ page
   await expect(items(page)).toHaveCount(0)
 })
 
+test('a field of links that keeps every value asks before it goes, also with nothing to show', async ({ page }) => {
+  const type = await addType(page, goat)
+  const { id } = await addEntry(page, type, { name: 'Juniper' }, [{ name: 'Den', kind: 'link', running: true }])
+  await page.goto(`/entries/${id}`)
+  const field = page.locator('[data-part^=extra]')
+  await page.getByRole('button', { name: 'Change the field Den' }).click()
+  await button(field, 'Remove Den').click()
+  // Whoever sees nothing in it may not be allowed to see what it was given.
+  const asked = page.getByRole('alertdialog', { name: 'Remove Den and its values?' })
+  await expect(asked).toContainText("Any links it was given go from the story with it, and can't come back.")
+  await asked.getByRole('button', { name: 'Remove Den' }).click()
+  await expect(field).toHaveCount(0)
+})
+
 test('a field of one entry starts to run, and later belongs to all of them', async ({ page }) => {
   const type = await addType(page, goat)
   const extra = [{ name: 'Medication', kind: 'text', value: 'none' }]

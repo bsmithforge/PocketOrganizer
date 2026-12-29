@@ -10,7 +10,7 @@ import type { FileParts } from './form.ts'
 import { type Known, knownFrom } from './known.ts'
 import type { Shape } from './shape.ts'
 import { readToml } from './toml.ts'
-import { mostInFile, type Node, type Pair, readTop } from './yaml.ts'
+import { mostInFile, type Node, type Pair, readTop, tooMany } from './yaml.ts'
 
 /** How a folder's files hold its entries. Fields are named by their keys, so that it holds before the type is made. */
 export interface FolderShape {
@@ -80,7 +80,7 @@ export function topOf(file: string): { format: 'yaml' | 'toml' | null; top: Node
   const none: Node = { is: 'names', line: 1, pairs: [] }
   if (!format) return { format, top: none, problems: [], text }
   const read = format === 'toml' ? readToml(inside, 2) : readTop(inside, 2)
-  return { format, top: read.top ?? none, problems: read.problems, text }
+  return { format, top: read.top ?? none, problems: [...read.problems, ...tooMany(read.top)], text }
 }
 
 /**
@@ -102,21 +102,43 @@ export function headingOf(text: string):
     }
   | undefined {
   const lead = leadOf(text)
-  const heading = /^(#{1,6}[ \t]+)(.+?)(?:[ \t]+#+)?[ \t]*(?:\n|$)/.exec(text.slice(lead.length))
-  if (!heading) return undefined
-  const after = text.slice(lead.length + heading[0].length)
+  const end = text.indexOf('\n', lead.length)
+  const first = end < 0 ? text.slice(lead.length) : text.slice(lead.length, end)
+  const marks = /^#{1,6}[ \t]+/.exec(first)?.[0]
+  if (!marks) return undefined
+  const words = withoutMarks(first.slice(marks.length))
+  if (!words) return undefined
+  const restAt = end < 0 ? text.length : end + 1
+  const after = text.slice(restAt)
   const gap = /^(?:[ \t]*\n)*/.exec(after)![0]
-  const from = lead.length + heading[1]!.length
+  const from = lead.length + marks.length
   return {
-    title: heading[2]!.trim(),
+    title: words.trim(),
     line: lineAt(text, lead.length),
     before: lead.trim(),
     rest: after.slice(gap.length),
-    restLine: lineAt(text, lead.length + heading[0].length + gap.length),
-    words: [from, from + heading[2]!.length],
-    restAt: lead.length + heading[0].length + gap.length,
+    restLine: lineAt(text, restAt + gap.length),
+    words: [from, from + words.length],
+    restAt: restAt + gap.length,
     beforeAt: [lead.length - lead.trimStart().length, lead.length - lead.trimStart().length + lead.trim().length],
   }
+}
+
+/**
+ * The words of a heading without the marks that may close it, as in "## Goats ##". It looks from the end rather than
+ * with a pattern, which would take minutes for a long row of spaces.
+ */
+function withoutMarks(line: string) {
+  const blank = (at: number) => line[at] === ' ' || line[at] === '\t'
+  const back = (at: number) => {
+    let end = at
+    while (end > 0 && blank(end - 1)) end--
+    return end
+  }
+  const end = back(line.length)
+  let marks = end
+  while (marks > 0 && line[marks - 1] === '#') marks--
+  return line.slice(0, marks < end && marks > 0 && blank(marks - 1) ? back(marks) : end)
 }
 
 /** The blank lines, comments and lines of HTML that start a text, such as an anchor before its first heading. */
@@ -136,7 +158,7 @@ export function layoutOf(file: string, folder: FolderShape, titleAtTop: boolean)
   const body = heading ? text.slice(heading.restAt) : text
   const bodyAt = heading ? textAt + heading.restAt : textAt
   const lead = /^(?:[ \t]*\n)*/.exec(body)![0]
-  const words = body.slice(lead.length).replace(/\s+$/, '')
+  const words = body.slice(lead.length).trimEnd()
   const at = bodyAt + lead.length
   return {
     textAt,
@@ -187,10 +209,31 @@ export function hasWikiLinks(text: string) {
 
 /** Changes a text only outside its code, in blocks or in a line. */
 function outsideCode(text: string, change: (part: string) => string) {
-  return text
-    .split(/(^(?:```|~~~)[^\n]*\n[\s\S]*?^(?:```|~~~)[ \t]*$|`[^`\n]+`)/m)
-    .map((part, i) => (i % 2 ? part : change(part)))
-    .join('')
+  const lines = text.split(/(?<=\n)/)
+  const ends = (line: string) => /^(?:```|~~~)[ \t]*\n?$/.test(line)
+  // A block that never ends isn't one.
+  const last = lines.findLastIndex(ends)
+  let out = ''
+  let words = ''
+  let isCode = false
+  const say = () => {
+    out += words
+      .split(/(`[^`\n]+`)/)
+      .map((part, i) => (i % 2 ? part : change(part)))
+      .join('')
+    words = ''
+  }
+  for (const [i, line] of lines.entries())
+    if (isCode) {
+      out += line
+      isCode = !ends(line)
+    } else if (i < last && /^(?:```|~~~)/.test(line)) {
+      say()
+      out += line
+      isCode = true
+    } else words += line
+  say()
+  return out
 }
 
 /** The names at the top that a folder's fields come from, each with the key of its field, and those left out. */

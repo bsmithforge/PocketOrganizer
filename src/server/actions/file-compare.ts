@@ -3,7 +3,7 @@
 // since stays, and what both changed is a clash, for someone to choose.
 
 import type { FileChange, FileUnknown } from '../../shared/as-file.ts'
-import { type ExtraField, extraKinds, isTranslatable } from '../../shared/entries.ts'
+import { type ExtraField, extraKinds, isTranslatable, mostExtra } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
 import { isDay } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
@@ -92,6 +92,8 @@ export interface Sides {
   fresh?: Map<string, string> | undefined
   /** The kind that suits a name the type doesn't have in every file of the entry, by the name in small letters. */
   kinds?: Map<string, Kind> | undefined
+  /** Lets everyone else have a turn, between the notes of a long log. */
+  pause?: (() => Promise<void>) | undefined
 }
 
 const isPointer = (kind: Kind) => kind === 'link' || kind === 'file'
@@ -142,7 +144,7 @@ export function guessKind(node: Node): Kind {
   const takes = (kind: Kind) => rules[kind].check(text, { kind } as Field, 'UTC') !== undefined
   if (text.includes('\n')) return 'long_text'
   if (/^https?:\/\/\S+$/i.test(text) && takes('url')) return 'url'
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) && takes('email')) return 'email'
+  if (takes('email')) return 'email'
   return takes('text') ? 'text' : 'long_text'
 }
 
@@ -274,7 +276,10 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
   if (file.extra && !part.holdsShared)
     wrong(file.extra.line, 'This is written in the file of the first language.', 'extra')
   else if (part.holdsShared && (file.extra || base?.parts.extra)) {
-    const items = itemsIn(file.extra)
+    const own = itemsIn(file.extra)
+    if (own && own.length > mostExtra)
+      wrong(file.extra?.line, `An entry can have up to ${mostExtra} fields of its own.`, 'extra')
+    const items = own?.slice(0, mostExtra)
     if (!items) wrong(file.extra?.line, '"extra" is a list of fields, each with its name, kind and value.', 'extra')
     const baseItems = base ? (itemsIn(base.parts.extra) ?? []) : undefined
     const nameIn = (node: Node) => (node.is === 'names' ? wordIn(named(node, 'name')) : undefined)
@@ -386,7 +391,8 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
       if (base && !was) continue
       // Taking it out would delete its records for good, which only the entry's page may do.
       recorded ??= await fieldsWithRecords(db, entry.id)
-      if (recorded.has(old.id)) {
+      // For links it is always so, since those it kept may lead to what is hidden from whoever brings the file.
+      if ((old.running && old.kind === 'link') || recorded.has(old.id)) {
         wrong(
           file.extra?.line,
           `"${old.name}" keeps every value it was given, so a file can't rename it or take it out. Do that on the entry's page.`,

@@ -5,7 +5,7 @@ import type { Story, StoryItem } from '../../src/shared/story.ts'
 import { type Browser, setUpInstall } from './browser.ts'
 import { makeChannel } from './channels-tools.ts'
 import { onBothEngines } from './engines.ts'
-import { longAgo, makeType } from './history-tools.ts'
+import { edit, longAgo, look, make, makeType, setUp as setUpGoats } from './history-tools.ts'
 
 const kindOf = (each: StoryItem) => ('added' in each && each.added ? 'added' : each.kind)
 async function story(who: Browser, id: string, query = '') {
@@ -161,5 +161,39 @@ onBothEngines('the story', db => {
     expect(await kinds(owner, entry.id, 'field=weight')).toEqual(['reading'])
     expect(new Set(await kinds(owner, entry.id, 'kind=edit'))).toEqual(new Set(['added', 'edit']))
     expect((await owner.ask('GET', `/entries/${entry.id}/story?kind=everything`)).status).toBe(400)
+  })
+})
+
+onBothEngines('a value that leads only to something hidden', db => {
+  test('says nothing, on the entry, in a list or in answer to a file', async () => {
+    const { sam, ed, goats, vault } = await setUpGoats(db())
+    const box = await make(sam, vault, { name: 'Box' })
+    const own = { extra: [{ name: 'Den', kind: 'link', running: true }] }
+    const pip = await edit(sam, await make(sam, goats, { name: 'Pip' }), {}, own)
+    const pop = await edit(sam, await make(sam, goats, { name: 'Pop' }), {}, own)
+    const said = { field: pip.extra[0]!.id, value: [box.id], text: 'It moved to Box' }
+    expect((await sam.ask('POST', `/entries/${pip.id}/log`, said)).status).toBe(201)
+
+    const newest = async (who: Browser) => {
+      const { items } = (await who.ask('GET', `/entries?type=${goats.id}`)).json
+      const own = async (id: string) => [
+        (await look(who, { id })).extra[0]!.last?.count,
+        items.find((each: { id: string }) => each.id === id).extra?.[0]?.last?.count,
+      ]
+      return [await own(pip.id), await own(pop.id)]
+    }
+    expect((await newest(sam))[0]![0]).toBe(1)
+    const [ofPip, ofPop] = await newest(ed)
+    expect(ofPip).toEqual(ofPop)
+    expect(ofPip![0]).toBeUndefined()
+
+    // A file without the field is answered as for an entry that has nothing hidden in it.
+    const without = async (id: string) => {
+      const { text } = await ed.ask('GET', `/entries/${id}/file`)
+      const file = text.replace(/extra:\n(?: .*\n)+/, '')
+      expect(file).not.toBe(text)
+      return (await ed.ask('POST', `/entries/${id}/file/preview`, { file })).json.mistakes
+    }
+    expect(await without(pip.id)).toEqual(await without(pop.id))
   })
 })

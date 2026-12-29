@@ -52,6 +52,7 @@ export async function compareLog(
   const running = fieldsOf(type, withExtra).filter(each => each.running)
   const read: ReadItem[] = []
   for (const [i, item] of items.entries()) {
+    await sides.pause?.()
     const at = `log.${i}`
     if (item.is !== 'names') {
       wrong(item.line, 'Each item of the log has its own lines, such as "at", "by" and "text".', at)
@@ -152,6 +153,7 @@ export async function compareLog(
   const matched = new Map<ReadItem, number>()
   const taken = new Set<number>()
   for (const item of read) {
+    await sides.pause?.()
     const i = keys.findIndex((key, n) => key === item.key && !taken.has(n))
     if (i >= 0) {
       matched.set(item, i)
@@ -248,6 +250,7 @@ export async function compareLog(
   for (const each of base?.state.log ?? []) used.add(each.id)
   const twins = new Set<string>()
   for (const item of read) {
+    await sides.pause?.()
     const i = matched.get(item)
     if (i === undefined) {
       const twin = now.log.find(each => !used.has(each.id) && same(content(each), content(item.state)))
@@ -283,6 +286,7 @@ export async function compareLog(
   const nowAt = new Date().toISOString()
   const fields = fieldsOf(type, withExtra)
   for (const { change, steps } of planned) {
+    await sides.pause?.()
     const [step] = steps
     if (!step || !('add' in step || 'correct' in step)) continue
     const item = 'correct' in step ? sides.items.find(each => each.id === step.correct) : undefined

@@ -19,9 +19,12 @@ export interface Channel {
 
 export const mostChannels = 50
 
-/** What a channel is called. One that files bring in isn't here before they are, and goes by its name until then. */
+/** What the ID of a channel that files bring in starts with until it is here, before its name. */
+export const newChannel = 'new:'
+
+/** What a channel is called, also one that files bring in. */
 export const channelNamed = (channels: Channel[], id: string) =>
-  channels.find(each => each.id === id)?.name ?? (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? '' : id)
+  channels.find(each => each.id === id)?.name ?? (id.startsWith(newChannel) ? id.slice(newChannel.length) : '')
 
 /** One of the usual channels of a type. */
 export interface TypeChannel {

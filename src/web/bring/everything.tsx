@@ -23,9 +23,8 @@ export function useSends() {
 const things = ['members', 'history', 'activity', 'trash', 'homes', 'calendars', 'copies', 'removed', 'look'] as const
 
 /** What an export of everything doesn't hold, said before it is made and again when it comes back. */
-export function useNotInIt() {
+export function useNotInIt(sends: boolean) {
   const { t } = useTranslation()
-  const sends = useSends()
   const said = things.filter(each => sends || each !== 'copies').map(each => t(`bring.things.${each}`))
   return t('bring.notInIt', { things: formatList(said) })
 }
@@ -33,11 +32,12 @@ export function useNotInIt() {
 export function Everything({ from }: { from: 'settings' | 'account' }) {
   const { t } = useTranslation()
   const { access, languages } = useMe()
-  const notInIt = useNotInIt()
+  const sends = useSends()
+  const notInIt = useNotInIt(sends)
   const settings = [
     t('bring.settings.zone'),
     ...(languages.length > 1 ? [t('bring.settings.languages')] : []),
-    ...(useSends() ? [t('bring.settings.channels')] : []),
+    ...(sends ? [t('bring.settings.channels')] : []),
   ]
   const { data: types } = useTypes()
   const bring = useBringIn(undefined, from)

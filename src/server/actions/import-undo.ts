@@ -13,7 +13,7 @@ import { anythingElseAt, forget, readMany } from '../data/entries.ts'
 import { inMain, writeLanguages } from '../data/languages.ts'
 import { deleteEntries } from '../data/many.ts'
 import { brandsOf, findMember } from '../data/people.ts'
-import { deleteChannel } from '../data/sending.ts'
+import { deleteChannel, listChannels } from '../data/sending.ts'
 import { listTypes, typesIn } from '../data/types.ts'
 import { removeView } from '../data/views.ts'
 import type { Tools } from '../tools.ts'
@@ -90,6 +90,10 @@ export async function fingerprintAll(db: Database, person: Person, done: Done) {
   const { timeZone, languages, language } = person.brand
   if (done.place.timeZone) hash.update(JSON.stringify(timeZone))
   if (done.place.languages) hash.update(JSON.stringify([languages, language]))
+  if (done.channels.length) {
+    const channels = (await listChannels(db, person.brand.id)).filter(each => done.channels.includes(each.id))
+    hash.update(JSON.stringify(channels.map(each => [each.id, each.marker])))
+  }
   const types = await listTypes(db, person.brand.id)
   // The types it made, as they were, so that what someone changed in one since isn't lost.
   hash.update(JSON.stringify(types.filter(each => made.includes(each.id)).map(each => [each.id, each.marker])))
@@ -157,12 +161,19 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
     // from there goes too.
     const back = [...undo.changed.map(each => each.entry), ...undo.trashed]
     const added = { entries: undo.added, back, types: undo.types, views: undo.views, channels: undo.channels }
-    if (await anythingElseAt(db, person.brand.id, added))
+    const all = await listTypes(db, person.brand.id)
+    const kept = undo.place.languages?.languages ?? me.brand.languages
+    // A type that was here can be written first in a language it added by now, or go to a channel it added.
+    const isUsed = all.some(
+      ({ id, language, channels }) =>
+        !undo.types.includes(id) &&
+        (!kept.includes(language) || channels.some(each => undo.channels.includes(each.id))),
+    )
+    if (isUsed || (await anythingElseAt(db, person.brand.id, added)))
       throw new Refused({
         code: 'changed',
         message: 'Something now links to what it brought in, or was added to it, so it can’t be undone.',
       })
-    const all = await listTypes(db, person.brand.id)
     for (const { entry, type, sides } of undo.changed) {
       await takeSidesBack(done, person, entry, all.find(each => each.id === type)!, sides)
     }

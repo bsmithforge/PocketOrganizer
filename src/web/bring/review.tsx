@@ -111,8 +111,8 @@ function Review({ preview, types, choices, onChoose, onLookAgain, isLooking, isC
   const hasSettings = useHasSettings()
   const { cards, next, more, error: moreError } = useCards(preview)
   const { data: channels = [] } = useChannels()
-  const notInIt = useNotInIt()
   const hasSends = useSends() || preview.place.channels.length > 0
+  const notInIt = useNotInIt(hasSends)
   const list = types.find(each => each.key === listKey)
   const of = { types, made: preview.types }
   const { counts } = preview

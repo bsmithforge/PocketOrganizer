@@ -60,7 +60,7 @@ export type Asked = string | undefined
 
 export async function oneEntry({ db }: Pick<Tools, 'db'>, person: Person, id: string, asked?: Asked): Promise<Entry> {
   const { entry, type, at } = await openEntry(db, person, id, 'view', asked)
-  const lasts = await lastOf(db, person.brand.id, [id], seenTypes(person))
+  const lasts = await lastOf(db, person.brand.id, [id], seenTypes(person), linkFields(type, [entry]))
   const targets = await nameEntries(db, person.brand.id, linksOf(type, entry), otherThanFirst(at))
   const files = await describeFiles(db, filesOf(type, entry))
   const shown = show(person, type, entry, { targets, files }, lasts.get(id))
@@ -153,6 +153,9 @@ const shownIn = ({ fields }: StoredType, { extra, texts }: StoredEntry) => [
   ...extra,
 ]
 /** Everything an entry links to, and every file it shows. */
+/** The fields of these entries that hold links, by ID. */
+export const linkFields = (type: StoredType, entries: StoredEntry[]) =>
+  [...type.fields, ...entries.flatMap(each => each.extra)].flatMap(each => (each.kind === 'link' ? [each.id] : []))
 export const linksOf = (type: StoredType, entry: StoredEntry) => [
   ...new Set(shownIn(type, entry).flatMap(each => entry.links[each.id] ?? [])),
 ]

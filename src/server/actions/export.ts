@@ -2,7 +2,6 @@
 // as for one file downloaded alone, so that what comes back is compared with what was given out.
 
 import { posix } from 'node:path'
-import { setImmediate as othersTurn } from 'node:timers/promises'
 import { freeKey, isEntryKey, isKey, makeKey } from '../../shared/keys.ts'
 import { emptyShape, type Shape } from '../../shared/shape.ts'
 import { filesIn } from '../../shared/text/links.ts'
@@ -32,6 +31,7 @@ import { layoutOf, nowOfMany, othersOf } from './file-now.ts'
 import { filesFor } from './files.ts'
 import { around, checkShape } from './find.ts'
 import { readPage, writePlace } from './page.ts'
+import { othersTurn } from './turns.ts'
 import { findType } from './types.ts'
 
 /** One list, as someone sees it, or everything they can see. */

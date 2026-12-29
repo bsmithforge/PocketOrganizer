@@ -2,7 +2,6 @@
 // didn't change is given back exactly as it was kept. See markdown/folder-out.ts for how a changed one is written.
 
 import { posix } from 'node:path'
-import { setImmediate as othersTurn } from 'node:timers/promises'
 import { isEmpty } from '../../shared/fields/rules.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { entriesNamed } from '../data/as-file.ts'
@@ -26,6 +25,7 @@ import { languageIn } from './entries.ts'
 import { filesOf, idsOf, nameInZip } from './export.ts'
 import { nowOfMany, othersOf } from './file-now.ts'
 import { filesFor } from './files.ts'
+import { othersTurn } from './turns.ts'
 
 /** How many entries are read and written at once. */
 const batch = 500

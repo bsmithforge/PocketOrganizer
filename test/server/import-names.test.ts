@@ -4,12 +4,14 @@
 import { expect, test } from 'vitest'
 import { collectionsOf } from '../../src/server/data/collections.ts'
 import type { Entry } from '../../src/shared/entries.ts'
+import type { Channel, Release } from '../../src/shared/sending.ts'
 import { bringBack, download, logOf, preview, withLine } from './as-file-tools.ts'
 import type { Browser } from './browser.ts'
 import { onBothEngines } from './engines.ts'
 import { dropped, zipOf as folderOf, personOf } from './folder-tools.ts'
 import { edit, look, make, setUp } from './history-tools.ts'
 import { brought, exported, sent, unzipped, zipOf } from './import-tools.ts'
+import { setUp as setUpSending } from './sends-tools.ts'
 import { setUp as setUpDocs } from './translating-tools.ts'
 
 const ownOf = (entry: Entry) => entry.extra.map(({ name, kind, value }) => ({ name, kind, value }))
@@ -306,5 +308,34 @@ onBothEngines('a name a folder’s files have, added to the type', db => {
       { order: 1, rank: 1, tags: ['slow'] },
       { order: 1, rank: 2, tags: ['lent'] },
     ])
+  })
+})
+
+onBothEngines('a channel named after the ID of another', db => {
+  test('never stands in for it: the preview shows both, and both come in', async () => {
+    const world = await setUpSending(db())
+    const { owner, blog, mole, url } = world
+    const digger = await world.make({ name: 'Digger' }, mole)
+    const planned = { marker: 0, planned: '2099-05-05', text: 'Only for the blog' }
+    expect((await owner.ask('PATCH', url(digger.id, 'en', blog.id), planned)).status).toBe(200)
+    const files = await unzipped(await exported(owner))
+    const change = (path: string, from: string, to: string) => {
+      expect(files.get(path)).toContain(from)
+      files.set(path, files.get(path)!.replace(from, to))
+    }
+    change('settings.md', '\nchannels:\n', `\nchannels:\n  - { name: "${blog.id}", formatted: true }\n`)
+    const same = `\nreleases:\n  "${blog.id}":\n    planned: 2099-05-05\n    text: Only for the blog\n`
+    change('content/mole/digger.md', '\nreleases:\n', same)
+
+    const shown = await sent(world, owner, await zipOf(files))
+    expect(shown.cards.flatMap(each => each.changes ?? []).map(each => each.part)).toEqual([`release:new:${blog.id}`])
+    await brought(owner, shown)
+    const channels: Channel[] = (await owner.ask('GET', '/channels')).json.items
+    const added = channels.find(each => each.name === blog.id)!
+    const { releases } = (await owner.ask('GET', `/entries/${digger.id}/releases`)).json as { releases: Release[] }
+    const plans = releases.filter(each => each.planned).map(each => [each.channel, each.text])
+    expect(new Map(plans as [string, string][])).toEqual(
+      new Map([blog.id, added.id].map(each => [each, 'Only for the blog'])),
+    )
   })
 })

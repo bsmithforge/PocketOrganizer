@@ -213,8 +213,8 @@ Zips are read and written by the app's own code, on Node's `zlib`, and zipped in
 - Nothing in it is unpacked to disk. A path only becomes a name, a short name or a Folder, and a picture becomes an upload under an ID of its own.
 - A path that is absolute, or has `..`, a backslash or a control character, is refused.
 - A link, which a zip can hold as a file, is refused.
-- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and in all ten times the zip's size, or 100 MB if that is more. The sample folders and `docs` unpack to one to three times their zips, so four times, as first planned, was too close. So 100 MB counts for a zip under 10 MB, where a small zip of very repetitive text can unpack to much more than ten times its size and is still harmless, and ten times its size counts for a larger one, so that the time and the space it takes stay in proportion to what was sent. A file packed into more than it unpacks to, by more than a hundredth and 1 KB, is refused too, since no tool packs a file that way.
-- A zip with more than 50,000 files, or more than 20 folders deep, is refused. A zip inside a zip is listed, not opened.
+- A file is refused when it unpacks to more than the zip says, or overlaps another. The limits are 1 MB for a Markdown file, `MAX_UPLOAD_MB` for any other, and in all ten times the zip's size, or 100 MB if that is more. The sample folders and `docs` unpack to one to three times their zips, so four times, as first planned, was too close. So 100 MB counts for a zip under 10 MB, where a small zip of very repetitive text can unpack to much more than ten times its size and is harmless once what its files' tops hold is limited too, and ten times its size counts for a larger one, so that the time and the space it takes stay in proportion to what was sent. A file packed into more than it unpacks to, by more than a hundredth and 1 KB, is refused too, since no tool packs a file that way.
+- A zip with more than 50,000 files, or more than 20 folders deep, is refused, and so is one whose files' tops hold more than 500,000 names and values together when it isn't the app's own. A zip inside a zip is listed, not opened.
 - Two names that are the same after Unicode normalization and ignoring capitals are refused, and so are a file and a folder with one name.
 - An encrypted file is refused, with why, and so is one packed in a way other than deflate, such as bzip2. Zips over 4 GB, sizes written after a file, and names in encodings older than UTF-8 are read: a name that doesn't say it is UTF-8 is read as UTF-8 when it can be, as a Mac writes it, and otherwise as CP437, as Windows Explorer writes it in the United States. What a Mac adds in `__MACOSX` is left out. `test/folders/zips` holds zips made by Finder, Info-ZIP, 7-Zip, bsdtar and `git archive`, and says why Windows Explorer's is built by the test instead.
 
@@ -318,7 +318,7 @@ It read the whole step on 29 December 2026, and found four things to fix and sev
 - **The IDs of new entries and files differed with what was hidden.** Each is now made from the IDs in the zip and of the type it goes into, so it is the same whatever else is here.
 - **Someone whose access was taken away while their zip was read** could still have it brought in. What they may do is looked at again when everything is ready to be saved, and when it is undone.
 
-**Slow inputs,** made to keep the server busy. The longest it now pauses for others is 0.2 seconds.
+**Slow inputs,** made to keep the server busy:
 
 | What was in the zip | Before | Now |
 |---|---|---|
@@ -329,6 +329,20 @@ It read the whole step on 29 December 2026, and found four things to fix and sev
 | Files that all have one name, in folders | 5,000 took 14 seconds | 15,000 take 0.7 |
 | 100 notes with 6,000 links each | 21 seconds | 1.1 |
 | 500 files with 30 names of their own each | 5.2 seconds | 0.3 |
+
+**A second look,** the same day and by someone new to the code, read the fixes and what else had changed. The four above held. It found seven more, each fixed with a test that fails without the fix, in `import-undo.test.ts`, `import-large.test.ts`, `import-names.test.ts` and `story.test.ts`:
+
+- **Undo could delete what someone had just written.** What everything looked like after an import was read once it was saved, so a change made in between counted as part of it. Both now happen in one save.
+- **Undo took back languages and channels that others used by then.** It is now refused once a type is written first in such a language, or goes to such a channel, or someone changed the channel.
+- **Tiny files could stop the server for minutes,** such as a heading with a long gap in it, code that starts again and again, or what is nearly an email address. Each is now read once from start to end.
+- **A file could have any number of mistakes,** each of which was kept and sent. The first 20 are named and the rest counted, and a file can have up to 1,000 names at its top.
+- **Thousands of notes in one file held everyone up** while they were checked. Others now get a turn between them.
+- **An entry said that a hidden link was recorded in it:** when, and by whom. That now needs the right to see what it leads to, and a file that takes out a field that keeps its values gets the same answer whether or not it has any.
+- **A channel named like another one's ID** could be taken for it in the preview.
+
+While fixing those, a 9 KB zip was found to take 1.9 GB of memory. The tops of a folder's files can now hold up to 500,000 names and values together, which is 50 in each of 10,000 files, and a zip with more is refused. A type is asked about the 1,000 names that the most entries have, and the preview says how many others are left out.
+
+**How long others wait** depends on the largest file, since each is read in one go: a hundredth of a second for ordinary notes, half a second for one file with 30,000 notes in its log, and just over a second for the slowest 1 MB that could be made.
 
 Bugs found on the way, each fixed with a test: an entry that is here and gained a file from the same zip showed as one that can't be read; `about.md` beside `about.fr.md` was taken as French; two long names could get one key; a choice about a file that stays out was refused; and a folder without Markdown, or with two files for one language of an entry, gave an error with no reason. An import could also make a type with more than 100 fields or a choice with more than 300 options, which its own page then refused to save. Now the names that the fewest files use are left out of a suggested type, the preview says how many, and any can be brought back in place of another. A Folder with more than 300 folders is words instead, so changing it leaves the file where it is.
 

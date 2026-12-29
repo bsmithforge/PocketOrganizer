@@ -17,6 +17,7 @@ import { type EntryState, type FileParts, readEntry, writeEntry } from '../markd
 import { inTurn, type Known, knownFrom } from '../markdown/known.ts'
 import { ownShape, versionOf } from '../markdown/shape.ts'
 import type { Context } from '../markdown/values.ts'
+import { few } from '../markdown/yaml.ts'
 import type { Tools } from '../tools.ts'
 import { type Asked, type ByFile, markerOf, oneEntry, openEntry } from './entries.ts'
 import { checkValues, type ExtraInput, type LookUp, lookIn } from './entry-check.ts'
@@ -24,6 +25,7 @@ import { type Compared, compare, mentionedIn, type Sides, type Step } from './fi
 import { asSeen, codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, pointedBy, type Side } from './file-now.ts'
 import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
+import { inTurns } from './turns.ts'
 
 /** The copy of a file with every language is kept under this, which no language has as its code. */
 export const everyCode = '*'
@@ -85,6 +87,8 @@ export interface FromZip {
   coming?: Set<string>
   /** Channels that the same zip adds, which aren't here yet. */
   toBe?: Channel[]
+  /** Lets everyone else have a turn. See Sides. */
+  pause?: () => Promise<void>
   /** For a file of a folder brought before: the file as it last matched its entry, which it is compared with. */
   kept?: { file: string; state: unknown }
   /** Its notes are checked later, by the same rules, with what many new entries look up at once. */
@@ -166,6 +170,7 @@ export function compareSide(
     notesLater: zipped.notesLater,
     fresh: zipped.fresh,
     kinds: zipped.kinds,
+    pause: zipped.pause ?? inTurns(),
   })
 }
 
@@ -252,7 +257,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     .digest('hex')
     .slice(0, 16)
   const answer = { sides, marker, mistakes, together: groups !== undefined, downloaded: copy?.madeAt }
-  if (mistakes.length) return { ...answer, reads: [] as Read[], notices: [] as string[] }
+  if (mistakes.length) return { ...answer, mistakes: few(mistakes), reads: [] as Read[], notices: [] as string[] }
 
   const baseParts = copy && readOf(copy.file)
   const baseOf = (side: Side) => {
@@ -291,7 +296,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
   for (const [i, side] of sides.entries()) {
     const compared = await compareSide(db, person, side, fileOf(side, i), baseOf(side), known, zipped)
     for (const each of compared.notices) notices.add(each)
-    mistakes.push(...compared.mistakes)
+    mistakes.push(...few(compared.mistakes))
     // In a file with every language, each change says its language when it is only that language's.
     if (groups)
       for (const { change } of compared.planned) {
@@ -321,7 +326,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     }
     reads.push({ side, compared })
   }
-  return { ...answer, reads, notices: [...notices] }
+  return { ...answer, mistakes: few(mistakes), reads, notices: [...notices] }
 }
 
 /** Every change of every language a file holds. */

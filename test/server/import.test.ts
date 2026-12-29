@@ -110,7 +110,7 @@ onBothEngines('bringing in a zip', db => {
     const preview = await sent(world, owner, await zipOf(files))
     expect(preview.place.channels).toEqual(['Radio'])
     const [card] = preview.cards
-    expect([card!.is, card!.changes]).toMatchObject(['changed', [{ about: 'release', channel: 'Radio' }]])
+    expect([card!.is, card!.changes]).toMatchObject(['changed', [{ about: 'release', channel: 'new:Radio' }]])
     await brought(owner, preview)
     const radio = (await owner.ask('GET', '/channels')).json.items.find((each: Channel) => each.name === 'Radio')
     const { releases } = (await owner.ask('GET', `/entries/${digger.id}/releases`)).json

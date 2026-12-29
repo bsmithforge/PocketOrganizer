@@ -82,10 +82,14 @@ async function bringInNow(tools: Tools, person: Person, key: string, choices: Im
   for (const [zipId, id] of made) if (inUse.has(id)) plan.files.set(zipId, newId())
   const taken = await takeFiles(tools, plan)
   try {
-    const done = await save(tools.db, db => bring({ ...tools, db }, person, plan, choices, chosen, taken))
+    // What it all was just after is read in the same save, before anyone else can change any of it.
+    const { done, marker } = await save(tools.db, async db => {
+      const done = await bring({ ...tools, db }, person, plan, choices, chosen, taken)
+      const marker = didAnything(done.undo) && (await fingerprintAll(db, await again(db, person), done.undo))
+      return { done, marker }
+    })
     await letGo(tools, person, key)
-    if (!didAnything(done.undo)) return done.answer
-    const marker = await fingerprintAll(tools.db, await again(tools.db, person), done.undo)
+    if (!marker) return done.answer
     keepUndo(tools.imports.undos, key, { ...done.undo, brand: person.brand.id, user: person.id, marker })
     return { ...done.answer, undo: key }
   } finally {

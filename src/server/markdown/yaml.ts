@@ -23,6 +23,39 @@ const unsafe = new Set(['__proto__', 'constructor', 'prototype'])
 // The tags of YAML 1.2 itself. Any other could mean something to another program.
 const ownTags = new Set(['str', 'int', 'float', 'bool', 'null', 'map', 'seq'].map(each => `tag:yaml.org,2002:${each}`))
 
+/** The most names a file can have at its top, which is far more than a type can have fields. */
+export const mostNames = 1000
+const mostMistakes = 20
+
+/** The first mistakes of a file, and how many more there are, so that a small file never gets a huge answer. */
+export const few = (problems: Problem[]): Problem[] =>
+  problems.length <= mostMistakes + 1
+    ? problems
+    : [
+        ...problems.slice(0, mostMistakes),
+        { code: 'invalid_value', message: `There are ${problems.length - mostMistakes} more mistakes after these.` },
+      ]
+
+/** What is wrong with a top that has more names than anyone would write. */
+export const tooMany = (top: Node | undefined): Problem[] =>
+  top?.is === 'names' && top.pairs.length > mostNames
+    ? [
+        {
+          code: 'invalid_value',
+          line: top.line,
+          message: `A file can have up to ${mostNames} names at its top, and this one has ${top.pairs.length}.`,
+        },
+      ]
+    : []
+
+/** How many names and values a top holds, however deep, since a small zip can hold millions of them. */
+export const sizeOf = (node: Node): number =>
+  node.is === 'value'
+    ? 1
+    : node.is === 'list'
+      ? node.items.reduce((sum, each) => sum + sizeOf(each), 1)
+      : node.pairs.reduce((sum, each) => sum + sizeOf(each.node), 1)
+
 /** Where each name is that stands beside another of the same. */
 function repeatedIn(node: Parsed | null): number[] {
   if (isSeq(node)) return node.items.flatMap(each => repeatedIn(each as Parsed | null))
@@ -44,8 +77,13 @@ const lineFrom = (text: string, at: number) => text.slice(at, at + 200).split('\
 const isPlaceholder = (text: string) =>
   `"${text}" is a placeholder that a template fills in, not a value. Put quotes around it to keep it as text.`
 
-/** Reads YAML 1.2, with every mistake named with its line. Gives nothing at all if there is one. */
+/** Reads YAML 1.2, with its first mistakes, each with its line. Gives nothing at all if there is one. */
 export function readTop(text: string, firstLine = 1): { top?: Node; problems: Problem[] } {
+  const read = readAll(text, firstLine)
+  return { ...read, problems: few(read.problems) }
+}
+
+function readAll(text: string, firstLine: number): { top?: Node; problems: Problem[] } {
   const problems: Problem[] = []
   const lines = new LineCounter()
   const lineAt = (offset = 0) => lines.linePos(offset).line + firstLine - 1
@@ -77,7 +115,7 @@ export function readTop(text: string, firstLine = 1): { top?: Node; problems: Pr
           ? 'Lines start with spaces here, not tabs.'
           : `This isn't YAML: ${error.message.split('\n')[0]!.replace(/\.?$/, '.')}`,
   }))
-  found.push(...twice.map(at => ({ at, said: 'This name is there twice.' })))
+  for (const at of twice) found.push({ at, said: 'This name is there twice.' })
   // The braces of a placeholder can make the rest of the file unreadable too, so after one, only others like it count.
   const told = new Set<number>()
   for (const { at, said } of found.sort((a, b) => a.at - b.at)) {

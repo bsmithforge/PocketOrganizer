@@ -5,7 +5,7 @@ import { can } from '../../shared/access.ts'
 import type { Problem } from '../../shared/errors.ts'
 import type { ImportSuggested } from '../../shared/imports.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
-import type { Channel } from '../../shared/sending.ts'
+import { type Channel, newChannel } from '../../shared/sending.ts'
 import type { Kind } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
@@ -58,12 +58,12 @@ export interface PlannedPlace {
 }
 
 /**
- * The channels that a zip adds, as they will be. Until they are there, each goes by its name, which no other here has,
- * so that the preview can read where an entry goes.
+ * The channels that a zip adds, as they will be. Until they are there, each goes by its name after "new:", which no
+ * channel's ID can be, so that the preview can read where an entry goes.
  */
 export const channelsToBe = ({ channels }: PlannedPlace, codes: string[]): Channel[] =>
   channels.map(({ name, languages = [], formatted = true, removed = false }) => ({
-    ...{ id: name, name, formatted, removed, marker: 0 },
+    ...{ id: `${newChannel}${name}`, name, formatted, removed, marker: 0 },
     languages: languages.filter(each => codes.includes(each)),
   }))
 

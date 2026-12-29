@@ -3,6 +3,7 @@
 // Nothing is saved here, and nothing in the files is changed. See import-plan.ts.
 
 import { posix } from 'node:path'
+import { Refused } from '../../shared/errors.ts'
 import type { ImportShape, ImportSuggested } from '../../shared/imports.ts'
 import { keyGiver, makeKey, plain } from '../../shared/keys.ts'
 import { codeOf } from '../../shared/languages.ts'
@@ -11,7 +12,7 @@ import type { Person } from '../access.ts'
 import type { StoredType } from '../data/types.ts'
 import { type FolderShape, hasWikiLinks, headingOf, isNested, topOf, type Where } from '../markdown/folder.ts'
 import { reserved } from '../markdown/shape.ts'
-import type { Node } from '../markdown/yaml.ts'
+import { mostNames, type Node, sizeOf } from '../markdown/yaml.ts'
 import { tidyName } from './file-check.ts'
 import { guessKind } from './file-compare.ts'
 import type { AsIs } from './import-read.ts'
@@ -52,6 +53,8 @@ const languageIn = (text: string) => {
   return code && languageNames.of(code) ? code : undefined
 }
 const stem = (path: string) => posix.basename(path).replace(/\.(?:md|mdx|markdown)$/i, '')
+/** The most names and values that the tops of a folder's files hold together: 50 in each of 10,000 files. */
+const mostHeld = 500_000
 const dayAtStart = /^(\d{4}-\d{2}-\d{2})(?:[-_ ]|$)/
 
 /** How a type made from a folder looks, until it is changed where types are. */
@@ -164,10 +167,18 @@ export async function planFolder(
   const out: string[] = []
   const had: FolderPlan['had'] = { names: new Set(['name', 'text', 'date', 'folder']), folders: new Set() }
   const folders = new Set<string>()
+  let held = 0
   for (const [i, { file, path, code }] of placed.entries()) {
     await pause()
     const folder = folderOf(i)
     const { top, text } = topOf(file.text.replace(/\r\n?/g, '\n'))
+    // Every top is kept until all are compared, so there is a limit to what they hold together.
+    held += sizeOf(top)
+    if (held > mostHeld)
+      throw new Refused({
+        code: 'too_large',
+        message: 'There is too much at the top of these files to read at once. Bring in fewer files at a time.',
+      })
     if (folder) had.folders.add(folder)
     if (folder && able.includes(code!)) folders.add(folder)
     if (top.is === 'names') for (const { name, node } of top.pairs) if (!isNested(node)) had.names.add(name)
@@ -257,13 +268,16 @@ export async function planFolder(
   const isBack = (name: string) => Number(chosen.fields?.[name]?.leave === false)
   const beside = ['text', ...(days && !dateName ? ['date'] : []), ...(hasFolders ? ['folder'] : [])]
   const room = most.fields - 1 - beside.filter(each => !chosen.fields?.[each]?.leave).length
-  const rare = new Set(
-    [...seen]
-      .filter(([name]) => name !== titleName && !chosen.fields?.[name]?.leave)
-      .sort(([a, one], [b, other]) => isBack(b) - isBack(a) || other.nodes.length - one.nodes.length)
-      .slice(room)
-      .map(([name]) => name),
-  )
+  const byUse = [...seen]
+    .filter(([name]) => name !== titleName && !chosen.fields?.[name]?.leave)
+    .sort(([a, one], [b, other]) => isBack(b) - isBack(a) || other.nodes.length - one.nodes.length)
+    .map(([name]) => name)
+  const rare = new Set(byUse.slice(room))
+  // Nobody looks through thousands to bring one back, so past those only their number is said.
+  for (const name of byUse.slice(mostNames)) {
+    seen.delete(name)
+    leftNames.push(name)
+  }
   const add = (
     wantedKey: string,
     name: string,

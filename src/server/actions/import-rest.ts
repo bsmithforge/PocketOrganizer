@@ -14,6 +14,7 @@ import type { StoredType } from '../data/types.ts'
 import type { FileParts } from '../markdown/form.ts'
 import { ownShape } from '../markdown/shape.ts'
 import type { Context } from '../markdown/values.ts'
+import { few } from '../markdown/yaml.ts'
 import type { LookUp } from './entry-check.ts'
 import { compare, type Planned } from './file-compare.ts'
 import { filesFor } from './files.ts'
@@ -44,12 +45,14 @@ export async function checkRest(
   person: Person,
   all: RestOf[],
   { linked, coming, toBe }: { linked: Map<string, Linked>[]; coming: Set<string>; toBe: Channel[] },
+  pause: () => Promise<void>,
 ) {
   const now = new Date().toISOString()
   const by = { id: person.id, name: person.name }
   const channels = all.some(each => each.parts.releases) ? [...(await listChannels(db, person.brand.id)), ...toBe] : []
   const read: { rest: RestOf; planned: Planned[] }[] = []
   for (const rest of all) {
+    await pause()
     const { entry, type, parts, context, first, mistake } = rest
     const blank = blankEntry({ id: entry.id, type: type.id, key: entry.key }, by, now)
     const theirs = type.sending && rowsOf(person, type).includes(context.code) ? channels : []
@@ -63,8 +66,9 @@ export async function checkRest(
       own: [],
       bringing: true,
       notesLater: true,
+      pause,
     })
-    const found = compared.mistakes.filter(isRest)
+    const found = few(compared.mistakes.filter(isRest))
     for (const each of found) mistake(each)
     if (!found.length) read.push({ rest, planned: compared.planned })
   }
@@ -92,7 +96,9 @@ export async function checkRest(
       steps.flatMap(each => ('extra' in each && each.extra.name ? [each.extra] : [])),
     )
     const fields = fieldsOf(type, { ...blank, extra: extra as StoredEntry['extra'] })
+    const found: Problem[] = []
     for (const { change, steps } of planned) {
+      await pause()
       const [step] = steps
       if (!step || !('add' in step)) continue
       const { field: name, ...saying } = step.add as SayingInput & { field?: string }
@@ -103,8 +109,9 @@ export async function checkRest(
       } catch (error) {
         if (!(error instanceof Refused)) throw error
         for (const each of error.problems)
-          mistake({ ...each, ...(change.line ? { line: change.line } : {}), field: `log.${each.field ?? ''}` })
+          found.push({ ...each, ...(change.line ? { line: change.line } : {}), field: `log.${each.field ?? ''}` })
       }
     }
+    for (const each of few(found)) mistake(each)
   }
 }
