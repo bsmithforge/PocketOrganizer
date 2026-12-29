@@ -15,6 +15,7 @@ It works the other way too. Someone can bring a folder of Markdown they already 
 - One entry as one Markdown file, out and back in, from its own page
 - Export and import of a view or of everything, with a preview of what will change
 - Suggested types for files that match no type
+- A history of each type's changes, where one change can be put back
 - A folder of Markdown someone already has, taken as it is: a new type and a collection, without changing how its files are written
 - Collections: a type or a view shown and managed as its folder of files, with the changes brought back through a preview
 - A guide for AI agents to a collection's types, fields, choices and file format
@@ -80,13 +81,13 @@ Whether a folder is brought back by hand or kept in step, the same happens:
 
 The file format of section 10 of the spec, for one entry, out and back in: Download as a file from the "⋯" menu, and dropping the file on its page. Links, files, languages, running fields and extra fields come back as they were. A type with Languages gets its setting for one file for each language or one file with every language, and this step works out how one file holds several languages, as a rough version tried before it is built.
 
-The rough version also settles how a folder is read as it is, because one file and a whole folder follow the same rules: names, layouts, languages, links, dates and which file is which entry. Building that comes in steps 2 and 3.
+The rough version also settles how a folder is read as it is, because one file and a whole folder follow the same rules: names, layouts, languages, links, dates and which file is which entry. Building that comes in steps 2 and 4.
 
 **Done when** an entry with every kind of field goes out and comes back unchanged, on both engines, and a file with mistakes is refused with each one named.
 
 **How the server side is built.** The rough version is in the maintainer's documents, under `rough-version-file`, and the maintainer approved it on 24 December 2026, with what it suggested, as the Decided table says. The server side of the app's own shape is built, for one language and for one file for each language.
 
-- Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 3.
+- Reading and writing go through a shape, which says which names in a file are which fields. Nothing assumes a file has an `id` or anything at its top. The app's own shape is the first, and a folder someone brings gets one of its own in steps 2 and 4.
 - `GET /entries/:id/file` gives an entry as a file, in one language, as the person can see it. The app keeps a copy of what it gave, for that person alone: the last five for each entry and language.
 - `POST /entries/:id/file/preview` says what a file would change, and `POST /entries/:id/file` saves it, all of it or none of it, through the same actions as a change on the page, with the usual history and activity. Each part is compared with the copy that was given out and with the entry now: what only the file changed is a change, what only the app changed stays, and what both changed is a clash, for someone to choose.
 - A file is read as if anyone could have written it: up to 1 MB, as YAML 1.2, at most 20 levels deep, and without anchors, aliases, merges, directives or tags other than YAML's own. Names such as `__proto__` are refused. Each mistake is named with its line, and a name the type doesn't know is offered, never dropped.
@@ -152,13 +153,21 @@ A folder taken as it is, such as this project's `docs`, becomes a new type and i
 
 **Done when** a whole install's content goes into an empty one and comes out the same, after a preview, and unknown names, clashes and hidden content are each handled out loud.
 
-### 3. Collections in the app
+### 3. A history for each type
+
+A type keeps one list of its changes, shown for each field, and one change can be put back at a time, with Undo. A change of kind keeps the values it changed with the change, instead of in a removed field called "(before)", so that putting it back gives back both. [Its own page](phase-3-history.md) says how it works.
+
+The maintainer asked for it on 26 December 2026, in this phase, after a "Category (before)" field brought back by mistake couldn't be told apart from Category. It belongs with files because what a type says is what every file of it says. It comes right after export and import, before collections, because it needs nothing from them. The maintainer agreed to that on 29 December 2026.
+
+**Done when** the journeys on [its page](phase-3-history.md#tests-and-journeys) pass, the maintainer's own first: Category changed from a choice to a number by mistake, and "one" back without a second field. No change of kind makes a "(before)" field, every put-back can be taken back exactly, on both engines, and 100,000 values stay within the aim on that page.
+
+### 4. Collections in the app
 
 A collection screen shows a type or a view as its files, says how many there are and when they were last brought back, and offers the folder as a zip and the guide for AI agents. Changes come back by dropping the folder or its zip, through the preview. A collection made from a folder someone brought goes back out in its own shape. This is where someone first feels they are managing their collection of Markdown things, so its journeys are tried before anything keeps in step by itself.
 
 **Done when** someone can make a collection from a view, give its folder to an AI agent with the guide, and bring the agent's changes back with their history, resolving a clash without losing either side. Its journeys pass.
 
-### 4. Keeping a folder in step
+### 5. Keeping a folder in step
 
 The same collection, kept in step with a folder that whoever runs the server chose, such as one mounted into the container. This builds the common reading, writing, matching and clash rules that every folder connection uses. It is watched while the app runs, and read again when it starts, because watching can miss a change.
 
@@ -171,6 +180,7 @@ The same collection, kept in step with a folder that whoever runs the server cho
 - **Safety:** nothing outside the chosen folder, including through links in the file system, no keys in the files, and no hidden entry in a collection.
 - **Changes from files:** added, changed, renamed, moved, missing, a clash, and a stop halfway.
 - **Speed:** reading and catching up 10,000 entries in batches, never one query per file.
+- **A type's history:** as [its page](phase-3-history.md#tests-and-journeys) says.
 - **The API:** every new address has strict shapes, steady errors, permissions and its place in the reference.
 - **Journeys:** make a collection, have an agent change it, bring it back, resolve a clash, and open the same entry from each place.
 
@@ -184,6 +194,7 @@ Phase 3 is finished when someone can:
 4. Keep the collection in step with a folder on the server, and see a change on either side reach the other.
 5. Export and import, after seeing exactly what will change.
 6. Bring a folder of Markdown they already have, such as this project's `docs`, and manage it as a collection without changing how its files are written.
+7. Change a field's kind by mistake, and put the change back without ending up with a second field.
 
 Someone who hasn't seen the app does these from goals alone. What gets in the way is fixed, or written down with why it stays.
 
@@ -239,3 +250,9 @@ On 25 December 2026, after step 1 was built:
 | How long can a saved file be taken back? | For 10 minutes, by whoever saved it, the last file for each entry, and only while nothing changed since. A restart forgets it. Decided by the maintainer |
 | What does a file with every language hold for a language with nothing written yet? | Its place, empty, so someone can see where to write it. Decided by the maintainer |
 | When does the Files setting show? | Only when the place has more than one language. Decided by the maintainer |
+
+On 26 December 2026:
+
+| Question | Decision |
+|---|---|
+| Does a type keep a history of its changes? | Yes, in this phase: one list for the type, shown for each field, with one change put back at a time and Undo, and a change of kind keeping its values with it rather than in a "(before)" field. Asked for by the maintainer, who agreed to how it works, on [its page](phase-3-history.md), on 29 December 2026 |
