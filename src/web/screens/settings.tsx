@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { type Settings, versionsKept } from '../../shared/brand.ts'
 import { ask, queries, refreshSession, send } from '../api.ts'
-import { Everything } from '../bring/everything.tsx'
+import { Everything, useSends } from '../bring/everything.tsx'
 import { Field, FieldDescription, FieldLabel } from '../parts/field.tsx'
 import { Form, ProblemText, TextField } from '../parts/form.tsx'
 import { Select } from '../parts/select.tsx'
@@ -37,7 +37,6 @@ export function SettingsScreen() {
     return (
       <Page title={t('settings.title')}>
         <p>{t('settings.notAllowed')}</p>
-        <Everything />
       </Page>
     )
   return (
@@ -57,7 +56,7 @@ export function SettingsScreen() {
       )}
       {hasLanguages && <LanguageList />}
       {hasChannels && <ChannelList />}
-      <Everything />
+      <Everything from="settings" />
     </Page>
   )
 }
@@ -67,6 +66,7 @@ const usualNumbers = [10, 25, 50, 100, 200]
 function Rest({ settings, onSaved }: { settings: Settings; onSaved: (saved: boolean) => void }) {
   const { t } = useTranslation()
   const id = useId()
+  const sends = useSends()
   const [color, setColor] = useState(settings.color)
   const [versions, setVersions] = useState(settings.versions)
   // Shows what it would look like, and goes back if they leave without saving.
@@ -107,7 +107,9 @@ function Rest({ settings, onSaved }: { settings: Settings; onSaved: (saved: bool
             </option>
           ))}
         </Select>
-        <FieldDescription id={`${id}-zone-hint`}>{t('settings.timeZoneHint')}</FieldDescription>
+        <FieldDescription id={`${id}-zone-hint`}>
+          {t(sends ? 'settings.timeZoneHintPlans' : 'settings.timeZoneHint')}
+        </FieldDescription>
       </Field>
       <Field>
         <FieldLabel htmlFor={`${id}-versions`}>{t('settings.versions')}</FieldLabel>

@@ -1,5 +1,5 @@
-// Where the posts of a folder were sent before, asked once for each channel when it is brought into a list. Channels can
-// only be removed, never deleted, and the first test of sending.spec.ts needs an install that has never had one. This
+// Where the posts of a folder were sent before, asked once for each channel when it is brought into a list, and who sent
+// what a file says was sent. Channels can only be removed, never deleted, and the first test of sending.spec.ts needs an install that has never had one. This
 // file sorts after it.
 
 import { fileURLToPath } from 'node:url'
@@ -42,4 +42,36 @@ test('asks once for each channel where the posts of a folder were sent before', 
   const releases = JSON.stringify(await (await page.request.get(`/api/v1/entries/${first.id}/releases`)).json())
   expect(releases).toContain('"times":1')
   expect(releases).toContain('"going":false')
+})
+
+test('says who sent what a file says was sent', async ({ page }) => {
+  const blog = await addChannel(page, { name: 'Posts blog' })
+  const type = await addType(page, {
+    name: 'Post',
+    plural: 'Posts',
+    sending: true,
+    channels: [{ id: blog.id }],
+    fields: [{ name: 'Title', kind: 'text', title: true, shared: true }],
+  })
+  const sends = ['      - { at: 2025-12-05 12:00, by: Alex Kim }', '      - { at: 2025-12-04 12:00, by: Sam Lee }']
+  // Only a file that the app wrote says who sent what.
+  const top = 'type: post\nid: 01a2c2e8-0be3-7000-997c-fba5c9e6fae9\nkey: winter-hours\ntitle: Winter hours'
+  const file = `---\n${top}\nreleases:\n  Posts blog:\n    sent:\n${sends.join('\n')}\n---\n`
+  await page.goto(`/t/${type.key}`)
+  await page.getByRole('button', { name: 'More for Posts' }).click()
+  await page.getByRole('menuitem', { name: 'Bring in files…' }).click()
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Choose files or a zip' }).click(),
+  ])
+  await chooser.setFiles({ name: 'winter-hours.md', mimeType: 'text/markdown', buffer: Buffer.from(file) })
+  await page.locator('[data-part=import-bar]').getByRole('button', { name: 'Add 1 post' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Winter hours', exact: true }).click()
+  await page.getByRole('button', { name: /^Posts blog: / }).click()
+  await page.getByRole('menuitem', { name: 'Text and what went out…' }).click()
+  const [first, second] = [0, 1].map(i => page.getByRole('dialog').locator('[data-slot=send]').nth(i))
+  await expect(first!).toContainText('Alex Kim, from a file')
+  await expect(first!.getByTitle(/^Brought in by Sam Lee, /)).toBeVisible()
+  // One that whoever brings it recorded is theirs, as always.
+  await expect(second!).toContainText('recorded by Sam Lee')
 })

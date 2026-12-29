@@ -6,14 +6,8 @@ import type { EntryType } from '../../shared/types.ts'
 import { panel } from '../parts/panel.tsx'
 import { Select } from '../parts/select.tsx'
 import { formatList, inSentence } from '../text/format.ts'
-import { type Choices, said } from './said.ts'
+import { type Choices, said, valueSaid } from './said.ts'
 import { Section } from './section.tsx'
-
-/** A value as a file holds it, in words. */
-const valueSaid = (value: unknown): string => {
-  if (Array.isArray(value)) return formatList(value.map(valueSaid))
-  return value && typeof value === 'object' ? JSON.stringify(value) : String(value)
-}
 
 export function Unknown({
   id,

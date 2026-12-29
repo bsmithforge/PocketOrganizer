@@ -2,94 +2,63 @@
 // is new, changed, missing, can't be read and is the same, and what isn't brought in. Nothing is saved until the button
 // at the bottom is pressed, and what it did can be undone.
 
-import { useQuery } from '@tanstack/react-query'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { FileArchiveIcon, FolderIcon } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { FileChange } from '../../shared/as-file.ts'
 import type { ImportCard, ImportPreview } from '../../shared/imports.ts'
 import type { EntryType } from '../../shared/types.ts'
-import { isAbout, queries, useTypes } from '../api.ts'
+import { isAbout, useTypes } from '../api.ts'
 import { Button } from '../parts/button.tsx'
 import { ProblemText, problemText } from '../parts/form.tsx'
 import { clearNotice } from '../parts/notice.tsx'
 import { panel } from '../parts/panel.tsx'
-import { Back, Page, useMe } from '../screens/shell.tsx'
+import { Back, Page, useHasSettings, useMe } from '../screens/shell.tsx'
 import { useChannels } from '../sending/read.ts'
 import { inSentence } from '../text/format.ts'
 import { Bar } from './bar.tsx'
 import { typeFor } from './cards.tsx'
 import { ClashCard } from './changed.tsx'
 import { useNotInIt, useSends } from './everything.tsx'
-import { type Looking, lookAt, useCards } from './look.ts'
+import { isAll, pageOf } from './from.ts'
+import { useCards, useLook } from './look.ts'
 import { Past } from './past.tsx'
 import { Adds, Languages } from './place.tsx'
 import { Results, type Sections } from './results.tsx'
-import { buttonSays, type Choices, changesIt, clashesOf, fieldIn, keptOf, waits } from './said.ts'
+import { buttonSays, type Choices, changesIt, clashesOf, fieldIn, keptOf, under, waits } from './said.ts'
 import { Quiet, Section } from './section.tsx'
 import { NewTypeShape } from './shape.tsx'
 import { Unknown } from './unknown.tsx'
 
-const none: Choices = { keep: {}, unknown: {}, trash: [], shape: {}, languages: true, past: {} }
-
-/** What has to be worked out again on the server when it changes. */
-const asked = ({ shape, languages }: Choices): Looking => ({
-  ...(Object.keys(shape).length ? { shape } : {}),
-  ...(languages ? {} : { languages: false }),
-})
-
 export function BringScreen() {
-  const { t } = useTranslation()
   const { id } = useParams({ from: '/inside/bring/$id' })
+  return <Bring key={id} id={id} />
+}
+
+function Bring({ id }: { id: string }) {
+  const { t } = useTranslation()
   const { data: types } = useTypes()
-  // Kept here, so that looking again doesn't forget what was chosen.
-  const [choices, setChoices] = useState(none)
-  const preview = useQuery({
-    queryKey: ['import', id],
-    queryFn: () => lookAt(id, asked(choices)),
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-  })
+  const { preview, choices, choose, look, isLooking, isCurrent, error } = useLook(id)
+  const back = useBack()
   useEffect(clearNotice, [])
-
-  // A suggested type and the languages change what would happen, so each change asks again. Only the last one counts.
-  const latest = useRef(0)
-  const [isWorking, setWorking] = useState(false)
-  const [failed, setFailed] = useState<unknown>()
-  const reshape = async (next: Choices) => {
-    setChoices(next)
-    const turn = ++latest.current
-    setWorking(true)
-    try {
-      const found = await lookAt(id, asked(next))
-      if (turn !== latest.current) return
-      setFailed(undefined)
-      queries.setQueryData(['import', id], found)
-    } catch (error) {
-      if (turn === latest.current) setFailed(error)
-    } finally {
-      if (turn === latest.current) setWorking(false)
-    }
-  }
-
-  if (preview.data && types)
+  if (preview && types)
     return (
       <Review
-        preview={preview.data}
+        preview={preview}
         types={types}
         choices={choices}
-        onChoose={setChoices}
-        onReshape={next => void reshape(next)}
-        onLookAgain={() => void preview.refetch()}
-        isLooking={preview.isFetching || isWorking}
-        error={failed ?? preview.error}
+        onChoose={choose}
+        onLookAgain={look}
+        isLooking={isLooking}
+        isCurrent={isCurrent}
+        error={error}
       />
     )
   return (
-    <Page title={t('bring.title', { name: t('bring.whatYouBrought') })}>
-      {preview.error ? <Gone error={preview.error} /> : <p role="status">{t('bring.loading')}</p>}
+    <Page title={t('bring.choose')} before={back}>
+      {error ? <Gone error={error} /> : <p role="status">{t('bring.loading')}</p>}
     </Page>
   )
 }
@@ -99,22 +68,46 @@ function Gone({ error }: { error: unknown }) {
   return isAbout(error, 'not_found') ? <p role="alert">{t('bring.gone')}</p> : <ProblemText error={error} />
 }
 
+/** Leads to where it was brought from. */
+function useBack() {
+  const { t } = useTranslation()
+  const { data: types = [] } = useTypes()
+  const { type, from } = useSearch({ from: '/inside/bring/$id' })
+  const list = types.find(each => each.key === type)
+  if (list)
+    return (
+      <Back to="/t/$key" params={{ key: list.key }}>
+        {list.plural}
+      </Back>
+    )
+  if (!from) return undefined
+  const page = pageOf(from)
+  return (
+    <Back to={page} search={{}}>
+      {t(page === '/settings' ? 'settings.title' : page === '/account' ? 'account.title' : 'newType.title')}
+    </Back>
+  )
+}
+
 interface Props {
   preview: ImportPreview
   types: EntryType[]
   choices: Choices
   onChoose: (next: (had: Choices) => Choices) => void
-  onReshape: (next: Choices) => void
   onLookAgain: () => void
   isLooking: boolean
+  isCurrent: () => boolean
   error: unknown
 }
 
-function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isLooking, error }: Props) {
+function Review({ preview, types, choices, onChoose, onLookAgain, isLooking, isCurrent, error }: Props) {
   const { t } = useTranslation()
   const id = useId()
   const { access } = useMe()
-  const { type: listKey, name = t('bring.whatYouBrought'), from } = useSearch({ from: '/inside/bring/$id' })
+  const { type: listKey, name: called, from } = useSearch({ from: '/inside/bring/$id' })
+  const name = called ?? t('bring.whatYouBrought')
+  const back = useBack()
+  const hasSettings = useHasSettings()
   const { cards, next, more, error: moreError } = useCards(preview)
   const { data: channels = [] } = useChannels()
   const notInIt = useNotInIt()
@@ -171,7 +164,7 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
 
   const button = () => {
     if (only?.suggested && !only.id && adding.added) return t('bring.make', { name: only.plural, count: adding.added })
-    if (from === 'settings' && newTypes.length && adding.added && !adding.changed && !adding.trashed)
+    if (isAll(from) && newTypes.length && adding.added && !adding.changed && !adding.trashed)
       return t('bring.everythingButton', {
         types: t('bring.typeCount', { count: newTypes.length }),
         entries: t('bring.entryCount', { count: adding.added }),
@@ -202,7 +195,13 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
         : t('bring.keptHere', { name: card.title, field: fieldName(card, clashesOf(card)[0]!) })
     }
     if (clashed.length) return t('bring.tookFiles', { count: took.length })
-    return t(isNothing ? 'bring.allSame' : 'bring.canUndo')
+    if (isNothing) return t('bring.allSame')
+    // What only changes the place itself, such as its time zone, is changed back in Settings.
+    if (!adding.added && !adding.changed && !adding.trashed && !newTypes.length) return t('bring.unsaved')
+    const into = list?.plural ?? (from === 'new' ? only?.plural : undefined)
+    return into
+      ? t('bring.canUndoIn', { type: into })
+      : t(hasSettings ? 'bring.canUndoSettings' : 'bring.canUndoAccount')
   }
 
   // ---------------------------------------------------------------- the page
@@ -223,28 +222,17 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
     heading?.focus({ preventScroll: true })
     heading?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const back = list ? (
-    <Back to="/t/$key" params={{ key: list.key }}>
-      {list.plural}
-    </Back>
-  ) : from === 'settings' ? (
-    <Back to="/settings">{t('settings.title')}</Back>
-  ) : from === 'new' ? (
-    <Back to="/types/new" search={{}}>
-      {t('newType.title')}
-    </Back>
-  ) : undefined
   const Icon = from === 'new' ? FolderIcon : FileArchiveIcon
 
   return (
     <Page
-      title={t('bring.title', { name })}
+      title={called ? t('bring.title', { name }) : t('bring.choose')}
       icon={
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <Icon className="size-5" />
         </span>
       }
-      {...(back ? { before: back } : {})}
+      before={back}
     >
       <div data-part="import-review" className="flex flex-col gap-8">
         <div className="-mt-4 flex flex-col gap-3">
@@ -275,10 +263,8 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
           {preview.notices.map(each => (
             <Quiet key={each}>{each}</Quiet>
           ))}
-          {from === 'settings' && <Quiet>{notInIt}</Quiet>}
-          {from === 'settings' && counts.added > 0 && (
-            <Quiet>{t(hasSends ? 'bring.writersSent' : 'bring.writers')}</Quiet>
-          )}
+          {isAll(from) && <Quiet>{notInIt}</Quiet>}
+          {isAll(from) && counts.added > 0 && <Quiet>{t(hasSends ? 'bring.writersSent' : 'bring.writers')}</Quiet>}
           {preview.brings.length > 0 && (
             <Folded text={t('bring.brings', { count: preview.brings.length })} paths={preview.brings} />
           )}
@@ -292,7 +278,7 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
             id={id}
             lacking={lacking}
             add={choices.languages}
-            onChange={languages => onReshape({ ...choices, languages })}
+            onChange={languages => onChoose(had => ({ ...had, languages }))}
           />
         )}
 
@@ -305,8 +291,13 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
                 key={type.key}
                 id={id}
                 type={type}
-                shape={choices.shape[type.key] ?? {}}
-                onShape={shape => onReshape({ ...choices, shape: { ...choices.shape, [type.key]: shape } })}
+                shape={under(choices.shape, type.key) ?? {}}
+                onShape={next =>
+                  onChoose(had => ({
+                    ...had,
+                    shape: { ...had.shape, [type.key]: next(under(had.shape, type.key) ?? {}) },
+                  }))
+                }
               />
             ),
         )}
@@ -374,6 +365,7 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
           problem={error ?? moreError}
           onLookAgain={onLookAgain}
           isLooking={isLooking}
+          isCurrent={isCurrent}
         />
       </div>
     </Page>

@@ -48,6 +48,16 @@ export function useLanguages(type: Pick<EntryType, 'languages' | 'language'> | u
   return [type.language, ...languages.filter(each => each !== type.language)]
 }
 
+/** Languages and channels belong to those who may change types, so they may be all someone sees in the settings. */
+export function useHasSettings() {
+  const { access, languages } = useMe()
+  const { data: types = [] } = useTypes()
+  return (
+    can(access, 'settings') ||
+    (can(access, 'types') && (languages.length > 1 || types.some(each => each.languages || each.sending)))
+  )
+}
+
 /** For a new screen to say that it is there, to those who can't see it change. */
 const Arrival = createContext<(title: string) => void>(() => {})
 
@@ -166,12 +176,10 @@ async function signOut() {
 
 function Menu() {
   const { t } = useTranslation()
-  const { place, person, access, languages } = useMe()
+  const { place, person, access } = useMe()
   const { data: types = [] } = useTypes()
   const { data: views = [] } = useAllViews()
-  // Languages and channels belong to those who may change types, so they may be all someone sees in the settings.
-  const hasOwnSettings =
-    can(access, 'types') && (languages.length > 1 || types.some(each => each.languages || each.sending))
+  const hasSettings = useHasSettings()
   const item = {
     'data-slot': 'menu-item',
     className:
@@ -230,7 +238,7 @@ function Menu() {
           {t('menu.activity')}
         </Link>
       )}
-      {(can(access, 'settings') || hasOwnSettings) && (
+      {hasSettings && (
         <Link to="/settings" {...item}>
           <SettingsIcon />
           {t('menu.settings')}

@@ -37,20 +37,30 @@ export const fieldIn = (t: TFunction, card: ImportCard, change: FileChange, fiel
 /** It waits for a choice, so the server gives these first. */
 export const waits = (card: ImportCard) => Boolean(card.unknown?.length) || clashesOf(card).length > 0
 
+/** What a record has under a name from a file, which can be anything, such as "constructor". */
+export const under = <T>(record: Record<string, T> | undefined, name: string): T | undefined =>
+  record && Object.hasOwn(record, name) ? record[name] : undefined
+
 export const said = (choices: Choices, type: string, name: string) =>
-  (Object.hasOwn(choices.unknown, type) && Object.hasOwn(choices.unknown[type]!, name)
-    ? choices.unknown[type]![name]
-    : undefined) ?? 'keep'
+  under(under(choices.unknown, type), name) ?? 'keep'
+
+/** A value as a file holds it, in words. */
+export const valueSaid = (value: unknown): string => {
+  if (Array.isArray(value)) return formatList(value.map(valueSaid))
+  return value && typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
 
 /** Whether anything in a changed entry comes in, with what was chosen. */
 export const changesIt = (card: ImportCard, choices: Choices) =>
   Boolean(card.changes?.some(each => !each.clash || keptOf(choices, card, each) === 'file')) ||
   Boolean(card.unknown?.some(each => said(choices, card.type, each.name) !== 'leave'))
 
+type Counted = Record<'added' | 'changed' | 'trashed', number> & { types?: number }
+
 /** The first says what it is a number of. The rest only say how many. */
 function parts(
   t: TFunction,
-  { added, changed, trashed }: Record<'added' | 'changed' | 'trashed', number>,
+  { added, changed, trashed, types = 0 }: Counted,
   noun: (count: number) => string,
   done: boolean,
 ) {
@@ -69,14 +79,14 @@ function parts(
         ? t(done ? 'bring.trashedThen' : 'bring.trashThen', { count: trashed })
         : t(done ? 'bring.trashedFirst' : 'bring.trashFirst', first(trashed)),
     )
+  // Only once they were made. The button has words of its own for them.
+  if (types)
+    said.push(t(said.length ? 'bring.madeThen' : 'bring.madeFirst', { types: t('bring.typeCount', { count: types }) }))
   return said.length ? formatList(said) : undefined
 }
 
-export const buttonSays = (
-  t: TFunction,
-  counts: Record<'added' | 'changed' | 'trashed', number>,
-  noun: (count: number) => string,
-) => parts(t, counts, noun, false) ?? t('bring.button')
+export const buttonSays = (t: TFunction, counts: Counted, noun: (count: number) => string) =>
+  parts(t, counts, noun, false) ?? t('bring.button')
 
 export function doneSays(t: TFunction, done: ImportDone, name: string, noun: (count: number) => string) {
   const what = parts(t, done, noun, true)

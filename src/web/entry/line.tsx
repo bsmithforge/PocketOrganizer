@@ -253,7 +253,7 @@ export function Line(props: LineProps) {
         <Direct {...props} id={id} onDone={() => finish(true)} />
       )}
       {isOpen && field.help && <p className="pb-1 text-sm text-muted-foreground">{field.help}</p>}
-      {isOpen && more && <div className="flex flex-col gap-2 pb-2">{more}</div>}
+      {isOpen && more && <div className="flex flex-col gap-2 pt-2 pb-2">{more}</div>}
       {below}
     </div>
   )

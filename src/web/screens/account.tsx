@@ -1,13 +1,17 @@
-import { type ReactNode, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { refreshSession, send } from '../api.ts'
 import { AccountName, Form, PasswordField, TextField } from '../parts/form.tsx'
-import { Page, useMe } from './shell.tsx'
+import { Page, useHasSettings, useMe } from './shell.tsx'
 
-/** Your own name, email and password. */
+/** Loaded when it is needed, since this page comes with the first one. */
+const Everything = lazy(async () => ({ default: (await import('../bring/everything.tsx')).Everything }))
+
+/** Your own name, email and password. Taking everything out is here too for someone who has no settings to find it in. */
 export function Account() {
   const { t } = useTranslation()
   const { name, email } = useMe().person
+  const hasSettings = useHasSettings()
   return (
     <Page title={t('account.title')}>
       <Part title={t('account.name')} fields={['name']} submit={t('account.saveName')}>
@@ -27,6 +31,11 @@ export function Account() {
         <PasswordField name="password" label={t('account.currentPassword')} />
         <PasswordField name="newPassword" label={t('account.newPassword')} isNew />
       </Part>
+      {!hasSettings && (
+        <Suspense>
+          <Everything from="account" />
+        </Suspense>
+      )}
     </Page>
   )
 }

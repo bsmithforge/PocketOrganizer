@@ -60,6 +60,7 @@ const pressed = () => {
 const pointed = () => {
   byKeys = false
 }
+export const hasKeys = () => byKeys
 
 export function Notices() {
   const notice = useSyncExternalStore(listen, () => shown)
@@ -97,7 +98,7 @@ const isWriting = (element: Element | null) =>
   (element.isContentEditable ||
     element.matches('input:not([type=checkbox],[type=radio],[type=button]), textarea, select'))
 
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
+export const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 
 function Message({ notice, close }: { notice: Notice; close: () => void }) {
   const { t } = useTranslation()

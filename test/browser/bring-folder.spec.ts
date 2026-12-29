@@ -7,6 +7,7 @@ import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } fro
 
 const sample = (path: string) => fileURLToPath(new URL(`../folders/samples/${path}`, import.meta.url))
 const posts = sample('blog-minima/files/_posts')
+const vault = sample('notes-para-vault/files')
 const inLanguages = sample('multilingual-kubernetes/files/content')
 
 const reset = async (page: Page) => {
@@ -73,6 +74,107 @@ test('makes a type from a folder, with a field changed and one left out, and tak
   expect(made.fields.find((each: { name: string }) => each.name === 'Topic').kind).toBe('text')
   await notice(page, 'Added 6 posts').getByRole('button', { name: /Undo/ }).click()
   await expect.poll(() => types(page)).toHaveLength(0)
+  // Its list is gone, so this is where the folder was chosen again.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a type')
+})
+
+test('takes a new type back from the menu of its own list, and goes to where the folder was chosen', async ({
+  page,
+}) => {
+  await newFromFolder(page, posts)
+  await makes(page).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Posts')
+  await page.reload()
+  await page.getByRole('button', { name: 'More for Posts' }).click()
+  await page.getByRole('menuitem', { name: /^Undo bringing in / }).click()
+  await expect(notice(page, /^Undid bringing in /)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add a type')
+  expect(await types(page)).toHaveLength(0)
+})
+
+/** Makes working it out take a while, and keeps what was asked and how many were on their way at once. */
+async function slowly(page: Page) {
+  const seen = { asked: [] as { shape?: Record<string, object> }[], most: 0 }
+  let now = 0
+  await page.route('**/api/v1/imports/*/choices', async route => {
+    seen.asked.push(route.request().postDataJSON())
+    seen.most = Math.max(seen.most, ++now)
+    const answer = await route.fetch()
+    await new Promise(done => setTimeout(done, 300))
+    now--
+    await route.fulfill({ response: answer })
+  })
+  return seen
+}
+
+/** The button that makes the type, and how many entries it says. */
+const makes = (page: Page) => bar(page).getByRole('button', { name: /^Make / })
+const countOn = async (page: Page) => Number(/with (\d+) entries/.exec(await makes(page).innerText())![1])
+
+test('counts a name typed and a folder left out by the same press, asking one at a time', async ({ page }) => {
+  await newFromFolder(page, vault)
+  await expect(field(page, 'folder')).toContainText(/The folder each file is in: .*, and \d+ more/)
+  const before = await countOn(page)
+  const seen = await slowly(page)
+  await page.getByLabel('One of them is called').fill('Note')
+  // The box is left by this press, so both ask at once.
+  await page.getByRole('button', { name: 'Leave out 04 Archive' }).click()
+  await expect(review(page)).toContainText('04 Archive is left out, with its files')
+  await expect(makes(page)).toBeDisabled()
+  await settled(makes(page))
+  expect(seen.most).toBe(1)
+  expect(Object.values(seen.asked.at(-1)!.shape!)).toEqual([{ name: 'Note', leave: ['04 Archive'] }])
+  expect(await countOn(page)).toBe(before - 1)
+  await makes(page).click()
+  await expect(notice(page, `Added ${before - 1} `)).toBeVisible()
+  expect((await types(page))[0].name).toBe('Note')
+})
+
+test('brings nothing in with old numbers after asking failed, and looks again with what was chosen', async ({
+  page,
+}) => {
+  await newFromFolder(page, vault)
+  const before = await countOn(page)
+  const busy = { code: 'is_running', message: 'Something else is being brought in here. Try again in a moment.' }
+  await page.route('**/api/v1/imports/*/choices', route => route.fulfill({ status: 409, json: { errors: [busy] } }), {
+    times: 1,
+  })
+  await page.getByRole('button', { name: 'Leave out 04 Archive' }).click()
+  await expect(bar(page)).toContainText('Something else is being brought in here.')
+  await expect(makes(page)).toHaveCount(0)
+  // The keys press what is there, which only looks again.
+  await page.keyboard.press('Control+Enter')
+  await settled(makes(page))
+  expect(await countOn(page)).toBe(before - 1)
+  expect(await types(page)).toHaveLength(0)
+})
+
+test('makes the type with Ctrl and Enter from anywhere, once what is typed was counted', async ({ page }) => {
+  await newFromFolder(page, vault)
+  await slowly(page)
+  const box = page.getByLabel('One of them is called')
+  await box.fill('Note')
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Enter')
+  await expect(makes(page)).toBeDisabled()
+  await settled(makes(page))
+  // Still held down, it does nothing more.
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.keyboard.up('Control')
+  await expect(makes(page)).toBeEnabled()
+  // An emptied box goes back to what it was, which is something to see first too.
+  await box.fill('')
+  await page.keyboard.press('Control+Enter')
+  await expect(box).toHaveValue('Note')
+  await expect(makes(page)).toBeEnabled()
+  expect(await types(page)).toHaveLength(0)
+  // From a switch, which Enter would turn.
+  await review(page).getByRole('switch', { name: 'Private' }).focus()
+  await page.keyboard.press('Control+Enter')
+  await expect(notice(page, /^Added \d+/)).toBeVisible()
+  const [made] = await types(page)
+  expect(made).toMatchObject({ name: 'Note', private: false })
 })
 
 for (const add of [true, false])
@@ -127,7 +229,7 @@ test('downloads everything, and brings it all into a place with no entries', asy
   await addEntry(page, goats, { name: 'Juniper' })
   await addEntry(page, goats, { name: 'Bramble' })
   await page.goto('/settings')
-  await expect(page.getByRole('main')).toContainText('Not in it: people, history')
+  await expect(page.getByRole('main')).toContainText('Not in it: members, history')
   const [file] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Download everything' }).click(),
@@ -142,18 +244,29 @@ test('downloads everything, and brings it all into a place with no entries', asy
   })
   expect(moved.ok(), await moved.text()).toBe(true)
 
-  await page.goto('/settings')
+  // A place with no types yet offers it where someone starts.
+  await page.goto('/types/new')
   await page.getByRole('button', { name: 'Bring in everything…' }).click()
   await chooseWith(page, 'Choose a zip', zip)
   await expect(part(page, /^This place/)).toContainText('Makes a new type: Goats.')
   const zone = before.timeZone.split('/').at(-1).replaceAll('_', ' ')
   await expect(part(page, /^This place/)).toContainText(`The time zone changes to ${zone}`)
-  await expect(review(page)).toContainText('Not in it: people, history')
-  await expect(review(page)).toContainText('Notes keep who wrote them')
+  await expect(review(page)).toContainText('Not in it: members, history')
+  await expect(review(page)).toContainText('Notes by other people keep their names')
   await bar(page).getByRole('button', { name: 'Bring in everything: 1 type and 2 entries' }).click()
-  await expect(notice(page, 'Added 2 goats')).toBeVisible()
+  await expect(notice(page, 'Added 2 goats and made 1 type, from everything.zip.')).toBeVisible()
   expect((await types(page)).map((each: { plural: string }) => each.plural)).toEqual(['Goats'])
   expect((await settings()).timeZone).toBe(before.timeZone)
+
+  // Once the notice is gone, Settings has Undo.
+  await page.goto('/types/new')
+  await expect(page.getByRole('button', { name: 'Bring in a folder…' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bring in everything…' })).toHaveCount(0)
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Undo bringing in everything.zip' }).click()
+  await expect(notice(page, 'Undid bringing in everything.zip.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Undo bringing in/ })).toHaveCount(0)
+  expect(await types(page)).toHaveLength(0)
 })
 
 test('tells someone who may change entries but not types what stays out', async ({ page, browser }) => {

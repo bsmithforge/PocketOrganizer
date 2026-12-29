@@ -226,8 +226,8 @@ function Row({
 }
 
 /** Who did it, after what they did. */
-const By = ({ children }: { children: ReactNode }) => (
-  <span data-slot="story-by" className="text-muted-foreground">
+const By = ({ children, title }: { children: ReactNode; title?: string }) => (
+  <span data-slot="story-by" title={title} className="text-muted-foreground">
     {children}
   </span>
 )
@@ -290,7 +290,7 @@ function Item({ kind, entry, item, field, linked, form, onChanged, language }: I
   const row = useRef<HTMLLIElement>(null)
   // As it was when someone started correcting it, so that the server notices a faster person.
   const [correcting, setCorrecting] = useState<LogItem>()
-  const { at, added, removed, earlier, from } = item
+  const { at, added, removed, earlier, from, writer } = item
   const path = `/entries/${entry}/log/${item.id}`
   const changed = () => Promise.all([refreshLog(), onChanged()])
   // What was clicked is gone by then, so the next place to go on from is the item itself.
@@ -300,11 +300,15 @@ function Item({ kind, entry, item, field, linked, form, onChanged, language }: I
     onSuccess: changed,
     onSettled: stay,
   })
-  const names = { time: formatWhen(at), name: added.by.name }
+  const names = { time: formatWhen(at), name: writer ?? added.by.name }
   // Written down on another day than it happened. That day is named, because "today" under an older one reads as
   // if it said the other was wrong.
   const written = dayAt(added.at)
-  const by = (
+  const by = writer ? (
+    <By title={t('fromFile.broughtBy', { name: added.by.name, when: formatWhen(added.at) })}>
+      {t('story.by', { name: t('fromFile.writer', { name: writer }) })}
+    </By>
+  ) : (
     <By>
       {written === dayAt(at)
         ? t('story.by', { name: added.by.name })

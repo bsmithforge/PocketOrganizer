@@ -7,25 +7,27 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Problem } from '../../shared/errors.ts'
 import type { EntryType } from '../../shared/types.ts'
-import { queries } from '../api.ts'
 import type { Brought } from '../files/pack.ts'
 import { Button } from '../parts/button.tsx'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../parts/dialog.tsx'
 import { problemsIn, problemText } from '../parts/form.tsx'
 import { panel } from '../parts/panel.tsx'
+import { type From, isAll } from './from.ts'
 import { chosenFiles, mostFiles, nameOf, TooMany } from './gather.ts'
+import { keepLook } from './look.ts'
 import { type Reading, sendBrought } from './send.ts'
 
 type Step =
   | { is: 'choosing' }
   | { is: 'reading'; name: string; reading: Reading }
-  | { is: 'refused'; name: string; reasons: string[] }
+  /** Without a name when there were too many to look at. */
+  | { is: 'refused'; name?: string | undefined; reasons: string[] }
 
 /**
- * "into" is the type whose list the files were brought to. Without one, "from" says where someone chose to bring them
- * in: New type, for a folder, or Settings, for everything.
+ * "into" is the type whose list the files were brought to. Without one, "from" says where someone chose to bring in a
+ * folder or everything.
  */
-export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
+export function useBringIn(into?: EntryType, from?: From) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [step, setStep] = useState<Step>()
@@ -51,22 +53,23 @@ export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
     stop.current?.abort()
     const now = new AbortController()
     stop.current = now
-    let name = t('bring.whatYouBrought')
+    let name: string | undefined
     try {
       const found = await gather()
       const called = nameOf(found)
-      name = called.name ?? t('bring.files', { count: called.count })
+      const known = called.name ?? t('bring.files', { count: called.count })
+      name = known
       if (!found.length) return setStep({ is: 'refused', name, reasons: [t('bring.nothingInIt')] })
-      const say = (reading: Reading) => now.signal.aborted || setStep({ is: 'reading', name, reading })
+      const say = (reading: Reading) => now.signal.aborted || setStep({ is: 'reading', name: known, reading })
       say('working')
       const preview = await sendBrought(found, into?.id, say, now.signal)
       if (now.signal.aborted) return
-      queries.setQueryData(['import', preview.id], preview)
+      keepLook(preview)
       setStep(undefined)
       await navigate({
         to: '/bring/$id',
         params: { id: preview.id },
-        search: { name, ...(into ? { type: into.key } : {}), ...(from ? { from } : {}) },
+        search: { name: known, ...(into ? { type: into.key } : {}), ...(from ? { from } : {}) },
       })
     } catch (error) {
       if (now.signal.aborted) return
@@ -126,7 +129,7 @@ export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
                 {input(files, from ? { accept: '.zip,application/zip', multiple: false } : {})}
                 {input(folder, { webkitdirectory: '' })}
                 {from === 'new' && head(<FolderIcon />, t('bring.chooseNew'), t('bring.chooseNewHint'))}
-                {from === 'settings' && head(<UploadIcon />, t('bring.chooseAll'), t('bring.chooseAllHint'))}
+                {isAll(from) && head(<UploadIcon />, t('bring.chooseAll'), t('bring.chooseAllHint'))}
                 {!from && head(<UploadIcon />, t('bring.choose'), t('bring.chooseHint'))}
                 <div className="flex flex-col gap-2">
                   {from !== 'new' && (
@@ -135,7 +138,7 @@ export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
                       {t(from ? 'bring.chooseZip' : 'bring.chooseFiles')}
                     </Button>
                   )}
-                  {from !== 'settings' && (
+                  {!isAll(from) && (
                     <Button variant="outline" className="justify-start" onClick={() => folder.current?.click()}>
                       <FolderIcon data-icon="inline-start" />
                       {t('bring.chooseFolder')}
@@ -165,7 +168,7 @@ export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
               <>
                 {head(
                   <TriangleAlertIcon />,
-                  t('bring.refused', { name: step.name }),
+                  step.name ? t('bring.refused', { name: step.name }) : t('bring.refusedBare'),
                   t('bring.refusedHint'),
                   'bg-destructive/10 text-destructive',
                 )}

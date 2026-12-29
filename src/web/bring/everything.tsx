@@ -1,14 +1,17 @@
-// Everything as files, in Settings: taking it out, and bringing it in.
+// Everything as files, in Settings, or in the account of someone who has none: taking it out, and bringing it in.
 
-import { DownloadIcon, UploadIcon } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { DownloadIcon, Undo2Icon, UploadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { useTypes } from '../api.ts'
 import { Button } from '../parts/button.tsx'
+import { ProblemText } from '../parts/form.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { useHasChannels } from '../settings/channels.tsx'
 import { formatList } from '../text/format.ts'
 import { downloadExport } from './download.ts'
+import { useBrought, useUndoBrought } from './last.ts'
 import { useBringIn } from './start.tsx'
 
 /** Whether anything here is sent. Someone who doesn't send never reads about channels or sends. */
@@ -17,7 +20,7 @@ export function useSends() {
   return useHasChannels() || types.some(each => each.sending)
 }
 
-const things = ['people', 'history', 'activity', 'trash', 'homes', 'calendars', 'copies', 'removed', 'look'] as const
+const things = ['members', 'history', 'activity', 'trash', 'homes', 'calendars', 'copies', 'removed', 'look'] as const
 
 /** What an export of everything doesn't hold, said before it is made and again when it comes back. */
 export function useNotInIt() {
@@ -27,7 +30,7 @@ export function useNotInIt() {
   return t('bring.notInIt', { things: formatList(said) })
 }
 
-export function Everything() {
+export function Everything({ from }: { from: 'settings' | 'account' }) {
   const { t } = useTranslation()
   const { access, languages } = useMe()
   const notInIt = useNotInIt()
@@ -37,7 +40,9 @@ export function Everything() {
     ...(useSends() ? [t('bring.settings.channels')] : []),
   ]
   const { data: types } = useTypes()
-  const bring = useBringIn(undefined, 'settings')
+  const bring = useBringIn(undefined, from)
+  const last = useBrought()
+  const undo = useMutation({ mutationFn: useUndoBrought() })
   const mayBring = can(access, 'types') || types?.some(each => each.level === 'edit')
   return (
     <section className="flex flex-col gap-4 border-t pt-8">
@@ -58,7 +63,19 @@ export function Everything() {
             {t('bring.bringAll')}
           </Button>
         )}
+        {last && (
+          <Button
+            variant="outline"
+            className="h-auto min-h-8 max-w-full whitespace-normal"
+            disabled={undo.isPending}
+            onClick={() => undo.mutate(last)}
+          >
+            <Undo2Icon data-icon="inline-start" />
+            <span className="min-w-0 break-words">{t('bring.undo', { name: last.name })}</span>
+          </Button>
+        )}
       </div>
+      {last && <ProblemText error={undo.error} />}
       {bring.dialog}
     </section>
   )

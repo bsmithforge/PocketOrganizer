@@ -12,12 +12,16 @@ import { Select } from '../parts/select.tsx'
 import { SwitchRow } from '../parts/switch-row.tsx'
 import { TypeIcon } from '../parts/type-icon.tsx'
 import { formatList } from '../text/format.ts'
+import { under } from './said.ts'
 import { Section } from './section.tsx'
 
 /** Kinds that what a file says can be read as, without anything more to set up. */
 const readable: Kind[] = ['text', 'long_text', 'number', 'toggle', 'date', 'date_time', 'tags', 'url', 'email', 'phone']
 
-type Found = ImportSuggested['fields'][number]
+/** A field that was found, as it is with what someone changed about it, which shows before it is worked out again. */
+type Found = ImportSuggested['fields'][number] & { isOut: boolean }
+/** How many folders are named before the rest are only counted. */
+const named = 3
 
 export function NewTypeShape({
   id,
@@ -28,31 +32,43 @@ export function NewTypeShape({
   id: string
   type: ImportType
   shape: ImportShape
-  onShape: (next: ImportShape) => void
+  /** Changes what was chosen last, which can be newer than what is shown here. */
+  onShape: (next: (had: ImportShape) => ImportShape) => void
 }) {
   const { t } = useTranslation()
   const suggested = type.suggested!
   const change = (key: string, more: NonNullable<ImportShape['fields']>[string]) =>
-    onShape({ ...shape, fields: { ...shape.fields, [key]: { ...shape.fields?.[key], ...more } } })
-  const left = shape.leave ?? []
+    onShape(had => ({ ...had, fields: { ...had.fields, [key]: { ...under(had.fields, key), ...more } } }))
+  const fields = suggested.fields.map((each): Found => {
+    const { name = each.name, kind = each.kind, leave = each.left ?? false } = under(shape.fields, each.key) ?? {}
+    return { ...each, name, kind, isOut: leave }
+  })
 
   return (
     <Section id={`${id}-type`} title={t('bring.aNewType')}>
       <div data-part="import-type" {...panel('box', 'flex flex-col gap-5')}>
         <div className="flex flex-wrap items-end gap-3">
           <TypeIcon icon={type.icon!} color={type.color!} className="size-9 rounded-lg" />
-          <Name label={t('bring.typeName')} value={type.plural} onChange={plural => onShape({ ...shape, plural })} />
-          <Name label={t('bring.typeOne')} value={type.name} onChange={name => onShape({ ...shape, name })} />
+          <Name
+            label={t('bring.typeName')}
+            value={shape.plural ?? type.plural}
+            onChange={plural => onShape(had => ({ ...had, plural }))}
+          />
+          <Name
+            label={t('bring.typeOne')}
+            value={shape.name ?? type.name}
+            onChange={name => onShape(had => ({ ...had, name }))}
+          />
         </div>
 
         <ul {...panel('list')}>
-          {suggested.fields.map(field => (
+          {fields.map(field => (
             <li
               key={field.key}
               data-field={field.key}
               className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3"
             >
-              {field.left ? (
+              {field.isOut ? (
                 <p className="min-w-0 flex-1 basis-48 text-muted-foreground break-words">
                   {t('bring.leftOut', { name: field.name })}
                 </p>
@@ -64,8 +80,10 @@ export function NewTypeShape({
                     {field.title && suggested.title !== 'top' ? (
                       <Select
                         aria-label={t('bring.fromOf', { name: field.name })}
-                        value={suggested.title}
-                        onChange={({ target }) => onShape({ ...shape, title: target.value as 'heading' | 'file' })}
+                        value={shape.title ?? suggested.title}
+                        onChange={({ target }) =>
+                          onShape(had => ({ ...had, title: target.value as 'heading' | 'file' }))
+                        }
                       >
                         <option value="heading">{t('bring.fromHeading')}</option>
                         <option value="file">{t('bring.fromFile')}</option>
@@ -78,12 +96,12 @@ export function NewTypeShape({
               )}
               {!field.title && (
                 <Button
-                  variant={field.left ? 'outline' : 'ghost'}
+                  variant={field.isOut ? 'outline' : 'ghost'}
                   size="sm"
-                  aria-label={t(field.left ? 'bring.backNamed' : 'bring.leaveNamed', { name: field.name })}
-                  onClick={() => change(field.key, { leave: !field.left })}
+                  aria-label={t(field.isOut ? 'bring.backNamed' : 'bring.leaveNamed', { name: field.name })}
+                  onClick={() => change(field.key, { leave: !field.isOut })}
                 >
-                  {t(field.left ? 'bring.back' : 'bring.leave')}
+                  {t(field.isOut ? 'bring.back' : 'bring.leave')}
                 </Button>
               )}
             </li>
@@ -95,7 +113,7 @@ export function NewTypeShape({
             <h3 className="font-medium">{t('bring.folders')}</h3>
             <ul {...panel('list')}>
               {suggested.folders.map(folder => {
-                const isLeft = left.includes(folder)
+                const isLeft = shape.leave?.includes(folder) ?? false
                 return (
                   <li key={folder} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
                     <span className="min-w-0 break-all">
@@ -106,9 +124,9 @@ export function NewTypeShape({
                       size="sm"
                       aria-label={t(isLeft ? 'bring.backNamed' : 'bring.leaveNamed', { name: folder })}
                       onClick={() =>
-                        onShape({
-                          ...shape,
-                          leave: isLeft ? left.filter(each => each !== folder) : [...left, folder],
+                        onShape(had => {
+                          const others = had.leave?.filter(each => each !== folder) ?? []
+                          return { ...had, leave: isLeft ? others : [...others, folder] }
                         })
                       }
                     >
@@ -131,14 +149,17 @@ export function NewTypeShape({
           label={t('bring.private')}
           hint={t(suggested.private ? 'bring.privatePersonal' : 'bring.privateHint')}
           checked={shape.private ?? suggested.private}
-          onChange={on => onShape({ ...shape, private: on })}
+          onChange={on => onShape(had => ({ ...had, private: on }))}
         />
       </div>
     </Section>
   )
 }
 
-/** A name that is taken once someone leaves it or presses Enter. An empty one goes back to what it was. */
+/**
+ * A name that is taken once someone leaves it or presses Enter. An empty one goes back to what it was. Until then it is
+ * marked, so that the keys that bring everything in only take the name first. See the bar.
+ */
 function Text({
   value,
   onChange,
@@ -161,9 +182,10 @@ function Text({
       {...more}
       maxLength={100}
       value={typed.text}
+      data-typed={typed.text !== value || undefined}
       onChange={({ target }) => setTyped({ of: value, text: target.value })}
       onBlur={take}
-      onKeyDown={event => event.key === 'Enter' && take()}
+      onKeyDown={event => event.key === 'Enter' && !event.nativeEvent.isComposing && take()}
     />
   )
 }
@@ -222,9 +244,12 @@ function From({ field }: { field: Found }) {
   if ('heading' in from) return t('bring.fromHeading')
   if ('file' in from) return t('bring.fromFile')
   if ('day' in from) return t('bring.fromDay')
-  if ('folder' in from)
-    return field.options?.length
-      ? t('bring.fromFolder', { names: formatList(field.options.slice(0, 3)) })
-      : t('bring.fromFolderBare')
+  if ('folder' in from) {
+    const { options = [] } = field
+    if (!options.length) return t('bring.fromFolderBare')
+    const names = options.slice(0, named)
+    if (options.length > named) names.push(t('bring.more_names', { count: options.length - named }))
+    return t('bring.fromFolder', { names: formatList(names) })
+  }
   return t('bring.fromText')
 }

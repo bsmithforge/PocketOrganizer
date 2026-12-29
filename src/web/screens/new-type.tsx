@@ -1,7 +1,7 @@
 // Adding a type: from nothing, or from a starting point for something common.
 
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { FolderIcon } from 'lucide-react'
+import { FolderIcon, UploadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
@@ -48,7 +48,11 @@ export function NewType() {
             </li>
           ))}
         </ul>
-        <FromFolder />
+        <div className="grid gap-3 sm:grid-flow-col sm:auto-cols-fr">
+          <FromFiles from="new" />
+          {/* Someone who moves here looks for it before there is anything else. Later it is in Settings. */}
+          {types?.length === 0 && <FromFiles from="place" />}
+        </div>
       </Page>
     )
   return (
@@ -69,17 +73,19 @@ export function NewType() {
   )
 }
 
-/** A folder someone already has becomes a type, with an entry for each of its files. */
-function FromFolder() {
+/** A folder someone already has becomes a type, with an entry for each of its files. Everything brings its own types. */
+function FromFiles({ from }: { from: 'new' | 'place' }) {
   const { t } = useTranslation()
-  const bring = useBringIn(undefined, 'new')
+  const bring = useBringIn(undefined, from)
+  const isFolder = from === 'new'
+  const Icon = isFolder ? FolderIcon : UploadIcon
   return (
     <section {...panel('empty', 'gap-2 p-4')}>
-      <h2 className="font-medium">{t('bring.folderTitle')}</h2>
-      <p className="text-sm text-muted-foreground">{t('bring.folderHint')}</p>
-      <Button variant="outline" onClick={bring.choose}>
-        <FolderIcon data-icon="inline-start" />
-        {t('bring.folder')}
+      <h2 className="font-medium">{t(isFolder ? 'bring.folderTitle' : 'bring.placeTitle')}</h2>
+      <p className="text-sm text-muted-foreground">{t(isFolder ? 'bring.folderHint' : 'bring.placeHint')}</p>
+      <Button variant="outline" className="mt-auto" onClick={bring.choose}>
+        <Icon data-icon="inline-start" />
+        {t(isFolder ? 'bring.folder' : 'bring.bringAll')}
       </Button>
       {bring.dialog}
     </section>

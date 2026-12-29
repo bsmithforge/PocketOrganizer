@@ -218,7 +218,16 @@ function SendItem({ cell, send: sent, mayPlan }: { cell: Cell; send: Send; mayPl
     <li data-slot="send" className="flex flex-col items-start gap-1.5 text-sm">
       <p>
         <span className="font-medium">{clock.format(sent.at)}</span>{' '}
-        <span className="text-muted-foreground">{t('sending.recordedBy', { name: sent.added.by.name })}</span>
+        {sent.writer ? (
+          <span
+            className="text-muted-foreground"
+            title={t('fromFile.broughtBy', { name: sent.added.by.name, when: clock.format(sent.added.at) })}
+          >
+            {t('fromFile.writer', { name: sent.writer })}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">{t('sending.recordedBy', { name: sent.added.by.name })}</span>
+        )}
       </p>
       {sent.link && (
         <a

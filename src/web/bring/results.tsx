@@ -98,7 +98,7 @@ export function Results({
           <ul className="flex flex-col gap-3">
             {changedCards.map(card => {
               const { type } = typeFor(of, card)
-              return type && <ChangedCard key={card.path} card={card} type={type} of={of} />
+              return type && <ChangedCard key={card.path} card={card} type={type} of={of} choices={choices} />
             })}
           </ul>
           {showMore('changed')}

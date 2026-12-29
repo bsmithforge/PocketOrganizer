@@ -3,6 +3,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router'
 import { type Subject, subjects } from '../shared/activity.ts'
 import { isShape, type Shape } from '../shared/shape.ts'
+import { type From, froms } from './bring/from.ts'
 import { isTemplate, type Template } from './builder/templates.ts'
 import { moving, ready, shrink } from './list/grow.ts'
 import { Account } from './screens/account.tsx'
@@ -98,13 +99,9 @@ const bring = createRoute({
   path: '/bring/$id',
   component: BringScreen,
   // The key of the type whose list they came to, or where they were chosen without one, and what they are called.
-  validateSearch: ({
-    type,
-    name,
-    from,
-  }: Record<string, unknown>): { type?: string; name?: string; from?: 'new' | 'settings' } => ({
+  validateSearch: ({ type, name, from }: Record<string, unknown>): { type?: string; name?: string; from?: From } => ({
     ...(typeof type === 'string' ? { type } : {}),
-    ...(from === 'new' || from === 'settings' ? { from } : {}),
+    ...(froms.includes(from as From) ? { from: from as From } : {}),
     ...(name === undefined ? {} : { name: String(name) }),
   }),
 })

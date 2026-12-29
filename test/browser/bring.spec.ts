@@ -156,16 +156,16 @@ test('shows what a changed export would do, does what was chosen, and Undo takes
   const button = bar(page).getByRole('button').last()
   await expect(bar(page)).toContainText('Choose which Weight to keep for Juniper first.')
   await expect(button).toBeDisabled()
-  await expect(button).toHaveText('Add 1 goat and change 1')
+  await expect(button).toHaveAccessibleName('Add 1 goat and change 1')
   await pick.getByRole('radio', { name: /The file’s/ }).click()
   await expect(bar(page)).toContainText('Juniper changes too, since you keep the file’s Weight.')
-  await expect(button).toHaveText('Add 1 goat and change 2')
+  await expect(button).toHaveAccessibleName('Add 1 goat and change 2')
   await pick.getByRole('radio', { name: /Here now/ }).click()
   await expect(bar(page)).toContainText('Juniper keeps the Weight it has here.')
-  await expect(button).toHaveText('Add 1 goat and change 1')
+  await expect(button).toHaveAccessibleName('Add 1 goat and change 1')
   await pick.getByRole('radio', { name: /The file’s/ }).click()
   await page.getByRole('switch', { name: 'Move Hazel to the trash' }).click()
-  await expect(button).toHaveText('Add 1 goat, change 2, and move 1 to the trash')
+  await expect(button).toHaveAccessibleName('Add 1 goat, change 2, and move 1 to the trash')
   await button.click()
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goats')
@@ -179,6 +179,167 @@ test('shows what a changed export would do, does what was chosen, and Undo takes
   await expect(listed(page, 'Hazel')).toBeVisible()
   await expect(listed(page, 'Nettle')).toHaveCount(0)
   await expect.poll(() => weightOf(page, juniper)).toBe(15)
+})
+
+const nettle: [string, string] = ['nettle.md', '---\nname: Nettle\npaddock: Field\n---\n']
+const undoItem = (page: Page, name = 'nettle.md') =>
+  page.getByRole('menuitem', { name: `Undo bringing in ${name}`, exact: true })
+
+/** Brings one new goat into the list, and waits until it is there. */
+async function bringNettle(page: Page) {
+  await drop(page, [nettle])
+  await expect(bar(page)).toContainText('You can undo it for 10 minutes, in the “⋯” menu of Goats.')
+  await bar(page).getByRole('button', { name: 'Add 1 goat' }).click()
+  await expect(notice(page, 'Added 1 goat, from nettle.md.')).toBeVisible()
+  await expect(listed(page, 'Nettle')).toBeVisible()
+}
+
+/** What the list's menu offers, which is closed again. */
+async function offered(page: Page) {
+  // One that was just used is gone first, and then a notice has taken the focus.
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  // By key, which puts the focus in the menu, so that Escape closes that and nothing else.
+  await more(page).press('Enter')
+  await expect(page.getByRole('menuitem').first()).toBeFocused()
+  const names = await page.getByRole('menuitem').allTextContents()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  return names
+}
+
+test('offers Undo in the list’s menu after a reload, until it is undone', async ({ page }) => {
+  await goats(page)
+  await bringNettle(page)
+  await page.reload()
+  await more(page).click()
+  await undoItem(page).click()
+  await expect(notice(page, 'Undid bringing in nettle.md.')).toBeVisible()
+  await expect(listed(page, 'Nettle')).toHaveCount(0)
+  expect(await offered(page)).toEqual(['Download as files', 'Bring in files…'])
+})
+
+test('takes Undo out of the list’s menu after 10 minutes, and once the notice undid it', async ({ page }) => {
+  await page.clock.install()
+  await goats(page)
+  await bringNettle(page)
+  expect(await offered(page)).toContain('Undo bringing in nettle.md')
+  await page.clock.fastForward('09:00')
+  expect(await offered(page)).toContain('Undo bringing in nettle.md')
+  await page.clock.fastForward('01:00')
+  expect(await offered(page)).toEqual(['Download as files', 'Bring in files…'])
+
+  await drop(page, [['fern.md', '---\nname: Fern\n---\n']])
+  await bar(page).getByRole('button', { name: 'Add 1 goat' }).click()
+  await notice(page, 'Added 1 goat, from fern.md.').getByRole('button', { name: /Undo/ }).click()
+  await expect(listed(page, 'Fern')).toHaveCount(0)
+  expect(await offered(page)).toEqual(['Download as files', 'Bring in files…'])
+})
+
+test('says when it can’t be undone any more, and then offers it no longer', async ({ page }) => {
+  const { type } = await goats(page)
+  await bringNettle(page)
+  const { items } = await (await page.request.get(`/api/v1/entries?type=${type.id}`)).json()
+  const { id, marker } = items.find((each: { title: string }) => each.title === 'Nettle')
+  const saved = await page.request.patch(`/api/v1/entries/${id}`, { data: { marker, values: { weight: 9 } } })
+  expect(saved.status(), await saved.text()).toBe(200)
+  await page.reload()
+  await more(page).click()
+  await undoItem(page).click()
+  await expect(
+    notice(
+      page,
+      'Something that came in with nettle.md was changed or linked to since, so it can’t be undone any more.',
+    ),
+  ).toBeVisible()
+  await expect(listed(page, 'Nettle')).toBeVisible()
+  expect(await offered(page)).toEqual(['Download as files', 'Bring in files…'])
+})
+
+test('offers Undo to nobody else who signs in there', async ({ page, browser }) => {
+  await goats(page)
+  await bringNettle(page)
+  const kim = await invite(page, browser, 'Kim', { role: 'editor', usual: 'edit' })
+  await kim.context().close()
+  const signedIn = await page.request.post('/api/v1/session', {
+    data: { email: 'kim@example.com', password: 'another password' },
+  })
+  expect(signedIn.ok()).toBe(true)
+  await page.goto('/t/goat')
+  await expect(page.getByRole('link', { name: /Kim$/ })).toBeVisible()
+  expect(await offered(page)).toEqual(['Download as files', 'Bring in files…'])
+  // The one who brought it in still can.
+  await openAsOwner(page)
+  await page.goto('/t/goat')
+  expect(await offered(page)).toContain('Undo bringing in nettle.md')
+})
+
+test('leaves nothing in the browser’s history that is over, and says why when someone still gets there', async ({
+  page,
+}) => {
+  await goats(page)
+  await drop(page, [nettle])
+  await expect(bar(page).getByRole('button', { name: 'Add 1 goat' })).toBeEnabled()
+  await bar(page).getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goats')
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goats')
+
+  await drop(page, [nettle])
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bring in nettle.md')
+  const address = page.url()
+  await bar(page).getByRole('button', { name: 'Add 1 goat' }).click()
+  await expect(notice(page, 'Added 1 goat')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goats')
+
+  await page.goto(address)
+  await expect(page.getByRole('alert')).toContainText(
+    'They go once they are brought in, when you cancel, and after an hour.',
+  )
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bring in files')
+  await page.getByRole('main').getByRole('link', { name: 'Goats' }).click()
+  await expect(listed(page, 'Nettle')).toBeVisible()
+})
+
+test('shows a name of its own on the card that gains it, as was chosen for it', async ({ page }) => {
+  await goats(page)
+  const files = await download(page)
+  const its = pathOf(files, 'bramble')
+  await drop(page, [['bramble.md', files.get(its)!.replace('paddock: Field', 'paddock: Field\ntemperament: Curious')]])
+  const card = part(page, /^Changed 1/)
+    .getByRole('listitem')
+    .first()
+  await expect(card).toContainText('temperament')
+  await expect(card).toContainText('Curious')
+  await expect(card).toContainText('Only on Bramble')
+  const choice = page.getByRole('combobox', { name: 'What to do with temperament' })
+  await choice.selectOption({ label: 'Add it to Goats, as short text' })
+  await expect(card).toContainText('Added to Goats as a field')
+  await expect(card).not.toContainText('Only on Bramble')
+  await choice.selectOption({ label: 'Leave it out' })
+  await expect(card).not.toContainText('temperament')
+  await expect(card).toContainText('Nothing changes in it.')
+})
+
+test('says who wrote a note that a file brought in', async ({ page }) => {
+  await goats(page)
+  const log = [
+    '  - { at: 2025-12-02 09:00, by: Alex Kim, text: Ate the fence }',
+    '  - { at: 2025-12-01 09:00, by: Sam Lee, text: Arrived }',
+  ]
+  // Only a file that the app wrote says who wrote what.
+  const top = 'type: goat\nid: 01a2c2e8-0be3-7000-997c-fba5c9e6fae8\nkey: fern\nname: Fern'
+  await drop(page, [['fern.md', `---\n${top}\nlog:\n${log.join('\n')}\n---\n`]])
+  await bar(page).getByRole('button', { name: 'Add 1 goat' }).click()
+  await listed(page, 'Fern').click()
+  const story = page.locator('[data-slot=story-item]')
+  const theirs = story.filter({ hasText: 'Ate the fence' })
+  await expect(theirs).toContainText('· Alex Kim, from a file')
+  await expect(theirs).not.toContainText('Sam Lee')
+  await expect(theirs.locator('[data-slot=story-by]')).toHaveAttribute('title', /^Brought in by Sam Lee, /)
+  await expect(theirs.getByRole('button', { name: /^Change what Alex Kim wrote/ })).toBeVisible()
+  // One that whoever brings it wrote is theirs, as always.
+  await expect(story.filter({ hasText: 'Arrived' })).not.toContainText('from a file')
 })
 
 test('takes files dropped on the list, and offers to look again when something changed since', async ({ page }) => {
