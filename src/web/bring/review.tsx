@@ -21,6 +21,7 @@ import { inSentence } from '../text/format.ts'
 import { Bar } from './bar.tsx'
 import { typeFor } from './cards.tsx'
 import { ClashCard } from './changed.tsx'
+import { useNotInIt, useSends } from './everything.tsx'
 import { type Looking, lookAt, useCards } from './look.ts'
 import { Past } from './past.tsx'
 import { Adds, Languages } from './place.tsx'
@@ -140,6 +141,8 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
   const { type: listKey, name = t('bring.whatYouBrought'), from } = useSearch({ from: '/inside/bring/$id' })
   const { cards, next, more, error: moreError } = useCards(preview)
   const { data: channels = [] } = useChannels()
+  const notInIt = useNotInIt()
+  const hasSends = useSends() || preview.place.channels.length > 0
   const list = types.find(each => each.key === listKey)
   const of = { types, made: preview.types }
   const { counts } = preview
@@ -295,8 +298,10 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
           {preview.notices.map(each => (
             <Quiet key={each}>{each}</Quiet>
           ))}
-          {from === 'settings' && <Quiet>{t('bring.notInIt')}</Quiet>}
-          {from === 'settings' && counts.added > 0 && <Quiet>{t('bring.writers')}</Quiet>}
+          {from === 'settings' && <Quiet>{notInIt}</Quiet>}
+          {from === 'settings' && counts.added > 0 && (
+            <Quiet>{t(hasSends ? 'bring.writersSent' : 'bring.writers')}</Quiet>
+          )}
           {preview.brings.length > 0 && (
             <Folded text={t('bring.brings', { count: preview.brings.length })} paths={preview.brings} />
           )}

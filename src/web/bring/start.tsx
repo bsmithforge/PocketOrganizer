@@ -118,13 +118,13 @@ export function useBringIn(into?: EntryType, from?: 'new' | 'settings') {
 
   const dialog = (
     <>
-      {input(files, from ? { accept: '.zip,application/zip', multiple: false } : {})}
-      {input(folder, { webkitdirectory: '' })}
       {step && (
         <Dialog open onOpenChange={open => open || close()}>
           <DialogContent className={content} data-part="bring-in" showCloseButton={step.is !== 'reading'}>
             {step.is === 'choosing' && (
               <>
+                {input(files, from ? { accept: '.zip,application/zip', multiple: false } : {})}
+                {input(folder, { webkitdirectory: '' })}
                 {from === 'new' && head(<FolderIcon />, t('bring.chooseNew'), t('bring.chooseNewHint'))}
                 {from === 'settings' && head(<UploadIcon />, t('bring.chooseAll'), t('bring.chooseAllHint'))}
                 {!from && head(<UploadIcon />, t('bring.choose'), t('bring.chooseHint'))}

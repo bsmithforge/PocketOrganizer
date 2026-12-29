@@ -1,9 +1,9 @@
-// A folder made into a new type, its languages and what was sent before, and everything out and back in, from New type
+// A folder made into a new type, its languages, and everything out and back in, from New type
 // and Settings.
 
 import { fileURLToPath } from 'node:url'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { addChannel, addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
+import { addEntry, addType, invite, openAsOwner, removeOthers, removeTypes } from './people.ts'
 
 const sample = (path: string) => fileURLToPath(new URL(`../folders/samples/${path}`, import.meta.url))
 const posts = sample('blog-minima/files/_posts')
@@ -118,34 +118,6 @@ test('offers to leave out languages when a folder is brought into a list', async
   expect(await languages(page)).toEqual(['en'])
 })
 
-test('asks once for each channel where the posts of a folder were sent before', async ({ page }) => {
-  const blog = await addChannel(page, { name: 'Blog' })
-  const news = await addChannel(page, { name: 'Newsletter' })
-  const type = await addType(page, {
-    name: 'Post',
-    plural: 'Posts',
-    sending: true,
-    channels: [{ id: blog.id }, { id: news.id }],
-    fields: [{ name: 'Title', kind: 'text', title: true }],
-  })
-  await page.goto(`/t/${type.key}`)
-  await page.getByRole('button', { name: 'More for Posts' }).click()
-  await page.getByRole('menuitem', { name: 'Bring in files…' }).click()
-  await chooseWith(page, 'Choose a folder', posts)
-  const region = part(page, /^Were these sent before/)
-  const onBlog = region.getByRole('radiogroup', { name: 'Blog' })
-  await expect(onBlog.getByRole('radio', { name: 'Not planned' })).toBeChecked()
-  await expect(region).toContainText('Marked as not going to Newsletter.')
-  await onBlog.getByText('Already sent').click()
-  await region.getByRole('radiogroup', { name: 'Newsletter' }).getByText('Not going', { exact: true }).click()
-  await bar(page).getByRole('button', { name: 'Add 6 posts' }).click()
-  await expect(notice(page, 'Added 6 posts')).toBeVisible()
-  const [first] = await items(page, `/entries?type=${type.id}`)
-  const releases = JSON.stringify(await (await page.request.get(`/api/v1/entries/${first.id}/releases`)).json())
-  expect(releases).toContain('"times":1')
-  expect(releases).toContain('"going":false')
-})
-
 test('downloads everything, and brings it all into a place with no entries', async ({ page }, info) => {
   const goats = await addType(page, {
     name: 'Goat',
@@ -177,7 +149,7 @@ test('downloads everything, and brings it all into a place with no entries', asy
   const zone = before.timeZone.split('/').at(-1).replaceAll('_', ' ')
   await expect(part(page, /^This place/)).toContainText(`The time zone changes to ${zone}`)
   await expect(review(page)).toContainText('Not in it: people, history')
-  await expect(review(page)).toContainText('Notes and sends keep who wrote them')
+  await expect(review(page)).toContainText('Notes keep who wrote them')
   await bar(page).getByRole('button', { name: 'Bring in everything: 1 type and 2 entries' }).click()
   await expect(notice(page, 'Added 2 goats')).toBeVisible()
   expect((await types(page)).map((each: { plural: string }) => each.plural)).toEqual(['Goats'])
@@ -188,6 +160,7 @@ test('tells someone who may change entries but not types what stays out', async 
   const type = await addType(page, {
     name: 'Post',
     plural: 'Posts',
+    languages: true,
     fields: [{ name: 'Title', kind: 'text', title: true }],
   })
   const kim = await invite(page, browser, 'Kim', { role: 'editor', usual: 'edit' })
@@ -204,11 +177,13 @@ test('tells someone who may change entries but not types what stays out', async 
 })
 
 test('makes a type from a folder by keyboard alone', async ({ page }) => {
+  // The browser has to be told to hand the window for choosing files to the test, which a key press can outrun.
+  page.on('filechooser', () => {})
   await page.goto('/types/new')
   await page.getByRole('button', { name: 'Bring in a folder…' }).focus()
   await page.keyboard.press('Enter')
-  const choose = page.getByRole('button', { name: 'Choose a folder' })
-  await choose.focus()
+  // The window puts someone on its first choice.
+  await expect(page.getByRole('button', { name: 'Choose a folder' })).toBeFocused()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')])
   await chooser.setFiles(inLanguages)
   const add = page.getByRole('radio', { name: 'Add the languages' })

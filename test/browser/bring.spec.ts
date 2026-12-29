@@ -253,6 +253,8 @@ async function tabTo(page: Page, target: Locator) {
 }
 
 test('works by keyboard alone', async ({ page }) => {
+  // The browser has to be told to hand the window for choosing files to the test, which a key press can outrun.
+  page.on('filechooser', () => {})
   const { juniper } = await goats(page)
   const files = await changedOutside(page, juniper)
 
