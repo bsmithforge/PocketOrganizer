@@ -372,6 +372,25 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 - A zip with something unsafe in it, such as a link, is refused whole, with each reason. A file that only can't be read stays out, with its line, and the rest come in.
 - Someone who may change entries but not types can keep a name the type doesn't have on those entries, or leave it out, but not add it to the type, and the page says why.
 
+**The screens as built,** and where they differ from the rough version:
+
+- Languages the place doesn't have are asked about above the suggested type rather than below it, since a folder with many fields pushed them far down a phone's screen.
+- Choosing files is two buttons, one for files or a zip and one for a folder, because a browser can't offer both in one window.
+- Everything an import adds besides entries, such as types, channels, languages, fields and the time zone, has a list of its own, "This place".
+- In the suggested type, only the name's source can be changed, from the first heading to the file's name. A new type's icon and color are changed afterwards, where types are.
+- Where nobody uses languages or sends anything, Settings and the page say nothing about languages, channels or sends.
+
+**What building the screens found on the server,** each fixed, with a test on both engines:
+
+- One file from an export, or downloaded alone, is read as the file of its entry when it is dropped on a list. Its `type`, `id` and `key` were offered as fields. Which copy it was is known only while it says just what was given out, or says its `_version`. A file of an entry someone can't see comes in as a new one, as one that isn't here does.
+- A name that an entry already keeps as a field of its own updates that field. It was refused as a name already taken.
+- Undo takes away a name that was kept on an entry, and puts back the words of a note that a file corrected.
+- An entry with a file for each language can change in more than one of them at once. Each clash is chosen by the path of the file it is in.
+- Names the type doesn't have are asked about once, whatever their capitals or the language file they are in. One that can't be a field, such as one with names inside it, is left out, with a notice.
+- A line of 60,000 brackets held up the server for 2.6 seconds, and ten times as many would have taken minutes. It takes no longer than other text now. So does a picture written into a text, as one word a million letters long.
+
+**Left for later from the screens:** a list that differs between the files of an entry, kept as a field of its own, keeps only what the last file says.
+
 **Choices waiting for the maintainer,** each a suggestion, which is built while they wait and is shown to the maintainer with the step's results:
 
 1. An entry or a file from a zip keeps its ID only in a place with no entries yet, as when everything is restored, unless another place in the install has it. In any other place it gets an ID made from the place and the one it had, so the ID it ends up with says nothing about which are in use, hidden ones too. The same zip brought in again gets the same IDs, so it finds what it brought the first time, and an export brought back where it came from finds each entry by the ID it has. Its card is the same either way. This was first planned as keeping the ID unless anything had it, which showed whether an ID was in use, as the focused review of parts 3 and 4 found.
@@ -382,6 +401,9 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 6. A type's file in an export names no removed field for anyone, as part 3 says.
 7. On import, a type that is here is used as it is, a type made from the zip gets a number when its key is taken, a place with no types takes the zip's languages in their order, and Undo hides the fields it added to types that were here, as part 4 says.
 8. Someone who may change entries of some type, or change types, may send a zip. In the list of addresses this is called "bring".
+9. A file by itself is one the app wrote only if its top has a type, an ID like those the app makes, and a short name or a language. Any other keeps its `type` and `id` as fields of its own.
+10. Files in another language stay out of a type that is written in one language, and the preview says so.
+11. A name such as `type`, which means something else in the app's own files, gets the key `type_2` when it is added to a type. Its name stays as it was.
 
 **What is measured,** for each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
 
