@@ -2,6 +2,7 @@
 // deleted, and the first test of sending.spec.ts needs an install that has never had one. This file sorts after it.
 
 import { expect, type Page, test } from '@playwright/test'
+import { dayAhead } from './months.ts'
 import { addChannel, addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.use({ timezoneId: 'Europe/Paris', locale: 'en-US' })
@@ -111,13 +112,7 @@ test('a planned post is on its day, in both sizes and from other time zones', as
   // The widget on the home screen finds it by choosing the day.
   await page.goto('/')
   const calendar = widget(page, 'Calendar')
-  const label = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${day}T00:00:00Z`))
-  await calendar.getByRole('button', { name: new RegExp(`^${label}(,|$)`) }).click()
+  await (await dayAhead(calendar, day)).click()
   await expect(calendar.getByRole('link', { name: 'Planned post' })).toBeVisible()
   // The list of what is left to send has it, with what is due on top and no sent post.
   const toSend = widget(page, 'To send')
