@@ -271,12 +271,18 @@ export async function typeFrom(db: Db, person: Person, input: TypeInput) {
   }
 }
 
-export async function makeType({ db }: Tools, person: Person, input: TypeInput): Promise<EntryType> {
+export async function makeType(
+  { db }: Tools,
+  person: Person,
+  input: TypeInput,
+  /** The ID it gets, only for one that an import makes. Never from a request. */
+  wanted?: string,
+): Promise<EntryType> {
   needs(person, 'types')
   return save(db, async db => {
     const { type, problems } = await typeFrom(db, person, input)
     refuse(problems)
-    const id = await addType(db, person.brand.id, type, person.id)
+    const id = await addType(db, person.brand.id, type, person.id, wanted)
     const now = await keepAccess(db, person, { id, private: input.private })
     await record(db, { action: 'type_added', brand: person.brand.id, user: person.id, subject: id })
     return oneType({ db }, now, id)

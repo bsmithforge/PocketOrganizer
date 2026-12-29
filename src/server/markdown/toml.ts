@@ -7,6 +7,8 @@ import type { Node, Pair } from './yaml.ts'
 
 const deepest = 20
 const unsafe = new Set(['__proto__', 'constructor', 'prototype'])
+/** The name a line gives a value to, or starts a table with, in quotes or without. */
+const nameAtStart = /^\s*(?:\[+\s*)?(?:"([^"]*)"|'([^']*)'|([\w-]+))\s*[=\].]/
 
 /** Reads TOML, with each mistake named with its line. Gives nothing at all if there is one. */
 export function readToml(text: string, firstLine = 1): { top?: Node; problems: Problem[] } {
@@ -22,12 +24,11 @@ export function readToml(text: string, firstLine = 1): { top?: Node; problems: P
     return wrong(firstLine + error.line - 1, `This isn't TOML: ${said.replace(/\.?$/, '.')}`)
   }
   // TOML says no lines, so each name gets the first line it is on, and what is inside it the line of the name.
-  const lines = text.split('\n')
-  const lineOf = (name: string, from = 0) => {
-    const at = lines.findIndex(
-      (line, i) => i >= from && new RegExp(`^\\s*(\\[+\\s*)?["']?${escaped(name)}["']?\\s*(=|\\]|\\.)`).test(line),
-    )
-    return at < 0 ? firstLine : firstLine + at
+  const lines = new Map<string, number>()
+  for (const [i, line] of text.split('\n').entries()) {
+    const [, inDouble, inSingle, bare] = nameAtStart.exec(line) ?? []
+    const name = inDouble ?? inSingle ?? bare
+    if (name !== undefined && !lines.has(name)) lines.set(name, firstLine + i)
   }
   let problem: { problems: Problem[] } | undefined
   const refuse = (line: number, message: string, field: string) => {
@@ -53,7 +54,7 @@ export function readToml(text: string, firstLine = 1): { top?: Node; problems: P
       const pairs: Pair[] = []
       for (const [name, each] of Object.entries(value)) {
         if (unsafe.has(name)) return refuse(line, `"${name}" can't be a name.`, field)
-        const at = depth === 0 ? lineOf(name) : line
+        const at = depth === 0 ? (lines.get(name) ?? firstLine) : line
         const node = nodeOf(each, at, depth + 1, field ? `${field}.${name}` : name)
         if (!node) return undefined
         pairs.push({ name, line: at, node })
@@ -65,5 +66,3 @@ export function readToml(text: string, firstLine = 1): { top?: Node; problems: P
   const top = nodeOf(read, firstLine, 0, '')
   return problem ?? (top ? { top, problems: [] } : wrong(firstLine, "This can't be read as TOML."))
 }
-
-const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

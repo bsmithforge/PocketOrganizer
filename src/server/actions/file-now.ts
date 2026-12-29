@@ -18,6 +18,7 @@ import { listChannels, releasesOf, type StoredRelease } from '../data/sending.ts
 import { sendsOf } from '../data/sends.ts'
 import type { StoredType } from '../data/types.ts'
 import type { EntryState, ExtraState, Part } from '../markdown/form.ts'
+import { knownFrom } from '../markdown/known.ts'
 import { ownShape } from '../markdown/shape.ts'
 import { type Context, whenOut } from '../markdown/values.ts'
 import { openEntry, storedValue } from './entries.ts'
@@ -171,7 +172,7 @@ export async function nowOfMany(
         },
       ]
     })
-    const context: Context = { zone, code, first: type.language, names, ids: new Map(), files }
+    const context: Context = { zone, code, first: type.language, names, ids: knownFrom(), files }
     const part: Part = {
       shape: ownShape,
       type: { key: type.key, languages: type.languages, fields: type.fields },
@@ -188,6 +189,45 @@ export async function nowOfMany(
 }
 
 export type Now = Awaited<ReturnType<typeof nowOf>>
+
+type Pointing = Pick<EntryState, 'values' | 'extra'>
+
+/** Every entry that what was kept of one leads to, to look them all up at once. */
+export const pointedBy = (type: StoredType, { values, extra }: Pointing): string[] => [
+  ...type.fields.flatMap(({ id, kind }) =>
+    kind === 'link'
+      ? ((values[id] as string[] | undefined) ?? [])
+      : kind === 'rich_text'
+        ? entriesIn((values[id] as string | undefined) ?? '')
+        : [],
+  ),
+  ...extra.flatMap(each => (each.kind === 'link' ? ((each.value as string[] | undefined) ?? []) : [])),
+]
+
+/**
+ * What was kept of an entry as this person would have it, in the form nowOf gives, since someone else may have brought
+ * it in. A link to what they can't see is left out, and in a text it is only its words.
+ */
+export function asSeen<T extends Pointing>(type: StoredType, state: T, isSeen: (id: string) => boolean): T {
+  const seen = (kind: string | undefined, value: unknown) => {
+    const left =
+      kind === 'link'
+        ? (value as string[]).filter(isSeen)
+        : kind === 'rich_text'
+          ? onlyWords(value as string, isSeen)
+          : value
+    return isEmpty(left) ? undefined : left
+  }
+  const values = Object.entries(state.values).flatMap(([id, value]) => {
+    const left = seen(type.fields.find(each => each.id === id)?.kind, value)
+    return left === undefined ? [] : [[id, left]]
+  })
+  const extra = state.extra.map(({ value, ...each }) => {
+    const left = value === undefined ? undefined : seen(each.kind, value)
+    return left === undefined ? each : { ...each, value: left }
+  })
+  return { ...state, values: Object.fromEntries(values), extra }
+}
 
 /**
  * How this type's entries are written as files. Every language in one file names a group for each language after

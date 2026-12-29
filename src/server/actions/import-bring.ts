@@ -2,14 +2,15 @@
 // through step 1's rules for one file: a new one starts empty, and its file then fills it, as a file dropped on it
 // would. The pictures and other files are taken in first, outside the save, so that a damaged one refuses it all.
 
+import { can } from '../../shared/access.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
 import { findOption } from '../../shared/fields/choice.ts'
 import type { ImportChoices, ImportDone } from '../../shared/imports.ts'
-import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
+import { isKey, keyGiver, makeKey, plain } from '../../shared/keys.ts'
 import type { Condition, Order, Shape } from '../../shared/shape.ts'
 import { levelFor, type Person } from '../access.ts'
 import { record, recordAll } from '../data/activity.ts'
-import { entriesNamed } from '../data/as-file.ts'
+import { entriesNamed, idsInUse } from '../data/as-file.ts'
 import { changeBrand } from '../data/brand.ts'
 import { removeFiles } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
@@ -25,6 +26,7 @@ import { listTypes, type StoredType } from '../data/types.ts'
 import { reserved } from '../markdown/shape.ts'
 import type { Tools } from '../tools.ts'
 import { applyFile, changesIn, type ReadBack, readBack } from './as-file.ts'
+import type { ByFile } from './entries.ts'
 import type { FieldInput } from './field-check.ts'
 import { type Checked, checkFile } from './file-check.ts'
 import type { Undo } from './file-steps.ts'
@@ -36,7 +38,7 @@ import { sayPast } from './import-past.ts'
 import { type Plan, type PlannedEntry, type PlannedFile, planImport, zippedAs } from './import-plan.ts'
 import { describedIn, type TypeFile } from './import-read.ts'
 import { inputOf, type PlannedType } from './import-types.ts'
-import { again, fingerprintAll, type ImportUndo, keepUndo } from './import-undo.ts'
+import { again, didAnything, fingerprintAll, type ImportUndo, keepUndo } from './import-undo.ts'
 import { setLanguages } from './languages.ts'
 import { makeChannel } from './sending.ts'
 import { trash } from './trash.ts'
@@ -70,13 +72,20 @@ async function bringInNow(tools: Tools, person: Person, key: string, choices: Im
   const plan = await planImport(tools, person, key, choices)
   if (plan.marker !== choices.marker) throw changed()
   const chosen = checkChoices(person, plan, choices)
+  // A file whose ID something else has by now, which the preview can't say, comes in with another.
+  const made = plan.bring.map(each => [each, plan.files.get(each)!] as const)
+  const inUse = await idsInUse(
+    tools.db,
+    'files',
+    made.map(([, id]) => id),
+  )
+  for (const [zipId, id] of made) if (inUse.has(id)) plan.files.set(zipId, newId())
   const taken = await takeFiles(tools, plan)
   try {
     const done = await save(tools.db, db => bring({ ...tools, db }, person, plan, choices, chosen, taken))
     await letGo(tools, person, key)
-    const touched = [...done.undo.added, ...done.undo.changed.map(each => each.entry), ...done.undo.trashed]
-    if (!touched.length && !done.undo.types.length) return done.answer
-    const marker = await fingerprintAll(tools.db, await again(tools.db, person), touched, done.undo.types)
+    if (!didAnything(done.undo)) return done.answer
+    const marker = await fingerprintAll(tools.db, await again(tools.db, person), done.undo)
     keepUndo(tools.imports.undos, key, { ...done.undo, brand: person.brand.id, user: person.id, marker })
     return { ...done.answer, undo: key }
   } finally {
@@ -157,6 +166,7 @@ async function bring(
     },
   }
   let me = await again(db, person)
+  if (!mayStill(me, plan, choices)) throw changed()
   const before = await listTypes(db, brand)
   for (const type of plan.types)
     if (type.here && before.find(each => each.id === type.here!.id)?.marker !== type.here.marker) throw changed()
@@ -187,12 +197,11 @@ async function bring(
   // ------------------------------------------------ types
   const added = (type: PlannedType, fields: { key?: string }[]) => {
     // A name that means something else in the app's own files, such as "type", gets another key.
-    const taken = [...reserved, ...fields.flatMap(each => each.key ?? [])]
+    const keyFor = keyGiver([...reserved, ...fields.flatMap(each => each.key ?? [])], '_')
     return [...type.unknown].flatMap(([called, { name, kind, varies }]): FieldInput[] => {
       if (chosen.get(type)?.get(called) !== 'type') return []
       const made = makeKey(name, '_').replace(/^[\d_]+/, '')
-      const key = isKey(made) ? freeKey(made, taken, '_') : undefined
-      if (key) taken.push(key)
+      const key = isKey(made) ? keyFor(made) : undefined
       const field = { name, kind, title: false, help: '', required: false, inList: false, hidden: false }
       return [{ ...field, ...(key ? { key } : {}), ...(varies ? { perLanguage: true } : {}) }]
     })
@@ -200,8 +209,9 @@ async function bring(
   /** Which field each of those names now is, so that the files are read into it, and a folder goes back out with it. */
   const nowHas = (type: PlannedType, fields: StoredType['fields']) => {
     const names = [...type.unknown].filter(([called]) => chosen.get(type)?.get(called) === 'type')
+    const shown = new Map(fields.flatMap(each => (each.hidden ? [] : [[plain(each.name), each]])))
     const made = names.map(([called, { name }]) => {
-      const { id, key } = fields.find(each => !each.hidden && plain(each.name) === called)!
+      const { id, key } = shown.get(called)!
       return { id, key, called, name }
     })
     type.fresh = new Map(made.map(each => [each.id, each.called]))
@@ -222,7 +232,12 @@ async function bring(
           channels,
         )
       : type.made.input
-    const made = await makeType(tools, me, { ...input, fields: [...input.fields, ...added(type, input.fields)] })
+    const made = await makeType(
+      tools,
+      me,
+      { ...input, fields: [...input.fields, ...added(type, input.fields)] },
+      type.made.type.id,
+    )
     nowHas(type, made.fields)
     undo.types.push(made.id)
     me = await again(db, person)
@@ -333,6 +348,7 @@ async function bring(
   await addPointers(db, brand, many.pointers, me.id)
   const typesOf = new Map(coming.map(each => [each.id, stored(each.type).id]))
   await addNotes(db, me, many.notes, entry => typesOf.get(entry)!)
+  const byFile: ByFile = new Set()
   for (const entry of coming) {
     if (entry.is === 'same' || (entry.is === 'added' && !slow.has(entry))) continue
     const adding = entry.is === 'added'
@@ -360,7 +376,14 @@ async function bring(
       const given = choices.keep && Object.hasOwn(choices.keep, file.path) ? choices.keep[file.path]! : {}
       const clashes = changesIn(read.reads).filter(each => each.clash)
       const keep = Object.fromEntries(clashes.map(({ part }) => [part, given[part] ?? 'file'] as const))
-      const applied = await applyFile(tools, me, entry.id, read, { keep, unknown }, { adding })
+      const applied = await applyFile(
+        tools,
+        me,
+        entry.id,
+        read,
+        { keep, unknown },
+        adding ? { adding } : { file: byFile },
+      )
       // Undo takes back the last file first.
       sides.unshift(...applied.back)
     }
@@ -428,6 +451,23 @@ async function bring(
     notices: [...plan.notices, ...notices],
   }
   return { answer, undo }
+}
+
+/**
+ * Whether someone may still do all that they chose, since files can take a while to arrive and their access may have
+ * changed meanwhile. What they lost isn't named.
+ */
+function mayStill(person: Person, { place, types, entries, missing }: Plan, { trash = [] }: ImportChoices) {
+  const comes = new Set([
+    ...entries.filter(each => each.is !== 'unreadable').map(each => each.type),
+    ...missing.filter(each => trash.includes(each.path)).map(each => each.type),
+  ])
+  const makes = types.some(each => each.made) || place.languages || place.channels.length
+  return (
+    [...comes].every(({ here }) => !here || levelFor(person, here.id) === 'edit') &&
+    (!makes || can(person.access, 'types')) &&
+    (!place.timeZone || can(person.access, 'settings'))
+  )
 }
 
 /** A view as its type's file names what it is shaped by, with the IDs that the app keeps instead. */

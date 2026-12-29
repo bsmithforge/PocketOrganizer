@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { FileChange, FileChoices, FilePreview, FileSaved } from '../../shared/as-file.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
+import type { Channel } from '../../shared/sending.ts'
 import type { Kind } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
 import { entriesNamed, findDownload, keepDownload } from '../data/as-file.ts'
@@ -13,13 +14,14 @@ import { mainLanguage } from '../data/languages.ts'
 import type { StoredType } from '../data/types.ts'
 import { type FolderShape, holds, readFolderFile, shapeOf, type Where } from '../markdown/folder.ts'
 import { type EntryState, type FileParts, readEntry, writeEntry } from '../markdown/form.ts'
+import { inTurn, type Known, knownFrom } from '../markdown/known.ts'
 import { ownShape, versionOf } from '../markdown/shape.ts'
 import type { Context } from '../markdown/values.ts'
 import type { Tools } from '../tools.ts'
-import { type Asked, markerOf, oneEntry, openEntry } from './entries.ts'
-import { checkValues, type ExtraInput } from './entry-check.ts'
+import { type Asked, type ByFile, markerOf, oneEntry, openEntry } from './entries.ts'
+import { checkValues, type ExtraInput, type LookUp, lookIn } from './entry-check.ts'
 import { type Compared, compare, mentionedIn, type Sides, type Step } from './file-compare.ts'
-import { codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, type Side } from './file-now.ts'
+import { asSeen, codeOf, everyLanguageOf, layoutOf, nowOf, othersOf, pointedBy, type Side } from './file-now.ts'
 import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type Undo, valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
 
@@ -66,7 +68,7 @@ export interface FromZip {
   /** The version of the copy it was given out as, which the zip lists beside it. */
   version?: string | undefined
   /** The entry that each path in the file leads to, in the zip or here, for those that may be seen. */
-  known?: Map<string, string>
+  known?: Known
   /** The file here that each file of the zip became, by the ID the zip gives it. */
   files?: Map<string, string>
   /** The entry is being brought in from it, so its notes and sends keep who wrote them. */
@@ -79,8 +81,10 @@ export interface FromZip {
   folder?: { shape: FolderShape; where: Where }
   /** The file of the zip that each path in it shows, such as a picture. */
   shown?: Map<string, string>
-  /** Entries that the same zip adds, which aren't here yet. Links to them are checked once they are. */
+  /** Entries and files that the same zip adds, which aren't here yet. What names them is checked once they are. */
   coming?: Set<string>
+  /** Channels that the same zip adds, which aren't here yet. */
+  toBe?: Channel[]
   /** For a file of a folder brought before: the file as it last matched its entry, which it is compared with. */
   kept?: { file: string; state: unknown }
   /** Its notes are checked later, by the same rules, with what many new entries look up at once. */
@@ -104,6 +108,15 @@ function leaveComing(type: StoredType, values: Record<string, unknown>, extra: E
   for (const each of extra) if (each.kind === 'link' || each.kind === undefined) each.value = without(each.value)
 }
 
+/** Finds the files that aren't here yet too. */
+const withComing = (look: LookUp, coming: Set<string> = new Set()): LookUp => ({
+  ...look,
+  files: async ids => [
+    ...ids.filter(each => coming.has(each)),
+    ...(await look.files(ids.filter(each => !coming.has(each)))),
+  ],
+})
+
 /** How a file of an entry is read: as the app writes it, or through the shape of a folder brought as it is. */
 export const partsOf = (type: StoredType, person: Person, text: string, zipped: FromZip) =>
   zipped.folder
@@ -117,7 +130,7 @@ export function compareSide(
   side: Side,
   file: FileParts,
   base: Sides['base'],
-  ids: Map<string, string>,
+  ids: Known,
   zipped: FromZip,
 ) {
   const { type } = side.opened
@@ -145,7 +158,7 @@ export function compareSide(
     now: side.now.state,
     own: side.now.own,
     items: side.now.items,
-    channels: side.now.channels,
+    channels: [...side.now.channels, ...(type.sending ? (zipped.toBe ?? []) : [])],
     file,
     base,
     context,
@@ -244,14 +257,16 @@ export async function readBack(db: Database, person: Person, id: string, file: s
   const baseParts = copy && readOf(copy.file)
   const baseOf = (side: Side) => {
     if (!copy || !baseParts) return undefined
-    if (!copyTogether) return { state: copy.state as EntryState, parts: baseParts }
+    if (!copyTogether) return { state: keptAsSeen ?? (copy.state as EntryState), parts: baseParts }
     const state = (copy.state as Record<string, EntryState>)[side.code]
     const isFirst = side.code === type.language
     return state && { state, parts: isFirst ? baseParts : (baseParts.groups?.get(side.code) ?? noParts()) }
   }
   const fileOf = (side: Side, i: number) => (i === 0 ? parts : groups!.get(side.code)!)
   // Each entry the file names, looked up at once. What this person can't see is as if it weren't there.
-  const asked = [...new Set([parts, ...(groups?.values() ?? [])].flatMap(each => mentionedIn(each, type)))]
+  const kept = zipped.kept?.state as EntryState | undefined
+  const mentioned = [parts, ...(groups?.values() ?? [])].flatMap(each => mentionedIn(each, type))
+  const asked = [...new Set([...mentioned, ...(kept ? pointedBy(type, kept) : [])])]
   const found = await entriesNamed(db, person.brand.id, {
     ids: asked.filter(each => !each.includes('/')),
     names: asked.filter(each => each.includes('/')),
@@ -262,7 +277,9 @@ export async function readBack(db: Database, person: Person, id: string, file: s
       ids.set(each.id, each.id)
       ids.set(each.name, each.id)
     }
-  for (const [path, to] of zipped.known ?? []) ids.set(path, to)
+  // The copy of a folder's file is as whoever brought it saw it, and only what this person sees may count.
+  const keptAsSeen = kept && asSeen(type, kept, id => ids.has(id))
+  const known = inTurn(zipped.known ?? knownFrom(), knownFrom(ids))
   const notices = new Set<string>()
   if (!copy && !zipped.bringing)
     notices.add(
@@ -272,7 +289,7 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     )
   const reads: Read[] = []
   for (const [i, side] of sides.entries()) {
-    const compared = await compareSide(db, person, side, fileOf(side, i), baseOf(side), ids, zipped)
+    const compared = await compareSide(db, person, side, fileOf(side, i), baseOf(side), known, zipped)
     for (const each of compared.notices) notices.add(each)
     mistakes.push(...compared.mistakes)
     // In a file with every language, each change says its language when it is only that language's.
@@ -293,7 +310,9 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     )
     if (zipped.coming?.size) leaveComing(type, values, extra, zipped.coming)
     if (Object.keys(values).length || extra.length) {
-      const { problems } = await checkValues(db, person, type, { values, extra }, side.opened.entry, side.opened.at)
+      const { problems } = await checkValues(db, person, type, { values, extra }, side.opened.entry, side.opened.at, {
+        look: withComing(lookIn(db, person), zipped.coming),
+      })
       for (const each of problems) {
         const [, part, at] = /^(values|extra)\.([^.]+)/.exec(each.field ?? '') ?? []
         const line = part === 'values' ? lines.values[at!] : part === 'extra' ? lines.extra[Number(at)] : undefined
@@ -369,7 +388,7 @@ export async function saveFile(
     if (read.mistakes.length) throw new Refused(...(read.mistakes as [Problem]))
     if (choices.marker !== read.marker)
       throw new Refused({ code: 'changed', message: 'This changed since the file was looked at. Drop it again.' })
-    const { count, back } = await applyFile({ ...tools, db }, person, id, read, choices)
+    const { count, back } = await applyFile({ ...tools, db }, person, id, read, choices, { file: new Set() })
     const after = back.length
       ? await fingerprint(
           db,
@@ -400,8 +419,8 @@ export async function applyFile(
   id: string,
   { reads, sides }: ReadBack,
   choices: Omit<FileChoices, 'marker'>,
-  /** The entry is being added from the file, so this is part of adding it. */
-  { adding = false }: { adding?: boolean } = {},
+  /** The entry is being added from the file, so this is part of adding it, or else what the file changes is its own. */
+  { adding = false, file }: { adding: true; file?: undefined } | { adding?: false; file: ByFile },
 ) {
   const problems: Problem[] = []
   const keep = choices.keep ?? {}
@@ -456,7 +475,7 @@ export async function applyFile(
   for (const [i, side] of sides.entries()) {
     const steps = chosen[i]!
     if (!steps.length) continue
-    const made: Made = await takeSteps(tools, person, id, type, side.code, steps, { adding })
+    const made: Made = await takeSteps(tools, person, id, type, side.code, steps, { adding, file })
     back.unshift({ code: side.code, ...stepsBack(type, side, steps, made) })
   }
   return { count, back }

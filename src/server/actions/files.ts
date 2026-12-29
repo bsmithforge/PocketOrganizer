@@ -95,8 +95,13 @@ async function eyesOf(db: Database, person: Person): Promise<Eyes> {
 /** Which of these files this person may open, in the same order. */
 export async function filesFor(db: Database, person: Person, ids: string[]): Promise<string[]> {
   if (!ids.length) return []
-  const may = await openable(db, person.brand.id, [...new Set(ids)], await eyesOf(db, person))
-  return [...new Set(ids)].filter(each => may.includes(each))
+  const asked = [...new Set(ids)]
+  const eyes = await eyesOf(db, person)
+  const may = new Set<string>()
+  // A query can only take so many values.
+  for (let i = 0; i < asked.length; i += 1000)
+    for (const each of await openable(db, person.brand.id, asked.slice(i, i + 1000), eyes)) may.add(each)
+  return asked.filter(each => may.has(each))
 }
 
 /** The files a text uses. A file that this person can't open is left out, and the text then leads nowhere. */

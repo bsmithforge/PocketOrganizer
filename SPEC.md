@@ -305,7 +305,7 @@ Links work in both directions. An event lists its speakers, and each speaker's p
 
 ### History
 
-Changes are saved as you go. Everything one person writes until they stop for 30 minutes, or until someone else goes on with it, is one version.
+Changes are saved as you go. Everything one person writes until they stop for 30 minutes, or until someone else goes on with it, is one version. What a file changes, by itself or in an import, is always a version of its own, so what it replaces is kept.
 
 - **The list** says who made each version, when, and what changed in plain words: "Changed Status from “To do” to “Done”".
 - **Opening one** shows everything the entry said then, with what was added and taken out marked in its texts.
@@ -804,7 +804,7 @@ Matching uses `id` first, then type, key and language. Unknown names are never d
 
 ### Exporting
 
-One entry, a view or everything, as a file or zip. One entry is downloaded with "Download as a file" in the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry, or chosen with "Update from a file…", shows what it would change before anything is saved, like any import. Once it is saved, Undo takes all of it back, until something else changes the entry. Someone who may only look can download an entry, but not update it from a file. An export holds only what the person making it can see, and says so, without naming or counting anything left out. A full export holds the place's time zone, languages and channels, its types with their views and the order of their boards, its entries, and their files with their descriptions. It leaves out members, history, activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, the brand's look and the values of fields that were removed: the backup is what moves all of it. A full export can be imported as a new brand, and a brand with no entries yet takes its time zone, as the preview says. An entry whose file is missing from an export that's brought back is offered for the trash, switched off at first. Automated tests check that export followed by import changes nothing.
+One entry, a view or everything, as a file or zip. One entry is downloaded with "Download as a file" in the "⋯" menu of its page. A file dropped on a list adds an entry, and one dropped on an entry, or chosen with "Update from a file…", shows what it would change before anything is saved, like any import. Once it is saved, Undo takes all of it back, until something else changes the entry. Someone who may only look can download an entry, but not update it from a file. An export holds only what the person making it can see, and says so, without naming or counting anything left out. A full export holds the place's time zone, languages and channels, its types with their views and the order of their boards, its entries, and their files with their descriptions. It leaves out members, history, activity, the exact copies of what was sent, install settings that can hold a password, the trash, home screens, calendar links, the brand's look and the values of fields that were removed: the backup is what moves all of it. A full export can be imported as a new brand, and a brand with no entries yet takes its time zone when an Owner imports it, as the preview says. An entry whose file is missing from an export that's brought back is offered for the trash, switched off at first. Automated tests check that export followed by import changes nothing.
 
 ### Working with AI agents
 

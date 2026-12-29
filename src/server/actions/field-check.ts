@@ -5,7 +5,7 @@ import { findOption } from '../../shared/fields/choice.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
 import { sharedFirst } from '../../shared/sending.ts'
-import { canRun, type Field, type Kind, type Option, settingsOf, variesFirst } from '../../shared/types.ts'
+import { canRun, type Field, type Kind, most, type Option, settingsOf, variesFirst } from '../../shared/types.ts'
 import { newId } from '../data/ids.ts'
 import type { StoredField } from '../data/types.ts'
 import { reserved } from '../markdown/shape.ts'
@@ -53,6 +53,8 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
     if (!inputs.some(each => each.id === id))
       wrong('required', 'fields', `"${name}" is missing. To remove a field, send it with hidden set to true.`)
 
+  if (inputs.length > most.fields)
+    wrong('invalid_value', 'fields', `A type can have up to ${most.fields} fields, and this one has ${inputs.length}.`)
   const titles = inputs.filter(each => each.title)
   if (titles.length !== 1) wrong('invalid_value', 'fields', 'Exactly one field must be the title.')
 
@@ -140,23 +142,32 @@ async function checkOptions(
 ) {
   const before = old?.options ?? []
   const sent = input.options ?? before
+  if (sent.length > most.options)
+    wrong(
+      'invalid_value',
+      `${at}.options`,
+      `"${input.name}" can have up to ${most.options} options, and it has ${sent.length}.`,
+    )
   const names = new Set<string>()
   const ids = new Set<string>()
+  const there = new Set(before.map(each => each.id))
+  const shown = new Set(sent.flatMap(each => (each.hidden ? [] : [each.id])))
+  const removed = new Map<string, string>()
+  for (const { id, name, hidden } of before)
+    if (hidden && !shown.has(id) && !removed.has(plain(name))) removed.set(plain(name), id)
   const options: Option[] = sent.map(({ id, name, hidden }, i) => {
-    if (id !== undefined && (!before.some(each => each.id === id) || ids.has(id)))
+    if (id !== undefined && (!there.has(id) || ids.has(id)))
       wrong('invalid_value', `${at}.options.${i}.id`, 'There is no such option, or it is listed twice.')
     if (!hidden && names.has(plain(name)))
       wrong('already_exists', `${at}.options.${i}.name`, 'Another option has this name.')
     if (!hidden) names.add(plain(name))
-    const again = before.find(
-      each => each.hidden && plain(each.name) === plain(name) && !sent.some(one => one.id === each.id && !one.hidden),
-    )
-    const known = id ?? again?.id ?? newId()
+    const known = id ?? removed.get(plain(name)) ?? newId()
     ids.add(known)
     return { id: known, name, hidden }
   })
   // One that was brought back may also have been sent as hidden.
-  const kept = options.filter((each, i) => options.findIndex(one => one.id === each.id) === i)
+  const once = new Set<string>()
+  const kept = options.filter(({ id }) => !once.has(id) && once.add(id))
   const left = before.filter(each => !ids.has(each.id))
   if (!left.length) return kept
   const used = await around.usedOptions(old!)

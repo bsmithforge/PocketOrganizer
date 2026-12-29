@@ -4,11 +4,13 @@
 
 import type { Problem } from '../../shared/errors.ts'
 import { plain } from '../../shared/keys.ts'
+import { once } from '../../shared/once.ts'
 import type { Field } from '../../shared/types.ts'
 import type { FileParts } from './form.ts'
+import { type Known, knownFrom } from './known.ts'
 import type { Shape } from './shape.ts'
 import { readToml } from './toml.ts'
-import { mostInFile, type Node, readTop } from './yaml.ts'
+import { mostInFile, type Node, type Pair, readTop } from './yaml.ts'
 
 /** How a folder's files hold its entries. Fields are named by their keys, so that it holds before the type is made. */
 export interface FolderShape {
@@ -47,7 +49,8 @@ export interface Where {
 
 /** The shape step 1's reader takes, for a type whose fields are known. */
 export function shapeOf(folder: FolderShape, fields: Pick<Field, 'id' | 'key'>[]): Shape {
-  const id = (key: string | undefined) => fields.find(each => each.key === key)?.id
+  const ids = new Map(fields.map(each => [each.key, each.id]))
+  const id = (key: string | undefined) => (key === undefined ? undefined : ids.get(key))
   return {
     names: {},
     fields: Object.fromEntries(
@@ -160,7 +163,7 @@ export const headingKey = (heading: string) =>
  * [[Name]], [[Name|words]] and [[Name#Heading]] as links to the entries they name, when those come in too. One to
  * anything else, and one inside code, stays as it was written.
  */
-export function wikiLinksIn(text: string, known: Map<string, string>) {
+export function wikiLinksIn(text: string, known: Pick<Known, 'get'>) {
   return outsideCode(text, part =>
     part.replace(/(!?)\[\[([^[\]|#\n]+)(#[^[\]|\n]+)?(?:\|([^[\]\n]+))?\]\]/g, (all, shows, name, heading, words) => {
       const id = known.get(name.trim()) ?? known.get(`${name.trim()}.md`)
@@ -190,12 +193,19 @@ function outsideCode(text: string, change: (part: string) => string) {
     .join('')
 }
 
+/** The names at the top that a folder's fields come from, each with the key of its field, and those left out. */
+const namesIn = once((folder: FolderShape) => {
+  const keys = new Map(Object.entries(folder.names).map(([key, name]) => [name, key]))
+  return { keys, alike: Map.groupBy(keys.keys(), plain), left: new Set(folder.left) }
+})
+const byKeyIn = once((fields: Field[]) => new Map(fields.flatMap(each => (each.hidden ? [] : [[each.key, each]]))))
+
 /** Reads one file of a folder into parts, as readEntry does for the app's own. */
 export function readFolderFile(
   given: string,
   part: { folder: FolderShape; fields: Field[] },
   where: Where,
-  known: Map<string, string> = new Map(),
+  known: Pick<Known, 'get'> = knownFrom(),
 ): FileParts {
   const parts: FileParts = { said: {}, fields: new Map(), unknown: [], problems: [] }
   if (new TextEncoder().encode(given).length > mostInFile)
@@ -204,23 +214,23 @@ export function readFolderFile(
   const { top, problems, text } = topOf(file)
   if (problems.length) return { ...parts, problems }
   const { folder } = part
-  const fields = part.fields.filter(each => !each.hidden)
-  const byKey = (key: string | undefined) => fields.find(each => each.key === key)
-  const named = new Map(Object.entries(folder.names).map(([key, name]) => [name, byKey(key)]))
+  const fields = byKeyIn(part.fields)
+  const byKey = (key: string | undefined) => (key === undefined ? undefined : fields.get(key))
+  const { keys, alike, left } = namesIn(folder)
   const names = new Set(top.is === 'names' ? top.pairs.map(each => each.name) : [])
   /** One written with other capitals than in most files is the same name, unless the file has both or it was left out. */
-  const alikeTo = (name: string) => {
-    if (folder.left?.includes(name)) return undefined
-    return [...named].find(([each]) => plain(each) === plain(name) && !names.has(each))?.[1]
-  }
+  const alikeTo = (name: string) =>
+    left.has(name) ? undefined : byKey(keys.get(alike.get(plain(name))?.find(each => !names.has(each)) ?? ''))
   const value = (text: string, line: number): Node => ({ is: 'value', line, value: text, written: text, quoted: true })
+  const nested: Pair[] = []
   for (const pair of top.is === 'names' ? top.pairs : []) {
-    const field = named.get(pair.name) ?? alikeTo(pair.name)
+    const field = byKey(keys.get(pair.name)) ?? alikeTo(pair.name)
     if (field && !parts.fields.has(field.id))
       parts.fields.set(field.id, field.kind === 'link' ? unwiki(pair.node) : pair.node)
     // What holds names of its own can't be one field, so it stays in the file as it is.
-    else if (!isNested(pair.node) && !folder.left?.includes(pair.name)) parts.unknown.push(pair)
+    else if (!left.has(pair.name)) (isNested(pair.node) ? nested : parts.unknown).push(pair)
   }
+  if (nested.length) parts.nested = nested.map(each => each.name)
   if (where.language) parts.said.language = { text: where.language, line: 1 }
   const start = lineAt(file, file.length - text.length)
   let body = text

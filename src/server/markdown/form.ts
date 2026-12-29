@@ -245,6 +245,8 @@ export interface FileParts {
   log?: Node
   /** Names that are neither a field nor anything else the file may hold. */
   unknown: Pair[]
+  /** In a folder's file, those with names of their own inside them, which can't be one field. */
+  nested?: string[]
   /** The lines of the file that each name is on, for the mistakes the app's own checks find. */
   problems: Problem[]
   /**

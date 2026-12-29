@@ -20,6 +20,8 @@ export interface Held {
   cards?: ImportCard[]
   /** The type it was dropped on, whose entries a folder brought as it is becomes. */
   into?: string
+  /** The ID of each type it would make, by its key in the zip, the same each time it is looked at. */
+  types: Map<string, string>
 }
 /** Only kept in memory, because the page that shows it is gone when the app stops. */
 export type Holding = Map<string, Held>
@@ -49,7 +51,14 @@ export async function hold(
   const timer = setTimeout(() => drop(tools, key), lasts)
   timer.unref()
   tools.held.set(key, {
-    ...{ brand: person.brand.id, user: person.id, content: arrived, until: Date.now() + lasts, timer },
+    ...{
+      brand: person.brand.id,
+      user: person.id,
+      content: arrived,
+      until: Date.now() + lasts,
+      timer,
+      types: new Map(),
+    },
     ...(into ? { into } : {}),
   })
   return key

@@ -10,7 +10,7 @@ import { findItems } from '../data/log.ts'
 import { readReleases } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
-import { changeOne, languageIn, markerOf, openEntry, storedValue } from './entries.ts'
+import { type ByFile, changeOne, languageIn, markerOf, openEntry, storedValue } from './entries.ts'
 import type { ExtraInput } from './entry-check.ts'
 import type { Step } from './file-compare.ts'
 import { nowOf, type Side } from './file-now.ts'
@@ -51,11 +51,14 @@ export async function takeSteps(
   {
     exactly,
     adding = false,
+    file,
   }: {
     /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
     exactly?: Record<string, string[]> | undefined
     /** The entry is being added from a file, so this is part of adding it, as for one made on the page. */
     adding?: boolean
+    /** The file or import that changes it, whose changes are one version. */
+    file?: ByFile | undefined
   } = {},
 ): Promise<Made> {
   const { db } = tools
@@ -68,7 +71,7 @@ export async function takeSteps(
       person,
       id,
       { marker: markerOf(entry), values, extra, language: code },
-      { ...(exactly ? { back: exactly } : {}), adding },
+      { ...(exactly ? { back: exactly } : {}), adding, file },
     )
   }
   const translations = new Map<string, ExtraInput[]>()
@@ -77,18 +80,24 @@ export async function takeSteps(
       translations.set(step.translation, [...(translations.get(step.translation) ?? []), step.extra])
   for (const [language, inputs] of translations) {
     const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, language)))!
-    await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
+    await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language }, { file })
   }
   // A file lists the log newest first, and the log puts what was added later first among those at the same moment.
   const added = (
-    await changeLogAtOnce(tools, person, id, {
-      remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
-      restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
-      correct: steps.flatMap(each =>
-        'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
-      ),
-      add: steps.flatMap(each => ('add' in each ? [each.add] : [])).reverse(),
-    })
+    await changeLogAtOnce(
+      tools,
+      person,
+      id,
+      {
+        remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
+        restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
+        correct: steps.flatMap(each =>
+          'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
+        ),
+        add: steps.flatMap(each => ('add' in each ? [each.add] : [])).reverse(),
+      },
+      file,
+    )
   ).reverse()
   // Where it goes is read again before each change, since each one moves the marker of its cell.
   const markersOf = async () => {

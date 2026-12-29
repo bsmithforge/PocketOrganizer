@@ -2,7 +2,7 @@
 
 import { type ExtraField, extraKinds, isTranslatable, type Linked, mostExtra } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
-import { findOption } from '../../shared/fields/choice.ts'
+import { findOption, optionOf } from '../../shared/fields/choice.ts'
 import { endsBefore, type When } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { plain } from '../../shared/keys.ts'
@@ -185,8 +185,7 @@ export function checkOne(field: Field, given: unknown, zone: string, before: unk
   const value = rules[field.kind].check(Array.isArray(given) ? given.map(byName) : byName(given), field, zone)
   // An option that was removed can stay where it is, but can't be picked again.
   const had = [before ?? []].flat()
-  const removed = field.options.filter(each => each.hidden && !had.includes(each.id)).map(each => each.id)
-  return [value ?? []].flat().some(each => removed.includes(each as string)) ? undefined : value
+  return [value ?? []].flat().some(each => optionOf(field, each)?.hidden && !had.includes(each)) ? undefined : value
 }
 
 /** Whether an entry is one of these, to know which links in a text someone may see. */

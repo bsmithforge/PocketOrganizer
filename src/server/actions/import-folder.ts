@@ -4,9 +4,9 @@
 
 import { posix } from 'node:path'
 import type { ImportShape, ImportSuggested } from '../../shared/imports.ts'
-import { freeKey, isEntryKey, makeKey, plain } from '../../shared/keys.ts'
+import { keyGiver, makeKey, plain } from '../../shared/keys.ts'
 import { codeOf } from '../../shared/languages.ts'
-import type { Kind } from '../../shared/types.ts'
+import { type Kind, most } from '../../shared/types.ts'
 import type { Person } from '../access.ts'
 import type { StoredType } from '../data/types.ts'
 import { type FolderShape, hasWikiLinks, headingOf, isNested, topOf, type Where } from '../markdown/folder.ts'
@@ -36,9 +36,13 @@ export interface FolderPlan {
   suggested?: ImportSuggested
   input?: TypeInput
   entries: FolderEntry[]
-  /** The languages of its files, each by its code, and the files in those the place won't have, which stay out. */
+  /** The languages of its files, each by its code, and the files that stay out. */
   languages: string[]
   out: string[]
+  /** Each name that can be a field and each folder, also of files that stay out, since a choice may be older. */
+  had: { names: Set<string>; folders: Set<string> }
+  /** How many names stay out because a type can't have a field for each. */
+  rare?: number
 }
 
 const languageNames = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' })
@@ -68,16 +72,28 @@ export function nameFrom(written: string) {
   return lower.charAt(0).toUpperCase() + lower.slice(1)
 }
 
-/** Works out the shape of a folder, and which entry each of its files is. */
-export function planFolder(
+/**
+ * Works out the shape of a folder, and which entry each of its files is. Only files that come in count, unless none
+ * does.
+ */
+export async function planFolder(
   person: Person,
   asIs: AsIs,
   files: FolderFile[],
   into: StoredType | undefined,
   chosen: ImportShape = {},
-  /** The shape the folder was brought into its type in before. */
-  kept?: FolderShape,
-): FolderPlan {
+  {
+    kept,
+    comesIn,
+    pause,
+  }: {
+    /** The shape the folder was brought into its type in before. */
+    kept?: FolderShape | undefined
+    /** Whether files in a language come in, by its code. */
+    comesIn: (code: string) => boolean
+    pause: () => Promise<void>
+  },
+): Promise<FolderPlan> {
   const { brand } = person
   // ------------------------------------------------ languages: by folder, or by the end of the name
   const levels = files.map(each => each.within.split('/'))
@@ -85,16 +101,19 @@ export function planFolder(
     files.length > 1 &&
     levels.every(each => each.length > 1 && languageIn(each[0]!)) &&
     new Set(levels.map(each => languageIn(each[0]!))).size > 1
-  const suffixed = files.map(each => /^(.+)\.([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*)$/.exec(stem(each.within)))
+  const suffixed: (RegExpExecArray | null)[] = []
+  /** How many files have each name, without the language at its end. */
+  const named = new Map<string, number>()
+  for (const { within } of files) {
+    await pause()
+    const found = /^(.+)\.([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*)$/.exec(stem(within))
+    const base = posix.join(posix.dirname(within), found?.[1] ?? stem(within))
+    named.set(base, (named.get(base) ?? 0) + 1)
+    suffixed.push(found && languageIn(found[2]!) ? found : null)
+  }
   const byName =
     !byFolder &&
-    suffixed.some((each, i) => {
-      if (!each || !languageIn(each[2]!)) return false
-      const base = posix.join(posix.dirname(files[i]!.within), each[1]!)
-      return files.some(
-        (one, j) => j !== i && posix.join(posix.dirname(one.within), suffixed[j]?.[1] ?? stem(one.within)) === base,
-      )
-    })
+    suffixed.some((each, i) => each && named.get(posix.join(posix.dirname(files[i]!.within), each[1]!))! > 1)
   const placed = files.map((file, i) => {
     let path = file.within
     let code: string | undefined
@@ -102,24 +121,24 @@ export function planFolder(
       const [first, ...rest] = path.split('/')
       code = languageIn(first!)
       path = rest.join('/')
-    } else if (byName && suffixed[i] && languageIn(suffixed[i][2]!)) {
+    } else if (byName && suffixed[i]) {
       code = languageIn(suffixed[i][2]!)
       path = posix.join(posix.dirname(path), `${suffixed[i][1]}.md`)
     }
     return { file, path, code }
   })
-  const codes = [...new Set(placed.flatMap(each => (each.code ? [each.code] : [])))]
   const multilingual = byFolder || byName
-  const count = (code: string) => placed.filter(each => each.code === code).length
-  const first = !multilingual
-    ? (into?.language ?? brand.language)
-    : into
-      ? into.language
-      : codes.includes(brand.language)
-        ? brand.language
-        : [...codes].sort((a, b) => count(b) - count(a))[0]!
-  for (const each of placed) each.code ??= first
-  const languages = multilingual ? [first, ...codes.filter(each => each !== first)] : [first]
+  // Where others say their language, a file that doesn't is in the place's first, as its type is when it is here.
+  const ours = into?.language ?? brand.language
+  for (const each of placed) each.code ??= ours
+  const count = new Map<string, number>()
+  for (const { code } of placed) count.set(code!, (count.get(code!) ?? 0) + 1)
+  const codes = [...count.keys()]
+  const able = codes.some(comesIn) ? codes.filter(comesIn) : codes
+  const first = into || able.includes(ours) ? ours : [...able].sort((a, b) => count.get(b)! - count.get(a)!)[0]!
+  const languages = [first, ...codes.filter(each => each !== first)]
+  /** One language that is left, in a place with no other, needs nothing said about languages. */
+  const inLanguages = multilingual && (able.length > 1 || brand.languages.length > 1)
 
   // ------------------------------------------------ the folder that holds them all, and the folders below it
   const dirs = placed.map(each =>
@@ -136,29 +155,37 @@ export function planFolder(
       .map(each => tidyName(each))
       .join('/') || undefined
   const left = new Set(chosen.leave ?? [])
-  const leftOut = (folder: string | undefined) =>
-    folder !== undefined && [...left].some(each => folder === each || folder.startsWith(`${each}/`))
+  const leftOut = (folder: string) =>
+    left.size > 0 && folder.split('/').some((_, i, parts) => left.has(parts.slice(0, i + 1).join('/')))
 
-  // ------------------------------------------------ which entry each file is
-  const groups = new Map<string, (FolderFile & { where: Where })[]>()
+  // ------------------------------------------------ which entry each file is, and what its top holds
+  type Read = { file: FolderFile & { where: Where }; comes: boolean; top: Node; text: string }
+  const groups = new Map<string, Read[]>()
   const out: string[] = []
+  const had: FolderPlan['had'] = { names: new Set(['name', 'text', 'date', 'folder']), folders: new Set() }
+  const folders = new Set<string>()
   for (const [i, { file, path, code }] of placed.entries()) {
+    await pause()
     const folder = folderOf(i)
+    const { top, text } = topOf(file.text.replace(/\r\n?/g, '\n'))
+    if (folder) had.folders.add(folder)
+    if (folder && able.includes(code!)) folders.add(folder)
+    if (top.is === 'names') for (const { name, node } of top.pairs) if (!isNested(node)) had.names.add(name)
+    const comes = able.includes(code!) && !(folder && leftOut(folder))
+    if (!comes) out.push(file.path)
     const name = stem(path)
-    const index = /^_?index$/i.test(name)
+    const index = isIndex(path)
     const own = index ? (posix.dirname(path) === '.' ? asIs.name : posix.basename(posix.dirname(path))) || name : name
     const day = dayAtStart.exec(own)?.[1]
-    const named = nameFrom(day && own.length > day.length ? own.slice(day.length + 1) : own)
-    if (leftOut(folder) || (multilingual && !languages.includes(code!))) {
-      out.push(file.path)
-      continue
-    }
-    const where: Where = { named, ...(day ? { day } : {}), ...(folder ? { folder } : {}), language: code! }
+    const called = nameFrom(day && own.length > day.length ? own.slice(day.length + 1) : own)
+    const where: Where = { named: called, ...(day ? { day } : {}), ...(folder ? { folder } : {}), language: code! }
     const at = posix.join(posix.dirname(path), index ? '' : name)
-    groups.set(at, [...(groups.get(at) ?? []), { ...file, where }])
+    const group = groups.get(at) ?? []
+    group.push({ file: { ...file, where }, comes, top, text })
+    groups.set(at, group)
   }
+  for (const [at, group] of groups) if (!group.some(each => each.comes)) groups.delete(at)
   // Each one's short name is its file name, and the folder's before it when two would have the same.
-  const entries: FolderEntry[] = []
   const wanted = new Map<string, string>()
   const folderName = (at: string) => (at === '.' ? '' : posix.basename(at))
   for (const at of groups.keys()) {
@@ -168,66 +195,75 @@ export function planFolder(
   }
   const counts = new Map<string, number>()
   for (const key of wanted.values()) counts.set(key, (counts.get(key) ?? 0) + 1)
-  const taken = new Set<string>()
-  for (const [at, group] of groups) {
-    let key = wanted.get(at)!
-    if (counts.get(key)! > 1)
-      key = makeKey(
-        `${
-          posix
-            .dirname(at)
-            .split('/')
-            .filter(each => each !== '.')
-            .pop() ?? ''
-        }-${key}`,
-        '-',
-      )
-    key = freeKey(key.slice(0, 60).replace(/-+$/, '') || 'entry', taken, '-')
-    if (!isEntryKey(key)) key = makeKey(key, '-') || 'entry'
-    taken.add(key)
-    group.sort((a, b) => Number(b.where.language === first) - Number(a.where.language === first))
-    entries.push({ key, files: group })
-  }
-
-  // ------------------------------------------------ what the tops hold
-  const tops = entries.map(entry => entry.files.map(file => ({ file, ...topOf(file.text.replace(/\r\n?/g, '\n')) })))
-  const seen = new Map<string, { nodes: Node[]; byEntry: Map<number, Map<string, string>> }>()
+  const keyFor = keyGiver([], '-')
+  const entries: FolderEntry[] = []
+  const seen = new Map<string, { nodes: Node[]; byEntry: Map<string, Set<string>> }>()
   const stays = new Set<string>()
-  for (const [n, entry] of tops.entries())
-    for (const { file, top } of entry)
+  for (const [at, group] of groups) {
+    await pause()
+    const own = wanted.get(at)!
+    const above = folderName(posix.dirname(at))
+    const key = keyFor(counts.get(own)! > 1 ? makeKey(`${above}-${own}`, '-') : own)
+    group.sort((a, b) => Number(b.file.where.language === first) - Number(a.file.where.language === first))
+    entries.push({ key, files: group.filter(each => each.comes).map(each => each.file) })
+    for (const { top, comes } of group)
       for (const pair of top.is === 'names' ? top.pairs : []) {
         if (isNested(pair.node)) {
-          stays.add(pair.name)
+          if (comes) stays.add(pair.name)
           continue
         }
-        const had = seen.get(pair.name) ?? { nodes: [] as Node[], byEntry: new Map<number, Map<string, string>>() }
-        had.nodes.push(pair.node)
-        const values = had.byEntry.get(n) ?? new Map()
-        values.set(file.where.language!, JSON.stringify(pair.node.is === 'value' ? pair.node.written : pair.node))
-        had.byEntry.set(n, values)
-        seen.set(pair.name, had)
+        const each = seen.get(pair.name) ?? { nodes: [] as Node[], byEntry: new Map<string, Set<string>>() }
+        if (comes) each.nodes.push(pair.node)
+        // What another language says tells whether a name differs between them, also when its file stays out.
+        const values = each.byEntry.get(at) ?? new Set<string>()
+        values.add(JSON.stringify(pair.node.is === 'value' ? pair.node.written : pair.node))
+        each.byEntry.set(at, values)
+        seen.set(pair.name, each)
       }
-  const all = tops.flat()
-  const headings = all.filter(each => headingOf(each.text)).length
+  }
+  for (const [name, { nodes }] of seen) if (!nodes.length) seen.delete(name)
+  const all = [...groups.values()].flat().filter(each => each.comes)
+  let headings = 0
+  let wiki = false
+  for (const { text } of all) {
+    await pause()
+    if (headingOf(text)) headings++
+    wiki ||= hasWikiLinks(text)
+  }
   const days = entries.filter(each => each.files[0]!.where.day).length
-  const wiki = all.some(each => hasWikiLinks(each.text))
-  const varies = (name: string) =>
-    [...(seen.get(name)?.byEntry.values() ?? [])].some(values => new Set(values.values()).size > 1)
+  const varies = (name: string) => [...(seen.get(name)?.byEntry.values() ?? [])].some(values => values.size > 1)
 
-  const by = byFolder ? 'folder' : 'name'
+  const by = byFolder ? ('folder' as const) : ('name' as const)
   if (into)
     return {
       shape: kept ?? intoType(into, seen, headings > 0, days > 0, wiki, multilingual && by).shape,
       entries,
       languages,
       out,
+      had,
     }
 
   // ------------------------------------------------ a type suggested from them
   const fields: TypeInput['fields'] = []
   const from: ImportSuggested['fields'] = []
-  const keys = [...reserved]
+  const keyOf = keyGiver(reserved, '_')
   const leftNames: string[] = []
+  // The name: from "title" at the top, where most have it, else the first heading, else the file name.
+  const titleName = [...seen.keys()].find(each => /^(title|name)$/i.test(each))
+  const dateName = [...seen.keys()].find(each => /^date$/i.test(each))
+  const inFolders = entries.map(each => each.files[0]!.where.folder)
+  const hasFolders = new Set(inFolders).size > 1
+  // More names than a type can have fields: those that the fewest files use stay out, after any brought back by hand.
+  const isBack = (name: string) => Number(chosen.fields?.[name]?.leave === false)
+  const beside = ['text', ...(days && !dateName ? ['date'] : []), ...(hasFolders ? ['folder'] : [])]
+  const room = most.fields - 1 - beside.filter(each => !chosen.fields?.[each]?.leave).length
+  const rare = new Set(
+    [...seen]
+      .filter(([name]) => name !== titleName && !chosen.fields?.[name]?.leave)
+      .sort(([a, one], [b, other]) => isBack(b) - isBack(a) || other.nodes.length - one.nodes.length)
+      .slice(room)
+      .map(([name]) => name),
+  )
   const add = (
     wantedKey: string,
     name: string,
@@ -236,15 +272,14 @@ export function planFolder(
     more: { perLanguage?: boolean; options?: string[]; title?: boolean; files: number },
   ) => {
     const change = chosen.fields?.[wantedKey]
-    if (change?.leave && !more.title) {
+    if (!more.title && (change?.leave || ('top' in source && rare.has(source.top)))) {
       from.push({ key: wantedKey, name, kind, from: source, perLanguage: false, files: more.files, left: true })
       if ('top' in source) leftNames.push(source.top)
       return undefined
     }
-    const key = freeKey(makeKey(wantedKey, '_').replace(/^[\d_]+/, '') || 'field', keys, '_')
-    keys.push(key)
+    const key = keyOf(makeKey(wantedKey, '_').replace(/^[\d_]+/, '') || 'field')
     const finalKind = more.title ? 'text' : (change?.kind ?? kind)
-    const perLanguage = multilingual && (more.perLanguage ?? false)
+    const perLanguage = inLanguages && (more.perLanguage ?? false)
     fields.push({
       key,
       name: change?.name?.trim() || name,
@@ -277,12 +312,8 @@ export function planFolder(
   const shape: FolderShape = {
     names: {},
     wiki,
-    ...(multilingual ? { languages: { by: byFolder ? 'folder' : 'name', first } } : {}),
+    ...(multilingual ? { languages: { by, first } } : {}),
   }
-  // The name: from "title" at the top, where most have it, else the first heading, else the file name.
-  const titleName = [...seen.keys()].find(
-    each => /^(title|name)$/i.test(each) && (seen.get(each)?.nodes.length ?? 0) >= 1,
-  )
   // Notes apps name each note by its file, and link to it by that name.
   const fromHeading = (chosen.title ? chosen.title === 'heading' : !wiki) && headings > 0
   const title = add(
@@ -300,7 +331,6 @@ export function planFolder(
   if (titleName) shape.names[title] = titleName
   const text = add('text', 'Text', 'rich_text', { text: true }, { perLanguage: true, files: all.length })
   if (text) shape.text = text
-  const dateName = [...seen.keys()].find(each => /^date$/i.test(each))
   if (days && !dateName) {
     const key = add('date', 'Date', 'date', { day: true }, { files: days })
     if (key) shape.date = key
@@ -322,19 +352,23 @@ export function planFolder(
     if (name === dateName && days) shape.date = key
   }
   if (leftNames.length) shape.left = leftNames
-  const folders = [...new Set(placed.map((_, i) => folderOf(i)).filter(each => each !== undefined))].sort()
-  const inFolders = entries.map(each => each.files[0]!.where.folder)
-  if (new Set(inFolders).size > 1) {
+  if (hasFolders) {
+    const options = [...new Set(inFolders.flatMap(each => each ?? []))].sort()
+    const files = inFolders.filter(Boolean).length
+    // More than a choice can have are words.
+    const fits = options.length <= most.options
     const key = add(
       'folder',
       'Folder',
-      'choice',
+      fits ? 'choice' : 'text',
       { folder: true },
-      { options: [...new Set(inFolders.flatMap(each => each ?? []))].sort(), files: inFolders.filter(Boolean).length },
+      { ...(fits ? { options } : {}), files },
     )
     if (key) shape.folder = key
   }
-  const called = nameFrom(common.at(-1) ?? asIs.name ?? '') || 'Pages'
+  // A folder with a page of its own, such as docs/home/index.md, is that page's, so the one around it names them all.
+  const hasPage = placed.some((each, i) => isIndex(each.path) && dirs[i]!.length === common.length)
+  const called = nameFrom(common.at(hasPage && common.length > 1 ? -2 : -1) ?? asIs.name) || 'Pages'
   const plural = chosen.plural?.trim() || called
   const name = chosen.name?.trim() || (plural.length > 3 && /[^s]s$/.test(plural) ? plural.slice(0, -1) : plural)
   // Someone's personal details, such as an email address, make it private at first.
@@ -345,7 +379,7 @@ export function planFolder(
     ...folderLook,
     private: chosen.private ?? personal,
     guidance: '',
-    languages: multilingual,
+    languages: inLanguages,
     language: first,
     sending: false,
     channels: [],
@@ -355,13 +389,13 @@ export function planFolder(
   }
   const suggested: ImportSuggested = {
     fields: from,
-    folders,
+    folders: [...folders].sort(),
     title: titleName ? 'top' : shape.title.heading ? 'heading' : 'file',
-    ...(multilingual ? { languages: { by: byFolder ? 'folder' : 'name', codes: languages } } : {}),
+    ...(inLanguages ? { languages: { by, codes: languages } } : {}),
     stays: [...stays],
     private: personal,
   }
-  return { shape, suggested, input, entries, languages, out }
+  return { shape, suggested, input, entries, languages, out, had, rare: rare.size }
 }
 
 /** The shape of a folder dropped on a type: each name at the top that is one of its fields, by its key or its name. */
@@ -375,13 +409,11 @@ function intoType(
 ): { shape: FolderShape } {
   const fields = type.fields.filter(each => !each.hidden)
   const shape: FolderShape = { names: {}, wiki, ...(by ? { languages: { by, first: type.language } } : {}) }
+  const byKey = new Map(fields.map(each => [each.key, each]))
+  const called = (name: string) => plain(name).trim()
+  const byName = new Map([...fields].reverse().map(each => [called(each.name), each]))
   for (const name of seen.keys()) {
-    const field =
-      fields.find(each => each.key === name) ??
-      fields.find(
-        each =>
-          plain(each.name).trim() === plain(nameFrom(name)).trim() || plain(each.name).trim() === plain(name).trim(),
-      )
+    const field = byKey.get(name) ?? byName.get(called(name)) ?? byName.get(called(nameFrom(name)))
     if (field && !Object.hasOwn(shape.names, field.key)) shape.names[field.key] = name
   }
   const title = fields.find(each => each.title)

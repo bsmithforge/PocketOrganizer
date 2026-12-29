@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { FileCell, FileChange, FileItem } from '../../shared/as-file.ts'
 import type { Entry } from '../../shared/entries.ts'
 import { isDay, momentAt } from '../../shared/fields/date.ts'
+import { channelNamed } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { Changed } from '../history/changed.tsx'
 import { compareWords } from '../history/compare.ts'
@@ -152,8 +153,7 @@ export function useChangeRow(type: EntryType, { extra, linked }: Pick<Entry, 'ex
         }
       case 'release':
       case 'sent': {
-        const channel = channels.find(each => each.id === change.channel)
-        const name = channel?.name ?? ''
+        const name = channelNamed(channels, change.channel)
         const shown =
           change.about === 'release'
             ? { was: cell(change.was), becomes: cell(change.becomes) }

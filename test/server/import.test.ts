@@ -7,6 +7,7 @@ import { newId } from '../../src/server/data/ids.ts'
 import { NodeSqliteDialect } from '../../src/server/data/sqlite.ts'
 import { startingAccess } from '../../src/shared/access.ts'
 import type { ImportPreview } from '../../src/shared/imports.ts'
+import type { Channel, Release } from '../../src/shared/sending.ts'
 import { fullGoat } from './as-file-tools.ts'
 import { setUpInstall } from './browser.ts'
 import { Counting } from './counting.ts'
@@ -73,16 +74,48 @@ onBothEngines('bringing in a zip', db => {
     const ada = await add({ name: 'Ada', bio: 'Writes' }, author)
     const post = await add({ name: 'Hello', body: `By [Ada](entry:${ada.id})`, authors: [ada.id] })
     await write(post.id, { name: 'Bonjour', body: `Par [Ada](entry:${ada.id})` }, 'fr')
+    // Where they went, are planned to go and won't, on channels that the same zip brings.
+    const { blog, social, mark, url } = world
+    await mark(post.id, 'en', blog.id, { at: '2025-12-05T12:00:00.000Z', note: 'On the front page', anyway: true })
+    await mark(post.id, 'fr', social.id, { at: '2025-12-06T09:30:00.000Z', anyway: true })
+    const later = { marker: 0, planned: '2099-01-02', text: 'After the holidays' }
+    expect((await owner.ask('PATCH', url(post.id, 'en', social.id), later)).status).toBe(200)
+    expect((await owner.ask('PATCH', url(ada.id, 'en', blog.id), { marker: 0, going: false })).status).toBe(200)
     const zip = await exported(owner)
+    expect((await unzipped(zip)).get('content/article/hello/en.md')).toContain('sent:')
 
     const empty = await emptyInstall(db())
     const preview = await sent(empty, empty.owner, zip)
-    expect(preview.counts.unreadable).toBe(0)
+    expect(preview.cards.filter(each => each.is === 'unreadable')).toEqual([])
+    expect(preview.place.channels.length).toBeGreaterThan(1)
     await brought(empty.owner, preview)
     const before = comparable(await unzipped(zip))
     const after = comparable(await unzipped(await exported(empty.owner)))
     expect([...after.keys()]).toEqual([...before.keys()])
     for (const [path, text] of before) expect([path, after.get(path)]).toEqual([path, text])
+  })
+
+  test('an entry that is here can go to a channel that comes in the same zip', async () => {
+    const world = await setUpSending(db())
+    const { owner, make: add, mole } = world
+    const digger = await add({ name: 'Digger' }, mole)
+    const files = await unzipped(await exported(owner))
+    const settings = files.get('settings.md')!
+    expect(settings).toContain('\nchannels:\n')
+    files.set('settings.md', settings.replace('\nchannels:\n', '\nchannels:\n  - { name: Radio, formatted: true }\n'))
+    const path = 'content/mole/digger.md'
+    const file = files.get(path)!
+    files.set(path, file.replace(/\n---\n/, '\nreleases:\n  Radio:\n    planned: 2099-01-02\n---\n'))
+
+    const preview = await sent(world, owner, await zipOf(files))
+    expect(preview.place.channels).toEqual(['Radio'])
+    const [card] = preview.cards
+    expect([card!.is, card!.changes]).toMatchObject(['changed', [{ about: 'release', channel: 'Radio' }]])
+    await brought(owner, preview)
+    const radio = (await owner.ask('GET', '/channels')).json.items.find((each: Channel) => each.name === 'Radio')
+    const { releases } = (await owner.ask('GET', `/entries/${digger.id}/releases`)).json
+    const planned = { channel: radio.id, planned: { day: '2099-01-02' } }
+    expect(releases.filter((each: Release) => each.planned)).toEqual([expect.objectContaining(planned)])
   })
 
   test("a place with no entries yet takes the zip's time zone, and one with entries keeps its own", async () => {
@@ -101,6 +134,41 @@ onBothEngines('bringing in a zip', db => {
     })
     expect((await sent(empty, empty.owner, zip)).place.timeZone).toBe('Asia/Tokyo')
     expect((await sent(world, world.keeper, zip)).place.timeZone).toBeUndefined()
+  })
+
+  test('what only changed the place can be undone, unless someone changed it since', async () => {
+    const world = await setUp(db())
+    const files = await unzipped(await exported(world.keeper))
+    const settings = files
+      .get('settings.md')!
+      .replace(/^time_zone: .*$/m, 'time_zone: Asia/Tokyo')
+      .replace(/^languages: .*$/m, 'languages: [en, fr]')
+      .replace(/\n---\n/, '\nchannels:\n  - { name: Radio, formatted: true }\n---\n')
+    const zip = await zipOf(new Map([['settings.md', settings]]))
+    const empty = await emptyInstall(db())
+    const { owner } = empty
+    const look = async () => {
+      const { timeZone } = (await owner.ask('GET', '/brand')).json
+      const { languages } = (await owner.ask('GET', '/languages')).json
+      const channels = (await owner.ask('GET', '/channels')).json.items.map((each: Channel) => each.name)
+      return { timeZone, languages, channels }
+    }
+    const before = await look()
+    const bring = async () => {
+      const preview = await sent(empty, owner, zip)
+      const done = await brought(owner, preview)
+      expect(done).toMatchObject({ added: 0, changed: 0, types: 0, undo: preview.id })
+      expect(await look()).toEqual({ timeZone: 'Asia/Tokyo', languages: ['en', 'fr'], channels: ['Radio'] })
+      return preview.id
+    }
+    expect((await owner.ask('POST', `/imports/${await bring()}/undo`)).status).toBe(204)
+    expect(await look()).toEqual(before)
+
+    const again = await bring()
+    const { marker } = (await owner.ask('GET', '/brand')).json
+    expect((await owner.ask('PATCH', '/brand', { marker, timeZone: 'Europe/Berlin' })).status).toBe(200)
+    expect((await owner.ask('POST', `/imports/${again}/undo`)).codes).toEqual(['changed'])
+    expect((await look()).timeZone).toBe('Europe/Berlin')
   })
 
   test('an export brought back shows what changed, what clashes, what is missing and what is new', async () => {

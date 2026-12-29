@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import type { FileChange } from '../../shared/as-file.ts'
 import type { ImportCard, ImportPreview } from '../../shared/imports.ts'
+import { channelNamed } from '../../shared/sending.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { isAbout, useTypes } from '../api.ts'
 import { Button } from '../parts/button.tsx'
@@ -178,7 +179,7 @@ function Review({ preview, types, choices, onChoose, onLookAgain, isLooking, isC
     if (change.about === 'value') return type?.fields.find(each => each.key === change.field)?.name ?? change.field
     if (change.about === 'extra') return change.name
     if (change.about === 'log') return t('story.title')
-    return channels.find(each => each.id === change.channel)?.name ?? ''
+    return channelNamed(channels, change.channel)
   }
 
   // What the choices made so far mean, so that a number that changes on the button says why.

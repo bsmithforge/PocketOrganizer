@@ -147,6 +147,16 @@ onBothEngines('a file the app wrote, dropped on a list by itself', db => {
     expect((await look(sam, pip)).values.weight).toBe(12)
   })
 
+  test('says when something in it can’t come in, such as a log without the entry it is of', async () => {
+    const world = await setUp(db())
+    const { ed, goats } = world
+    const file = '---\nname: Kid\nlog:\n  - at: 2026-12-01\n    note: Born today\n---\n'
+    const { cards } = await dropped(world, ed, await lone({ 'kid.md': file }), goats.id)
+    expect(cards).toMatchObject([
+      { is: 'added', title: 'Kid', notices: ['"log" is left out, since it has names of its own inside it.'] },
+    ])
+  })
+
   test('has everything an entry can hold, and only what changed is a change', async () => {
     const world = await setUp(db())
     const { ed, goats } = world

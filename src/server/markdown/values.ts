@@ -4,6 +4,7 @@ import { findOption } from '../../shared/fields/choice.ts'
 import { dateTime, isDay, isMoment, isZone, localTime, type Moment, momentAt } from '../../shared/fields/date.ts'
 import { rules } from '../../shared/fields/index.ts'
 import type { Field } from '../../shared/types.ts'
+import type { Known } from './known.ts'
 import type { Node, Out } from './yaml.ts'
 
 /** What reading or writing a value needs to know. */
@@ -16,7 +17,7 @@ export interface Context {
   /** What each entry that may be named is called in files, such as "person/jo-park", by its ID. */
   names: Map<string, string>
   /** The entry that each name or ID in the file stands for, when it is there and may be seen. */
-  ids: Map<string, string>
+  ids: Known
   /** The name of each file, by its ID. */
   files: Map<string, string>
   /**
@@ -94,7 +95,7 @@ export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip
     const to = plain.replace(/#[\s\S]*$/, '')
     const heading = /#[^\s)#]*$/.exec(path)?.[0] ?? ''
     const entry = context.ids.get(plain) ?? (to && context.ids.get(to))
-    if (entry) return `${start}entry:${entry}${context.ids.has(plain) ? '' : heading}`
+    if (entry) return `${start}entry:${entry}${context.ids.get(plain) ? '' : heading}`
     const file = fileIn(plain) ?? context.shown?.get(plain)
     return file ? `${start}file:${fromZip.get(file) ?? file}` : all
   })
@@ -103,6 +104,13 @@ export function textIn(markdown: string, context: Pick<Context, 'ids' | 'fromZip
 /** Every entry a text names by its type and short name, to look them up. */
 export const namesInText = (markdown: string) =>
   [...markdown.matchAll(/(?:\]\(|\]:[ \t]*<?)entry:([a-z0-9_-]+\/[a-z0-9_-]+)/g)].map(each => each[1]!)
+
+/**
+ * The ID of every entry a text may link to, to look them up. It counts those in code too, since reading a long text
+ * for its links alone takes a while.
+ */
+export const idsInText = (markdown: string) =>
+  [...markdown.matchAll(/entry:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})/g)].map(each => each[1]!)
 
 // ---------------------------------------------------------------- times
 

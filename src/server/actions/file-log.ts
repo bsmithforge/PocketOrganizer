@@ -174,8 +174,7 @@ export async function compareLog(
     id === undefined ? undefined : fieldsOf(type, withExtra).find(each => each.id === id)?.called
 
   const linksNowhere = (text: string) => {
-    const seen = new Set(context.ids.values())
-    if (entriesIn(text).some(id => !seen.has(id)) || /\]\(entry:[a-z0-9_-]+\//.test(text))
+    if (entriesIn(text).some(id => !context.ids.leadsTo(id)) || /\]\(entry:[a-z0-9_-]+\//.test(text))
       notices.add("A link in a note leads to something that isn't there, so it is only words.")
   }
   const addItem = (item: ReadItem, clash: boolean) => {

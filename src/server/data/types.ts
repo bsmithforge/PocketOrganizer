@@ -83,8 +83,8 @@ export async function addType(
   brand: string,
   { languageFiles, ...type }: Omit<StoredType, 'id' | 'marker'>,
   madeBy: string,
+  id = newId(),
 ) {
-  const id = newId()
   await db
     .insertInto('types')
     .values({

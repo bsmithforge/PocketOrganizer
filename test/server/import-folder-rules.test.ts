@@ -174,6 +174,47 @@ onBothEngines('a folder brought as it is', db => {
     expect((await owner.ask('GET', '/types')).json.items).toEqual([])
   })
 
+  test('never makes a type with more than a type can have, which its own page would refuse to save', async () => {
+    const place = await setUpInstall(db())
+    const { owner } = place
+    const names = (count: number) => Array.from({ length: count }, (_, i) => `n${i}: a${i}\n`).join('')
+    // With the name and the text, two too many. The first is in the fewest files.
+    const wide = await zipOf(
+      new Map([
+        ['one.md', `---\nonce: 1\n${names(99)}---\n\nHello\n`],
+        ['two.md', `---\n${names(99)}---\n\nHello\n`],
+      ]),
+      'wide',
+    )
+    const preview = await dropped(place, owner, wide)
+    const { key } = preview.types[0]!
+    const out = ({ types }: ImportPreview) =>
+      types[0]!.suggested!.fields.filter(each => each.left).map(each => each.key)
+    expect(out(preview)).toEqual(['once', 'n98'])
+    expect(preview.place.refused?.map(each => each.message)).toEqual([
+      'A type can have up to 100 fields, so the 2 names that the fewest files use are left out.',
+    ])
+    // One brought back takes the place of another, and one left out makes room.
+    const fields = { once: { leave: false }, n0: { leave: true } }
+    const shape = { [key]: { fields } }
+    const looked = await owner.ask('POST', `/imports/${preview.id}/choices`, { shape })
+    expect([looked.status, looked.codes]).toEqual([200, []])
+    expect(out(looked.json)).toEqual(['n0', 'n98'])
+    await brought(owner, looked.json, { shape })
+    // Nor does a name from another folder make it one too many later.
+    const [made] = (await owner.ask('GET', '/types')).json.items
+    const more = await dropped(place, owner, await zipOf(new Map([['two.md', '---\nmore: 1\n---\n']]), 'more'), made.id)
+    const unknown = { [more.types[0]!.key]: { more: 'type' } }
+    const refused = await owner.ask('POST', `/imports/${more.id}`, { marker: more.marker, unknown })
+    expect(refused.codes).toEqual([`invalid_value unknown.${more.types[0]!.key}`])
+
+    // A choice of folders with more than it can have is words.
+    const folders = Array.from({ length: 301 }, (_, i) => [`f${i}/note.md`, `# Note ${i}\n`] as const)
+    const deep = await dropped(place, owner, await zipOf(new Map(folders), 'deep'))
+    expect(deep.types[0]!.suggested!.fields.find(each => each.key === 'folder')).toMatchObject({ kind: 'text' })
+    await brought(owner, deep)
+  })
+
   test('Undo takes back a folder with its type and the shape it was kept in', async () => {
     const place = await setUpInstall(db())
     const preview = await dropped(place, place.owner, await sample('messy-generated', '', 'messy'))

@@ -155,7 +155,7 @@ What each part built, measured and left for later is on [its own page](phase-3-e
 
 **Choices waiting for the maintainer,** each a suggestion, which is built while they wait and is shown to the maintainer with the step's results:
 
-1. An entry or a file from a zip keeps its ID only in a place with no entries yet, as when everything is restored, unless another place in the install has it. In any other place it gets an ID made from the place and the one it had, so the ID it ends up with says nothing about which are in use, hidden ones too. The same zip brought in again gets the same IDs, so it finds what it brought the first time, and an export brought back where it came from finds each entry by the ID it has. Its card is the same either way. This was first planned as keeping the ID unless anything had it, which showed whether an ID was in use, as the focused review of parts 3 and 4 found.
+1. An entry or a file from a zip keeps its ID only in a place with no entries yet, as when an Owner restores everything, unless another place in the install has it. In any other place it gets an ID made from its type there and the one it had, so the ID it ends up with says nothing about which are in use, hidden ones too. The same zip brought in again gets the same IDs, so it finds what it brought the first time, and an export brought back where it came from finds each entry by the ID it has. Its card is the same either way. This was first planned as keeping the ID unless anything had it, which showed whether an ID was in use, as the focused review of parts 3 and 4 found.
 2. Links between entries in an export are written as paths from one file to the other, such as `../people/jo-park.md`, which Markdown viewers and agents follow. One file downloaded alone keeps step 1's way.
 3. The spec's `collections` and `collection_files` tables start in this step, to keep the shape of a folder someone brings and the last copy of each of its files, which writing it back exactly needs. The collection screen stays in step 4.
 4. One type is suggested for each folder, and folders inside it, such as an Obsidian vault's Templates, can be left out. `.mdx` files are read as Markdown, with what the editor can't reproduce locked, as anywhere else.
@@ -166,6 +166,8 @@ What each part built, measured and left for later is on [its own page](phase-3-e
 9. A file by itself is one the app wrote only if its top has a type, an ID like those the app makes, and a short name or a language. Any other keeps its `type` and `id` as fields of its own.
 10. Files in another language stay out of a type that is written in one language, and the preview says so.
 11. A name such as `type`, which means something else in the app's own files, gets the key `type_2` when it is added to a type. Its name stays as it was.
+12. A place with no entries yet takes the zip's time zone only when an Owner brings it in. The Decided table doesn't say who. For anyone else, the preview would tell whether a type that is hidden from them has entries.
+13. The screens differ from the rough version in the ways [their page](phase-3-export.md#the-screens) lists under "The screens as built".
 
 ### 3. A history for each type
 

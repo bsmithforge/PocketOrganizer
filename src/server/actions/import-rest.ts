@@ -4,6 +4,7 @@
 
 import type { Linked } from '../../shared/entries.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
+import type { Channel } from '../../shared/sending.ts'
 import type { Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import type { StoredEntry } from '../data/entries.ts'
@@ -36,17 +37,17 @@ const isRest = (problem: Problem) => !problem.field || /^(log|extra|releases)\b/
 /**
  * Reads each file against an entry with nothing yet, then checks each note as the log's own save does. Hidden and
  * missing get the same words, since only what this person may see is looked up. `linked` holds what the preview looked
- * up and every entry about to come in, and `coming` the files the zip brings.
+ * up and every entry about to come in, `coming` the files the zip brings, and `toBe` the channels it adds.
  */
 export async function checkRest(
   db: Database,
   person: Person,
   all: RestOf[],
-  { linked, coming }: { linked: Map<string, Linked>[]; coming: Set<string> },
+  { linked, coming, toBe }: { linked: Map<string, Linked>[]; coming: Set<string>; toBe: Channel[] },
 ) {
   const now = new Date().toISOString()
   const by = { id: person.id, name: person.name }
-  const channels = all.some(each => each.parts.releases) ? await listChannels(db, person.brand.id) : []
+  const channels = all.some(each => each.parts.releases) ? [...(await listChannels(db, person.brand.id)), ...toBe] : []
   const read: { rest: RestOf; planned: Planned[] }[] = []
   for (const rest of all) {
     const { entry, type, parts, context, first, mistake } = rest

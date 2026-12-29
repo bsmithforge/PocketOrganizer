@@ -10,11 +10,12 @@ import { colors, icons } from '../../shared/looks.ts'
 import { tests } from '../../shared/shape.ts'
 import { kinds, languageLayouts } from '../../shared/types.ts'
 import type { Person } from '../access.ts'
+import { newId } from '../data/ids.ts'
 import { lineOf, readPlaceFile } from '../markdown/place.ts'
 import type { Tools } from '../tools.ts'
 import { openZip, type Zip, type ZipFile, zipLimits } from '../zip/read.ts'
 import { tidyName } from './file-check.ts'
-import { heldFor } from './held.ts'
+import { heldFor, heldWith } from './held.ts'
 
 /** The file of one entry in a zip, or of one language of it. */
 export interface EntryFile {
@@ -34,6 +35,8 @@ export interface EntryFile {
 
 export interface Bundle {
   zip: Zip
+  /** The ID that a type it makes will have, by the type's key in the zip. */
+  newType: (key: string) => string
   settings?: ZipFile
   /** The file of each type, by the short name in its file name. */
   types: Map<string, ZipFile>
@@ -77,7 +80,9 @@ export async function openBundle(
   const firsts = new Set(zip.files.map(each => each.path.split('/')[0]))
   const [only] = firsts
   const around = firsts.size === 1 && !ownNames.has(only!) && zip.files.every(each => each.path.includes('/'))
-  const bundle: Bundle = { zip, types: new Map(), content: [], files: new Map(), given: new Map(), others: [] }
+  const ids = heldWith(tools, person, key).types
+  const newType = (type: string) => ids.get(type) ?? ids.set(type, newId()).get(type)!
+  const bundle: Bundle = { newType, zip, types: new Map(), content: [], files: new Map(), given: new Map(), others: [] }
   let listed: ZipFile | undefined
   for (const file of zip.files) {
     const path = around ? file.path.slice(only!.length + 1) : file.path

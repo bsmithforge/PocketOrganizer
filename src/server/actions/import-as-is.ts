@@ -4,8 +4,10 @@
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
 import { can } from '../../shared/access.ts'
+import { Refused } from '../../shared/errors.ts'
 import type { ImportChoices } from '../../shared/imports.ts'
 import { freeKey, makeKey } from '../../shared/keys.ts'
+import { most } from '../../shared/types.ts'
 import { levelFor, type Person, seesEntry } from '../access.ts'
 import { entriesNamed, type Named } from '../data/as-file.ts'
 import {
@@ -25,12 +27,14 @@ import { inMain } from '../data/languages.ts'
 import { listChannels } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FolderShape } from '../markdown/folder.ts'
+import { inTurn, knownFrom } from '../markdown/known.ts'
 import { versionOf } from '../markdown/shape.ts'
 import { inTrash, languageIn } from './entries.ts'
 import { tidyName } from './file-check.ts'
 import { nowOfMany, othersOf } from './file-now.ts'
 import { filesFor } from './files.ts'
 import { type FolderFile, planFolder } from './import-folder.ts'
+import { twiceIn } from './import-own.ts'
 import type { Plan, PlannedEntry } from './import-plan.ts'
 import type { Bundle } from './import-read.ts'
 import type { PlannedPlace, PlannedType } from './import-types.ts'
@@ -45,7 +49,7 @@ export interface FolderParts {
   files: Map<string, string>
   bring: string[]
   /** Works out again where the links of each file lead, leaving out the entries that stay out. */
-  relink: (out: Set<string>) => void
+  relink: (out: Set<string>) => Promise<void>
   /** Entries of a folder brought before whose files it doesn't have now, which can go to the trash. */
   missing: Plan['missing']
 }
@@ -63,28 +67,29 @@ export async function folderParts(
   pause: () => Promise<void>,
 ): Promise<FolderParts> {
   const asIs = bundle.asIs!
+  if (!asIs.files.length)
+    throw new Refused({ code: 'invalid_value', field: 'file', message: 'There are no Markdown files in this folder.' })
   const { brand } = person
   const read: FolderFile[] = asIs.files.map(({ path, within }) => ({ path, within, text: texts.get(path)! }))
   const typeKey = into?.key ?? freeKey(makeKey(asIs.name, '-') || 'folder', others, '-')
   // A folder brought into its type before is read in the shape it had then, and each of its files is compared with
   // the copy it had then. A folder with another name is another folder, which is kept apart, with a shape of its own.
   const collection = into && (await collectionsOf(db, brand.id, into.id)).findLast(each => each.name === asIs.name)
-  const folder = planFolder(
-    person,
-    asIs,
-    read,
-    into,
-    choices?.shape?.[typeKey],
-    collection?.shape as FolderShape | undefined,
-  )
+  const isOne = into && !into.languages
+  const lacks = (code: string) => (isOne ? code !== into.language : !brand.languages.includes(code))
+  const adds = !isOne && choices?.languages !== false && can(person.access, 'types')
+  const folder = await planFolder(person, asIs, read, into, choices?.shape?.[typeKey], {
+    kept: collection?.shape as FolderShape | undefined,
+    comesIn: code => adds || !lacks(code),
+    pause,
+  })
 
   // ------------------------------------------------ languages the place doesn't have yet
   const place: PlannedPlace = { channels: [], refused: [] }
-  const isOne = into && !into.languages
-  const lacking = folder.languages.filter(each => (isOne ? each !== into.language : !brand.languages.includes(each)))
+  const lacking = folder.languages.filter(lacks)
   const out = new Set(folder.out)
   if (lacking.length && !isOne && can(person.access, 'types')) place.lacking = lacking
-  if (lacking.length && !isOne && choices?.languages !== false && can(person.access, 'types'))
+  if (lacking.length && adds)
     place.languages = { languages: [...brand.languages, ...lacking], language: brand.language }
   else if (lacking.length) {
     if (isOne)
@@ -105,6 +110,11 @@ export async function folderParts(
       })
   }
   const ahead: Person = { ...person, brand: { ...brand, ...(place.languages ?? {}) } }
+  if (folder.rare)
+    place.refused.push({
+      code: 'invalid_value',
+      message: `A type can have up to ${most.fields} fields, so the ${folder.rare === 1 ? 'name that the fewest files use is' : `${folder.rare} names that the fewest files use are`} left out.`,
+    })
 
   // ------------------------------------------------ the type
   const type: PlannedType = {
@@ -113,7 +123,7 @@ export async function folderParts(
     unknown: new Map(),
     folder: {
       shape: folder.shape,
-      ...(folder.suggested ? { suggested: folder.suggested } : {}),
+      ...(folder.suggested ? { suggested: folder.suggested, also: folder.had } : {}),
       name: asIs.name,
       ...(collection ? { collection: collection.id } : {}),
     },
@@ -144,7 +154,10 @@ export async function folderParts(
       const made = await typeFrom(db, ahead, { ...input, key })
       if (made.problems.length) type.refused.push(...made.problems)
       else
-        type.made = { input: { ...input, key }, type: { ...made.type, id: `new:${typeKey}`, marker: 0 } as StoredType }
+        type.made = {
+          input: { ...input, key },
+          type: { ...made.type, id: bundle.newType(typeKey), marker: 0 } as StoredType,
+        }
     }
   }
   if (folder.entries.length && folder.entries.every(each => !each.files.length))
@@ -188,7 +201,7 @@ export async function folderParts(
         text: file.text,
         within: file.within,
         where: file.where,
-        known: new Map(),
+        known: knownFrom(),
         left: new Set(),
         asks: new Set(),
         shown: new Map(),
@@ -199,7 +212,12 @@ export async function folderParts(
       title: each.files[0]!.where.named,
       changes: [],
       unknown: [],
-      mistakes: [...type.refused, ...(there?.trashed ? inTrash().problems : [])],
+      mistakes: [
+        ...type.refused,
+        ...(there?.trashed ? inTrash().problems : []),
+        // Such as about.md beside about.mdx, or beside about.en.md in a place in English.
+        ...twiceIn(each.files.map(({ path, where }) => ({ path, code: where.language }))),
+      ],
       notices: [],
     })
   }
@@ -217,19 +235,23 @@ export async function folderParts(
     }
   const files = new Map<string, string>()
   const bring: string[] = []
-  const relink = (left: Set<string>) => {
-    const stays = (entry: PlannedEntry | undefined) =>
-      !entry || entry.files.some(file => left.has(file.path) || out.has(file.path))
+  const relink = async (left: Set<string>) => {
+    const stays = (entry: PlannedEntry) => entry.files.some(file => left.has(file.path) || out.has(file.path))
+    // As notes apps link to them, which is the same in every file.
+    const byName = new Map<string, string>()
+    if (folder.shape.wiki) for (const [name, entry] of named) if (!stays(entry)) byName.set(name, entry.id)
+    const everywhere = knownFrom(byName)
     for (const entry of entries)
       for (const file of entry.files) {
-        file.known = new Map()
+        await pause()
+        const known = new Map<string, string>()
         file.left = new Set()
         const from = posix.dirname(within.get(file.path)!)
         for (const { written, path, picture } of addressesIn(file.text)) {
           const to = path.startsWith('/') ? path.slice(1) : posix.join(from, path)
           const linked = entryAt.get(to)
           if (linked && stays(linked)) file.left.add(written)
-          else if (linked) for (const each of new Set([written, path])) file.known.set(each, linked.id)
+          else if (linked) for (const each of new Set([written, path])) known.set(each, linked.id)
           const other = picture && !linked ? asIs.others.get(to) : undefined
           if (!other) continue
           const zipPath = other.path
@@ -240,10 +262,10 @@ export async function folderParts(
             bundle.files.set(zipPath, { name: tidyName(posix.basename(to)), file: other })
           }
         }
-        if (folder.shape.wiki) for (const [name, linked] of named) if (!stays(linked)) file.known.set(name, linked.id)
+        file.known = inTurn(everywhere, knownFrom(known))
       }
   }
-  relink(new Set())
+  await relink(new Set())
   await sameFiles(db, person, bundle, files, bring, pause)
   const shown = new Set(bring)
   bundle.others = bundle.others.filter(each => !shown.has(each))
@@ -283,8 +305,8 @@ async function sameFiles(
   pause: () => Promise<void>,
 ) {
   const hashes = new Map<string, string>()
-  for (const [i, path] of bring.entries()) {
-    if (i % 200 === 199) await pause()
+  for (const path of bring) {
+    await pause()
     const hash = createHash('sha256')
     for await (const part of bundle.zip.stream(bundle.files.get(path)!.file)) hash.update(part)
     hashes.set(path, hash.digest('hex'))

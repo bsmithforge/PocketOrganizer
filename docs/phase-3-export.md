@@ -49,17 +49,19 @@ For a zip in the app's own shape. Folders as they are come in part 5.
 - The preview and the bringing in work it out the same way, in `import-plan.ts` and `import-types.ts`. An entry that is here already is read back as step 1 reads one file, against the copy that was given out. A new one goes through the same reader and the same rules, so there is no second reader.
 - Everything comes in in one save, or nothing does: the time zone and the languages, the channels, the new types and their fields, the files, the entries, the trash of those chosen, the views and the order of each board. A file that is refused, such as a picture that isn't what its name says, is removed again with the rest.
 - A type the person can see with the zip's key is used as it is, and its file in the zip is not read. A type that isn't here is made from its file. When anything here has its key, hidden types too, it gets a number, as makeType does for one made by hand. Both are suggestions. A link field in its file leads only to types the person can see, so one they can't is as if it weren't there.
-- A place with no entries yet takes the zip's time zone, as the Decided table says, for someone who may change settings. One with no types yet also takes its languages in their order, which is a suggestion. Any other place keeps its own and adds the languages it lacks, after its own. A time zone that isn't one is a mistake in `settings.md`, on its line, and the place keeps its own. A full export doesn't bring the place's name or its look, so a new place keeps its own.
+- A place with no entries yet takes the zip's time zone, as the Decided table says, when an Owner brings it in. One with no types yet also takes its languages in their order, which is a suggestion. For anyone else a place never counts as empty, since what tells them so could be hidden from them. Any other place keeps its own and adds the languages it lacks, after its own. A time zone that isn't one is a mistake in `settings.md`, on its line, and the place keeps its own. A full export doesn't bring the place's name or its look, so a new place keeps its own.
 - A name the type doesn't have can be added to the type, which needs the right to change types, kept on those entries, or left out, once for each type.
 - Entries this place gave out that the zip doesn't have are listed as missing, and go to the trash only if they are chosen.
 - A link to an entry of the zip that stays out, such as one whose type can't come in, is left out, and the preview says so. A link to an entry that is neither here nor in the zip is refused on its line, as for one file. One from an entry that is here to a new one of the same zip is checked once the new one is there.
 - An ID that doesn't look like one is never used. A list in `export.json` with one is set aside, so each file is compared with what is here now, and a file whose `id:` isn't one can't be read, with its line.
 - A view that names a field, an option, an entry or a person that isn't here leaves out that condition. One that can't be made at all is named in a notice, and the rest comes in.
 - A note or a send in a new entry keeps the name of whoever the file says wrote it, in a new `writer` column of the log and of sends, and shows whoever brought it in as the one who added it. In an entry that is here already, a file still can't speak for others, as in step 1.
-- Undo takes all of it back, for whoever brought it in, within 10 minutes, and only while nothing it brought changed since. Nothing that it didn't bring may link to what it added either, in a field, a text or a note, and nothing may have been added to what it made, such as an entry or a view of its type, or a plan or a send on its channel, since Undo would delete those with it. Then it says only that something links to it now, or was added to it, since what that is may be hidden. A link from an entry it changed doesn't count, since Undo puts that entry back as it was. It deletes the entries, views, types and channels it added, puts back the entries it changed and those it trashed, the languages and the time zone, and hides the fields it added to types that were here. Hiding rather than deleting them is a suggestion, so that nothing else written in them meanwhile is lost. Like Undo of one file, it is kept in memory, so a restart forgets it.
+- Undo takes all of it back, for whoever brought it in, within 10 minutes, and only while nothing it brought changed since. Nothing that it didn't bring may link to what it added either, in a field, a text or a note, and nothing may have been added to what it made, such as an entry or a view of its type, or a plan or a send on its channel, since Undo would delete those with it. Then it says only that something links to it now, or was added to it, since what that is may be hidden. An import that only changed the place, such as its time zone or its channels, can be undone too, unless someone changed the time zone or the languages since. A link from an entry it changed doesn't count, since Undo puts that entry back as it was. It deletes the entries, views, types and channels it added, puts back the entries it changed and those it trashed, the languages and the time zone, and hides the fields it added to types that were here. Hiding rather than deleting them is a suggestion, so that nothing else written in them meanwhile is lost. Like Undo of one file, it is kept in memory, so a restart forgets it.
 - Someone who may only look can't send a zip, and only whoever sent one can see its preview, bring it in, or let it go.
 - Two bugs of step 1 were found and fixed on the way: a second field that keeps a running log was compared with the entry as it was before the first changed, and a new field of the entry's own that keeps a log got its first item twice. Log items brought in at one moment now keep their order.
 - The focused security review of parts 3 and 4 found nothing high or medium, and five bugs, each now fixed with a test that fails without the fix: an ID that wasn't one could be given to a new entry, Undo removed links that others had made since, a time zone that isn't one was saved, the ID a new entry got showed whether that ID was in use, and a link field in a type's file could tell a hidden type from a missing one. Testing those found two more in the preview: a file whose `id:` was wrong showed no mistake until it was brought in, and an entry that is here, changed to link to a new one of the same zip, was refused.
+
+- An entry that was sent to a channel, or is planned for one, comes in with it, also when the same zip brings that channel.
 
 **Speed and limits after part 4,** measured on SQLite:
 
@@ -74,7 +76,7 @@ Built with the real folders in `test/folders/samples` and this project's `docs` 
 
 - A folder that isn't in the app's shape gets one suggested type, named after the folder, with a field for each name at the top of its files, its text, and Folder when it has folders inside. Each kind is guessed from the values: a list of `[[wikilinks]]` is a link, a list that is sometimes one word is tags, an empty value counts for nothing, and a value that differs between languages is never a choice.
 - Each entry is named by `title` or `name` at the top, or else by its first heading, or else by its file's name. In a folder with `[[wikilinks]]` the file's name comes before the heading, since notes apps name each note by its file and link to it by that name. A name with spaces, or one that is only a number, is kept as it is written.
-- A page bundle, a folder whose `index.md` or `_index.md` is the page, is one entry, and its folder isn't a Folder.
+- A page bundle, a folder whose `index.md` or `_index.md` is the page, is one entry, and its folder isn't a Folder. When everything is inside such a folder, as in `docs/home/index.md`, the type is named after the folder around it, so "Docs" rather than "Home".
 - The preview can change the suggested type before it is made: its name, plural and privacy, the name and kind of each field, leaving a field or a folder inside out, and whether names come from the first heading or the file. A name that is left out stays in the files as it is, and isn't asked about. A change that makes no sense is refused, each with why, such as leaving out the field that names each entry.
 - A picture is matched by what it holds with one here that the person can open, so the same folder brought again brings none of its pictures again.
 - Files, a folder or a zip dropped on a list come into its type, through `POST /imports?into=`. Only someone who may change that type's entries can, and for anyone else it isn't found, with nothing kept. A folder brought before keeps the shape it had then. A zip in the app's own shape with more than one type brings only that type's entries, and says "This list holds goats only." for the others.
@@ -306,6 +308,34 @@ What still gets in the way:
 | Taking it back | One click on Undo. Later, 2: "⋯" and Undo bringing in |
 | Everything out | 2 clicks: Settings and Download everything |
 | Everything into an empty place | 4 clicks and a file choice: Add a type, Bring in everything…, Choose a zip, and the button |
+
+## The full security review
+
+It read the whole step on 29 December 2026, and found four things to fix and several slow inputs. Each is fixed, with a test that fails without the fix, in `test/server/import-unseen.test.ts` and `import-large.test.ts`.
+
+- **A clash could show that a hidden entry is linked.** Which entries a file's links led to when it was given out was kept as whoever took it out saw it. Someone who sees less could then be shown a clash about a link they can't see. What was kept is now read as the person asking may see it.
+- **An empty place told people about hidden types.** Whether the place takes the zip's time zone, languages and IDs depended on there being nothing in it, so someone who sees nothing could learn whether there is something. It now depends on that only for an Owner, who sees everything.
+- **The IDs of new entries and files differed with what was hidden.** Each is now made from the IDs in the zip and of the type it goes into, so it is the same whatever else is here.
+- **Someone whose access was taken away while their zip was read** could still have it brought in. What they may do is looked at again when everything is ready to be saved, and when it is undone.
+
+**Slow inputs,** made to keep the server busy. The longest it now pauses for others is 0.2 seconds.
+
+| What was in the zip | Before | Now |
+|---|---|---|
+| Notes that all link to each other by name | 4,000 took 3.8 seconds and 1.5 GB | 14,000 take 0.6 seconds and 135 MB |
+| 10,000 names at the top, in TOML | 25 seconds | 0.1 |
+| 20,000 names at the top, in YAML | 15.6 seconds | 0.4 |
+| 5,000 files called `x1.en.md`, `x2.en.md` and so on | 8.1 seconds | 0.2 |
+| Files that all have one name, in folders | 5,000 took 14 seconds | 15,000 take 0.7 |
+| 100 notes with 6,000 links each | 21 seconds | 1.1 |
+| 500 files with 30 names of their own each | 5.2 seconds | 0.3 |
+
+Bugs found on the way, each fixed with a test: an entry that is here and gained a file from the same zip showed as one that can't be read; `about.md` beside `about.fr.md` was taken as French; two long names could get one key; a choice about a file that stays out was refused; and a folder without Markdown, or with two files for one language of an entry, gave an error with no reason. An import could also make a type with more than 100 fields or a choice with more than 300 options, which its own page then refused to save. Now the names that the fewest files use are left out of a suggested type, the preview says how many, and any can be brought back in place of another. A Folder with more than 300 folders is words instead, so changing it leaves the file where it is.
+
+**Left for later from it:**
+
+- Bringing in 8,000 notes holds up everyone else for 3.3 seconds on SQLite, since all of it is one save.
+- Someone who sees less than the person who took the files out may be asked about a clash that isn't one, about a link they can't see being gone.
 
 ## What is measured
 

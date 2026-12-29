@@ -23,6 +23,27 @@ const unsafe = new Set(['__proto__', 'constructor', 'prototype'])
 // The tags of YAML 1.2 itself. Any other could mean something to another program.
 const ownTags = new Set(['str', 'int', 'float', 'bool', 'null', 'map', 'seq'].map(each => `tag:yaml.org,2002:${each}`))
 
+/** Where each name is that stands beside another of the same. */
+function repeatedIn(node: Parsed | null): number[] {
+  if (isSeq(node)) return node.items.flatMap(each => repeatedIn(each as Parsed | null))
+  if (!isMap(node)) return []
+  const names = new Set<unknown>()
+  return node.items.flatMap(({ key, value }) => {
+    const inside = repeatedIn(value as Parsed | null)
+    if (!isScalar(key)) return inside
+    const isThere = names.has(key.value)
+    names.add(key.value)
+    return isThere ? [key.range?.[0] ?? 0, ...inside] : inside
+  })
+}
+
+/** The rest of a line, as far as anything here looks. */
+const lineFrom = (text: string, at: number) => text.slice(at, at + 200).split('\n')[0]!
+
+/** What notes apps' templates hold until one is used, which YAML reads as names in braces. */
+const isPlaceholder = (text: string) =>
+  `"${text}" is a placeholder that a template fills in, not a value. Put quotes around it to keep it as text.`
+
 /** Reads YAML 1.2, with every mistake named with its line. Gives nothing at all if there is one. */
 export function readTop(text: string, firstLine = 1): { top?: Node; problems: Problem[] } {
   const problems: Problem[] = []
@@ -31,29 +52,41 @@ export function readTop(text: string, firstLine = 1): { top?: Node; problems: Pr
   const wrong = (offset: number | undefined, message: string, field?: string) =>
     problems.push({ code: 'invalid_value', line: lineAt(offset), ...(field ? { field } : {}), message })
   let doc: Document.Parsed
+  let twice: number[]
   try {
     doc = parseDocument(text, {
       version: '1.2',
       schema: 'core',
-      uniqueKeys: true,
+      // Looked for below, since the library compares each name with every one before it.
+      uniqueKeys: false,
       prettyErrors: false,
       keepSourceTokens: true,
       lineCounter: lines,
     })
+    twice = repeatedIn(doc.contents as Parsed | null)
   } catch {
     // Such as something nested so deep that reading it runs out of room.
     return { problems: [{ code: 'invalid_value', line: firstLine, message: "This can't be read as YAML." }] }
   }
-  for (const error of doc.errors) {
-    const said =
-      error.code === 'DUPLICATE_KEY'
-        ? 'This name is there twice.'
-        : error.code === 'MULTIPLE_DOCS'
-          ? 'Only one set of fields can be at the top.'
-          : error.code === 'TAB_AS_INDENT'
-            ? 'Lines start with spaces here, not tabs.'
-            : `This isn't YAML: ${error.message.split('\n')[0]!.replace(/\.?$/, '.')}`
-    wrong(error.pos[0], said)
+  const found = doc.errors.map(error => ({
+    at: error.pos[0],
+    said:
+      error.code === 'MULTIPLE_DOCS'
+        ? 'Only one set of fields can be at the top.'
+        : error.code === 'TAB_AS_INDENT'
+          ? 'Lines start with spaces here, not tabs.'
+          : `This isn't YAML: ${error.message.split('\n')[0]!.replace(/\.?$/, '.')}`,
+  }))
+  found.push(...twice.map(at => ({ at, said: 'This name is there twice.' })))
+  // The braces of a placeholder can make the rest of the file unreadable too, so after one, only others like it count.
+  const told = new Set<number>()
+  for (const { at, said } of found.sort((a, b) => a.at - b.at)) {
+    const { line } = lines.linePos(at)
+    if (told.has(line)) continue
+    const [, left] = /^(?:.*?[:-]\s+|\s*)(\{\{.*?)\s*$/.exec(lineFrom(text, lines.lineStarts[line - 1]!)) ?? []
+    if (left) told.add(line)
+    else if (told.size) continue
+    wrong(at, left ? isPlaceholder(left) : said)
   }
   if (doc.directives?.docStart || doc.directives?.yaml.explicit)
     wrong(0, 'Lines such as "%YAML" or "---" have no place inside the fields.')
@@ -80,6 +113,8 @@ export function readTop(text: string, firstLine = 1): { top?: Node; problems: Pr
       return items.every(Boolean) ? { is: 'list', line: lineAt(at), items: items as Node[] } : undefined
     }
     if (isMap(node)) {
+      const [left] = /^\{\{.*?\}\}/.exec(lineFrom(text, at ?? 0)) ?? []
+      if (left) return void wrong(at, isPlaceholder(left), field)
       const pairs: Pair[] = []
       let fine = true
       for (const { key, value } of node.items) {

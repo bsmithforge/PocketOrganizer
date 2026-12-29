@@ -19,6 +19,7 @@ import { addItems, type NewItem as Item, type Saying } from '../data/log.ts'
 import { addEntries, addFirstRevisions, addLanguage, blankEntry, type NewEntry } from '../data/many.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FileParts } from '../markdown/form.ts'
+import { inTurn, knownFrom } from '../markdown/known.ts'
 import { compareSide, type FromZip, partsOf } from './as-file.ts'
 import { languageIn, partIn } from './entries.ts'
 import { checkValues, type ExtraInput, type LookUp } from './entry-check.ts'
@@ -200,6 +201,7 @@ async function readBatch(
     const id = coming.has(each) ? each : byName.get(each)
     if (id) ids.set(each, id)
   }
+  const shared = knownFrom(ids)
 
   // Each language of each entry compared with a blank one, in memory.
   type Compared = {
@@ -231,9 +233,7 @@ async function readBatch(
       for (const [n, { read, i }] of list.entries()) {
         const side = { ...sideOf(read, i, blanks[n]!, at), now: nows.get(read.entry.id)! }
         const { parts, file, zipped } = read.files[i]!
-        const known = new Map(ids)
-        for (const [path, to] of file.known) known.set(path, to)
-        const result = await compareSide(db, me, side, parts, undefined, known, zipped)
+        const result = await compareSide(db, me, side, parts, undefined, inTurn(file.known, shared), zipped)
         const steps = result.planned.flatMap(each => each.steps)
         const isPlainStep = (step: (typeof steps)[number]) =>
           'value' in step || (('add' in step || ('extra' in step && !('translation' in step))) && i === 0)

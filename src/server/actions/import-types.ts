@@ -5,12 +5,14 @@ import { can } from '../../shared/access.ts'
 import type { Problem } from '../../shared/errors.ts'
 import type { ImportSuggested } from '../../shared/imports.ts'
 import { freeKey, isKey, makeKey, plain } from '../../shared/keys.ts'
+import type { Channel } from '../../shared/sending.ts'
 import type { Kind } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import { listChannels } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { FolderShape } from '../markdown/folder.ts'
+import type { FolderPlan } from './import-folder.ts'
 import { type Bundle, type SettingsFile, settingsIn, type TypeFile, typeIn } from './import-read.ts'
 import { type TypeInput, typeFrom } from './types.ts'
 
@@ -20,14 +22,16 @@ export interface PlannedType {
   key: string
   here?: StoredType
   /**
-   * What makeType would make: from its file in the zip, whose links to other new types are added once they exist, or
-   * as suggested from a folder brought as it is.
+   * What makeType would make, with the ID it will have: from its file in the zip, whose links to other new types are
+   * added once they exist, or as suggested from a folder brought as it is.
    */
   made?: { input: TypeInput; type: StoredType; read?: TypeFile; path?: string }
   /** For a folder brought as it is: its shape, the type suggested for it, its name, and the collection it updates. */
   folder?: {
     shape: FolderShape
     suggested?: ImportSuggested
+    /** What may be chosen about, though nothing that comes in has it now. */
+    also?: FolderPlan['had']
     name: string
     collection?: string
     /** The shape that collection had, once a field was added to the type for a name in its files. */
@@ -52,6 +56,16 @@ export interface PlannedPlace {
   channels: NonNullable<SettingsFile['channels']>
   refused: Problem[]
 }
+
+/**
+ * The channels that a zip adds, as they will be. Until they are there, each goes by its name, which no other here has,
+ * so that the preview can read where an entry goes.
+ */
+export const channelsToBe = ({ channels }: PlannedPlace, codes: string[]): Channel[] =>
+  channels.map(({ name, languages = [], formatted = true, removed = false }) => ({
+    ...{ id: name, name, formatted, removed, marker: 0 },
+    languages: languages.filter(each => codes.includes(each)),
+  }))
 
 /** The place's own files that can't be read, such as a type's. */
 export type Unreadable = { path: string; mistakes: Problem[] }[]
@@ -170,7 +184,8 @@ export async function planTypes(
       type.refused.push({ code: 'invalid_value', message: "The file of its type can't be read." })
       continue
     }
-    type.made = { input, type: { ...made.type, id: `new:${key}`, marker: 0 } as StoredType, read, path: file.path }
+    const id = bundle.newType(key)
+    type.made = { input, type: { ...made.type, id, marker: 0 } as StoredType, read, path: file.path }
   }
   return planned
 }

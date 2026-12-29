@@ -1,16 +1,29 @@
 import { plain } from '../keys.ts'
+import { once } from '../once.ts'
 import type { Field } from '../types.ts'
 import { type Rules, sortText } from './rules.ts'
 
-const nameOf = ({ options = [] }: Field, id: string) => options.find(each => each.id === id)?.name ?? ''
-const sameName = (a: string, b: string) => plain(a).trim() === plain(b).trim()
+type Options = NonNullable<Field['options']>
+const calledAs = (name: string) => plain(name).trim()
+const none: Options = []
+
+// Looked up here, since every file of a folder asks for one, and a folder can have thousands of both.
+const byId = once((options: Options) => new Map<unknown, Options[number]>(options.map(each => [each.id, each])))
+const byName = once((options: Options) => {
+  const found = new Map<string, Options[number]>()
+  for (const each of [...options].sort((a, b) => Number(a.hidden) - Number(b.hidden)))
+    if (!found.has(calledAs(each.name))) found.set(calledAs(each.name), each)
+  return found
+})
 
 /** Finds an option by what it is called. One that was removed only counts if no other fits. */
-export const findOption = ({ options = [] }: Field, name: string) =>
-  options.filter(each => sameName(each.name, name)).sort((a, b) => Number(a.hidden) - Number(b.hidden))[0]
+export const findOption = ({ options = none }: Pick<Field, 'options'>, name: string) =>
+  byName(options).get(calledAs(name))
+export const optionOf = ({ options = none }: Pick<Field, 'options'>, id: unknown) => byId(options).get(id)
+const nameOf = (field: Field, id: string) => optionOf(field, id)?.name ?? ''
 
 const unique = <T>(items: T[]) => [...new Set(items)]
-const isOption = ({ options = [] }: Field, id: unknown) => options.some(each => each.id === id)
+const isOption = (field: Field, id: unknown) => optionOf(field, id) !== undefined
 
 export const choice: Rules<string> = {
   expected: 'one of the options',

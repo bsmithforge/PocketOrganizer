@@ -19,6 +19,10 @@ export interface Channel {
 
 export const mostChannels = 50
 
+/** What a channel is called. One that files bring in isn't here before they are, and goes by its name until then. */
+export const channelNamed = (channels: Channel[], id: string) =>
+  channels.find(each => each.id === id)?.name ?? (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? '' : id)
+
 /** One of the usual channels of a type. */
 export interface TypeChannel {
   id: string

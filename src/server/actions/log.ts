@@ -36,7 +36,7 @@ import { namesOf } from '../data/parts.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
-import { linkValue, openEntry, seenTypes, startsSession, usedOnce } from './entries.ts'
+import { type ByFile, isFirstOf, linkValue, openEntry, seenTypes, startsSession, usedOnce } from './entries.ts'
 import { checkLinks, checkOne, isIn, linksInText, lookIn, seenAmong } from './entry-check.ts'
 import { checkFiles, filesInText, removeUnused } from './files.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
@@ -201,14 +201,14 @@ interface Opened {
 }
 
 /** Opens an entry to change its log. Nobody else can change it until the save is done. */
-async function open(db: Db, person: Person, id: string): Promise<Opened> {
+async function open(db: Db, person: Person, id: string, file?: ByFile): Promise<Opened> {
   const { entry: before } = await openEntry(db, person, id, 'edit')
   const now = new Date().toISOString()
   await touchEntry(db, person.brand.id, id, person.id, now)
   // Read again, because someone else may have been faster.
   const { entry, type } = await openEntry(db, person, id, 'edit')
   if (entry.trashed) throw new Refused({ code: 'in_trash', message: 'This is in the trash. Restore it first.' })
-  if (startsSession(before, person)) await note(db, person, 'entry_changed', entry)
+  if (isFirstOf(file, id) || startsSession(before, person)) await note(db, person, 'entry_changed', entry)
   return { entry, type, now }
 }
 
@@ -306,10 +306,11 @@ export async function changeLogAtOnce(
   person: Person,
   id: string,
   { add, correct, remove, restore = [] }: LogChanges,
+  file?: ByFile,
 ): Promise<string[]> {
   if (!add.length && !correct.length && !remove.length && !restore.length) return []
   return save(db, async db => {
-    const { entry, type, now } = await open(db, person, id)
+    const { entry, type, now } = await open(db, person, id, file)
     const brand = person.brand.id
     const found = await findItems(db, brand, id, [...correct.map(each => each.id), ...remove, ...restore])
     const touched = new Map<string, Field>()
