@@ -92,6 +92,16 @@ onBothEngines('an export', db => {
     expect([goats.id, vault.id].every(id => !paths.some(each => each.includes(id)))).toBe(true)
   })
 
+  test('says whether it would be given, without making anything, when asked for its head alone', async () => {
+    const world = await setUp(db())
+    const { ed, goats } = world
+    await make(ed, goats, { name: 'Pip' })
+    const head = await ed.ask('HEAD', '/export')
+    expect([head.status, head.bytes.byteLength]).toEqual([200, 0])
+    expect(await db().selectFrom('downloads').selectAll().execute()).toEqual([])
+    expect((await ed.ask('HEAD', `/export?type=${crypto.randomUUID()}`)).status).toBe(404)
+  })
+
   test('leaves out what someone cannot see, and never names it', async () => {
     const world = await setUp(db())
     const { ed, vault } = world

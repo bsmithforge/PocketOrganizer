@@ -14,9 +14,6 @@ import { TypeIcon } from '../parts/type-icon.tsx'
 import { formatList } from '../text/format.ts'
 import { Section } from './section.tsx'
 
-/** How a type made from a folder looks, until it is changed where types are. */
-export const folderLook = { icon: 'book', color: 'blue' } as const
-
 /** Kinds that what a file says can be read as, without anything more to set up. */
 const readable: Kind[] = ['text', 'long_text', 'number', 'toggle', 'date', 'date_time', 'tags', 'url', 'email', 'phone']
 
@@ -43,7 +40,7 @@ export function NewTypeShape({
     <Section id={`${id}-type`} title={t('bring.aNewType')}>
       <div data-part="import-type" {...panel('box', 'flex flex-col gap-5')}>
         <div className="flex flex-wrap items-end gap-3">
-          <TypeIcon {...folderLook} className="size-9 rounded-lg" />
+          <TypeIcon icon={type.icon!} color={type.color!} className="size-9 rounded-lg" />
           <Name label={t('bring.typeName')} value={type.plural} onChange={plural => onShape({ ...shape, plural })} />
           <Name label={t('bring.typeOne')} value={type.name} onChange={name => onShape({ ...shape, name })} />
         </div>

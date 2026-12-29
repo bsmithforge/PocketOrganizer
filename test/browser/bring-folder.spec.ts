@@ -130,7 +130,7 @@ test('downloads everything, and brings it all into a place with no entries', asy
   await expect(page.getByRole('main')).toContainText('Not in it: people, history')
   const [file] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Download everything' }).click(),
+    page.getByRole('button', { name: 'Download everything' }).click(),
   ])
   const zip = info.outputPath('everything.zip')
   await file.saveAs(zip)

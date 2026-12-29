@@ -37,7 +37,8 @@ export function exportRoutes(tools: Tools) {
       })
       c.header('Content-Type', 'application/zip')
       c.header('Content-Disposition', disposition('attachment', name))
-      return c.body(streamOf(zip))
+      // A HEAD asks only whether it would be given, as the screens do first, so nothing is made for one.
+      return c.req.method === 'HEAD' ? c.body(null) : c.body(streamOf(zip))
     },
   )
 }

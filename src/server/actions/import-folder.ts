@@ -50,6 +50,9 @@ const languageIn = (text: string) => {
 const stem = (path: string) => posix.basename(path).replace(/\.(?:md|mdx|markdown)$/i, '')
 const dayAtStart = /^(\d{4}-\d{2}-\d{2})(?:[-_ ]|$)/
 
+/** How a type made from a folder looks, until it is changed where types are. */
+export const folderLook = { icon: 'book', color: 'blue' }
+
 /** A name as people write it, from one a file or a folder has: "linkTitle" and "link_title" become "Link title". */
 export function nameFrom(written: string) {
   // One with spaces is written as people write names already, as notes apps name files, and a date stays a date.
@@ -339,8 +342,7 @@ export function planFolder(
   const input: TypeInput = {
     name,
     plural,
-    icon: 'book',
-    color: 'blue',
+    ...folderLook,
     private: chosen.private ?? personal,
     guidance: '',
     languages: multilingual,

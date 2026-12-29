@@ -1,7 +1,7 @@
 // A list out as files and back in: Download as files and Bring in files in its "⋯" menu, files dropped on it, the page
 // that shows what they would do, and Undo once it is done.
 
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { openZip, zipLimits } from '../../src/server/zip/read.ts'
 import { pack } from '../../src/web/files/pack.ts'
@@ -12,6 +12,7 @@ test.beforeEach(({ page }) => openAsOwner(page))
 test.afterEach(async ({ page }) => {
   await removeTypes(page)
   await removeOthers(page)
+  await page.request.put('/api/v1/languages', { data: { languages: ['en'], language: 'en' } })
 })
 
 async function goats(page: Page) {
@@ -303,4 +304,139 @@ test('shows many cards 50 at a time, and brings them all in', async ({ page }) =
   await expect(tiles).toHaveCount(60)
   await bar(page).getByRole('button', { name: 'Add 60 goats' }).click()
   await expect(page.getByRole('main')).toContainText('63 entries')
+})
+
+/** Drops a folder of this computer on the page. Only the browser itself can make one that can be walked through. */
+async function dropFolder(page: Page, folder: string) {
+  const session = await page.context().newCDPSession(page)
+  const data = { items: [], files: [folder], dragOperationsMask: 1 }
+  for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
+    await session.send('Input.dispatchDragEvent', { type, x: 400, y: 400, data })
+}
+
+test('takes a download of everything dropped on a list, and only that list’s type', async ({ page }, info) => {
+  await goats(page)
+  const hens = await addType(page, {
+    name: 'Hen',
+    plural: 'Hens',
+    fields: [{ name: 'Name', kind: 'text', title: true }],
+  })
+  await addEntry(page, hens, { name: 'Dot' })
+  await page.goto('/settings')
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download everything' }).click(),
+  ])
+  const zip = info.outputPath('everything.zip')
+  await file.saveAs(zip)
+  await page.goto('/t/goat')
+  await expect(more(page)).toBeVisible()
+  const bytes = readFileSync(zip).toString('base64')
+  await page.evaluate(bytes => {
+    const data = new DataTransfer()
+    const held = Uint8Array.from(atob(bytes), each => each.charCodeAt(0))
+    data.items.add(new File([held], 'everything.zip', { type: 'application/zip' }))
+    for (const type of ['dragover', 'drop'])
+      document.body.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }))
+  }, bytes)
+  await expect(review(page)).toContainText('This list holds goats only.')
+  await expect(part(page, /^The same 3/)).toBeVisible()
+  await expect(bar(page).getByRole('button', { name: 'Close' })).toBeVisible()
+})
+
+test('takes a folder dropped on a list, with the folders inside it', async ({ page }, info) => {
+  const { type } = await goats(page)
+  const folder = info.outputPath('herd')
+  mkdirSync(`${folder}/new`, { recursive: true })
+  writeFileSync(`${folder}/nettle.md`, '---\nname: Nettle\npaddock: Field\n---\n')
+  writeFileSync(`${folder}/new/clover.md`, '---\nname: Clover\n---\n')
+  await dropFolder(page, folder)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bring in herd')
+  await bar(page).getByRole('button', { name: 'Add 2 goats' }).click()
+  await expect(listed(page, 'Nettle')).toBeVisible()
+  await expect(listed(page, 'Clover')).toBeVisible()
+  const { items } = await (await page.request.get(`/api/v1/entries?type=${type.id}`)).json()
+  expect(items).toHaveLength(5)
+})
+
+test('knows one downloaded file dropped by itself, and offers none of what says so as fields', async ({ page }) => {
+  await goats(page)
+  const files = await download(page)
+  const file = files.get(pathOf(files, 'juniper'))!
+  expect(file).toMatch(/^type: /m)
+
+  for (const [text, is] of [
+    [file, /^The same 1/],
+    [file.replace('weight: 13', 'weight: 14'), /^Changed 1/],
+  ] as const) {
+    await page.goto('/t/goat')
+    await expect(more(page)).toBeVisible()
+    await drop(page, [['juniper.md', text]])
+    await expect(part(page, is)).toBeVisible()
+    await expect(part(page, /^Not in/)).toHaveCount(0)
+    await expect(part(page, /^New/)).toHaveCount(0)
+  }
+})
+
+test('chooses a clash in the second language’s file, and brings it in', async ({ page }) => {
+  await page.request.put('/api/v1/languages', { data: { languages: ['en', 'fr'], language: 'en' } })
+  const type = await addType(page, {
+    name: 'Goat',
+    plural: 'Goats',
+    languages: true,
+    language: 'en',
+    fields: [
+      { name: 'Name', kind: 'text', title: true, perLanguage: true },
+      { name: 'Story', kind: 'long_text', perLanguage: true },
+    ],
+  })
+  const goat = await addEntry(page, type, { name: 'Juniper', story: 'Born here' })
+  const read = async () => (await page.request.get(`/api/v1/entries/${goat.id}?language=fr`)).json()
+  const writeFrench = async (story: string) => {
+    const { marker } = await read()
+    const done = await page.request.patch(`/api/v1/entries/${goat.id}?language=fr`, {
+      data: { marker, values: { name: 'Genièvre', story } },
+    })
+    expect(done.status(), await done.text()).toBe(200)
+  }
+  await writeFrench('Née ici')
+  await page.goto('/t/goat')
+  const files = await download(page)
+  const its = [...files.keys()].find(path => path.endsWith('/fr.md'))!
+  files.set(its, files.get(its)!.replace('Née ici', 'Née là-bas'))
+  await writeFrench('Née ailleurs')
+
+  await choose(page, files)
+  const clash = part(page, /^Choose which to keep/).getByRole('radiogroup')
+  await expect(clash).toContainText('Story (French)')
+  const add = bar(page).getByRole('button', { name: /^Change 1/ })
+  await expect(bar(page)).toContainText('Story (French)')
+  await clash.getByText('Née là-bas').click()
+  await expect(add).toBeEnabled()
+  await add.click()
+  await expect.poll(async () => (await read()).values.story).toBe('Née là-bas')
+})
+
+test('says why a download can’t be made, and saves no file', async ({ page }) => {
+  await goats(page)
+  let saved = 0
+  page.on('download', () => saved++)
+  await page.route('**/api/v1/export*', route =>
+    route.fulfill({
+      status: 403,
+      contentType: 'application/json',
+      body: JSON.stringify({ errors: [{ code: 'not_allowed', message: 'No.' }] }),
+    }),
+  )
+  for (const from of ['list', 'settings']) {
+    if (from === 'list') {
+      await more(page).click()
+      await page.getByRole('menuitem', { name: 'Download as files' }).click()
+    } else {
+      await page.goto('/settings')
+      await page.getByRole('button', { name: 'Download everything' }).click()
+    }
+    await expect(notice(page, "You don't have permission to do this.")).toBeVisible()
+  }
+  expect(saved).toBe(0)
 })

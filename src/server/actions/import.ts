@@ -14,6 +14,7 @@ import { showMany } from './find.ts'
 import { heldWith, hold, letGo } from './held.ts'
 import { changed, oneAtATime } from './import-bring.ts'
 import { checkChoices } from './import-choices.ts'
+import { folderLook } from './import-folder.ts'
 import { namedInBatches, type Plan, type PlannedEntry, planImport } from './import-plan.ts'
 import { isId } from './import-read.ts'
 import { shortCard } from './search.ts'
@@ -58,6 +59,7 @@ export async function previewImport(
     place: {
       ...(plan.place.timeZone ? { timeZone: plan.place.timeZone } : {}),
       languages: (plan.place.languages?.languages ?? []).filter(each => !person.brand.languages.includes(each)),
+      lacking: plan.place.lacking ?? [],
       channels: plan.place.channels.map(each => each.name),
       ...(plan.place.refused.length ? { refused: plan.place.refused } : {}),
     },
@@ -138,12 +140,34 @@ export const cancelImport = (tools: Pick<Tools, 'held'>, person: Person, key: st
 function typeOf(person: Person, type: Plan['types'][number]): ImportType {
   const { here, made } = type
   const read = made?.read
+  const keyOf = (id: string) => made?.type.fields.find(each => each.id === id)?.key
   return {
     key: type.key,
     name: here?.name ?? read?.name ?? type.called?.name ?? type.key,
     plural: here?.plural ?? read?.plural ?? type.called?.plural ?? type.key,
     ...(here ? { id: here.id } : {}),
-    ...(made ? { fields: made.type.fields.map(({ key, name, kind }) => ({ key, name, kind })) } : {}),
+    // One that can't be made as it is now still has the look it would be made with.
+    ...(made
+      ? {
+          icon: made.type.icon,
+          color: made.type.color,
+          language: made.type.language,
+          // By key, since the IDs of its fields are made anew each time it is planned.
+          dates: made.type.dates.map(({ field, end, place, yearly }) => ({
+            field: keyOf(field)!,
+            ...(end ? { end: keyOf(end)! } : {}),
+            ...(place ? { place: keyOf(place)! } : {}),
+            yearly,
+          })),
+          fields: made.type.fields.map(({ key, name, kind, title, inList, options, unit }) => ({
+            ...{ key, name, kind, title, inList },
+            ...(options ? { options } : {}),
+            ...(unit ? { unit } : {}),
+          })),
+        }
+      : type.folder?.suggested
+        ? folderLook
+        : {}),
     ...(type.refused.length ? { refused: type.refused } : {}),
     unknown: [...type.unknown.values()].map(({ name, kind, count }) => ({ name, kind, count })),
     canAdd: can(person.access, 'types'),

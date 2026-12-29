@@ -83,6 +83,7 @@ export async function folderParts(
   const isOne = into && !into.languages
   const lacking = folder.languages.filter(each => (isOne ? each !== into.language : !brand.languages.includes(each)))
   const out = new Set(folder.out)
+  if (lacking.length && !isOne && can(person.access, 'types')) place.lacking = lacking
   if (lacking.length && !isOne && choices?.languages !== false && can(person.access, 'types'))
     place.languages = { languages: [...brand.languages, ...lacking], language: brand.language }
   else if (lacking.length) {

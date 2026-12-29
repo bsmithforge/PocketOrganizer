@@ -1694,6 +1694,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `place`: an object.
   - `timeZone`: text, optional. The time zone it takes, for a place with nothing in it yet.
   - `languages`: a list of text. The languages it adds.
+  - `lacking`: a list of text. The languages of the files that the place lacks and that may be added or left out, whether or not they are being added.
   - `channels`: a list of text. The channels it adds.
   - `refused`: a list of [Problem](#problem), optional. What of these you may not do.
 - `types`: a list of [ImportType](#importtype).
@@ -1749,10 +1750,25 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `name`: text.
 - `plural`: text.
 - `id`: text, optional. The type here. Missing for one that would be made.
-- `fields`: a list of objects, optional. The fields of one that would be made.
-  - `key`: text.
+- `icon`: text, optional. How one that would be made looks.
+- `color`: text, optional.
+- `fields`: a list of objects, optional. The fields of one that would be made, as far as its cards need them.
+  - `key`: text. Its name in files and here.
   - `name`: text.
   - `kind`: [Kind](#kind).
+  - `title`: true or false. The one field that names an entry.
+  - `inList`: true or false. A starting column in lists.
+  - `options`: a list of objects, optional.
+    - `id`: text.
+    - `name`: text.
+    - `hidden`: true or false.
+  - `unit`: text, optional.
+- `dates`: a list of objects, optional. Which of those are on the calendar, by their keys.
+  - `field`: text.
+  - `end`: text, optional.
+  - `place`: text, optional.
+  - `yearly`: true or false.
+- `language`: text, optional. The code of the language it would be written in first.
 - `refused`: a list of [Problem](#problem), optional. Why its entries can't come in.
 - `unknown`: a list of objects. Names its entries have that it doesn't, with how many have each.
   - `name`: text.

@@ -27,10 +27,7 @@ function fileWhen(at: string, zone: string) {
  * Says how one change a file makes looks: what it is about, what it was and what it becomes. The same for one file and
  * for many brought in at once.
  */
-export function useChangeRow(
-  type: EntryType,
-  { extra, linked, unnamed }: Pick<Entry, 'extra' | 'linked'> & { unnamed?: string },
-) {
+export function useChangeRow(type: EntryType, { extra, linked }: Pick<Entry, 'extra' | 'linked'>) {
   const { t } = useTranslation()
   const { timeZone } = useMe()
   const words = useWords()
@@ -47,7 +44,7 @@ export function useChangeRow(
     shown === undefined || shown === null ? (
       <span className="text-muted-foreground">{t('fromFile.empty')}</span>
     ) : (
-      <Value field={field} value={shown} linked={linked} {...(unnamed ? { unnamed } : {})} />
+      <Value field={field} value={shown} linked={linked} />
     )
   /** Texts that keep some of their words are compared word by word. Anything else is struck out and then given. */
   const between = (field: Kindly, was: unknown, becomes: unknown): ReactNode => {

@@ -493,6 +493,11 @@ export const importPreview = named<ImportPreview>()(
     place: z.strictObject({
       timeZone: text.optional().describe('The time zone it takes, for a place with nothing in it yet'),
       languages: z.array(text).describe('The languages it adds'),
+      lacking: z
+        .array(text)
+        .describe(
+          'The languages of the files that the place lacks and that may be added or left out, whether or not they are being added',
+        ),
       channels: z.array(text).describe('The channels it adds'),
       refused: z.array(problem).optional().describe('What of these you may not do'),
     }),
@@ -504,10 +509,27 @@ export const importPreview = named<ImportPreview>()(
           name: text,
           plural: text,
           id: id.optional().describe('The type here. Missing for one that would be made'),
+          icon: text.optional().describe('How one that would be made looks'),
+          color: text.optional(),
           fields: z
-            .array(z.strictObject({ key: text, name: text, kind }))
+            .array(
+              field.pick({
+                key: true,
+                name: true,
+                kind: true,
+                title: true,
+                inList: true,
+                options: true,
+                unit: true,
+              }),
+            )
             .optional()
-            .describe('The fields of one that would be made'),
+            .describe('The fields of one that would be made, as far as its cards need them'),
+          dates: z
+            .array(z.strictObject({ field: text, end: text.optional(), place: text.optional(), yearly: z.boolean() }))
+            .optional()
+            .describe('Which of those are on the calendar, by their keys'),
+          language: text.optional().describe('The code of the language it would be written in first'),
           refused: z.array(problem).optional().describe("Why its entries can't come in"),
           unknown: z
             .array(z.strictObject({ name: text, kind, count }))

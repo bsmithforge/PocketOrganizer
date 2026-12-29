@@ -8,7 +8,7 @@ import { Field, FieldContent, FieldLabel } from '../parts/field.tsx'
 import { panel } from '../parts/panel.tsx'
 import { RadioGroup, RadioGroupItem } from '../parts/radio-group.tsx'
 import { Notes, Row, useChanges } from './cards.tsx'
-import { type Choices, clashesOf } from './said.ts'
+import { type Choices, clashesOf, fieldIn, keptOf } from './said.ts'
 
 interface Props {
   card: ImportCard
@@ -57,13 +57,13 @@ export function ClashCard({
   card,
   type,
   of,
-  keep,
+  choices,
   onKeep,
-}: Props & { keep: Choices['keep'][string]; onKeep: (part: string, side: 'file' | 'here') => void }) {
+}: Props & { choices: Choices; onKeep: (file: string, part: string, side: 'file' | 'here') => void }) {
   const { t } = useTranslation()
   const id = useId()
   const row = useChanges(card, type)
-  const waiting = clashesOf(card).some(each => !keep?.[each.part])
+  const waiting = clashesOf(card).some(each => !keptOf(choices, card, each))
   return (
     <li {...panel('box', `flex flex-col gap-3 ${waiting ? 'border-destructive/40' : ''}`)}>
       <Row card={card} of={of}>
@@ -71,15 +71,15 @@ export function ClashCard({
       </Row>
       {clashesOf(card).map((change, i) => {
         const { name, was, becomes, isValue } = row(change)
-        const asked = t('bring.changedBoth', { field: name })
+        const asked = t('bring.changedBoth', { field: fieldIn(t, card, change, name) })
         return (
           <RadioGroup
             // biome-ignore lint/suspicious/noArrayIndexKey: nothing here moves
             key={i}
             aria-label={`${card.title}: ${asked}`}
             className="gap-2 sm:ps-13"
-            value={keep?.[change.part] ?? null}
-            onValueChange={side => onKeep(change.part, side as 'file' | 'here')}
+            value={keptOf(choices, card, change) ?? null}
+            onValueChange={side => onKeep(change.file ?? card.path, change.part, side as 'file' | 'here')}
           >
             <p>{asked}</p>
             <div className="grid gap-2 sm:grid-cols-2">

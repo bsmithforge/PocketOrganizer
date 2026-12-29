@@ -33,7 +33,10 @@ interface Changing<T> {
   becomes?: T
   /** Changed in the app too, since the file was given out. Nothing is saved until someone chooses. */
   clash?: boolean
-  /** In a file with every language, the code of the language it changes, when it doesn't change every one. */
+  /**
+   * In a file with every language, or in an import of an entry with more than one file, the code of the language it
+   * changes, when it doesn't change every one.
+   */
   language?: string
   /** In an import, for an entry with more than one file: the path of the file it is in, which choices go by. */
   file?: string

@@ -351,7 +351,22 @@ async function readChanged(
     if (read.mistakes.length) continue
     const changes = changesIn(read.reads)
     // The same part can change in more than one of its files, each with a choice of its own.
-    entry.changes.push(...(entry.files.length > 1 ? changes.map(each => ({ ...each, file: file.path })) : changes))
+    if (entry.files.length > 1) {
+      const { code, opened } = read.reads[0]!.side
+      const { type } = opened
+      // One that every language shares is in no language of its own, so only its file says which it is.
+      const own = (each: FileChange) =>
+        each.about === 'release' ||
+        each.about === 'sent' ||
+        (each.about === 'value' && type.fields.some(one => one.key === each.field && one.perLanguage))
+      entry.changes.push(
+        ...changes.map(each => ({
+          ...each,
+          file: file.path,
+          ...(type.languages && own(each) ? { language: each.language ?? code } : {}),
+        })),
+      )
+    } else entry.changes.push(...changes)
     askAbout(
       entry,
       file,

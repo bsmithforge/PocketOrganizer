@@ -47,6 +47,8 @@ export interface PlannedType {
 export interface PlannedPlace {
   timeZone?: string
   languages?: { languages: string[]; language: string }
+  /** The languages of a folder brought as it is that the place lacks, and that may be added or left out. */
+  lacking?: string[]
   channels: NonNullable<SettingsFile['channels']>
   refused: Problem[]
 }

@@ -12,7 +12,7 @@ import { notify } from '../parts/notice.tsx'
 import { panel } from '../parts/panel.tsx'
 import { formatList, languageName } from '../text/format.ts'
 import { refresh } from './look.ts'
-import { type Choices, clashesOf, doneSays, said } from './said.ts'
+import { type Choices, clashesOf, doneSays, keptOf, said } from './said.ts'
 
 interface Props {
   preview: ImportPreview
@@ -43,12 +43,12 @@ export function Bar(props: Props) {
 
   const bring = useMutation({
     mutationFn: () => {
-      const keep = Object.fromEntries(
-        clashed.map(card => [
-          card.path,
-          Object.fromEntries(clashesOf(card).map(each => [each.part, choices.keep[card.path]![each.part]!])),
-        ]),
-      )
+      const keep: NonNullable<ImportChoices['keep']> = {}
+      for (const card of clashed)
+        for (const each of clashesOf(card)) {
+          const file = each.file ?? card.path
+          keep[file] = { ...keep[file], [each.part]: keptOf(choices, card, each)! }
+        }
       const unknown = Object.fromEntries(
         preview.types
           .filter(each => each.unknown.length)

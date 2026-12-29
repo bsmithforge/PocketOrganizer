@@ -8,6 +8,7 @@ import { FileArchiveIcon, FolderIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
+import type { FileChange } from '../../shared/as-file.ts'
 import type { ImportCard, ImportPreview } from '../../shared/imports.ts'
 import type { EntryType } from '../../shared/types.ts'
 import { isAbout, queries, useTypes } from '../api.ts'
@@ -26,7 +27,7 @@ import { type Looking, lookAt, useCards } from './look.ts'
 import { Past } from './past.tsx'
 import { Adds, Languages } from './place.tsx'
 import { Results, type Sections } from './results.tsx'
-import { buttonSays, type Choices, changesIt, clashesOf, waits } from './said.ts'
+import { buttonSays, type Choices, changesIt, clashesOf, fieldIn, keptOf, waits } from './said.ts'
 import { Quiet, Section } from './section.tsx'
 import { NewTypeShape } from './shape.tsx'
 import { Unknown } from './unknown.tsx'
@@ -98,31 +99,6 @@ function Gone({ error }: { error: unknown }) {
   return isAbout(error, 'not_found') ? <p role="alert">{t('bring.gone')}</p> : <ProblemText error={error} />
 }
 
-/**
- * Whether a folder's languages that the place lacks can be left out, and which they are. A folder brought as it is
- * names them in its suggested type. One dropped on a list only says what would be added, and so does an export, which
- * has no such choice, so the server is asked once what leaving them out would do.
- */
-function useLacking(preview: ImportPreview) {
-  const { languages: mine } = useMe()
-  const suggested = preview.types.flatMap(each => each.suggested?.languages?.codes ?? [])
-  const isSuggested = preview.types.some(each => each.suggested)
-  const [found, setFound] = useState<string[]>([])
-  const probed = useRef(false)
-  const added = preview.place.languages
-  useEffect(() => {
-    if (isSuggested || probed.current || !added.length) return
-    probed.current = true
-    void (async () => {
-      const without = await lookAt(preview.id, { languages: false })
-      // Asking changed which cards the server holds, so it is asked for the page as it is again.
-      queries.setQueryData(['import', preview.id], await lookAt(preview.id))
-      if (!without.place.languages.length) setFound(added)
-    })().catch(() => {})
-  }, [isSuggested, added, preview.id])
-  return isSuggested ? suggested.filter(each => !mine.includes(each)) : found
-}
-
 interface Props {
   preview: ImportPreview
   types: EntryType[]
@@ -146,7 +122,7 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
   const list = types.find(each => each.key === listKey)
   const of = { types, made: preview.types }
   const { counts } = preview
-  const lacking = useLacking(preview)
+  const { lacking } = preview.place
   // Only someone who may change types can add a language, and the server says so to anyone else.
   const canChooseLanguages = lacking.length > 0 && can(access, 'types')
 
@@ -177,7 +153,7 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
   // ---------------------------------------------------------------- what it adds up to
   const openClash = clashed
     .flatMap(card => clashesOf(card).map(change => ({ card, change })))
-    .find(({ card, change }) => !choices.keep[card.path]?.[change.part])
+    .find(({ card, change }) => !keptOf(choices, card, change))
   const unchanged = cards.filter(each => each.is === 'changed' && !changesIt(each, choices)).length
   const trash = choices.trash.filter(path => cards.some(each => each.is === 'missing' && each.path === path))
   const adding = { added: counts.added, changed: counts.changed - unchanged, trashed: trash.length }
@@ -203,7 +179,8 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
     return buttonSays(t, adding, noun)
   }
 
-  const fieldName = (card: ImportCard, change: NonNullable<ImportCard['changes']>[number]) => {
+  const fieldName = (card: ImportCard, change: FileChange) => fieldIn(t, card, change, plainName(card, change))
+  const plainName = (card: ImportCard, change: FileChange) => {
     const { type } = typeFor(of, card)
     if (change.about === 'value') return type?.fields.find(each => each.key === change.field)?.name ?? change.field
     if (change.about === 'extra') return change.name
@@ -216,10 +193,10 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
     if (isLooking) return t('bring.again')
     if (openClash)
       return t('bring.first', { field: fieldName(openClash.card, openClash.change), name: openClash.card.title })
-    const took = clashed.filter(card => clashesOf(card).some(each => choices.keep[card.path]?.[each.part] === 'file'))
+    const took = clashed.filter(card => clashesOf(card).some(each => keptOf(choices, card, each) === 'file'))
     if (clashed.length === 1) {
       const card = clashed[0]!
-      const change = clashesOf(card).find(each => choices.keep[card.path]?.[each.part] === 'file')
+      const change = clashesOf(card).find(each => keptOf(choices, card, each) === 'file')
       return change
         ? t('bring.tookFile', { name: card.title, field: fieldName(card, change) })
         : t('bring.keptHere', { name: card.title, field: fieldName(card, clashesOf(card)[0]!) })
@@ -348,11 +325,11 @@ function Review({ preview, types, choices, onChoose, onReshape, onLookAgain, isL
                       card={card}
                       type={type}
                       of={of}
-                      keep={choices.keep[card.path] ?? {}}
-                      onKeep={(part, side) =>
+                      choices={choices}
+                      onKeep={(file, part, side) =>
                         onChoose(had => ({
                           ...had,
-                          keep: { ...had.keep, [card.path]: { ...had.keep[card.path], [part]: side } },
+                          keep: { ...had.keep, [file]: { ...had.keep[file], [part]: side } },
                         }))
                       }
                     />

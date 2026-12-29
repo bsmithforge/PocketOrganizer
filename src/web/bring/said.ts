@@ -1,8 +1,9 @@
 // What bringing something in adds up to, in words: the button before, and the notice after.
 
 import type { TFunction } from 'i18next'
+import type { FileChange } from '../../shared/as-file.ts'
 import type { ImportCard, ImportDone, ImportPast, ImportShape } from '../../shared/imports.ts'
-import { formatList } from '../text/format.ts'
+import { formatList, languageName } from '../text/format.ts'
 
 export interface Choices {
   /** For each clash, by the path of its file and then its part. */
@@ -20,6 +21,19 @@ export interface Choices {
 
 export const clashesOf = (card: ImportCard) => card.changes?.filter(each => each.clash) ?? []
 
+/** What was chosen for a clash, which goes by the file it is in when an entry has more than one. */
+export const keptOf = (choices: Choices, card: ImportCard, change: FileChange) =>
+  choices.keep[change.file ?? card.path]?.[change.part]
+
+/** A field's name, with which language or file it is about when the entry has more than one file. */
+export const fieldIn = (t: TFunction, card: ImportCard, change: FileChange, field: string) =>
+  card.also?.length
+    ? t('bring.fieldIn', {
+        field,
+        where: change.language ? languageName(change.language) : (change.file ?? card.path),
+      })
+    : field
+
 /** It waits for a choice, so the server gives these first. */
 export const waits = (card: ImportCard) => Boolean(card.unknown?.length) || clashesOf(card).length > 0
 
@@ -30,7 +44,7 @@ export const said = (choices: Choices, type: string, name: string) =>
 
 /** Whether anything in a changed entry comes in, with what was chosen. */
 export const changesIt = (card: ImportCard, choices: Choices) =>
-  Boolean(card.changes?.some(each => !each.clash || choices.keep[card.path]?.[each.part] === 'file')) ||
+  Boolean(card.changes?.some(each => !each.clash || keptOf(choices, card, each) === 'file')) ||
   Boolean(card.unknown?.some(each => said(choices, card.type, each.name) !== 'leave'))
 
 /** The first says what it is a number of. The rest only say how many. */

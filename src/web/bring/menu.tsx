@@ -9,6 +9,7 @@ import type { Shape } from '../../shared/views.ts'
 import { Button } from '../parts/button.tsx'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../parts/dropdown-menu.tsx'
 import { notify } from '../parts/notice.tsx'
+import { downloadExport } from './download.ts'
 import { droppedFiles, holdsFiles } from './gather.ts'
 import { useBringIn } from './start.tsx'
 
@@ -41,7 +42,7 @@ export function ListMenu({ type, shape, text, language }: Props) {
           <EllipsisIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto">
-          <DropdownMenuItem render={<a href={`/api/v1/export?${query}`} download />}>
+          <DropdownMenuItem onClick={() => void downloadExport(t, `?${query}`)}>
             <DownloadIcon />
             {t('bring.download')}
           </DropdownMenuItem>

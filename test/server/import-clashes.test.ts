@@ -37,8 +37,8 @@ onBothEngines('a change in an entry with a file for each language', db => {
     change(fr, 'Nous', 'On')
     const shown = await sent(world, owner, await zipOf(files))
     expect(at(shown.cards, en).changes).toMatchObject([
-      { part: 'value:blurb', becomes: 'We', file: en },
-      { part: 'value:blurb', becomes: 'On', file: fr },
+      { part: 'value:blurb', becomes: 'We', file: en, language: 'en' },
+      { part: 'value:blurb', becomes: 'On', file: fr, language: 'fr' },
     ])
     await brought(owner, shown)
     expect(await blurbs(world)).toEqual(['We', 'On'])
@@ -89,6 +89,11 @@ onBothEngines('a change in an entry with a file for each language', db => {
     change(fr, 'blurb:', 'code: b\nblurb:')
     const shown = await sent(world, owner, await zipOf(files))
     const clashes = at(shown.cards, en).changes!.filter(each => each.clash)
+    // Every language shares it, so only the file says which of the two a choice is about.
+    expect(clashes.map(each => [each.file, each.language])).toEqual([
+      [en, undefined],
+      [fr, undefined],
+    ])
     const keep = Object.fromEntries(clashes.map(each => [each.file!, { [each.part]: 'file' }]))
     await brought(owner, shown, { keep })
     expect((await read(doc.id)).values.code).toBe('b')

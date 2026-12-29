@@ -4,10 +4,11 @@ import { DownloadIcon, UploadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { useTypes } from '../api.ts'
-import { asButton, Button } from '../parts/button.tsx'
+import { Button } from '../parts/button.tsx'
 import { useMe } from '../screens/shell.tsx'
 import { useHasChannels } from '../settings/channels.tsx'
 import { formatList } from '../text/format.ts'
+import { downloadExport } from './download.ts'
 import { useBringIn } from './start.tsx'
 
 /** Whether anything here is sent. Someone who doesn't send never reads about channels or sends. */
@@ -47,10 +48,10 @@ export function Everything() {
         <p>{t('bring.backup')}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href="/api/v1/export" download {...asButton({ variant: 'outline' })}>
+        <Button variant="outline" onClick={() => void downloadExport(t)}>
           <DownloadIcon data-icon="inline-start" />
           {t('bring.downloadAll')}
-        </a>
+        </Button>
         {mayBring && (
           <Button variant="outline" onClick={bring.choose}>
             <UploadIcon data-icon="inline-start" />

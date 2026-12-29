@@ -1,9 +1,10 @@
 // What the API says about bringing in a zip of files, for the server and the interface alike.
 
 import type { FileChange, FileUnknown } from './as-file.ts'
+import type { CalendarDate } from './calendar.ts'
 import type { Carded, Linked } from './entries.ts'
 import type { Problem } from './errors.ts'
-import type { Kind } from './types.ts'
+import type { Field, Kind } from './types.ts'
 
 /** What bringing in one file, or one entry's files, would do. */
 export type ImportIs = 'added' | 'changed' | 'same' | 'missing' | 'unreadable'
@@ -52,8 +53,17 @@ export interface ImportType {
   plural: string
   /** The ID of the type here. Missing for one that would be made. */
   id?: string
-  /** The fields of one that would be made, by their keys. */
-  fields?: { key: string; name: string; kind: Kind }[]
+  /** How one that would be made looks. A folder's suggested type says it even while it can't be made. */
+  icon?: string
+  color?: string
+  /**
+   * What the cards of what comes into one that would be made need: its fields, which of them show in lists, the
+   * options and units that their values are said with, its dates, and the language it is written in first.
+   */
+  fields?: Pick<Field, 'key' | 'name' | 'kind' | 'title' | 'inList' | 'options' | 'unit'>[]
+  /** Which of its dates are on the calendar, naming fields by their keys. */
+  dates?: CalendarDate[]
+  language?: string
   /** Why its entries can't come in, such as for someone who may only look at them. */
   refused?: Problem[]
   /** Names its entries have that it doesn't, with how many entries have each. */
@@ -133,7 +143,17 @@ export interface ImportPreview {
   /** Send it back to bring it in, so that nothing comes in if anything changed in between. */
   marker: string
   /** What the place's own file would change: its time zone, and the languages and channels it adds. */
-  place: { timeZone?: string; languages: string[]; channels: string[]; refused?: Problem[] }
+  place: {
+    timeZone?: string
+    languages: string[]
+    /**
+     * The languages that the files are in, that the place lacks and that may be added or left out, whether or not they
+     * are being added. See ImportChoices' "languages".
+     */
+    lacking: string[]
+    channels: string[]
+    refused?: Problem[]
+  }
   types: ImportType[]
   counts: ImportCounts
   /** The first cards, with clashes and names a type doesn't have first. The rest are asked for after the last. */
