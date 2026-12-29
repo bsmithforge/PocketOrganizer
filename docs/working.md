@@ -80,7 +80,7 @@ When the work is ready, replace it with the final description, because that beco
 - **Two branches can add a migration with the same number.** The one that merges second takes the next number, and the tests that rebuild an older install need its name too.
 - **`npm install` can rewrite `package-lock.json`** and drop the `libc` lines of packages nobody touched. Commit only the lines for the package you added.
 - **Tests run out of time on a busy computer.** Run the ones that failed again, alone, before believing them. The speed test means nothing while something else is running.
-- **Dates in tests break at midnight and at the end of a month.** Work out the day from what the screen shows, or fix the clock.
+- **Dates in tests break at midnight, at the end of a month and over New Year,** when a day also shows its year. Work out the day from what the screen shows, or fix the clock.
 - **Two copies of the browser tests** need a port each: `TEST_PORT=3950 npm run test:browser -- calendar`.
 - **Restarting the container keeps the old code.** `docker compose up -d --build` brings in the new.
 - **A branch that lacks a migration the data has already had won't start.** Give it data of its own, with `docker compose -p another-name up -d --build`.
