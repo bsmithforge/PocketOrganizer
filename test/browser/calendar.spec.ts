@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { dayAhead } from './months.ts'
 import { addEntry, addType, invite, openAsOwner, openSection, removeOthers, removeTypes } from './people.ts'
 
 // "Today" is the reader's, so every test says which clock it reads by, unless it names another.
@@ -36,13 +37,6 @@ const widget = (page: Page) =>
   page.locator('[data-widget]').filter({ has: page.getByRole('heading', { name: 'Calendar', exact: true }) })
 const dayButton = (page: Page, day: string, locale: string) =>
   widget(page).getByRole('button', { name: new RegExp(`^${said(day, locale)}(,|$)`) })
-/** A day ahead, after showing the next month when the one shown ends before it, as it does near the end of a month. */
-async function dayAhead(page: Page, day: string) {
-  const each = dayButton(page, day, 'en-US')
-  await expect(widget(page).getByRole('button', { name: 'Next month' })).toBeVisible()
-  if (!(await each.count())) await widget(page).getByRole('button', { name: 'Next month' }).click()
-  return each
-}
 /** The day's box in the list, which is there on a phone too. */
 const listOf = (page: Page, day: string) => page.locator(`section[aria-labelledby="day-${day}"]`)
 const cellOf = (page: Page, day: string) => page.locator('td', { has: page.locator(`time[datetime="${day}"]`) })
@@ -151,12 +145,12 @@ for (const size of [
     await expect(widget(page)).toBeVisible()
     await expect(widget(page).getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
     for (const day of [2, 3, 4].map(plus => addDays(today, plus))) {
-      await (await dayAhead(page, day)).click()
+      await (await dayAhead(widget(page), day)).click()
       await expect(widget(page).getByRole('link', { name: 'Harbour fair' })).toBeVisible()
     }
-    await (await dayAhead(page, addDays(today, 5))).click()
+    await (await dayAhead(widget(page), addDays(today, 5))).click()
     await expect(widget(page).getByText('Nothing on this day.')).toBeVisible()
-    await (await dayAhead(page, addDays(today, 8))).click()
+    await (await dayAhead(widget(page), addDays(today, 8))).click()
     await expect(widget(page).getByRole('link', { name: 'Ada' })).toBeVisible()
 
     // Opening the full month leads to the month that was shown, and its list has each day.
@@ -168,9 +162,14 @@ for (const size of [
       if (size.width > 800) await expect(cellOf(page, day).getByRole('link', { name: 'Harbour fair' })).toBeVisible()
       else await expect(page.getByRole('table', { name: /\d{4}/ })).toBeHidden()
     }
-    await expect(listOf(page, addDays(today, 2))).toContainText('The quay')
-    await expect(listOf(page, addDays(today, 2))).toContainText('until')
-    await expect(listOf(page, addDays(today, 3))).not.toContainText('until')
+    // Its first day says how long it lasts, and the ones after it don't. They can be in two months.
+    const [first, second] = [addDays(today, 2), addDays(today, 3)]
+    await page.goto(`/calendar?month=${first.slice(0, 7)}`)
+    await expect(listOf(page, first)).toContainText('The quay')
+    await expect(listOf(page, first)).toContainText('until')
+    await page.goto(`/calendar?month=${second.slice(0, 7)}`)
+    await expect(listOf(page, second)).toContainText('Harbour fair')
+    await expect(listOf(page, second)).not.toContainText('until')
     const birthday = addDays(today, 8)
     await page.goto(`/calendar?month=${birthday.slice(0, 7)}`)
     await expect(listOf(page, birthday).getByRole('link', { name: 'Ada' })).toBeVisible()
@@ -219,10 +218,10 @@ for (const zone of ['Asia/Tokyo', 'America/Los_Angeles']) {
 
       // The home screen says the same.
       await page.goto('/')
-      await (await dayAhead(page, day)).click()
+      await (await dayAhead(widget(page), day)).click()
       await expect(widget(page).getByRole('link', { name: 'Late talk' })).toBeVisible()
       for (const plus of [5, 6, 7]) {
-        await (await dayAhead(page, addDays(today, plus))).click()
+        await (await dayAhead(widget(page), addDays(today, plus))).click()
         await expect(widget(page).getByRole('link', { name: 'Harbour fair' })).toBeVisible()
       }
     })
