@@ -159,6 +159,8 @@ To change more than colors, find a part by its name:
 
 Kinds of widgets on the home screen can be told apart by `data-widget`.
 
+Bringing files in has `data-part` names of its own: `bring-in` is the window where files are chosen and read, `import-review` the page that shows what they would do, and `import-bar` the bar at its foot.
+
 A card on a board is the same `[data-card]` of the size `row`, in a `panel` of the kind `tile`, and these say how it moves:
 
 - `data-movable` is on a card that can be picked up, and `data-held` on the `li` of the one picked up by keyboard, which leans and has a ring.

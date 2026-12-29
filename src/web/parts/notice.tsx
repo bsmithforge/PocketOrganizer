@@ -34,6 +34,9 @@ const set = (next: Shown | undefined) => {
 
 export const notify = (notice: Notice) => set({ ...notice, id: ++count })
 
+/** Takes away whatever notice there is, where it would lie over the buttons of a page. */
+export const clearNotice = () => set(undefined)
+
 /** Takes away the notice with this key, such as when a card is moved back where it was. */
 export const dismiss = (key: string) => {
   if (shown?.key === key) set(undefined)

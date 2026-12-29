@@ -26,9 +26,15 @@ export const holdsFiles = (data: DataTransfer | null) => Boolean(data?.types.inc
 /** What was dropped, with every file inside each folder. */
 export async function droppedFiles(data: DataTransfer): Promise<Brought[]> {
   // Each has to be taken while the drop is still going on, before anything waits.
-  const entries = [...data.items].flatMap(each => (each.kind === 'file' ? (each.webkitGetAsEntry() ?? []) : []))
+  const taken = [...data.items].flatMap(each =>
+    each.kind === 'file' ? [{ entry: each.webkitGetAsEntry(), file: each.getAsFile() }] : [],
+  )
   const found: Brought[] = []
-  for (const entry of entries) await walk(entry, found)
+  for (const { entry, file } of taken) {
+    if (entry) await walk(entry, found)
+    // Some things dropped are only a file, with nothing to walk.
+    else if (file && kept(file.name)) found.push({ path: file.name, file, time: file.lastModified })
+  }
   return found
 }
 

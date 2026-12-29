@@ -125,6 +125,11 @@ Any entry can go out as a Markdown file, to read or change in any text editor, o
 - **A link to an entry you can't see** isn't in your file, and stays when the file comes back.
 - **Someone who may only look** can download an entry, but not update it from a file.
 
+## A list as files
+
+- **To take a list out,** choose **Download as files** in the list's "⋯" menu. You get a zip of Markdown files with the entries as the list shows them.
+- **To bring files in,** choose **Bring in files…** in the same menu, or drop files, a folder or a zip on the list. You see what would be new, changed or missing first, and choose which to keep where both changed. Nothing is saved until you press the button at the bottom. **Undo** in the notice takes it back.
+
 ## Find things again
 
 - **Search** in the menu looks through everything you can see, also in notes.

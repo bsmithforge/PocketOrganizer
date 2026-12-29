@@ -27,6 +27,7 @@ const HistoryScreen = lazyRouteComponent(() => import('./screens/history.tsx'), 
 const VersionScreen = lazyRouteComponent(() => import('./screens/history.tsx'), 'VersionScreen')
 const TypeScreen = lazyRouteComponent(() => import('./screens/type.tsx'), 'TypeScreen')
 const TrashScreen = lazyRouteComponent(() => import('./screens/type.tsx'), 'TrashScreen')
+const BringScreen = lazyRouteComponent(() => import('./bring/review.tsx'), 'BringScreen')
 const SearchScreen = lazyRouteComponent(() => import('./screens/search.tsx'), 'SearchScreen')
 const ActivityScreen = lazyRouteComponent(() => import('./screens/activity.tsx'), 'ActivityScreen')
 const SettingsScreen = lazyRouteComponent(() => import('./screens/settings.tsx'), 'SettingsScreen')
@@ -91,6 +92,17 @@ const type = createRoute({
     ...(typeof language === 'string' ? { language } : {}),
   }),
 })
+// What bringing files in would do. The server keeps them for an hour, so the address can be opened again.
+const bring = createRoute({
+  getParentRoute: () => inside,
+  path: '/bring/$id',
+  component: BringScreen,
+  // The key of the type whose list they came to, and what they are called.
+  validateSearch: ({ type, name }: Record<string, unknown>): { type?: string; name?: string } => ({
+    ...(typeof type === 'string' ? { type } : {}),
+    ...(name === undefined ? {} : { name: String(name) }),
+  }),
+})
 const search = createRoute({
   getParentRoute: () => inside,
   path: '/search',
@@ -152,6 +164,7 @@ const always = [
     editType,
     type,
     trash,
+    bring,
     search,
     entry,
     history,

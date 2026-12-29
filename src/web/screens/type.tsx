@@ -25,6 +25,7 @@ import { Board } from '../board/board.tsx'
 import { choicesOf, laneFieldOf } from '../board/boards.ts'
 import { useBoard } from '../board/lanes.ts'
 import { MakeBoard } from '../board/make.tsx'
+import { ListMenu } from '../bring/menu.tsx'
 import { useLanguages } from '../entry/languages.tsx'
 import { DeleteForGood, daysLeft, Restore, refreshLists } from '../entry/trash.tsx'
 import { AddEntryLine } from '../list/add.tsx'
@@ -198,6 +199,7 @@ function Entries({ type, language }: { type: EntryType; language: string | undef
               {t('entry.add', { name: type.name })}
             </Link>
           )}
+          <ListMenu type={type} shape={shape} text={text} language={language} />
         </div>
       }
     >
