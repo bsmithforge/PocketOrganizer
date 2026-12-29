@@ -107,7 +107,7 @@ test('the story is one timeline, and Enter adds a note', async ({ page }) => {
   const all = log(page).locator('[data-slot=story-items] > li')
   await expect(all).toHaveText([
     /^Today\s*Added · Sam Lee$/,
-    /^(12 Jan|Jan 12)\s*Weight:\s*12.4 kg\s*· Sam Lee wrote it down on /,
+    /^(12 Jan|Jan 12)(,? 2026)?\s*Weight:\s*12.4 kg\s*· Sam Lee wrote it down on /,
   ])
   await expect(only(page, 'All')).toHaveAttribute('aria-pressed', 'true')
 
