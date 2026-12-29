@@ -2,6 +2,7 @@
 // Channels can only be removed, so this file is named to run after the others that make them.
 
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { dayAhead } from './months.ts'
 import { addChannel, addEntry, addType, openAsOwner, removeTypes } from './people.ts'
 
 test.use({ timezoneId: 'Europe/Paris', locale: 'en-US' })
@@ -169,13 +170,7 @@ test('a birthday added on a person is found on the calendar of the home screen, 
   const widget = page
     .locator('[data-widget]')
     .filter({ has: page.getByRole('heading', { name: 'Calendar', exact: true }) })
-  const said = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-  }).format(new Date(`${soon}T00:00:00Z`))
-  await widget.getByRole('button', { name: new RegExp(`^${said}(,|$)`) }).click()
+  await (await dayAhead(widget, soon)).click()
   await expect(widget.getByRole('link', { name: 'Ada' })).toBeVisible()
   await widget.getByRole('link', { name: 'Open' }).click()
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
