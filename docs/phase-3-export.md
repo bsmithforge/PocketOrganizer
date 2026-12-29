@@ -260,6 +260,53 @@ As the rough version shows them, which the maintainer approved on 25 December 20
 
 **Left for later from the screens:** a list that differs between the files of an entry, kept as a field of its own, keeps only what the last file says.
 
+## The journeys
+
+Tried on 29 December 2026 by two AI assistants with only a browser and the goals, each on an install of its own, wide and on a phone, in light and dark. All twelve goals were reached. The goals were:
+
+1. Take a list out, change it outside the app while someone changes it in the app, and bring it back. Then take it all back.
+2. One entry's file, brought back from the list rather than from its page.
+3. What someone who may only look can do with files.
+4. A zip with something unsafe in it, and what to do next.
+5. Everything into a new, empty place.
+6. This project's `docs` as a new type, without one of its folders. A folder of notes. A site in four languages, of which only one is wanted.
+7. An old blog's posts into a type that sends, first as someone who may send, then as someone who may not.
+8. Take back what came in last, also after a reload.
+
+What they found, now fixed:
+
+- **Two quick changes on the preview left old numbers,** such as typing in a name's box and then pressing Leave out. The second was refused while the first was worked out, and the button could still be pressed. Changes made meanwhile are now asked about together, and the button waits until what is shown is what was chosen.
+- **Undo was promised for 10 minutes and went with its notice,** after 8 seconds or a reload. The list's "⋯" menu has it now, and Settings beside "Bring in everything…". The browser's tab remembers it, only for whoever brought it in.
+- **The browser's Back led to a preview that was over,** with a reason that wasn't the real one. The preview is no longer in the browser's history.
+- **A value that a file replaced was lost** when the same person had changed the entry within 30 minutes, though the page said it stays in the earlier versions. A file that replaces something now always starts a version of its own.
+- **Notes from a file showed whoever brought them in.** They say "Alex Kim, from a file" now, and so do sends and the newest value of a running field.
+- **A send from years ago read as if someone had pressed Mark sent then.** The story now says who recorded it and on which day, and gives no time when only the day was known.
+- **A changed card that only gained a name of its own** showed no change. It lists each with its value.
+- **"Not in it: people"** read as a type called People. It says "members".
+- **Someone without Settings found no way to take everything out.** It is on their account page.
+- **An empty place didn't say that everything can be brought in.** Add a type offers it until there is a type, and the notice after says how many types were made.
+- **Smaller:** a folder field that named three of seven folders as if that were all, a value's box that touched the name's box below it, and 104 presses of Tab from the names to the button, which Ctrl or Cmd and Enter now press from anywhere.
+
+What still gets in the way:
+
+- **A new type with many fields is a long page.** Everything on it can be left as it is, and the button is always in sight.
+- **A name the type doesn't have can't go into a field it has,** such as `categories` into Category. It can be added, kept on the entry or left out, and the value typed over afterwards. Matching names by hand is an idea for later.
+- **A link to a heading of the same file,** such as `[Problems](#problems)`, shows as plain words, since a text has no headings to jump to. The file keeps it. So does a link to a file that wasn't brought in.
+- **A note named by its file whose first heading is the same name** shows it twice. The heading stays, because it is what the file says.
+- **Someone who may not send isn't asked where posts were sent before,** and nothing says so. Their posts come in as Not planned.
+- **"Not going" and "Not planned"** made one of them hesitate, though each says below what it means.
+
+**Ease of use,** measured the same day:
+
+| | Takes |
+|---|---|
+| Taking a list out as files | 2 clicks: "⋯" and Download as files |
+| Bringing files back into it | One drop and one click. Or 4 clicks and a file choice: "⋯", Bring in files…, Choose files or a zip, and the button |
+| A folder as a new type, as suggested | 4 clicks and a folder choice: Add a type, Bring in a folder…, Choose a folder, and Make |
+| Taking it back | One click on Undo. Later, 2: "⋯" and Undo bringing in |
+| Everything out | 2 clicks: Settings and Download everything |
+| Everything into an empty place | 4 clicks and a file choice: Add a type, Bring in everything…, Choose a zip, and the button |
+
 ## What is measured
 
 For each folder in `test/folders/samples` and for this project's `docs`: how many files are read as entries, how many suggested fields the folder's own tool would agree with, how many files come back exactly the same when nothing changed, and after one line is changed, how many characters change outside it. The aim is every file the same, and no character. `large-kubernetes` holds no files, only where to find them, so it is run by hand.
