@@ -5,7 +5,7 @@
 import { posix } from 'node:path'
 import { Refused } from '../../shared/errors.ts'
 import { isDay, isMoment, localTime, type Moment } from '../../shared/fields/date.ts'
-import { makeKey } from '../../shared/keys.ts'
+import { makeKey, plain } from '../../shared/keys.ts'
 import { checkedMerge } from '../../shared/text/by-block.ts'
 import { type Gap, mergeTexts } from '../../shared/text/merge.ts'
 import type { Field } from '../../shared/types.ts'
@@ -92,12 +92,16 @@ export function writeFolderFile(given: FolderFileOut): string {
   // ------------------------------------------------ the values at the top
   const changes: TopChange[] = []
   const { top } = topOf(file)
-  const writtenAs = (name: string) =>
-    top.is === 'names' ? top.pairs.find(each => each.name === name)?.node : undefined
+  const pairs = top.is === 'names' ? top.pairs : []
+  const writtenAs = (name: string) => pairs.find(each => each.name === name)?.node
+  // One file can write a name with other capitals than the rest, as it is read.
+  const spelled = (name: string) =>
+    (pairs.find(each => each.name === name) ?? pairs.find(each => plain(each.name) === plain(name)))?.name ?? name
   // In the order of the type's fields, as a database may keep the names of a shape in another.
   for (const field of given.fields) {
-    const name = Object.hasOwn(folder.names, field.key) ? folder.names[field.key] : undefined
-    if (name === undefined) continue
+    const wanted = Object.hasOwn(folder.names, field.key) ? folder.names[field.key] : undefined
+    if (wanted === undefined) continue
+    const name = spelled(wanted)
     if (field.kind === 'link' && folder.wiki) {
       const links = wikiFieldBack(given, field, writtenAs(name))
       if (links) changes.push({ name, out: links })

@@ -26,6 +26,9 @@ export interface EntryFile {
   key: string
   /** For a type with a file for each language: the language, from its file name. */
   code?: string
+  /** For one of the app's own files by itself: what its top says of the entry, and of the copy it was given out as. */
+  id?: string
+  version?: string
   file: ZipFile
 }
 
@@ -59,7 +62,7 @@ export interface AsIs {
 }
 
 /** A language's code as a file name has it, such as "pt-BR", and otherwise made into a key. */
-const codeIn = (name: string) => (/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(name) ? name : makeKey(name, '-'))
+export const codeIn = (name: string) => (/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(name) ? name : makeKey(name, '-'))
 export const isId = (text: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(text)
 const ownNames = new Set(['settings.md', 'types', 'content', 'files', 'files.md', '.pocketorganizer'])
 

@@ -20,6 +20,8 @@ export interface Sample {
   tool: Record<string, Kind | `text from ${'top' | 'heading' | 'file'}`>
 }
 
+const docs = [...filesIn('docs').keys()].filter(path => path.endsWith('.md'))
+
 export const samplesTried: Sample[] = [
   {
     // mdBook: no top, and each chapter's first heading is its name.
@@ -117,8 +119,9 @@ export const samplesTried: Sample[] = [
     },
   },
   {
-    // This project's docs, as GitHub shows them: the first heading is the name.
-    ...{ folder: 'docs', drop: '', name: 'docs', entries: 26, unreadable: 0, agree: 3 },
+    // This project's docs, as GitHub shows them: the first heading is the name. Each page is an entry, however many
+    // there are by now.
+    ...{ folder: 'docs', drop: '', name: 'docs', entries: docs.length, unreadable: 0, agree: 3 },
     tool: { name: 'text from heading', text: 'rich_text', folder: 'choice' },
   },
 ]

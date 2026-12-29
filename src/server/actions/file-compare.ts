@@ -18,6 +18,7 @@ import type { StoredEntry } from '../data/entries.ts'
 import { newId } from '../data/ids.ts'
 import { fieldsWithRecords, type StoredItem } from '../data/log.ts'
 import type { StoredType } from '../data/types.ts'
+import { unwiki } from '../markdown/folder.ts'
 import {
   type EntryState,
   type ExtraState,
@@ -30,7 +31,7 @@ import {
   wordIn,
 } from '../markdown/form.ts'
 import { nameOf } from '../markdown/shape.ts'
-import { type Context, namesIn, valueIn, whenIn } from '../markdown/values.ts'
+import { type Context, isEntryName, namesIn, valueIn, whenIn } from '../markdown/values.ts'
 import { type Node, plainOf, rawOf } from '../markdown/yaml.ts'
 import type { ExtraInput } from './entry-check.ts'
 import { checkOne } from './entry-check.ts'
@@ -60,8 +61,11 @@ export interface Planned {
 export interface Compared {
   planned: Planned[]
   mistakes: Problem[]
-  /** With the field of its own each would become, unless it holds names of its own and can't be one. */
-  unknown: (FileUnknown & { extra?: ExtraInput })[]
+  /**
+   * With the field of its own each would become, unless it holds names of its own and can't be one. `fits` says
+   * whether keeping it could work at all.
+   */
+  unknown: (FileUnknown & { extra?: ExtraInput; fits: boolean })[]
   notices: string[]
 }
 
@@ -72,6 +76,8 @@ export interface Sides {
   entry: StoredEntry
   part: Part
   now: EntryState
+  /** Every field of the entry's own. A file of another language than the first can have one of them at its top. */
+  own: ExtraState[]
   items: StoredItem[]
   channels: Channel[]
   file: FileParts
@@ -81,6 +87,10 @@ export interface Sides {
   bringing?: boolean | undefined
   /** Its notes are checked later, with what many entries look up at once. One that is refused then is read again. */
   notesLater?: boolean | undefined
+  /** The fields its type was just given for names in these files, each with the name in small letters, by ID. */
+  fresh?: Map<string, string> | undefined
+  /** The kind that suits a name the type doesn't have in every file of the entry, by the name in small letters. */
+  kinds?: Map<string, Kind> | undefined
 }
 
 const isPointer = (kind: Kind) => kind === 'link' || kind === 'file'
@@ -113,6 +123,8 @@ export function mentionedIn(file: FileParts, type: StoredType): string[] {
     }
     text(named(item, 'text'))
   }
+  // A name the type doesn't have can be a field of the entry's own that holds links.
+  for (const { node } of file.unknown) found.push(...namesIn('link', unwiki(node)).filter(isEntryName))
   return [...new Set(found)]
 }
 
@@ -125,10 +137,35 @@ export function guessKind(node: Node): Kind {
   const text = node.written
   if (isDay(text)) return 'date'
   if (whenIn(text, 'UTC')) return 'date_time'
+  // Only a kind that then takes the value, so that keeping it is never refused.
+  const takes = (kind: Kind) => rules[kind].check(text, { kind } as Field, 'UTC') !== undefined
   if (text.includes('\n')) return 'long_text'
-  if (/^https?:\/\/\S+$/i.test(text)) return 'url'
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return 'email'
-  return 'text'
+  if (/^https?:\/\/\S+$/i.test(text) && takes('url')) return 'url'
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) && takes('email')) return 'email'
+  return takes('text') ? 'text' : 'long_text'
+}
+
+/** The kind that takes what either of these does, for a name that holds one here and the other there. */
+export function kindForBoth(a: Kind, b: Kind): Kind {
+  if (a === b) return a
+  const either = (kind: Kind) => a === kind || b === kind
+  if (either('tags')) return 'tags'
+  if (either('long_text')) return 'long_text'
+  return either('date') && either('date_time') ? 'date_time' : 'text'
+}
+
+/** A name at the top that the type doesn't have, as it is asked about. */
+export const askedAs = (type: StoredType, { name, line, node }: FileParts['unknown'][number]) => ({
+  ...{ name, line, kind: guessKind(node), value: plainOf(node) },
+  // One that is a field here but for its capitals can't be another.
+  fits: canBeField(node) && !type.fields.some(each => !each.hidden && plain(each.name) === plain(name)),
+})
+
+/** Whether a value can be a field: not one with names of its own, nor a list that isn't words. */
+function canBeField(node: Node) {
+  if (node.is !== 'list') return node.is === 'value'
+  const words = node.items.map(each => (each.is === 'value' ? (each.value === null ? '' : each.written) : undefined))
+  return rules.tags.check(words, { kind: 'tags' } as Field, 'UTC') !== undefined
 }
 
 export async function compare(db: Database, sides: Sides): Promise<Compared> {
@@ -146,14 +183,41 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
       notices.add(`A link in "${name}" leads to something that isn't there, so it is only words.`)
   }
 
+  const ownNamed = (name: string) => sides.own.find(each => plain(each.name) === plain(name))
+  /** The value of a field of the entry's own, as the file has it, or nothing once what is wrong with it is said. */
+  const ownValue = (field: Field, node: Node | undefined, had: unknown, at: string) => {
+    const read = node ? valueIn(field, node, context, had) : { value: undefined }
+    let problem = 'problem' in read ? read.problem : undefined
+    let value = 'problem' in read || isEmpty(read.value) ? undefined : read.value
+    if (value !== undefined && !isPointer(field.kind)) {
+      value = rules[field.kind].check(value, field, zone)
+      if (value === undefined) problem = `"${field.name}" must be ${rules[field.kind].expected}.`
+    }
+    if (problem === undefined) return { value }
+    wrong(node?.line, problem, at)
+    return undefined
+  }
+  const isFresh = (name: string) => [...(sides.fresh?.values() ?? [])].includes(plain(name))
+  /** Each name at the top that may be a field of the entry's own, also one its type was just given a field for. */
+  const atTop = file.unknown.filter(each => !isFresh(each.name) || ownNamed(each.name))
+
   // ------------------------------------------------ fields of the type
   /** Running fields whose line changed: what it says now, and where. */
   const lines = new Map<string, { value: unknown; line?: number | undefined; change: FileChange }>()
   for (const field of type.fields.filter(each => !each.hidden)) {
     const held = part.fields.includes(field)
-    const node = file.fields.get(field.id)
+    // A field that was just made for a name takes what every file has by it, also one that didn't change, whatever its
+    // key is. What the entry keeps by that name stays in its own field, and what can't be a field is left out.
+    const madeFor = sides.fresh?.get(field.id)
+    const inTop = file.fields.get(field.id)
+    const node = inTop ?? file.unknown.find(each => plain(each.name) === madeFor)?.node
     if (!held && !node) continue
-    if (base && rawOf(node) === rawOf(base.parts.fields.get(field.id))) continue
+    if (madeFor !== undefined && node) {
+      const own = ownNamed(madeFor)
+      if (own && inTop) atTop.push({ name: own.name, line: node.line, node })
+      if (own || !canBeField(node)) continue
+    }
+    if (base && madeFor === undefined && rawOf(node) === rawOf(base.parts.fields.get(field.id))) continue
     const had = now.values[field.id]
     const read = node ? valueIn(field, node, context, had) : { value: undefined }
     if ('problem' in read) {
@@ -189,6 +253,9 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
 
   // ------------------------------------------------ fields of the entry's own
   const extras = [...now.extra]
+  const shown = ({ id: _, ...rest }: ExtraState) => rest as Omit<ExtraField, 'id' | 'last'>
+  /** What the list of them changes one to, by its name, which the top of the file may say too. */
+  const listed = new Map<string, unknown>()
   if (file.extra && !part.holdsShared)
     wrong(file.extra.line, 'This is written in the file of the first language.', 'extra')
   else if (part.holdsShared && (file.extra || base?.parts.extra)) {
@@ -204,7 +271,7 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
         value: each.value,
         translations: each.translations ?? {},
       }
-    const inFile = new Set<string>()
+    const inFile = new Set(atTop.map(each => plain(each.name)))
     for (const [i, item] of (items ?? []).entries()) {
       const at = `extra.${i}`
       const name = nameIn(item)
@@ -228,17 +295,9 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
       const running = named(item, 'running')
       const asField = { kind: kind as Kind, name, many: true, unit, options: undefined } as unknown as Field
       const valueNode = named(item, 'value')
-      const read = valueNode ? valueIn(asField, valueNode, context, old?.value) : { value: undefined }
-      if ('problem' in read) {
-        wrong(valueNode?.line, read.problem, `${at}.value`)
-        continue
-      }
-      let value = isEmpty(read.value) ? undefined : read.value
-      if (value !== undefined && !isPointer(asField.kind)) value = rules[asField.kind].check(value, asField, zone)
-      if (read.value !== undefined && read.value !== null && value === undefined) {
-        wrong(valueNode?.line, `"${name}" must be ${rules[asField.kind].expected}.`, `${at}.value`)
-        continue
-      }
+      const read = ownValue(asField, valueNode, old?.value, `${at}.value`)
+      if (!read) continue
+      const { value } = read
       const translations = Object.fromEntries(
         Object.entries(translationsIn(named(item, 'translations'), 'value') ?? {}).map(([code, each]) => [
           code,
@@ -271,9 +330,9 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
         ...(Object.keys(translations).length ? { translations } : {}),
       }
       if (old && same(comparable(old), comparable(after))) continue
+      listed.set(plain(name), value)
       const was = base?.state.extra.find(each => plain(each.name) === plain(name))
       const clash = base !== undefined && was !== undefined && !same(comparable(was), comparable(old))
-      const shown = ({ id: _, ...rest }: ExtraState) => rest as Omit<ExtraField, 'id' | 'last'>
       const change: FileChange = {
         about: 'extra',
         part: `extra:${plain(name)}`,
@@ -288,7 +347,8 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
       const keeps = Boolean(after.running && (!old || old.running))
       const input: ExtraInput = {
         id: after.id,
-        name,
+        // Only a new name is checked against the others, since the type may have one like it by now.
+        ...(old?.name === name ? {} : { name }),
         kind: after.kind,
         unit: after.unit,
         running: after.running ?? false,
@@ -324,12 +384,74 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
           about: 'extra',
           part: `extra:${plain(old.name)}`,
           name: old.name,
-          was: (({ id: _, ...rest }) => rest)(old) as Omit<ExtraField, 'id' | 'last'>,
+          was: shown(old),
           ...(was && !same(comparable(was), comparable(old)) ? { clash: true } : {}),
         },
         steps: [{ extra: { id: old.id, remove: true } }],
       })
     }
+  }
+
+  // A name at the top that the entry keeps as a field of its own is that field, wherever in the file it is written.
+  const unknown: Compared['unknown'] = []
+  const told = new Set<string>()
+  for (const { name, line, node } of atTop) {
+    const called = plain(name)
+    const old = ownNamed(name)
+    if (!old && !listed.has(called)) {
+      const kind = sides.kinds?.get(called) ?? guessKind(node)
+      const read = node.is === 'names' ? undefined : valueIn({ kind, name, many: true } as Field, node, context)
+      unknown.push({
+        ...askedAs(type, { name, line, node }),
+        kind,
+        // Undo finds the field by its ID.
+        ...(read && 'value' in read
+          ? { extra: { id: newId(), name, kind: kind as ExtraInput['kind'], value: read.value } }
+          : {}),
+      })
+      continue
+    }
+    // Words in another language than the first are a translation. Anything else is the same in every language.
+    const isWords = old !== undefined && !part.holdsShared && isTranslatable(old)
+    const had = isWords ? old.translations?.[context.code] : old?.value
+    const wasNode = base?.parts.unknown.find(each => plain(each.name) === called)?.node
+    // One that was asked about just now, and kept for another file of the entry, wasn't taken from this one before.
+    if (wasNode && !sides.kinds?.has(called) && rawOf(node) === rawOf(wasNode)) continue
+    const kind = old?.kind ?? guessKind(node)
+    const field = { ...old, name: old?.name ?? name, kind, many: true } as unknown as Field
+    const valueNode = (each: Node) => (kind === 'link' ? unwiki(each) : each)
+    const read = ownValue(field, valueNode(node), had, name)
+    if (!read) continue
+    const { value } = read
+    if (told.has(called) || (listed.has(called) && !same(listed.get(called) ?? null, value ?? null))) {
+      wrong(line, `"${field.name}" is there twice.`, name)
+      continue
+    }
+    told.add(called)
+    if (!old || listed.has(called) || same(value ?? null, had ?? null)) continue
+    // Another language's copy doesn't list them, so there only what its top said tells what it was.
+    const wasRead = wasNode && valueIn(field, valueNode(wasNode), context, had)
+    const was = part.holdsShared
+      ? base && { value: base.state.extra.find(each => plain(each.name) === called)?.value }
+      : wasRead && 'value' in wasRead
+        ? wasRead
+        : undefined
+    const { translations, value: _, ...rest } = shown(old)
+    const holding = (each: unknown) => ({
+      ...rest,
+      ...(each === undefined ? {} : { value: each }),
+      ...(translations && !isWords ? { translations } : {}),
+    })
+    const change: FileChange = {
+      about: 'extra',
+      ...{ part: `extra:${called}`, name: old.name, line, was: holding(had), becomes: holding(value) },
+      ...(was && !same(was.value ?? null, had ?? null) ? { clash: true } : {}),
+    }
+    if (old.running) lines.set(old.id, { value, line, change })
+    else if (isWords) {
+      const extra = { id: old.id, value: value ?? '' }
+      planned.push({ change, steps: [{ translation: context.code, extra }] })
+    } else planned.push({ change, steps: [{ extra: { id: old.id, value: value ?? null } }] })
   }
 
   // ------------------------------------------------ the log
@@ -353,19 +475,6 @@ export async function compare(db: Database, sides: Sides): Promise<Compared> {
   // ------------------------------------------------ where it goes
   compareCells(sides, { mistakes, notices, planned, wrong })
 
-  // ------------------------------------------------ names the type doesn't know
-  const unknown = file.unknown.map(({ name, line, node }) => {
-    const kind = guessKind(node)
-    const read = node.is === 'names' ? undefined : valueIn({ kind, name, many: true } as Field, node, context)
-    const value = read && 'value' in read ? read.value : undefined
-    return {
-      name,
-      line,
-      kind,
-      value: plainOf(node),
-      ...(read && 'value' in read ? { extra: { name, kind: kind as ExtraInput['kind'], value } } : {}),
-    }
-  })
   return { planned, mistakes, unknown, notices: [...notices] }
 }
 

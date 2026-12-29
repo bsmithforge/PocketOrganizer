@@ -2,16 +2,20 @@
 // letting it go. See import-plan.ts for how it is read, and import-bring.ts for how it comes in.
 
 import { can } from '../../shared/access.ts'
+import type { Linked } from '../../shared/entries.ts'
 import type { ImportCard, ImportCards, ImportChoices, ImportPreview, ImportType } from '../../shared/imports.ts'
 import { levelFor, notFound, type Person, seesEntry } from '../access.ts'
 import type { Database } from '../data/database.ts'
 import { readMany } from '../data/entries.ts'
 import { listTypes } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
+import { pointedIn } from './as-file.ts'
 import { showMany } from './find.ts'
 import { heldWith, hold, letGo } from './held.ts'
-import { changed, checkChoices, oneAtATime } from './import-bring.ts'
-import { type Plan, planImport } from './import-plan.ts'
+import { changed, oneAtATime } from './import-bring.ts'
+import { checkChoices } from './import-choices.ts'
+import { namedInBatches, type Plan, type PlannedEntry, planImport } from './import-plan.ts'
+import { isId } from './import-read.ts'
 import { shortCard } from './search.ts'
 
 /** How many cards each page has. */
@@ -44,7 +48,7 @@ export async function previewImport(
   choices?: Omit<ImportChoices, 'marker'>,
 ): Promise<ImportPreview> {
   const plan = await oneAtATime(tools, person, () => planImport(tools, person, key, choices))
-  if (choices) checkChoices(person, plan, { marker: plan.marker, ...choices })
+  if (choices) checkChoices(person, plan, choices, { choosing: true })
   const cards = cardsOf(plan)
   heldWith(tools, person, key).cards = cards
   const count = (is: ImportCard['is']) => cards.filter(each => each.is === is).length
@@ -89,20 +93,36 @@ export async function importCards(
   }
 }
 
+/** The ID of everything that a card's changes and values point at. */
+const pointedFrom = ({ changes = [], values = {} }: Pick<ImportCard, 'changes' | 'values'>) => {
+  const inValues = Object.values(values).flat()
+  return [
+    ...new Set([
+      ...pointedIn(changes),
+      ...inValues.filter((each): each is string => typeof each === 'string' && isId(each)),
+    ]),
+  ]
+}
+
 /**
- * Gives each card of an entry that is here its name and card as they are now, a page at a time.
+ * Gives each card of an entry that is here its name and card as they are now, a page at a time, and each card the
+ * names of the entries it links to, all asked for at once.
  * Someone may have lost sight of an entry since the preview, or it may have gone to the trash or been deleted. Then
  * nothing the preview learned from it is given again, and a missing one isn't listed, as if it weren't there.
  */
 async function withCards(db: Database, person: Person, cards: ImportCard[]): Promise<ImportCard[]> {
+  const pointed = await namedInBatches(db, person.brand.id, [...new Set(cards.flatMap(pointedFrom))])
+  // One that is hidden from this person has no name here, as one that isn't there.
+  const named = new Map(pointed.filter(each => levelFor(person, each.type) !== 'none').map(each => [each.id, each]))
   const ids = cards.flatMap(each => (each.entry ? [each.entry] : []))
-  if (!ids.length) return cards
-  const types = await listTypes(db, person.brand.id)
+  const types = ids.length ? await listTypes(db, person.brand.id) : []
   const seen = (await readMany(db, person.brand.id, ids, false)).filter(each =>
     seesEntry(person, { type: each.type, trashed: each.trashed !== null }),
   )
   const found = new Map((await showMany(db, person, types, seen)).map(each => [each.id, each]))
-  return cards.flatMap((card): ImportCard[] => {
+  return cards.flatMap((each): ImportCard[] => {
+    const linked = [...(each.linked ?? []), ...pointedFrom(each).flatMap(id => named.get(id) ?? [])]
+    const card = linked.length ? { ...each, linked } : each
     if (card.entry === undefined) return [card]
     const entry = found.get(card.entry)
     const type = entry && types.find(each => each.id === entry.type)
@@ -125,7 +145,7 @@ function typeOf(person: Person, type: Plan['types'][number]): ImportType {
     ...(here ? { id: here.id } : {}),
     ...(made ? { fields: made.type.fields.map(({ key, name, kind }) => ({ key, name, kind })) } : {}),
     ...(type.refused.length ? { refused: type.refused } : {}),
-    unknown: [...type.unknown].map(([name, each]) => ({ name, ...each })),
+    unknown: [...type.unknown.values()].map(({ name, kind, count }) => ({ name, kind, count })),
     canAdd: can(person.access, 'types'),
     ...(type.folder?.suggested ? { suggested: type.folder.suggested } : {}),
     ...(type.folder?.past ? { past: type.folder.past } : {}),
@@ -136,19 +156,30 @@ function typeOf(person: Person, type: Plan['types'][number]): ImportType {
 function cardsOf(plan: Plan): ImportCard[] {
   const order = ['added', 'changed', 'missing', 'unreadable', 'same']
   const waits = (card: ImportCard) => Boolean(card.unknown?.length || card.changes?.some(each => each.clash))
-  const cards: ImportCard[] = plan.entries.map(entry => ({
-    path: entry.path,
-    is: entry.is,
-    type: entry.type.key,
-    ...(entry.is === 'added' || !entry.there ? {} : { entry: entry.id }),
-    title: entry.title,
-    ...(entry.is === 'added' && entry.values ? { values: entry.values } : {}),
-    ...(entry.changes.length ? { changes: entry.changes } : {}),
-    ...(entry.unknown.length ? { unknown: entry.unknown } : {}),
-    ...(entry.mistakes.length ? { mistakes: entry.mistakes } : {}),
-    ...(entry.notices.length ? { notices: [...new Set(entry.notices)] } : {}),
-    ...(entry.files.length > 1 ? { also: entry.files.slice(1).map(each => each.path) } : {}),
-  }))
+  // What comes in too isn't here to be looked up, so it is named from the zip.
+  const coming = new Map(plan.entries.filter(each => each.is === 'added').map(each => [each.id, each]))
+  const linkedIn = (entry: PlannedEntry): Linked[] =>
+    pointedFrom(entry).flatMap(id => {
+      const to = coming.get(id)
+      return to ? [{ id: to.id, type: to.type.here?.id ?? to.type.key, title: to.title, trashed: false }] : []
+    })
+  const cards: ImportCard[] = plan.entries.map(entry => {
+    const linked = linkedIn(entry)
+    return {
+      path: entry.path,
+      is: entry.is,
+      type: entry.type.key,
+      ...(entry.is === 'added' || !entry.there ? {} : { entry: entry.id }),
+      title: entry.title,
+      ...(entry.is === 'added' && entry.values ? { values: entry.values } : {}),
+      ...(entry.changes.length ? { changes: entry.changes } : {}),
+      ...(linked.length ? { linked } : {}),
+      ...(entry.unknown.length ? { unknown: entry.unknown } : {}),
+      ...(entry.mistakes.length ? { mistakes: entry.mistakes } : {}),
+      ...(entry.notices.length ? { notices: [...new Set(entry.notices)] } : {}),
+      ...(entry.files.length > 1 ? { also: entry.files.slice(1).map(each => each.path) } : {}),
+    }
+  })
   for (const each of plan.missing)
     cards.push({ path: each.path, is: 'missing', type: each.type.key, entry: each.id, title: each.title })
   for (const each of plan.unreadable)

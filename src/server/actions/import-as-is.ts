@@ -15,6 +15,7 @@ import {
   collectionPaths,
   collectionsOf,
   replaceFiles,
+  shapeCollection,
 } from '../data/collections.ts'
 import type { Database } from '../data/database.ts'
 import { nameEntries, readMany } from '../data/entries.ts'
@@ -56,16 +57,15 @@ export async function folderParts(
   all: StoredType[],
   into: StoredType | undefined,
   choices: Pick<ImportChoices, 'shape' | 'languages'> | undefined,
+  texts: Map<string, string>,
+  /** The types that other files of the same folder come into, by their keys in the zip. */
+  others: string[],
   pause: () => Promise<void>,
 ): Promise<FolderParts> {
   const asIs = bundle.asIs!
   const { brand } = person
-  const read: FolderFile[] = []
-  for (const [i, each] of asIs.files.entries()) {
-    if (i % 200 === 199) await pause()
-    read.push({ path: each.path, within: each.within, text: (await bundle.zip.read(each.file)).toString('utf8') })
-  }
-  const typeKey = into?.key ?? (makeKey(asIs.name, '-') || 'folder')
+  const read: FolderFile[] = asIs.files.map(({ path, within }) => ({ path, within, text: texts.get(path)! }))
+  const typeKey = into?.key ?? freeKey(makeKey(asIs.name, '-') || 'folder', others, '-')
   // A folder brought into its type before is read in the shape it had then, and each of its files is compared with
   // the copy it had then. A folder with another name is another folder, which is kept apart, with a shape of its own.
   const collection = into && (await collectionsOf(db, brand.id, into.id)).findLast(each => each.name === asIs.name)
@@ -80,12 +80,18 @@ export async function folderParts(
 
   // ------------------------------------------------ languages the place doesn't have yet
   const place: PlannedPlace = { channels: [], refused: [] }
-  const lacking = folder.languages.filter(each => !brand.languages.includes(each))
+  const isOne = into && !into.languages
+  const lacking = folder.languages.filter(each => (isOne ? each !== into.language : !brand.languages.includes(each)))
   const out = new Set(folder.out)
-  if (lacking.length && choices?.languages !== false && can(person.access, 'types'))
+  if (lacking.length && !isOne && choices?.languages !== false && can(person.access, 'types'))
     place.languages = { languages: [...brand.languages, ...lacking], language: brand.language }
   else if (lacking.length) {
-    if (choices?.languages !== false)
+    if (isOne)
+      place.refused.push({
+        code: 'invalid_value',
+        message: `"${into.plural}" are written in one language. Files in others stay out.`,
+      })
+    else if (choices?.languages !== false)
       place.refused.push({
         code: 'not_allowed',
         message: 'Only people who may change types can add languages. Files in them stay out.',
@@ -140,7 +146,7 @@ export async function folderParts(
         type.made = { input: { ...input, key }, type: { ...made.type, id: `new:${typeKey}`, marker: 0 } as StoredType }
     }
   }
-  if (folder.entries.length && !folder.entries[0]!.files.length)
+  if (folder.entries.length && folder.entries.every(each => !each.files.length))
     type.refused.push({ code: 'not_allowed', message: `Its files are in ${folder.languages[0]}, which isn't here.` })
 
   // ------------------------------------------------ which entry each is: by its file's place in the folder, then its name
@@ -183,6 +189,7 @@ export async function folderParts(
         where: file.where,
         known: new Map(),
         left: new Set(),
+        asks: new Set(),
         shown: new Map(),
         ...(rowAt.get(file.within)?.entry === there?.id && there
           ? { kept: { file: rowAt.get(file.within)!.file, state: rowAt.get(file.within)!.state } }
@@ -307,10 +314,14 @@ async function sameFiles(
   bring.splice(0, bring.length, ...left)
 }
 
-/** Each address a Markdown file's links and pictures have, as written and as a path without its heading. */
+/**
+ * Each address a Markdown file's links and pictures have, as written and as a path without its heading. Words with
+ * brackets in them, as in a link around a picture, are only looked at from the last one, so that a long row of brackets
+ * takes no longer than other text.
+ */
 function addressesIn(text: string) {
   const found: { written: string; path: string; picture: boolean }[] = []
-  for (const match of text.matchAll(/(!?)\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?|^\[[^\]\n]+\]:[ \t]*<?([^\s>]+)>?/gm)) {
+  for (const match of text.matchAll(/(?:(!?)\[[^[\]\n]*)?\]\(\s*<?([^)\s>]+)>?|^\[[^[\]\n]+\]:[ \t]*<?([^\s>]+)>?/gm)) {
     const written = match[2] ?? match[3]!
     if (/^[a-z][a-z0-9+.-]*:/i.test(written) || written.startsWith('#')) continue
     let path = written
@@ -326,7 +337,13 @@ function addressesIn(text: string) {
 /** What bringing folders in did to the collections that keep them, so that Undo can take it back. */
 export interface KeptFolders {
   made: string[]
-  changed: { collection: string; given: Pick<CollectionFile, 'entry' | 'language'>[]; had: CollectionFile[] }[]
+  changed: {
+    collection: string
+    given: Pick<CollectionFile, 'entry' | 'language'>[]
+    had: CollectionFile[]
+    /** The shape it had, when that changed. */
+    shape?: FolderShape
+  }[]
 }
 
 /**
@@ -350,11 +367,17 @@ export async function keepFolders(
     const mine = coming.filter(
       each =>
         each.type === type &&
+        // One the app wrote isn't in the shape of the folder.
+        each.files[0]!.where &&
         (!collection ||
           each.is === 'added' ||
           (each.is === 'changed' && !apart(each)) ||
           (each.is === 'same' && each.files.some(file => !file.kept))),
     )
+    if (collection && type.folder?.had) {
+      await shapeCollection(db, person.brand.id, collection, type.folder.shape)
+      kept.changed.push({ collection, given: [], had: [], shape: type.folder.had })
+    }
     if (!type.folder || !mine.length) continue
     const here = stored(type)
     const files = await filesNow(db, person, here, mine)

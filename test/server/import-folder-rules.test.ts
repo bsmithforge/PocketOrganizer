@@ -55,6 +55,24 @@ onBothEngines('a folder brought as it is', db => {
     expect(four?.values.text).toContain(`](entry:${three.id}#the-collection)`)
   })
 
+  test('a picture inside a link comes in, and a long row of brackets holds nothing up', async () => {
+    const place = await setUpInstall(db())
+    const picture = filesIn(join(samples, 'recipes-cookbook', 'files')).entries()
+    const [name, png] = [...picture].find(([path]) => /\.(png|jpe?g)$/.test(path))!
+    const shown = `cat${name.slice(name.lastIndexOf('.'))}`
+    const files = new Map<string, Buffer | string>([
+      ['cats.md', `# Cats\n\n[![A cat](${shown})](dogs.md)\n`],
+      ['dogs.md', `# Dogs\n\n${'['.repeat(200_000)}\n`],
+      [shown, png],
+    ])
+    const started = performance.now()
+    const preview = await dropped(place, place.owner, await zipOf(files, 'pets'))
+    // It took minutes when each bracket was looked at to the end of its line.
+    expect(performance.now() - started).toBeLessThan(15_000)
+    expect(preview.counts.added).toBe(2)
+    expect(preview.brings).toEqual([`pets/${shown}`])
+  })
+
   test('pictures come in once, and the same folder again uses those that are here', async () => {
     const place = await setUpInstall(db())
     const zip = await sample('recipes-cookbook', '', 'cookbook')

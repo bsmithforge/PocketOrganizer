@@ -7,7 +7,7 @@ import { Refused } from '../../shared/errors.ts'
 import type { Languages } from '../../shared/languages.ts'
 import { levelFor, notFound, type Person } from '../access.ts'
 import { changeBrand } from '../data/brand.ts'
-import { deleteCollection, putBack } from '../data/collections.ts'
+import { deleteCollection, putBack, shapeCollection } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
 import { anythingElseAt, forget, readMany } from '../data/entries.ts'
 import { inMain, writeLanguages } from '../data/languages.ts'
@@ -19,7 +19,7 @@ import { removeView } from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { languageIn, markerOf } from './entries.ts'
 import { nowOfMany, othersOf } from './file-now.ts'
-import { takeSteps, type Undo } from './file-steps.ts'
+import { takeSidesBack, type Undo } from './file-steps.ts'
 import { removeUnused } from './files.ts'
 import { needsToBring } from './held.ts'
 import type { KeptFolders } from './import-as-is.ts'
@@ -144,15 +144,16 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
       })
     const all = await listTypes(db, person.brand.id)
     for (const { entry, type, sides } of undo.changed) {
-      const stored = all.find(each => each.id === type)!
-      for (const { code, steps, exactly } of sides)
-        await takeSteps(done, person, entry, stored, code, steps, { exactly })
+      await takeSidesBack(done, person, entry, all.find(each => each.id === type)!, sides)
     }
     for (const id of undo.trashed) await restore(done, person, id)
     await deleteEntries(db, person.brand.id, undo.added)
     for (const id of undo.views) await removeView(db, person.brand.id, id)
     for (const id of undo.collections) await deleteCollection(db, person.brand.id, id)
-    for (const { collection, given, had } of undo.folders) await putBack(db, person.brand.id, collection, given, had)
+    for (const { collection, given, had, shape } of undo.folders) {
+      await putBack(db, person.brand.id, collection, given, had)
+      if (shape) await shapeCollection(db, person.brand.id, collection, shape)
+    }
     for (const [id, fields] of Object.entries(undo.fields)) {
       const type = all.find(each => each.id === id)
       if (!type) continue

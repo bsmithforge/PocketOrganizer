@@ -3,6 +3,7 @@
 // the folder's shape. Nothing in the file is changed, and what the shape doesn't take stays in it.
 
 import type { Problem } from '../../shared/errors.ts'
+import { plain } from '../../shared/keys.ts'
 import type { Field } from '../../shared/types.ts'
 import type { FileParts } from './form.ts'
 import type { Shape } from './shape.ts'
@@ -206,10 +207,17 @@ export function readFolderFile(
   const fields = part.fields.filter(each => !each.hidden)
   const byKey = (key: string | undefined) => fields.find(each => each.key === key)
   const named = new Map(Object.entries(folder.names).map(([key, name]) => [name, byKey(key)]))
+  const names = new Set(top.is === 'names' ? top.pairs.map(each => each.name) : [])
+  /** One written with other capitals than in most files is the same name, unless the file has both or it was left out. */
+  const alikeTo = (name: string) => {
+    if (folder.left?.includes(name)) return undefined
+    return [...named].find(([each]) => plain(each) === plain(name) && !names.has(each))?.[1]
+  }
   const value = (text: string, line: number): Node => ({ is: 'value', line, value: text, written: text, quoted: true })
   for (const pair of top.is === 'names' ? top.pairs : []) {
-    const field = named.get(pair.name)
-    if (field) parts.fields.set(field.id, field.kind === 'link' ? unwiki(pair.node) : pair.node)
+    const field = named.get(pair.name) ?? alikeTo(pair.name)
+    if (field && !parts.fields.has(field.id))
+      parts.fields.set(field.id, field.kind === 'link' ? unwiki(pair.node) : pair.node)
     // What holds names of its own can't be one field, so it stays in the file as it is.
     else if (!isNested(pair.node) && !folder.left?.includes(pair.name)) parts.unknown.push(pair)
   }
@@ -242,7 +250,7 @@ export function readFolderFile(
 }
 
 /** A link at the top written as [[Name]], as notes apps write one, as the name it leads to. */
-function unwiki(node: Node): Node {
+export function unwiki(node: Node): Node {
   if (node.is === 'list') return { ...node, items: node.items.map(unwiki) }
   const name =
     node.is === 'value' ? /^\[\[([^[\]|#\n]+)(?:#[^[\]|\n]*)?(?:\|[^[\]\n]*)?\]\]$/.exec(node.written)?.[1] : undefined

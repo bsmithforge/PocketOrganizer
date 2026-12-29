@@ -35,6 +35,8 @@ interface Changing<T> {
   clash?: boolean
   /** In a file with every language, the code of the language it changes, when it doesn't change every one. */
   language?: string
+  /** In an import, for an entry with more than one file: the path of the file it is in, which choices go by. */
+  file?: string
 }
 
 /** One thing a file would change. Values are as the API gives them, with IDs for options, entries and files. */
@@ -60,6 +62,8 @@ export interface FileUnknown {
   /** Guessed from the value. */
   kind: Kind
   value: unknown
+  /** In an import, for an entry with more than one file: the path of the first file that has it. */
+  file?: string
 }
 
 /** What dropping a file on an entry's page would change. Nothing is saved yet. */

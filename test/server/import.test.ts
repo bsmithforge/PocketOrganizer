@@ -152,8 +152,8 @@ onBothEngines('bringing in a zip', db => {
     expect(later.json).toEqual({ cards: preview.cards.slice(2), next: null })
     // Nothing comes in until every clash and every name has a choice.
     const missingChoices = await keeper.ask('POST', `/imports/${preview.id}`, { marker: preview.marker })
-    expect(missingChoices.codes).toEqual(['required unknown.goat.horns'])
     const part = ada.changes!.find(each => each.clash)!.part
+    expect(missingChoices.codes).toEqual(['required unknown.goat.horns', `required keep.content/goat/ada.md.${part}`])
     const done = await brought(keeper, preview, {
       keep: { 'content/goat/ada.md': { [part]: 'file' } },
       unknown: { goat: { horns: 'keep' } },

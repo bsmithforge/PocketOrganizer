@@ -29,7 +29,9 @@ const choices = {
   keep: z
     .record(path, z.record(z.string().max(200), z.enum(['file', 'here'])))
     .optional()
-    .describe('For each clash, by the path of its file and then its part: keep what the file says, or what is here'),
+    .describe(
+      'For each clash, by the path of the file it is in and then its part: keep what the file says, or what is here. The path is the "file" of the change, or else the "path" of the card',
+    ),
   unknown: z
     .record(z.string().max(100), z.record(z.string().max(200), z.enum(['type', 'keep', 'leave'])))
     .optional()

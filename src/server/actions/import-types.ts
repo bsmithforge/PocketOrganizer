@@ -24,19 +24,22 @@ export interface PlannedType {
    * as suggested from a folder brought as it is.
    */
   made?: { input: TypeInput; type: StoredType; read?: TypeFile; path?: string }
-  /** For a folder brought as it is, how its files hold its entries, and what the preview says of it. */
   /** For a folder brought as it is: its shape, the type suggested for it, its name, and the collection it updates. */
   folder?: {
     shape: FolderShape
     suggested?: ImportSuggested
     name: string
     collection?: string
+    /** The shape that collection had, once a field was added to the type for a name in its files. */
+    had?: FolderShape
     /** The channels of the type it comes into, to ask where its new entries were sent before. */
     past?: { id: string; name: string }[]
   }
   refused: Problem[]
-  /** Names its entries have that it doesn't, with how many entries have each. */
-  unknown: Map<string, { kind: Kind; count: number }>
+  /** Names its entries have that it doesn't, each by itself in small letters, with how many entries have it. */
+  unknown: Map<string, { name: string; kind: Kind; count: number; varies: boolean }>
+  /** The fields it was given for those names when they come in, each with the name in small letters, by ID. */
+  fresh?: Map<string, string>
   /** What its file calls it, for one that can't be made. */
   called?: { name: string; plural: string }
 }

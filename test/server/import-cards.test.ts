@@ -26,6 +26,26 @@ const cardsOf = async (who: World['keeper'], id: string): Promise<{ cards: Impor
 }
 
 onBothEngines('the cards of a preview', db => {
+  test('no longer name what a change links to once someone may not see it', async () => {
+    const world = await setUp(db())
+    const { keeper, goats, vault } = world
+    const pip = await make(keeper, goats, { name: 'Pip' })
+    const box = await make(keeper, vault, { name: 'Box' })
+    const files = await unzipped(await exported(keeper))
+    const path = 'content/goat/pip.md'
+    files.set(path, files.get(path)!.replace(/^(name: .*)$/m, '$1\nfriends: [vault/box]'))
+    files.delete('content/vault/box.md')
+    const preview = await sent(world, keeper, await zipOf(files))
+    const card = (cards: ImportCard[]) => cards.find(each => each.path === path)!
+    expect(card(preview.cards)).toMatchObject({ is: 'changed', entry: pip.id, linked: [{ id: box.id, title: 'Box' }] })
+
+    await setAccess(world, keeper, {})
+    const { cards, text } = await cardsOf(keeper, preview.id)
+    expect(card(cards)).toMatchObject({ is: 'changed', entry: pip.id })
+    expect(card(cards).linked).toBeUndefined()
+    expect(text).not.toContain('Box')
+  })
+
   test('show each entry as it is now, and none that someone may no longer see', async () => {
     const world = await setUp(db())
     const { sam, keeper, goats, vault } = world

@@ -310,6 +310,9 @@ const changing = <S extends z.ZodType>(shape: S) => ({
   language: text
     .optional()
     .describe("In a file with every language, the code of the language it changes, when it doesn't change every one"),
+  file: text
+    .optional()
+    .describe('In an import, for an entry with more than one file: the path of the file it is in, which choices go by'),
 })
 const fileItem = named<FileItem>()(
   'FileItem',
@@ -361,6 +364,9 @@ const fileUnknown = named<FileUnknown>()(
     line: count,
     kind: kind.describe('Guessed from the value'),
     value,
+    file: text
+      .optional()
+      .describe('In an import, for an entry with more than one file: the path of the first file that has it'),
   }),
 )
 export const filePreview = named<FilePreview>()(
@@ -426,7 +432,13 @@ const importCard = named<ImportCard>()(
       .optional()
       .describe('For one that is here, its card as it is now, with only summary fields and the first picture'),
     changes: z.array(fileChange).optional().describe('What it changes. Those with clash wait for a choice'),
-    unknown: z.array(fileUnknown).optional().describe("Names its file has that its type doesn't"),
+    linked: z
+      .array(linked)
+      .optional()
+      .describe(
+        'Every entry that its changes and values link to, as far as you may see them. For one that comes in with it, the type can be its key in the zip',
+      ),
+    unknown: z.array(fileUnknown).optional().describe("Names its files have that its type doesn't"),
     mistakes: z.array(problem).optional().describe("Why it can't be read. It stays out, and the rest come in"),
     notices: z.array(text).optional(),
     also: z.array(text).optional().describe('For a type with a file for each language, the other files of it'),

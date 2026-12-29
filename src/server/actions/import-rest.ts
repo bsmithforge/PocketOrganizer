@@ -59,6 +59,7 @@ export async function checkRest(
         type: { key: type.key, languages: type.languages, fields: type.fields },
       },
       now: { values: {}, extra: [], log: [], cells: [] },
+      own: [],
       bringing: true,
       notesLater: true,
     })

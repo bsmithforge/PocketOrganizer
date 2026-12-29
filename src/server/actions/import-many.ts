@@ -26,7 +26,7 @@ import { mentionedIn } from './file-compare.ts'
 import { nowOfMany, othersOf, type Side } from './file-now.ts'
 import { valuesIn } from './file-steps.ts'
 import { filesFor } from './files.ts'
-import { asRead, type Plan, type PlannedEntry, type PlannedFile, zipTypeOf } from './import-plan.ts'
+import { type Plan, type PlannedEntry, type PlannedFile, zippedAs, zipTypeOf } from './import-plan.ts'
 import type { PlannedType } from './import-types.ts'
 import { check as checkSaying, findField, type SayingInput } from './log.ts'
 
@@ -42,7 +42,7 @@ export interface Written {
 }
 
 /** What each name a type doesn't have becomes, as someone chose. */
-type Unknown = (type: PlannedType, name: string) => 'keep' | 'leave'
+type Unknown = (entry: PlannedEntry, file: PlannedFile, name: string) => 'keep' | 'leave'
 
 interface Read {
   entry: PlannedEntry
@@ -166,16 +166,7 @@ async function readBatch(
   for (const entry of some) {
     const type = stored(entry.type)
     const files = entry.files.flatMap(file => {
-      const zipped: FromZip = {
-        version: file.version,
-        known: file.known,
-        left: file.left,
-        files: plan.files,
-        bringing: true,
-        as: { id: entry.zipId, type: zipTypeOf(entry.type) },
-        ...asRead(entry.type, file),
-        notesLater: true,
-      }
+      const zipped: FromZip = { ...zippedAs(entry, file, plan.files), bringing: true, notesLater: true }
       const parts = partsOf(type, me, file.text, zipped)
       const first = { file, parts, zipped, code: parts.said.language?.text ?? type.language, grouped: false }
       // A file with every language holds each after the first in a group, which is read as that language's file.
@@ -253,7 +244,7 @@ async function readBatch(
         const { values, extra } = valuesIn(steps.map(each => [each, undefined] as const))
         const adds = steps.flatMap(each => ('add' in each ? [each.add] : []))
         for (const each of result.unknown) {
-          if (unknown(read.entry.type, each.name) !== 'keep') continue
+          if (unknown(read.entry, file, each.name) !== 'keep') continue
           if (!each.extra || i > 0) slow.add(read.entry.id)
           else extra.push(each.extra)
         }
@@ -340,7 +331,7 @@ function isPlain(
   // Only the first language's file has a log.
   if (parts.problems.length || (parts.log && i > 0) || parts.releases) return false
   if (grouped) return true
-  if (said.type && said.type.text !== type.key && said.type.text !== zipTypeOf(entry.type)) return false
+  if (said.type && said.type.text !== type.key && said.type.text !== zipTypeOf(entry)) return false
   if (said.id && said.id.text !== entry.id && said.id.text !== entry.zipId) return false
   if (i === 0 && said.key && said.key.text !== entry.key) return false
   if (type.languages) {

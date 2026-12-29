@@ -244,6 +244,16 @@ export async function putBack(
   await addFiles(db, brand, collection, had)
 }
 
+/** Changes how the files of a folder hold their entries, as when its type was given a field for a name they have. */
+export async function shapeCollection(db: Database, brand: string, id: string, shape: unknown) {
+  await db
+    .updateTable('collections')
+    .set({ shape: JSON.stringify(shape) })
+    .where('brand_id', '=', brand)
+    .where('id', '=', id)
+    .execute()
+}
+
 export async function deleteCollection(db: Database, brand: string, id: string) {
   await db.deleteFrom('collection_files').where('brand_id', '=', brand).where('collection_id', '=', id).execute()
   await db.deleteFrom('collections').where('brand_id', '=', brand).where('id', '=', id).execute()

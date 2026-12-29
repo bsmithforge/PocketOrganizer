@@ -41,7 +41,8 @@ export async function sayPast(
   for (const [key, said] of Object.entries(choices.past ?? {})) {
     const type = plan.types.find(each => each.key === key)!
     const chosen = Object.entries(said).filter(([, is]) => is !== 'not_planned')
-    const entries = added.filter(each => each.type === type)
+    // A file the app wrote, among those of the folder, says it itself.
+    const entries = added.filter(each => each.type === type && each.files[0]!.where)
     if (!chosen.length || !entries.length) continue
     const here = stored(type)
     const when = whenOf(here)

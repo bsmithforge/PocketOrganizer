@@ -251,6 +251,12 @@ export async function similarKeys(db: Database, type: string, key: string, excep
   return rows.map(each => each.key)
 }
 
+/** Every short name in use in a type, for many new entries at once. */
+export async function keysIn(db: Database, type: string): Promise<string[]> {
+  const rows = await db.selectFrom('entries').select('key').where('type_id', '=', type).execute()
+  return rows.map(each => each.key)
+}
+
 /** The parts of an entry that a save writes. */
 export interface Writing {
   key: string

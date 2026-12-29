@@ -786,7 +786,7 @@ What bringing in a zip you sent would do, worked out again, with the choices mad
 
 - **For:** Those who may change entries of any type, or change types.
 - **Takes:** an object
-  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of the file it is in and then its part: keep what the file says, or what is here. The path is the "file" of the change, or else the "path" of the card.
   - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
   - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
@@ -801,7 +801,7 @@ Brings in a zip you sent, as you chose, all of it or none of it, the same way as
 - **For:** Those who may change entries of any type, or change types.
 - **Takes:** an object
   - `marker`: text of up to 100 characters. From the preview. Refused if anything changed since.
-  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of its file and then its part: keep what the file says, or what is here.
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of the file it is in and then its part: keep what the file says, or what is here. The path is the "file" of the change, or else the "path" of the card.
   - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
   - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
   - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
@@ -1500,6 +1500,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: anything, optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"extra"`.
   - `name`: text.
@@ -1521,6 +1522,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `translations`: [Translations](#translations), optional.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"log"`.
   - `part`: text. Stands for this change when choosing which side of a clash to keep.
@@ -1529,6 +1531,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: [FileItem](#fileitem), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"release"`.
   - `channel`: text.
@@ -1538,6 +1541,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: [FileCell](#filecell), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"sent"`.
   - `channel`: text.
@@ -1553,6 +1557,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `note`: text.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 
 ### FileDetails
 
@@ -1611,6 +1616,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `line`: a whole number.
 - `kind`: [Kind](#kind). Guessed from the value.
 - `value`: anything. Depends on the kind of field.
+- `file`: text, optional. In an import, for an entry with more than one file: the path of the first file that has it.
 
 ### Found
 
@@ -1661,7 +1667,8 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `files`: a list of [File](#file). The files in its fields.
   - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
 - `changes`: a list of [FileChange](#filechange), optional. What it changes. Those with clash wait for a choice.
-- `unknown`: a list of [FileUnknown](#fileunknown), optional. Names its file has that its type doesn't.
+- `linked`: a list of [Linked](#linked), optional. Every entry that its changes and values link to, as far as you may see them. For one that comes in with it, the type can be its key in the zip.
+- `unknown`: a list of [FileUnknown](#fileunknown), optional. Names its files have that its type doesn't.
 - `mistakes`: a list of [Problem](#problem), optional. Why it can't be read. It stays out, and the rest come in.
 - `notices`: a list of text, optional.
 - `also`: a list of text, optional. For a type with a file for each language, the other files of it.

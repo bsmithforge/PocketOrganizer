@@ -17,7 +17,7 @@ import { logsOf, type StoredItem } from '../data/log.ts'
 import { listChannels, releasesOf, type StoredRelease } from '../data/sending.ts'
 import { sendsOf } from '../data/sends.ts'
 import type { StoredType } from '../data/types.ts'
-import type { EntryState, Part } from '../markdown/form.ts'
+import type { EntryState, ExtraState, Part } from '../markdown/form.ts'
 import { ownShape } from '../markdown/shape.ts'
 import { type Context, whenOut } from '../markdown/values.ts'
 import { openEntry, storedValue } from './entries.ts'
@@ -72,7 +72,10 @@ export async function nowOfMany(
   ])
   const files = new Map((await describeFiles(db, fileIds)).map(each => [each.id, each.name]))
 
-  const found = new Map<string, { part: Part; state: EntryState; items: StoredItem[]; channels: Channel[] }>()
+  const found = new Map<
+    string,
+    { part: Part; state: EntryState; own: ExtraState[]; items: StoredItem[]; channels: Channel[] }
+  >()
   for (const entry of entries) {
     const items = itemsBy.get(entry.id) ?? []
     const releases = releasesBy.get(entry.id) ?? []
@@ -92,30 +95,25 @@ export async function nowOfMany(
             : stored
       if (!isEmpty(value)) values[field.id] = value
     }
-    const extra: EntryState['extra'] = holdsShared
-      ? entry.extra.map(each => {
-          const value =
-            each.kind === 'link'
-              ? visible(entry.links[each.id])
-              : each.kind === 'file'
-                ? entry.files[each.id]
-                : each.value
-          const translations = Object.fromEntries(
-            Object.entries(each.translations ?? {}).flatMap(([language, parts]) =>
-              parts.value ? [[language, parts.value]] : [],
-            ),
-          )
-          return {
-            id: each.id,
-            name: each.name,
-            kind: each.kind,
-            ...(each.unit ? { unit: each.unit } : {}),
-            ...(each.running ? { running: true } : {}),
-            ...(isEmpty(value) ? {} : { value }),
-            ...(Object.keys(translations).length ? { translations } : {}),
-          }
-        })
-      : []
+    // Only the file of the first language lists them, but any may have one of them at its top.
+    const own = entry.extra.map((each): ExtraState => {
+      const value =
+        each.kind === 'link' ? visible(entry.links[each.id]) : each.kind === 'file' ? entry.files[each.id] : each.value
+      const translations = Object.fromEntries(
+        Object.entries(each.translations ?? {}).flatMap(([language, parts]) =>
+          parts.value ? [[language, parts.value]] : [],
+        ),
+      )
+      return {
+        id: each.id,
+        name: each.name,
+        kind: each.kind,
+        ...(each.unit ? { unit: each.unit } : {}),
+        ...(each.running ? { running: true } : {}),
+        ...(isEmpty(value) ? {} : { value }),
+        ...(Object.keys(translations).length ? { translations } : {}),
+      }
+    })
     const known = fieldsOf(type, entry)
     const log: EntryState['log'] = items.flatMap(item => {
       const field = item.field ? known.find(each => each.id === item.field) : undefined
@@ -183,8 +181,8 @@ export async function nowOfMany(
       channels,
       context,
     }
-    const state: EntryState = { values, extra, log, cells }
-    found.set(entry.id, { part, state, items, channels })
+    const state: EntryState = { values, extra: holdsShared ? own : [], log, cells }
+    found.set(entry.id, { part, state, own, items, channels })
   }
   return found
 }

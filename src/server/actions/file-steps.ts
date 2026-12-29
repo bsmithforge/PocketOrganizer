@@ -116,7 +116,7 @@ export async function takeSteps(
  * come back as they were kept, with what this person can't see in them, which Undo keeps on the server alone.
  */
 export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[], made: Made) {
-  const { state, items } = now
+  const { state, own, items } = now
   const { entry } = opened
   const back: Step[] = []
   const exactly: Record<string, string[]> = {}
@@ -130,14 +130,14 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
       const was = isExact ? storedValue(field, entry) : state.values[field.id]
       back.push({ value: step.value, to: isEmpty(was) ? null : was })
     } else if ('translation' in step) {
-      const old = state.extra.find(each => each.id === step.extra.id)
+      const old = own.find(each => each.id === step.extra.id)
       if (old)
         back.push({
           translation: step.translation,
           extra: { id: old.id, value: old.translations?.[step.translation] ?? '' },
         })
     } else if ('extra' in step) {
-      const old = state.extra.find(each => each.id === step.extra.id)
+      const old = own.find(each => each.id === step.extra.id)
       if (!old) {
         back.push({ extra: { id: step.extra.id, remove: true } })
         continue
@@ -148,7 +148,8 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
       back.push({
         extra: {
           id: old.id,
-          name: old.name,
+          // A name that didn't change isn't checked against the others, since the type may have one like it by now.
+          ...(remove || step.extra.name !== undefined ? { name: old.name } : {}),
           kind: old.kind,
           unit: old.unit ?? '',
           running: old.running ?? false,
@@ -238,6 +239,17 @@ export function keepUndo(undos: Undos, undo: Omit<Undo, 'until'>) {
   return key
 }
 
+/** Takes the steps that take back each language of an entry, in their order, with each note as it is now. */
+export async function takeSidesBack(tools: Tools, person: Person, id: string, type: StoredType, sides: Undo['sides']) {
+  for (const { code, steps, exactly } of sides) {
+    const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
+    const items = corrected.length ? await findItems(tools.db, person.brand.id, id, corrected) : []
+    const markers = new Map(items.map(each => [each.id, each.marker]))
+    const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
+    await takeSteps(tools, person, id, type, code, ready, { exactly })
+  }
+}
+
 /** Takes back a file that this person saved, unless anything changed since. */
 export async function takeBack(tools: Tools, person: Person, id: string, key: string) {
   await save(tools.db, async db => {
@@ -264,12 +276,7 @@ export async function takeBack(tools: Tools, person: Person, id: string, key: st
         code: 'changed',
         message: 'This changed since the file was saved, so it can’t be undone. Earlier versions has what it was.',
       })
-    for (const { code, steps, exactly } of undo.sides) {
-      const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
-      const markers = new Map((await findItems(db, person.brand.id, id, corrected)).map(each => [each.id, each.marker]))
-      const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
-      await takeSteps(done, person, id, type, code, ready, { exactly })
-    }
+    await takeSidesBack(done, person, id, type, undo.sides)
   })
   tools.undos.delete(key)
 }

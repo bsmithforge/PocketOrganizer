@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { FileChange, FileChoices, FilePreview, FileSaved } from '../../shared/as-file.ts'
 import { type Problem, Refused } from '../../shared/errors.ts'
+import type { Kind } from '../../shared/types.ts'
 import { levelFor, type Person } from '../access.ts'
 import { entriesNamed, findDownload, keepDownload } from '../data/as-file.ts'
 import { type Database, save } from '../data/database.ts'
@@ -23,7 +24,7 @@ import { fingerprint, keepUndo, type Made, stepsBack, takeBack, takeSteps, type 
 import { filesFor } from './files.ts'
 
 /** The copy of a file with every language is kept under this, which no language has as its code. */
-const everyCode = '*'
+export const everyCode = '*'
 
 /** An entry as a file, as this person can see it. A copy is kept, to know it again when it comes back. */
 export async function downloadEntry({ db }: Pick<Tools, 'db'>, person: Person, id: string, asked?: Asked) {
@@ -84,6 +85,10 @@ export interface FromZip {
   kept?: { file: string; state: unknown }
   /** Its notes are checked later, by the same rules, with what many new entries look up at once. */
   notesLater?: boolean
+  /** The fields its type was just given for names the zip's files have. See Sides. */
+  fresh?: Map<string, string> | undefined
+  /** The kind that suits each name the type doesn't have in every file of the entry. See Sides. */
+  kinds?: Map<string, Kind> | undefined
 }
 
 /** Takes links to entries that aren't here yet out of what is checked, and a link field left with none out too. */
@@ -138,6 +143,7 @@ export function compareSide(
         }
       : { ...side.now.part, context },
     now: side.now.state,
+    own: side.now.own,
     items: side.now.items,
     channels: side.now.channels,
     file,
@@ -145,27 +151,23 @@ export function compareSide(
     context,
     bringing: zipped.bringing,
     notesLater: zipped.notesLater,
+    fresh: zipped.fresh,
+    kinds: zipped.kinds,
   })
 }
 
-/** What a file would change in an entry, worked out the same way for the preview and for saving it. */
-export async function readBack(db: Database, person: Person, id: string, file: string, zipped: FromZip = {}) {
-  const first = await openEntry(db, person, id, 'edit')
-  const { type } = first
-  const others = othersOf(type, person)
-  const readOf = (text: string) => partsOf(type, person, text, zipped)
-  const parts = readOf(file)
-  const mistakes: Problem[] = [...parts.problems]
-  const wrong = (line: number | undefined, field: string, message: string) =>
-    mistakes.push({ code: 'invalid_value', ...(line ? { line } : {}), field, message })
-  const { said, groups } = parts
+/** Which language a file says it is in, and what is wrong with that, or with the type it says. */
+export function saidIn(type: StoredType, person: Person, { said, groups }: FileParts, zipType?: string) {
+  const mistakes: Problem[] = []
+  const wrong = (line: number, field: string, message: string) =>
+    mistakes.push({ code: 'invalid_value', line, field, message })
   let code = type.language
-  if (type.languages && !said.language && !mistakes.length)
+  if (type.languages && !said.language)
     mistakes.push({
       code: 'required',
       line: 2,
       field: 'language',
-      message: `Say which language it is in, such as "language: ${groups ? type.language : (others[0] ?? type.language)}".`,
+      message: `Say which language it is in, such as "language: ${groups ? type.language : (othersOf(type, person)[0] ?? type.language)}".`,
     })
   else if (groups && said.language && said.language.text !== type.language)
     wrong(said.language.line, 'language', 'This file writes its languages in two ways at once.')
@@ -174,8 +176,26 @@ export async function readBack(db: Database, person: Person, id: string, file: s
     else wrong(said.language.line, 'language', `There is no language "${said.language.text}" here.`)
   } else if (said.language && said.language.text !== type.language)
     wrong(said.language.line, 'language', `"${type.plural}" are written in one language.`)
-  if (said.type && said.type.text !== type.key && said.type.text !== zipped.as?.type)
+  if (said.type && said.type.text !== type.key && said.type.text !== zipType)
     wrong(said.type.line, 'type', "This is the file of another type's entry.")
+  return { code, mistakes }
+}
+
+/** What a file would change in an entry, worked out the same way for the preview and for saving it. */
+export async function readBack(db: Database, person: Person, id: string, file: string, zipped: FromZip = {}) {
+  const first = await openEntry(db, person, id, 'edit')
+  const { type } = first
+  const readOf = (text: string) => partsOf(type, person, text, zipped)
+  const parts = readOf(file)
+  const { code, mistakes: wrongly } = saidIn(type, person, parts, zipped.as?.type)
+  // A file that can't be read may say its language where it can't be found.
+  const mistakes: Problem[] = [
+    ...parts.problems,
+    ...wrongly.filter(each => !parts.problems.length || each.code !== 'required'),
+  ]
+  const wrong = (line: number | undefined, field: string, message: string) =>
+    mistakes.push({ code: 'invalid_value', ...(line ? { line } : {}), field, message })
+  const { said, groups } = parts
   const opened = code === type.language ? first : await openEntry(db, person, id, 'edit', code)
   const holdsShared = opened.at.key === mainLanguage
   const other = said.id
@@ -289,6 +309,20 @@ export async function readBack(db: Database, person: Person, id: string, file: s
 export const changesIn = (reads: Read[]): FileChange[] =>
   reads.flatMap(each => each.compared.planned.map(one => one.change))
 
+/** The ID of everything that changes point at, before and after: entries and files. */
+export const pointedIn = (changes: FileChange[]) => [
+  ...new Set(
+    changes
+      .flatMap(each => [each.was, each.becomes])
+      .flatMap(each => (each && typeof each === 'object' && !Array.isArray(each) ? Object.values(each) : [each]))
+      .flat()
+      .filter((each): each is string => typeof each === 'string' && /^[0-9a-f-]{36}$/.test(each)),
+  ),
+]
+
+/** A name the type doesn't have, as the API says it. */
+const asUnknown = ({ name, line, kind, value }: Compared['unknown'][number]) => ({ name, line, kind, value })
+
 /** What a file dropped on an entry's page would change. Nothing is saved. */
 export async function previewFile(
   { db }: Pick<Tools, 'db'>,
@@ -300,16 +334,7 @@ export async function previewFile(
     const { marker, mistakes, reads, notices, sides, together, downloaded } = await readBack(db, person, id, file)
     const { type } = sides[0]!.opened
     const changes = mistakes.length ? [] : changesIn(reads)
-    const pointed = [
-      ...new Set(
-        changes.flatMap(each => {
-          const values = [each.was, each.becomes].flatMap(one =>
-            one && typeof one === 'object' ? Object.values(one) : [one],
-          )
-          return values.flat().filter((one): one is string => typeof one === 'string' && /^[0-9a-f-]{36}$/.test(one))
-        }),
-      ),
-    ]
+    const pointed = pointedIn(changes)
     const linked = (await nameEntries(db, person.brand.id, pointed)).filter(
       each => levelFor(person, each.type) !== 'none',
     )
@@ -323,7 +348,7 @@ export async function previewFile(
       ...(downloaded ? { downloaded } : {}),
       mistakes,
       changes,
-      unknown: mistakes.length ? [] : (reads[0]?.compared.unknown ?? []).map(({ extra: _, ...each }) => each),
+      unknown: mistakes.length ? [] : (reads[0]?.compared.unknown ?? []).map(asUnknown),
       notices: mistakes.length ? [] : notices,
       linked,
       files,

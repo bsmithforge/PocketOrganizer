@@ -1,7 +1,7 @@
 // What the API says about bringing in a zip of files, for the server and the interface alike.
 
 import type { FileChange, FileUnknown } from './as-file.ts'
-import type { Carded } from './entries.ts'
+import type { Carded, Linked } from './entries.ts'
 import type { Problem } from './errors.ts'
 import type { Kind } from './types.ts'
 
@@ -25,9 +25,17 @@ export interface ImportCard {
   values?: Record<string, unknown>
   /** For one that is here: its card as it is now, as search gives it, so that it looks as it does everywhere. */
   card?: Carded
-  /** What it changes, for one that is changed. Those with `clash` wait for a choice. */
+  /**
+   * What it changes, for one that is changed. Those with `clash` wait for a choice. With more than one file, each says
+   * its own in `file`.
+   */
   changes?: FileChange[]
-  /** Names its file has that its type doesn't. */
+  /**
+   * Every entry that its changes and values link to, by name, as far as this person may see them. For one that comes in
+   * with it, the type is the one here, or else its key in the zip.
+   */
+  linked?: Linked[]
+  /** Names its files have that its type doesn't, each once. */
   unknown?: FileUnknown[]
   /** Why it can't be read. It stays out, and the rest come in. */
   mistakes?: Problem[]
@@ -148,7 +156,10 @@ export interface ImportCards {
 /** What to do with what the zip brings, once someone has looked. */
 export interface ImportChoices {
   marker: string
-  /** For each clash, by the path of its file and then its part: keep what the file says, or what the app has. */
+  /**
+   * For each clash, by the path of its file and then its part: keep what the file says, or what the app has. The path
+   * is the change's `file`, or the card's `path` when it says none.
+   */
   keep?: Record<string, Record<string, 'file' | 'here'>>
   /**
    * For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type as a field,
