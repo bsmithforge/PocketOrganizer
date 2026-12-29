@@ -20,7 +20,8 @@ export interface FieldInput {
   required: boolean
   steps?: boolean | undefined
   inList: boolean
-  hidden: boolean
+  /** Left out, a field that is there already stays as it was, shown or removed. */
+  hidden?: boolean | undefined
   running?: boolean | undefined
   perLanguage?: boolean | undefined
   shared?: boolean | undefined
@@ -55,7 +56,9 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
   const titles = inputs.filter(each => each.title)
   if (titles.length !== 1) wrong('invalid_value', 'fields', 'Exactly one field must be the title.')
 
-  if (inputs.filter(each => each.steps && !each.hidden).length > 1)
+  // A removed field comes back only when it is asked to, never because something was left out.
+  const isHidden = (input: FieldInput) => input.hidden ?? before.find(each => each.id === input.id)?.hidden ?? false
+  if (inputs.filter(each => each.steps && !isHidden(each)).length > 1)
     wrong('invalid_value', 'fields', 'Only one visible choice can show steps.')
 
   const keys = new Set([...reserved, ...before.map(each => each.key)])
@@ -64,11 +67,12 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
   for (const [i, input] of inputs.entries()) {
     const at = `fields.${i}`
     const old = before.find(each => each.id === input.id)
+    const hidden = isHidden(input)
     if (input.id !== undefined && (!old || seen.ids.has(input.id)))
       wrong('invalid_value', `${at}.id`, 'There is no such field, or it is listed twice. Leave this out for a new one.')
     if (old && old.kind !== input.kind)
       wrong('invalid_value', `${at}.kind`, 'To change the kind of a field, convert it, so that its values change too.')
-    if (input.title && (input.kind !== 'text' || input.hidden))
+    if (input.title && (input.kind !== 'text' || hidden))
       wrong('invalid_value', `${at}.title`, 'The title must be short text, and not hidden.')
     if (input.running && (input.title || !canRun(input.kind)))
       wrong('invalid_value', `${at}.running`, "The title and long text can't keep every value.")
@@ -83,9 +87,9 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
     else if (seen.keys.has(key)) wrong('already_exists', `${at}.key`, 'Another field has this key.')
     seen.keys.add(key)
     keys.add(key)
-    if (!input.hidden && seen.names.has(plain(input.name)))
+    if (!hidden && seen.names.has(plain(input.name)))
       wrong('already_exists', `${at}.name`, 'Another field has this name.')
-    if (!input.hidden) seen.names.add(plain(input.name))
+    if (!hidden) seen.names.add(plain(input.name))
     const field: StoredField = {
       id: old?.id ?? newId(),
       key,
@@ -96,7 +100,7 @@ export async function checkFields(inputs: FieldInput[], around: Circumstances) {
       // An entry needs a title to be found again.
       required: input.required || input.title,
       inList: input.inList || input.title,
-      hidden: input.hidden,
+      hidden,
       ...(input.steps ? { steps: true } : {}),
       ...(input.running ? { running: true } : {}),
       // A title is always looked up in the same place, so a field that becomes one moves there.
