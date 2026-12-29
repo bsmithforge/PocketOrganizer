@@ -1259,8 +1259,8 @@ On 26 December 2026, after the phase:
 
 | Question | Decision |
 |---|---|
-| When a field whose kind changed is removed and brought back, does its "(before)" field come back too? | **No, it stays removed** with its values, until someone brings it back from Removed fields itself. Nothing is lost either way, as step 4 of [phase 1](phase-1.md) asks, and only the field someone chose shows. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
-| Does a removed field come back when a change to its type leaves out `hidden`? | **No, a field that is there already stays as it was,** shown or removed, and a new one shows. Before, leaving it out brought a removed field back. The builder always sends it, so only other programs that use the API notice. Chosen by the assistant that fixed it, and a suggestion until the maintainer agrees |
+| When a field whose kind changed is removed and brought back, does its "(before)" field come back too? | **No, it stays removed** with its values, until someone brings it back from Removed fields itself. Nothing is lost either way, as step 4 of [phase 1](phase-1.md) asks, and only the field someone chose shows. Suggested by the assistant that fixed it, and agreed by the maintainer on 29 December 2026 |
+| Does a removed field come back when a change to its type leaves out `hidden`? | **No, a field that is there already stays as it was,** shown or removed, and a new one shows. Before, leaving it out brought a removed field back. The builder always sends it, so only other programs that use the API notice. Suggested by the assistant that fixed it, and agreed by the maintainer on 29 December 2026 |
 
 Left for phase 3:
 
