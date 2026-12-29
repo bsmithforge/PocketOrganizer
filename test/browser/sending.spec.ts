@@ -163,7 +163,7 @@ test('every label of a cell appears when it should, with a row for each language
   await expect(cell(page, /Planned .*, 2:30 PM/)).toBeVisible()
   // Tomorrow is one choice, and the menu says which day it is planned for.
   await pick(page, /^Blog, English: Planned/, 'Tomorrow')
-  await expect(cell(page, /^Blog, English: Planned \w+ \d+$/)).toBeVisible()
+  await expect(cell(page, /^Blog, English: Planned \w+ \d+(, \d{4})?$/)).toBeVisible()
   await cell(page, /^Blog, English: Planned/).click()
   await expect(page.getByRole('menu').getByText('Plan another day')).toBeVisible()
   await expect(page.getByRole('menuitem', { name: 'Tomorrow' })).toHaveAttribute('data-current', 'true')
@@ -174,7 +174,7 @@ test('every label of a cell appears when it should, with a row for each language
   await cell(page, /Planned .*, on hold/).click()
   await expect(page.getByRole('menuitemcheckbox', { name: 'On hold' })).toBeChecked()
   await page.getByRole('menuitemcheckbox', { name: 'On hold' }).click()
-  await expect(cell(page, /^Blog, English: Planned [^,]+$/)).toBeVisible()
+  await expect(cell(page, /^Blog, English: Planned \w+ \d+(, \d{4})?$/)).toBeVisible()
   // A past day is due, unless it is on hold.
   await planOn(page, /^Blog, English: Planned/, dialog => dialog.getByLabel('Day').fill(day(-3)))
   await expect(cell(page, /^Blog, English: Due since \w+ \d+/)).toBeVisible()
@@ -236,10 +236,12 @@ test('plans every channel of a language at once, and Undo puts back what each ha
   await planOn(page, 'Blog, English: Not planned', dialog => dialog.getByLabel('Day').fill(day(20)))
   await button(page, 'Plan every channel in English').click()
   await page.getByRole('menuitem', { name: 'Tomorrow' }).click()
-  await expect(page.getByText(/^Planned Blog and Bulletin for \w+ \d+\. Feed was sent already\.$/)).toBeVisible()
+  await expect(
+    page.getByText(/^Planned Blog and Bulletin for \w+ \d+(, \d{4})?\. Feed was sent already\.$/),
+  ).toBeVisible()
   await expect(cell(page, /^Feed, English: Sent/)).toBeVisible()
   const tomorrow = new RegExp(
-    `Planned ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day(1)}T00:00:00Z`))}$`,
+    `Planned ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day(1)}T00:00:00Z`))}(, \\d{4})?$`,
   )
   await expect(cell(page, /^Blog, English/)).toHaveAccessibleName(tomorrow)
   await expect(cell(page, /^Bulletin, English/)).toHaveAccessibleName(tomorrow)
