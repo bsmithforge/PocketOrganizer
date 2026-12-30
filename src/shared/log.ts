@@ -23,6 +23,8 @@ export interface LogItem extends Said {
   field?: string
   /** Who wrote it down, and when. */
   added: Trace
+  /** Who wrote it, as a file brought in from elsewhere names them. Whoever brought it in added it. */
+  writer?: string
   /** What it said before each correction, the newest first, and who corrected it. */
   earlier: (Said & { corrected: Trace })[]
   /** Send it back when changing this. */

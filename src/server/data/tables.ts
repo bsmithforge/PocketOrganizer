@@ -194,8 +194,33 @@ export interface Tables {
     added_at: string
     changed_by: string
     changed_at: string
+    /** Who sent it, as a file brought in from elsewhere names them. */
+    writer: ColumnType<string | null, string | null | undefined, string | null>
   }
   send_files: { brand_id: string; send_id: string; file_id: string }
+  /** Folders someone brought as they are, and each of their files as it last matched its entry. See collections.ts. */
+  collections: {
+    id: string
+    brand_id: string
+    type_id: string
+    name: string
+    shape: Json<unknown>
+    made_by: string
+    made_at: string
+    marker: number
+  }
+  collection_files: {
+    collection_id: string
+    brand_id: string
+    entry_id: string
+    language: string
+    entry_key: string
+    path: string
+    file: string
+    state: Json<unknown>
+    fingerprint: string
+    marker: number
+  }
   /** Files of entries given out by themselves, kept for whoever downloaded them. See data/as-file.ts. */
   downloads: {
     id: string
@@ -261,6 +286,8 @@ export interface Tables {
     added_at: string
     removed_by: string | null
     removed_at: string | null
+    /** Who wrote it, as a file brought in from elsewhere names them. */
+    writer: ColumnType<string | null, string | null | undefined, string | null>
   }
   log_links: { brand_id: string; log_id: string; to_id: string; place: number }
   files: {

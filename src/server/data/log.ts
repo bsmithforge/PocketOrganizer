@@ -1,10 +1,11 @@
 // The log: notes, and every value that running fields have had.
 
-import { sql } from 'kysely'
+import { type SqlBool, sql } from 'kysely'
 import type { Last, Trace } from '../../shared/entries.ts'
 import { same } from '../../shared/same.ts'
 import { isTranslated, type Translations } from '../../shared/translations.ts'
 import type { Field, Kind } from '../../shared/types.ts'
+import { isPostgres } from './column-types.ts'
 import { logWords } from './copies.ts'
 import type { Database } from './database.ts'
 import { type LetGo, settle } from './files.ts'
@@ -45,6 +46,8 @@ export interface StoredItem extends Saying {
   added: Trace
   earlier: StoredEarlier[]
   removed: Trace | undefined
+  /** Who wrote it, as a file brought in from elsewhere names them. Whoever brought it in added it. */
+  writer?: string
 }
 
 export interface NewItem extends Saying {
@@ -57,6 +60,7 @@ export interface NewItem extends Saying {
   once?: string | undefined
   earlier?: StoredEarlier[]
   removed?: Trace | undefined
+  writer?: string | undefined
 }
 
 const translationsOf = (translations: Translations) => (isTranslated(translations) ? { translations } : {})
@@ -72,7 +76,7 @@ const select = (db: Database, brand: string) =>
     .innerJoin('users as adder', 'adder.id', 'log.added_by')
     .leftJoin('users as remover', 'remover.id', 'log.removed_by')
     .select(['log.id', 'log.entry_id', 'log.field_id', 'log.at', 'log.day', 'log.text', 'log.earlier', 'log.marker'])
-    .select('log.translations')
+    .select(['log.translations', 'log.writer'])
     .select(['log.added_at', 'log.added_by', 'adder.name as adder_name'])
     .select(['log.removed_at', 'log.removed_by', 'remover.name as remover_name'])
     .select(valueText.as('value'))
@@ -84,14 +88,25 @@ async function readItems(
 ): Promise<StoredItem[]> {
   if (!rows.length) return []
   const ids = rows.map(each => each.id)
-  const links = await db.selectFrom('log_links').selectAll().where('log_id', 'in', ids).orderBy('place').execute()
-  const files = await db
-    .selectFrom('log_files')
-    .select(['log_id', 'file_id'])
-    .where('log_id', 'in', ids)
-    .where('earlier', '=', 0)
-    .orderBy('place')
-    .execute()
+  // In parts, since a database takes only so many values at once, and many entries can have many items.
+  const links = []
+  const files = []
+  for (let i = 0; i < ids.length; i += 5000) {
+    const some = ids.slice(i, i + 5000)
+    links.push(...(await db.selectFrom('log_links').selectAll().where('log_id', 'in', some).orderBy('place').execute()))
+    files.push(
+      ...(await db
+        .selectFrom('log_files')
+        .select(['log_id', 'file_id'])
+        .where('log_id', 'in', some)
+        .where('earlier', '=', 0)
+        .orderBy('place')
+        .execute()),
+    )
+  }
+  // Grouped first, because a list of many entries can have many thousands of each.
+  const linksBy = Map.groupBy(links, each => each.log_id)
+  const filesBy = Map.groupBy(files, each => each.log_id)
   return rows.map(row => ({
     id: row.id,
     entry: row.entry_id,
@@ -101,10 +116,11 @@ async function readItems(
     ...readValue(row.value),
     text: row.text,
     ...translationsOf(readJson(row.translations)),
-    links: links.filter(each => each.log_id === row.id).map(each => each.to_id),
-    files: files.filter(each => each.log_id === row.id).map(each => each.file_id),
+    links: (linksBy.get(row.id) ?? []).map(each => each.to_id),
+    files: (filesBy.get(row.id) ?? []).map(each => each.file_id),
     marker: row.marker,
     added: { at: row.added_at, by: { id: row.added_by, name: row.adder_name } },
+    ...(row.writer ? { writer: row.writer } : {}),
     earlier: readJson(row.earlier),
     removed: row.removed_at
       ? { at: row.removed_at, by: { id: row.removed_by!, name: row.remover_name ?? '' } }
@@ -177,6 +193,21 @@ export async function readLog(
   return readItems(db, rows)
 }
 
+/** What is in the logs of these entries, apart from what was removed and fields removed from their type. */
+export async function logsOf(db: Database, brand: string, entries: string[], hidden: string[]): Promise<StoredItem[]> {
+  if (!entries.length) return []
+  const rows = await select(db, brand)
+    .where('log.entry_id', 'in', entries)
+    .where('log.removed_at', 'is', null)
+    .$if(hidden.length > 0, query =>
+      query.where(({ eb, or }) => or([eb('log.field_id', 'is', null), eb('log.field_id', 'not in', hidden)])),
+    )
+    .orderBy('log.at', 'desc')
+    .orderBy('log.id', 'desc')
+    .execute()
+  return readItems(db, rows)
+}
+
 export async function findItem(db: Database, brand: string, entry: string, id: string) {
   return (await findItems(db, brand, entry, [id]))[0]
 }
@@ -187,17 +218,14 @@ export async function findItems(db: Database, brand: string, entry: string, ids:
   return readItems(db, rows)
 }
 
-/** The item that was added with this, if there is one. */
-export async function findOnce(db: Database, brand: string, entry: string, once: string) {
-  const row = await db
+/** The item that was added with this anywhere in the place, with its entry and who added it, if one was. */
+export const findOnce = (db: Database, brand: string, once: string) =>
+  db
     .selectFrom('log')
-    .select('id')
+    .select(['id', 'entry_id as entry', 'added_by as by'])
     .where('brand_id', '=', brand)
-    .where('entry_id', '=', entry)
     .where('once', '=', once)
     .executeTakeFirst()
-  return row?.id
-}
 
 /** Every record of a field, across all entries of a type, also those that were removed. */
 export const readRecords = async (db: Database, brand: string, type: string, field: string) =>
@@ -210,32 +238,36 @@ export const readRecords = async (db: Database, brand: string, type: string, fie
       .execute(),
   )
 
-export async function addItems(db: Database, brand: string, items: NewItem[]): Promise<string[]> {
-  const rows = items.map(item => ({ ...item, id: newId() }))
+/** Their IDs can be given where their order matters before they are written, since an ID sorts by when it was made. */
+export async function addItems(db: Database, brand: string, items: NewItem[], ids?: string[]): Promise<string[]> {
+  const rows = items.map((item, i) => ({ ...item, id: ids?.[i] ?? newId() }))
   for (let i = 0; i < rows.length; i += 500) {
     const some = rows.slice(i, i + 500)
     await db
       .insertInto('log')
       .values(
-        some.map(({ id, entry, field, at, day, value, text, translations, by, on, once, earlier = [], removed }) => ({
-          id,
-          brand_id: brand,
-          entry_id: entry,
-          field_id: field?.id ?? null,
-          at,
-          day,
-          value: writeValue(value),
-          text,
-          words: logWords(field?.kind, value, text, translations),
-          translations: JSON.stringify(translations ?? {}),
-          earlier: JSON.stringify(earlier),
-          once: once ?? null,
-          marker: 1,
-          added_by: by,
-          added_at: on,
-          removed_by: removed?.by.id ?? null,
-          removed_at: removed?.at ?? null,
-        })),
+        some.map(
+          ({ id, entry, field, at, day, value, text, translations, by, on, once, earlier = [], removed, writer }) => ({
+            id,
+            brand_id: brand,
+            entry_id: entry,
+            field_id: field?.id ?? null,
+            at,
+            day,
+            value: writeValue(value),
+            text,
+            words: logWords(field?.kind, value, text, translations),
+            translations: JSON.stringify(translations ?? {}),
+            earlier: JSON.stringify(earlier),
+            once: once ?? null,
+            marker: 1,
+            added_by: by,
+            added_at: on,
+            removed_by: removed?.by.id ?? null,
+            removed_at: removed?.at ?? null,
+            writer: writer ?? null,
+          }),
+        ),
       )
       .execute()
     const links = some.flatMap(({ id, links }) =>
@@ -485,7 +517,7 @@ export async function itemsWith(
   db: Database,
   brand: string,
   entries: string[],
-  { words, options, hidden }: { words: string[]; options: string[]; hidden: string[] },
+  { words, options, hidden, seen }: { words: string[]; options: string[]; hidden: string[]; seen: string[] },
 ): Promise<StoredItem[]> {
   const like = (text: ReturnType<typeof sql>, word: string) =>
     sql<boolean>`${text} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`} escape '\\'`
@@ -496,6 +528,7 @@ export async function itemsWith(
     .where('entry_id', 'in', entries)
     .where('removed_at', 'is', null)
     .where(({ eb, or }) => or([eb('field_id', 'is', null), eb('field_id', 'not in', [...hidden, ''])]))
+    .where(sql<boolean>`not ${isUnseen(db, seen)}`)
     .where(({ or }) =>
       or([
         ...words.map(each => like(sql.ref('words'), each)),
@@ -507,6 +540,29 @@ export async function itemsWith(
     .orderBy('log.at', 'desc')
     .execute()
   return readItems(db, rows)
+}
+
+/** Whether an item of the log has links, and none that leads to an entry of these types. */
+const leadsNowhere = (seen: string[]) => sql`(exists (select 1 from log_links where log_links.log_id = log.id)
+    and not exists (
+      select 1 from log_links inner join entries as target on target.id = log_links.to_id
+      where log_links.log_id = log.id and target.type_id in (${sql.join([...seen, ''])})))`
+
+/**
+ * Whether an item of the log is a value of a link field that leads only to what this person can't see. The log itself
+ * leaves those out, so whatever asks about it says nothing of them either. See isUnseenItem.
+ */
+export const isUnseen = (db: Database, seen: string[]) => {
+  /** Whether one of these fields, as JSON, is the one of this item, and holds links. */
+  const isLink = (fields: string) =>
+    isPostgres(db)
+      ? sql`exists (select 1 from jsonb_array_elements(${sql.ref(fields)}) as own(field)
+          where own.field ->> 'id' = log.field_id and own.field ->> 'kind' = 'link')`
+      : sql`exists (select 1 from json_each(${sql.ref(fields)}) as own
+          where own.value ->> 'id' = log.field_id and own.value ->> 'kind' = 'link')`
+  return sql<SqlBool>`(log.field_id is not null and ${leadsNowhere(seen)} and exists (
+    select 1 from entries as holder inner join types on types.id = holder.type_id
+    where holder.id = log.entry_id and (${isLink('holder.extra')} or ${isLink('types.fields')})))`
 }
 
 /** When something was last added to the log of each entry, by field, and under "" for its notes. */
@@ -524,23 +580,25 @@ export async function lastOf(
     at: string
     by: string
     name: string
+    writer: string | null
     count: number | string
   }>`
     select numbered.entry as entry, numbered.field as field, numbered.at as at, numbered.by as by, users.name as name,
-      numbered.count as count
+      numbered.writer as writer, numbered.count as count
     from (
       select items.entry as entry, items.field as field, coalesce(log.day, log.at) as at, log.added_by as by,
+        log.writer as writer,
         row_number() over (partition by items.entry, items.field order by log.at desc, log.id desc) as place,
         count(*) over (partition by items.entry, items.field) as count
       from (${itemsOf(sql`in (${sql.join(entries)})`, seen)}) as items
       inner join log on log.id = items.id
-      where log.brand_id = ${brand}
+      where log.brand_id = ${brand} and not ${isUnseen(db, seen)}
     ) as numbered
     inner join users on users.id = numbered.by
     where numbered.place = 1`.execute(db)
-  for (const { entry, field, at, by, name, count } of rows) {
+  for (const { entry, field, at, by, name, writer, count } of rows) {
     if (!found.has(entry)) found.set(entry, new Map())
-    found.get(entry)!.set(field, { at, by: { id: by, name }, count: Number(count) })
+    found.get(entry)!.set(field, { at, by: { id: by, name }, ...(writer ? { writer } : {}), count: Number(count) })
   }
   return found
 }

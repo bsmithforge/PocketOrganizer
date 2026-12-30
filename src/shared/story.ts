@@ -15,7 +15,9 @@ export const isShown = (filter: StoryFilter | undefined, kind: StoryKind) =>
 export type Event = Trace & { id: string } & (
     | { kind: 'edit'; fields: string[]; added?: true }
     | { kind: 'stage'; field: string; was: string | null; now: string | null }
-    | { kind: 'send' | 'plan'; channel: string; language: string }
+    | { kind: 'plan'; channel: string; language: string }
+    /** "at" is when it went out and "recorded" when that was written down, by "by". See Send for "writer". */
+    | { kind: 'send'; channel: string; language: string; recorded: string; writer?: string }
   )
 
 export type StoryItem = { kind: 'note' | 'reading'; item: LogItem } | Event

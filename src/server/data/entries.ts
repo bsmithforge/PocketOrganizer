@@ -230,17 +230,14 @@ export async function readMany(
   return ids.flatMap(each => found.get(each) ?? [])
 }
 
-/** The entry that was added with this, if there is one. */
-export async function findOnce(db: Database, brand: string, once: string, by: string) {
-  const row = await db
+/** The entry that was added with this anywhere in the place, and who added it, if one was. */
+export const findOnce = (db: Database, brand: string, once: string) =>
+  db
     .selectFrom('entries')
-    .select('id')
+    .select(['id', 'created_by as by'])
     .where('brand_id', '=', brand)
     .where('once', '=', once)
-    .where('created_by', '=', by)
     .executeTakeFirst()
-  return row?.id
-}
 
 /** The keys that a new one has to differ from. */
 export async function similarKeys(db: Database, type: string, key: string, except = ''): Promise<string[]> {
@@ -251,6 +248,12 @@ export async function similarKeys(db: Database, type: string, key: string, excep
     .where('id', '!=', except)
     .where(({ or, eb }) => or([eb('key', '=', key), eb('key', 'like', `${key}-%`)]))
     .execute()
+  return rows.map(each => each.key)
+}
+
+/** Every short name in use in a type, for many new entries at once. */
+export async function keysIn(db: Database, type: string): Promise<string[]> {
+  const rows = await db.selectFrom('entries').select('key').where('type_id', '=', type).execute()
   return rows.map(each => each.key)
 }
 
@@ -272,9 +275,8 @@ export async function addEntry(
   brand: string,
   { id: type, fields }: StoredType,
   writing: Writing,
-  { by, once }: { by: string; once: string | undefined },
+  { by, once, id = newId() }: { by: string; once: string | undefined; id?: string | undefined },
 ): Promise<string> {
-  const id = newId()
   const at = new Date().toISOString()
   const copies = copiesOf(fields, writing)
   await db

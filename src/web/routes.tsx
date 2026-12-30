@@ -3,6 +3,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router'
 import { type Subject, subjects } from '../shared/activity.ts'
 import { isShape, type Shape } from '../shared/shape.ts'
+import { type From, froms } from './bring/from.ts'
 import { isTemplate, type Template } from './builder/templates.ts'
 import { moving, ready, shrink } from './list/grow.ts'
 import { Account } from './screens/account.tsx'
@@ -27,6 +28,7 @@ const HistoryScreen = lazyRouteComponent(() => import('./screens/history.tsx'), 
 const VersionScreen = lazyRouteComponent(() => import('./screens/history.tsx'), 'VersionScreen')
 const TypeScreen = lazyRouteComponent(() => import('./screens/type.tsx'), 'TypeScreen')
 const TrashScreen = lazyRouteComponent(() => import('./screens/type.tsx'), 'TrashScreen')
+const BringScreen = lazyRouteComponent(() => import('./bring/review.tsx'), 'BringScreen')
 const SearchScreen = lazyRouteComponent(() => import('./screens/search.tsx'), 'SearchScreen')
 const ActivityScreen = lazyRouteComponent(() => import('./screens/activity.tsx'), 'ActivityScreen')
 const SettingsScreen = lazyRouteComponent(() => import('./screens/settings.tsx'), 'SettingsScreen')
@@ -91,6 +93,18 @@ const type = createRoute({
     ...(typeof language === 'string' ? { language } : {}),
   }),
 })
+// What bringing files in would do. The server keeps them for an hour, so the address can be opened again.
+const bring = createRoute({
+  getParentRoute: () => inside,
+  path: '/bring/$id',
+  component: BringScreen,
+  // The key of the type whose list they came to, or where they were chosen without one, and what they are called.
+  validateSearch: ({ type, name, from }: Record<string, unknown>): { type?: string; name?: string; from?: From } => ({
+    ...(typeof type === 'string' ? { type } : {}),
+    ...(froms.includes(from as From) ? { from: from as From } : {}),
+    ...(name === undefined ? {} : { name: String(name) }),
+  }),
+})
 const search = createRoute({
   getParentRoute: () => inside,
   path: '/search',
@@ -152,6 +166,7 @@ const always = [
     editType,
     type,
     trash,
+    bring,
     search,
     entry,
     history,

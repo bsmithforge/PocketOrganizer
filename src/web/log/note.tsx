@@ -1,4 +1,5 @@
-// Keep the first line editable while the formatting tools load. A composition stays in its original box.
+// Keep the first line editable while the formatting tools load. A composition stays in its original box, and so does a
+// space just typed, which the editor would leave out as the end of a text, until the next letter.
 
 import { type ComponentProps, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,6 +13,7 @@ export function Note({ onStart, ...props }: ComponentProps<typeof Editor> & { on
   const [Write, setWrite] = useState<typeof Editor>()
   const [failed, setFailed] = useState(false)
   const [composing, setComposing] = useState(false)
+  const [isReady, setReady] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const loading = useRef(false)
   const focused = useRef(false)
@@ -33,7 +35,9 @@ export function Note({ onStart, ...props }: ComponentProps<typeof Editor> & { on
     setFiles(all => [...all, ...given])
     props.onBusy?.(true)
   }
-  if (Write && !composing)
+  // Once the editor is there it stays, whatever its text ends with.
+  if (Write && !isReady && !composing && (files.length || !/\s$/.test(props.value))) setReady(true)
+  if (Write && isReady)
     return <Write {...props} attributes={{ ...props.attributes, autoFocus: focused.current }} initialFiles={files} />
 
   return (

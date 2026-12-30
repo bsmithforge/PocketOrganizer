@@ -19,6 +19,13 @@ export interface Channel {
 
 export const mostChannels = 50
 
+/** What the ID of a channel that files bring in starts with until it is here, before its name. */
+export const newChannel = 'new:'
+
+/** What a channel is called, also one that files bring in. */
+export const channelNamed = (channels: Channel[], id: string) =>
+  channels.find(each => each.id === id)?.name ?? (id.startsWith(newChannel) ? id.slice(newChannel.length) : '')
+
 /** One of the usual channels of a type. */
 export interface TypeChannel {
   id: string
@@ -112,6 +119,8 @@ export interface Send {
   marker: number
   added: { at: string; by: { id: string; name: string } }
   changed: { at: string; by: { id: string; name: string } }
+  /** Who sent it, as a file brought in from elsewhere names them. Whoever brought it in added it. */
+  writer?: string
 }
 
 /** What a cell would send now, for posting it by hand: the title first, then each text. */

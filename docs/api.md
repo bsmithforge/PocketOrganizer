@@ -439,7 +439,7 @@ Adds an entry. Sending the same "once" again doesn't add another.
   - `key`: text of up to 60 characters, optional. Its short name. Made from the title if left out.
   - `values`: an object with anything under each name, optional. Values by the key of their field. A link keeps what it points at that you can't see, and a text gets back the links you weren't shown, around their words.
   - `extra`: a list of [ExtraFieldInput](#extrafieldinput), optional. Fields that only this one has.
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [Entry](#entry) (201)
 
 #### `GET /entries/{id}`
@@ -484,7 +484,7 @@ Adds a copy of an entry, in every language, with its links and files. Its log, h
 
 - **For:** Those who may change entries of that type.
 - **Takes:** an object
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [Entry](#entry) (201)
 
 #### `PUT /entries/{id}/place`
@@ -644,7 +644,7 @@ Adds a note, or a value to a running field. Sending the same "once" again doesn'
   - `text`: text of up to 10,000 characters, optional. A note as Markdown, or a remark beside a value. It gets back the links you weren't shown, around their words.
   - `translations`: an object with an object under each name, optional. By the code of a language, such as fr. Languages that are left out stay as they were.
   - `links`: a list of text, optional. The IDs of entries that a note links to. It keeps those that you can't see.
-  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing.
+  - `once`: a UUID, optional. Made up by you. Sending the same one again adds nothing, and one sent with something else is refused.
 - **Gives:** [LogItem](#logitem) (201)
 
 #### `PATCH /entries/{id}/log/{item}`
@@ -744,6 +744,84 @@ What one cell would send now, to post it by hand: the channel's own text, or the
 
 - **For:** Anyone who is signed in, about what they can see.
 - **Gives:** [Post](#post) (200)
+
+### At /export
+
+#### `GET /export`
+
+A list as you see it, or everything you can see, as a zip of Markdown files: the place’s settings, each type, each entry in every language you can read, and the files they use. A copy of each is kept for a while, so that changes made here since are known when it comes back.
+
+- **For:** Anyone who is signed in, about what they can see.
+- **After the question mark:**
+  - `type`: text, optional. The ID of a type, for one list of it. Without it, everything you can see.
+  - `language`: text of up to 40 characters, optional. The code of a language, such as "fr". The one the type is first written in if left out.
+  - `text`: text of up to 200 characters, optional. Words to look for.
+  - `shape`: text of up to 8,000 characters, optional. A Shape, as JSON.
+- **Gives:** a zip (200)
+
+### At /imports
+
+#### `POST /imports`
+
+Sends a zip to bring in, if you may change entries of any type, or change types, and gives what bringing it in would do. With "into", what it holds comes into that type, which you have to be able to change. Nothing is saved. It is kept for an hour, only for you.
+
+- **For:** Those who may change entries of any type, or change types.
+- **After the question mark:**
+  - `into`: text of up to 100 characters, optional. The ID of the type a folder or files were dropped on, which they come into.
+- **Takes:** a zip of up to MAX_IMPORT_MB
+- **Gives:** [ImportPreview](#importpreview) (201)
+
+#### `GET /imports/{id}/cards`
+
+The cards of the last preview of a zip you sent, 50 at a time, with each entry here as it is now.
+
+- **For:** Those who may change entries of any type, or change types.
+- **After the question mark:**
+  - `after`: a whole number from 0 to 1000000, optional, usually `0`. From "next" of the page before.
+- **Gives:** [ImportCards](#importcards) (200)
+
+#### `POST /imports/{id}/choices`
+
+What bringing in a zip you sent would do, worked out again, with the choices made so far checked. Nothing is saved.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Takes:** an object
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of the file it is in and then its part: keep what the file says, or what is here. The path is the "file" of the change, or else the "path" of the card.
+  - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
+  - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+  - `past`: an object with an object with one of `"sent"`, `"not_planned"`, `"not_going"` under each name under each name, optional. For each type that asks, by its key and then the ID of a channel: where its new entries were sent before. Not planned by default.
+- **Gives:** [ImportPreview](#importpreview) (200)
+
+#### `POST /imports/{id}`
+
+Brings in a zip you sent, as you chose, all of it or none of it, the same way as changes made here. For 10 minutes, you can take it all back.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Takes:** an object
+  - `marker`: text of up to 100 characters. From the preview. Refused if anything changed since.
+  - `keep`: an object with an object with one of `"file"`, `"here"` under each name under each name, optional. For each clash, by the path of the file it is in and then its part: keep what the file says, or what is here. The path is the "file" of the change, or else the "path" of the card.
+  - `unknown`: an object with an object with one of `"type"`, `"keep"`, `"leave"` under each name under each name, optional. For each name a type doesn't have, by the type's key in the zip and then the name: add it to the type, keep it on each entry, or leave it out.
+  - `trash`: a list of text of up to 2,000 characters, optional. The paths of missing entries to put in the trash.
+  - `shape`: an object with an object under each name, optional. For a folder brought as it is, by its type's key: changes to the type suggested for it.
+  - `languages`: true or false, optional. Whether to add the languages a folder's files are in that the place doesn't have. Otherwise they stay out.
+  - `past`: an object with an object with one of `"sent"`, `"not_planned"`, `"not_going"` under each name under each name, optional. For each type that asks, by its key and then the ID of a channel: where its new entries were sent before. Not planned by default.
+- **Gives:** [ImportDone](#importdone) (200)
+
+#### `DELETE /imports/{id}`
+
+Lets go of a zip you sent, without bringing it in.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Gives:** nothing (204)
+
+#### `POST /imports/{id}/undo`
+
+Takes back a zip you brought in, all of it, if nothing it touched changed since. Only for 10 minutes.
+
+- **For:** Those who may change entries of any type, or change types.
+- **Gives:** nothing (204)
 
 ### At /views
 
@@ -1310,7 +1388,7 @@ Who did what, the newest first. Only about what you can see.
 
 ### ErrorCode
 
-It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
+It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `"too_many_options"`, `"file_empty"`, `"file_unsafe"`, `"file_disguised"`, `"zip_damaged"`, `"zip_unsafe"`, `"zip_unreadable"`, `"unknown_name"`, `"wrong_code"`, `"wrong_password"`, `"before_start"`, `"not_signed_in"`, `"wrong_sign_in"`, `"not_allowed"`, `"not_same_site"`, `"unseen"`, `"more_than_you_have"`, `"not_found"`, `"already_set_up"`, `"already_exists"`, `"already_member"`, `"already_invited"`, `"changed"`, `"not_empty"`, `"not_hidden"`, `"file_in_use"`, `"is_running"`, `"in_trash"`, `"not_in_trash"`, `"link_ended"`, `"too_large"`, `"too_many_tries"`, `"unexpected"`, `"not_ready"`.
 
 ### ExtraField
 
@@ -1422,6 +1500,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: anything, optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"extra"`.
   - `name`: text.
@@ -1443,6 +1522,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `translations`: [Translations](#translations), optional.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"log"`.
   - `part`: text. Stands for this change when choosing which side of a clash to keep.
@@ -1451,6 +1531,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: [FileItem](#fileitem), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"release"`.
   - `channel`: text.
@@ -1460,6 +1541,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
   - `becomes`: [FileCell](#filecell), optional. What the file makes it. Missing for something the file takes away.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 - Or:
   - `about`: `"sent"`.
   - `channel`: text.
@@ -1475,6 +1557,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
     - `note`: text.
   - `clash`: true or false, optional. Changed here too since the file was given out. Nothing is saved until someone chooses.
   - `language`: text, optional. In a file with every language, the code of the language it changes, when it doesn't change every one.
+  - `file`: text, optional. In an import, for an entry with more than one file: the path of the file it is in, which choices go by.
 
 ### FileDetails
 
@@ -1533,6 +1616,7 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 - `line`: a whole number.
 - `kind`: [Kind](#kind). Guessed from the value.
 - `value`: anything. Depends on the kind of field.
+- `file`: text, optional. In an import, for an entry with more than one file: the path of the first file that has it.
 
 ### Found
 
@@ -1569,6 +1653,133 @@ It is one of `"invalid_json"`, `"invalid_value"`, `"required"`, `"too_short"`, `
 
 - `widgets`: a list of [Widget](#widget) or null. Null until you arrange your own.
 
+### ImportCard
+
+- `path`: text. The path of its file in the zip, which stands for it in choices.
+- `is`: one of `"added"`, `"changed"`, `"same"`, `"missing"`, `"unreadable"`.
+- `type`: text. The key in the zip of the type it is in.
+- `entry`: text, optional. The entry here, for one that is changed, the same or missing. One you can't see any more is a card that can't be read, since it changed.
+- `title`: text. For one that is here, its name as it is now.
+- `values`: an object with anything under each name, optional. Its values that lists show, for one that is added.
+- `card`: an object, optional. For one that is here, its card as it is now, with only summary fields and the first picture.
+  - `values`: an object with anything under each name. Values by the key of their field. Empty ones are left out, and so are links to what you can't see. In a text, such a link is only its words.
+  - `linked`: a list of [Linked](#linked). Everything its links point at.
+  - `files`: a list of [File](#file). The files in its fields.
+  - `extra`: a list of [ExtraField](#extrafield). Fields that only this one has.
+- `changes`: a list of [FileChange](#filechange), optional. What it changes. Those with clash wait for a choice.
+- `linked`: a list of [Linked](#linked), optional. Every entry that its changes and values link to, as far as you may see them. For one that comes in with it, the type can be its key in the zip.
+- `unknown`: a list of [FileUnknown](#fileunknown), optional. Names its files have that its type doesn't.
+- `mistakes`: a list of [Problem](#problem), optional. Why it can't be read. It stays out, and the rest come in.
+- `notices`: a list of text, optional.
+- `also`: a list of text, optional. For a type with a file for each language, the other files of it.
+
+### ImportCards
+
+- `cards`: a list of [ImportCard](#importcard).
+- `next`: text or null. Gives the cards after these, as "after".
+
+### ImportDone
+
+- `added`: a whole number.
+- `changed`: a whole number.
+- `trashed`: a whole number.
+- `types`: a whole number. The types it made.
+- `notices`: a list of text.
+- `undo`: text, optional. Takes it all back for 10 minutes, if nothing changed since.
+
+### ImportPreview
+
+- `id`: text. What to ask for it by, for an hour, only for whoever sent it.
+- `marker`: text. Send it back to bring it in. Refused if anything changed in between.
+- `place`: an object.
+  - `timeZone`: text, optional. The time zone it takes, for a place with nothing in it yet.
+  - `languages`: a list of text. The languages it adds.
+  - `lacking`: a list of text. The languages of the files that the place lacks and that may be added or left out, whether or not they are being added.
+  - `channels`: a list of text. The channels it adds.
+  - `refused`: a list of [Problem](#problem), optional. What of these you may not do.
+- `types`: a list of [ImportType](#importtype).
+- `counts`: an object.
+  - `added`: a whole number.
+  - `changed`: a whole number.
+  - `clashes`: a whole number.
+  - `same`: a whole number.
+  - `missing`: a whole number.
+  - `unreadable`: a whole number.
+- `cards`: a list of [ImportCard](#importcard).
+- `next`: text or null. Gives the cards after these, as "after".
+- `files`: a whole number. How many files that entries use come with it.
+- `brings`: a list of text. The path of each of those files that is not here yet.
+- `stays`: a list of text. What is neither an entry nor the place’s, which stays where it is.
+- `notices`: a list of text.
+
+### ImportSuggested
+
+- `fields`: a list of objects.
+  - `key`: text. What choices name it by.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `from`: an object. Where each value comes from: a name at the top, the first heading, the file name, the day the name starts with, the folder, or the text.
+    - Either:
+      - `top`: text.
+    - Or:
+      - `heading`: `true`.
+    - Or:
+      - `file`: `true`.
+    - Or:
+      - `day`: `true`.
+    - Or:
+      - `folder`: `true`.
+    - Or:
+      - `text`: `true`.
+  - `perLanguage`: true or false.
+  - `options`: a list of text, optional.
+  - `files`: a whole number. How many files have it.
+  - `title`: `true`, optional. It names each entry, so it is always text and stays.
+  - `left`: `true`, optional. It was left out, and can be brought back.
+- `folders`: a list of text. The folders inside it, each of which can be left out.
+- `title`: one of `"top"`, `"heading"`, `"file"`. Where the name of each entry comes from first.
+- `languages`: an object, optional. The languages of its files, the first first, and whether a folder or the end of a name says each.
+  - `by`: one of `"folder"`, `"name"`.
+  - `codes`: a list of text.
+- `stays`: a list of text. Names at the top that hold names of their own, which stay in the files as they are.
+- `private`: true or false. Whether it looks like it holds personal details, so it is private at first.
+
+### ImportType
+
+- `key`: text. Its key in the zip, which stands for it in choices.
+- `name`: text.
+- `plural`: text.
+- `id`: text, optional. The type here. Missing for one that would be made.
+- `icon`: text, optional. How one that would be made looks.
+- `color`: text, optional.
+- `fields`: a list of objects, optional. The fields of one that would be made, as far as its cards need them.
+  - `key`: text. Its name in files and here.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `title`: true or false. The one field that names an entry.
+  - `inList`: true or false. A starting column in lists.
+  - `options`: a list of objects, optional.
+    - `id`: text.
+    - `name`: text.
+    - `hidden`: true or false.
+  - `unit`: text, optional.
+- `dates`: a list of objects, optional. Which of those are on the calendar, by their keys.
+  - `field`: text.
+  - `end`: text, optional.
+  - `place`: text, optional.
+  - `yearly`: true or false.
+- `language`: text, optional. The code of the language it would be written in first.
+- `refused`: a list of [Problem](#problem), optional. Why its entries can't come in.
+- `unknown`: a list of objects. Names its entries have that it doesn't, with how many have each.
+  - `name`: text.
+  - `kind`: [Kind](#kind).
+  - `count`: a whole number.
+- `canAdd`: true or false. Whether those names can be added to it as fields.
+- `suggested`: [ImportSuggested](#importsuggested), optional. For a type suggested from a folder brought as it is: where each field comes from.
+- `past`: a list of objects, optional. For a folder brought into a type that sends, to someone who may send: its channels, to say where its new entries were sent before.
+  - `id`: text.
+  - `name`: text.
+
 ### Invitation
 
 - `id`: text.
@@ -1591,6 +1802,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 
 - `at`: text. A moment, or only a day such as 2026-12-15.
 - `by`: [Person](#person).
+- `writer`: text, optional. Who wrote it, as a file brought in from elsewhere names them.
 - `count`: a whole number. How many there are altogether.
 
 ### LinkBack
@@ -1662,6 +1874,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `translations`: [Translations](#translations), optional.
 - `links`: a list of text. What a note links to, without what you can't see.
 - `added`: [Trace](#trace).
+- `writer`: text, optional. Who wrote it, as a file brought in from elsewhere names them.
 - `earlier`: a list of objects.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `value`: anything, optional. Depends on the kind of field.
@@ -1785,6 +1998,7 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
 - `marker`: a whole number. Goes up with each change. Send it back when changing this.
 - `added`: [Trace](#trace).
 - `changed`: [Trace](#trace).
+- `writer`: text, optional. Who sent it, as a file brought in from elsewhere names them.
 
 ### SentOutcome
 
@@ -1894,12 +2108,21 @@ It is one of `"text"`, `"long_text"`, `"rich_text"`, `"number"`, `"toggle"`, `"d
   - `was`: text or null.
   - `now`: text or null.
 - Or:
-  - `kind`: one of `"plan"`, `"send"`.
+  - `kind`: `"plan"`.
   - `id`: text.
   - `at`: text. A moment, or only a day such as 2026-12-15.
   - `by`: [Person](#person).
   - `channel`: text. The name of the channel.
   - `language`: text.
+- Or:
+  - `kind`: `"send"`.
+  - `id`: text.
+  - `at`: text. When it went out.
+  - `by`: [Person](#person).
+  - `channel`: text. The name of the channel.
+  - `language`: text.
+  - `recorded`: text. When "by" wrote it down, which can be long after it went out.
+  - `writer`: text, optional. Who sent it, as a file brought in from elsewhere names them.
 
 ### Test
 

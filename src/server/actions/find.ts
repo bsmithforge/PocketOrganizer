@@ -169,7 +169,7 @@ export async function checkShape(db: Database, person: Person, type: StoredType,
       const name = (field ?? extra)!.name
       return {
         part: { ref: `log:${field?.id ?? of}`, kind: 'last', name },
-        column: { kind: 'last', place, key, order: [] },
+        column: { kind: 'last', place, key, order: [], ...((field ?? extra)!.kind === 'link' ? { links: true } : {}) },
       }
     }
     const extra = extras.find(each => each.ref === ref)

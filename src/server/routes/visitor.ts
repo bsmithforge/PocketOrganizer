@@ -40,10 +40,20 @@ export const sameSite =
     if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
       const from = c.req.header('sec-fetch-site')
       const origin = c.req.header('origin')
-      const own = from
-        ? from === 'same-origin' || from === 'none'
-        : !origin || origin === address || URL.parse(origin)?.host === c.req.header('host')
+      const own = from ? isOwn(from) : !origin || origin === address || URL.parse(origin)?.host === c.req.header('host')
       if (!own) throw new Refused({ code: 'not_same_site', message: 'Another website asked for this change.' })
     }
     await next()
   }
+
+const isOwn = (from: string) => from === 'same-origin' || from === 'none'
+
+/**
+ * Refuses a download that another website started, since giving one out keeps a copy of it. Typing the address,
+ * a bookmark and the app's own pages are fine, and so are other programs, which don't say where they come from.
+ */
+export const notFromElsewhere: MiddlewareHandler = async (c, next) => {
+  const from = c.req.header('sec-fetch-site')
+  if (from && !isOwn(from)) throw new Refused({ code: 'not_same_site', message: 'Another website asked for this.' })
+  await next()
+}

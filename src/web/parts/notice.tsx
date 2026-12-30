@@ -34,6 +34,9 @@ const set = (next: Shown | undefined) => {
 
 export const notify = (notice: Notice) => set({ ...notice, id: ++count })
 
+/** Takes away whatever notice there is, where it would lie over the buttons of a page. */
+export const clearNotice = () => set(undefined)
+
 /** Takes away the notice with this key, such as when a card is moved back where it was. */
 export const dismiss = (key: string) => {
   if (shown?.key === key) set(undefined)
@@ -57,6 +60,7 @@ const pressed = () => {
 const pointed = () => {
   byKeys = false
 }
+export const hasKeys = () => byKeys
 
 export function Notices() {
   const notice = useSyncExternalStore(listen, () => shown)
@@ -94,7 +98,7 @@ const isWriting = (element: Element | null) =>
   (element.isContentEditable ||
     element.matches('input:not([type=checkbox],[type=radio],[type=button]), textarea, select'))
 
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
+export const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 
 function Message({ notice, close }: { notice: Notice; close: () => void }) {
   const { t } = useTranslation()

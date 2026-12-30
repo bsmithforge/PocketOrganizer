@@ -57,6 +57,57 @@ describe('editing one block', () => {
   })
 })
 
+describe('a changed block', () => {
+  const textIn = (node: JSONContent): JSONContent | undefined =>
+    node.type === 'text' ? node : node.content?.map(textIn).find(Boolean)
+  /** The text saved after changing its first block. */
+  const changed = (text: string, change: (block: JSONContent) => void) => {
+    const edited = copy(openText(text).doc)
+    change(edited.content![0]!)
+    return saveText(text, edited)
+  }
+  const typed = (block: JSONContent, words: string) => {
+    const found = (function find(node: JSONContent): JSONContent | undefined {
+      return node.type === 'text' && node.text?.includes(words) ? node : node.content?.map(find).find(Boolean)
+    })(block)!
+    found.text = found.text!.replace(words, `${words}Q`)
+  }
+
+  test('keeps the words, lines and marks around the change as they were written', () => {
+    const text = 'One line\nand _another_ [line][a]\nand https://example.com, \\[here].\n\n[a]: https://example.com/a'
+    expect(changed(text, block => typed(block, 'another'))).toBe(text.replace('another', 'anotherQ'))
+  })
+
+  test('keeps the rows of a table with their spaces, so its columns may no longer line up', () => {
+    const text = '| Name | Size  |\n| ---- | ----- |\n| Ox   | big   |\n| Cat  | small |'
+    expect(changed(text, block => typed(block, 'Ox'))).toBe(text.replace('Ox', 'OxQ'))
+    expect(changed(text, block => typed(block, 'small'))).toBe(text.replace('small', 'smallQ'))
+  })
+
+  test('keeps the items of a list, and a new item is written as the others are', () => {
+    const text = '* one\n* two\n\n  more of two'
+    expect(changed(text, block => typed(block, 'two'))).toBe('* one\n* twoQ\n\n  more of two')
+    const add = (block: JSONContent) => block.content!.push(copy(block.content![0]!))
+    expect(changed('* one\n* two', add)).toBe('* one\n* two\n* one')
+    expect(changed('1. one\n2. two', add)).toBe('1. one\n2. two\n3. one')
+    expect(changed('1. one\n1. two', add)).toBe('1. one\n1. two\n1. one')
+  })
+
+  test('keeps a heading underlined, as long as it was', () => {
+    expect(changed('Title\n=====', block => typed(block, 'Title'))).toBe('TitleQ\n======')
+    expect(changed('Part\n---', block => typed(block, 'Part'))).toBe('PartQ\n----')
+  })
+
+  test('is written as the editor writes it when what was kept would read differently', () => {
+    const text = 'One _two_ three.'
+    const bold = changed(text, block => {
+      block.content = [{ type: 'text', text: 'One two three.', marks: [{ type: 'bold' }] }]
+    })
+    expect(bold).toBe('**One two three.**')
+    expect(textIn(openText(bold).doc)?.marks).toEqual([{ type: 'bold' }])
+  })
+})
+
 describe('what gets locked', () => {
   const locks = (markdown: string) => openText(markdown).blocks.map(block => block.locked)
 

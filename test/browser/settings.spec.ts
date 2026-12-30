@@ -144,6 +144,19 @@ test('someone without the permission has no way in', async ({ page, browser }) =
   await sam.goto('/settings')
   await expect(sam.getByText("You don't have permission to change the settings.")).toBeVisible()
   await expect(sam.getByRole('button', { name: 'Save' })).toHaveCount(0)
+  // What they can see is theirs to take out all the same, where they have a page of their own.
+  await expect(sam.getByRole('button', { name: 'Download everything' })).toHaveCount(0)
+  await sam.getByRole('link', { name: /Pat$/ }).click()
+  await expect(sam.getByRole('heading', { name: 'Everything as files' })).toBeVisible()
+  const [file] = await Promise.all([
+    sam.waitForEvent('download'),
+    sam.getByRole('button', { name: 'Download everything' }).click(),
+  ])
+  expect(file.suggestedFilename()).toMatch(/\.zip$/)
+  // Someone with Settings has it there alone.
+  await page.goto('/account')
+  await expect(page.getByRole('button', { name: 'Change password' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Everything as files' })).toHaveCount(0)
   expect((await sam.request.get('/api/v1/brand')).status()).toBe(403)
   const { marker } = await brand(page)
   expect((await sam.request.patch('/api/v1/brand', { data: { marker, name: 'Mine' } })).status()).toBe(403)

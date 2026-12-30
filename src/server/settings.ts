@@ -17,6 +17,8 @@ export interface Settings {
   proxies: number
   /** The most that one file can have, in megabytes. */
   mostUpload: number
+  /** The most that files, a folder or a zip brought in at once can have, in megabytes. */
+  mostImport: number
 }
 
 export function readSettings(env: NodeJS.ProcessEnv): Settings {
@@ -60,6 +62,14 @@ export function readSettings(env: NodeJS.ProcessEnv): Settings {
         '25',
         value => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 2000,
         'must be a number of megabytes from 1 to 2000, such as 100.',
+      ),
+    ),
+    mostImport: Number(
+      read(
+        'MAX_IMPORT_MB',
+        '500',
+        value => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 20000,
+        'must be a number of megabytes from 1 to 20000, such as 1000.',
       ),
     ),
   }

@@ -238,6 +238,13 @@ export function linkValue(ids: string[] = [], seen: Linked[]) {
   return shown.length ? [...new Set(shown)] : undefined
 }
 
+/**
+ * The answer to an earlier try may have been lost on its way, and then the same "once" gives what that try added.
+ * Sent with anything else, it is refused rather than given what someone else added.
+ */
+export const usedOnce = () =>
+  new Refused({ code: 'already_exists', field: 'once', message: 'Something else was added with this "once".' })
+
 const refuse = (problems: Problem[]) => {
   if (problems.length) throw new Refused(...(problems as [Problem]))
 }
@@ -249,9 +256,9 @@ export async function makeEntry(
 ): Promise<Entry> {
   return save(db, async db => {
     const type = await findType(db, person, id, 'edit')
-    // The answer to an earlier try may have been lost on its way.
-    const earlier = once && (await findOnce(db, person.brand.id, once, person.id))
-    if (earlier) return oneEntry({ db }, person, earlier)
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && earlier.by !== person.id) throw usedOnce()
+    if (earlier) return oneEntry({ db }, person, earlier.id)
 
     const sent = new Set(Object.keys(input.values))
     const starts = type.fields
@@ -288,8 +295,9 @@ export async function duplicate(
   return save(db, async db => {
     const { entry, type } = await openEntry(db, person, id, 'edit')
     if (entry.trashed) throw inTrash()
-    const earlier = once && (await findOnce(db, person.brand.id, once, person.id))
-    if (earlier) return oneEntry({ db }, person, earlier)
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && earlier.by !== person.id) throw usedOnce()
+    if (earlier) return oneEntry({ db }, person, earlier.id)
     const key = await chooseKey(db, type, undefined, entry.title, undefined, [])
     const made = await copyEntry(db, person.brand.id, id, { key, by: person.id, once })
     // Its running fields start from what they say now, as those of a new entry do.
@@ -330,6 +338,20 @@ const isOver = (person: Person, by: string, at: string) =>
 
 /** Whether someone starts to change an entry, instead of going on with it. */
 export const startsSession = ({ changed }: StoredEntry, person: Person) => isOver(person, changed.by.id, changed.at)
+
+/**
+ * What one file, or one import, changed so far. All of it is one version of each entry, apart from what its writer wrote
+ * just before, so that whatever a file replaces is kept.
+ */
+export type ByFile = Set<string>
+
+/** Whether this is the first that a file changes there. */
+export function isFirstOf(file: ByFile | undefined, ...at: string[]) {
+  const key = at.join(' ')
+  if (!file || file.has(key)) return false
+  file.add(key)
+  return true
+}
 
 export interface ChangeInput extends EntryInput {
   marker: string
@@ -375,9 +397,11 @@ export async function changeOne(
   { marker, asides = [], language, add = {}, remove = {}, ...input }: ChangeInput,
   {
     adding = false,
+    file,
     back,
   }: {
     adding?: boolean
+    file?: ByFile | undefined
     /**
      * Only for Undo, which puts back what was there exactly: the links each field had, by its ID, counted as there
      * before, so that those this person can't see come back too. Never from a request.
@@ -390,7 +414,9 @@ export async function changeOne(
   const lists = listsIn(type, entry, input.values, { add, remove })
   const values = { ...input.values, ...lists.values }
   const before = back ? { ...entry, links: { ...entry.links, ...back } } : entry
-  const { change, problems } = await checkValues(db, person, type, { ...input, values }, before, at, back !== undefined)
+  const { change, problems } = await checkValues(db, person, type, { ...input, values }, before, at, {
+    exact: back !== undefined,
+  })
   problems.unshift(...lists.problems)
   const newSession = startsSession(entry, person)
   const follows = entry.keyFollows && !newSession && input.key === undefined
@@ -402,11 +428,11 @@ export async function changeOne(
   refuse(problems)
 
   const keyFollows = isFirst ? follows : entry.keyFollows && input.key === undefined
-  const isChanged = await saveChange(db, person, type, entry, { ...change, key, keyFollows }, { at, adding })
+  const isChanged = await saveChange(db, person, type, entry, { ...change, key, keyFollows }, { at, adding, file })
   await putAside(db, person, type, entry, asides, at)
-  // Writing is saved every few seconds, so it is only recorded once for each session.
+  // Writing is saved every few seconds, so it is only recorded once for each session, and once for each file.
   const about = { brand: person.brand.id, user: person.id, subject: id, details: { type: type.id } }
-  if (isChanged && newSession) await record(db, { action: 'entry_changed', ...about })
+  if (isChanged && (isFirstOf(file, id) || newSession)) await record(db, { action: 'entry_changed', ...about })
   return type.id
 }
 
@@ -464,12 +490,15 @@ export async function saveChange(
     at = inMain,
     from,
     adding = false,
+    file,
   }: {
     at?: InLanguage
     /** The end of the version that this brings back. */
     from?: string
     /** It is part of adding the entry, so it is kept with that, even when it moves a stage. */
     adding?: boolean
+    /** The file or import that it is part of, which has a version of its own. */
+    file?: ByFile | undefined
   } = {},
 ): Promise<boolean> {
   const isRenamed = writing.key !== entry.key
@@ -517,7 +546,11 @@ export async function saveChange(
       return writing[side][id] !== before[side][id]
     })
     const goesOn =
-      last && (adding || (last.kind !== 'restored' && !from && !moved && !isOver(person, last.made_by, last.ended_at)))
+      last &&
+      (adding ||
+        (file
+          ? !isFirstOf(file, entry.id, language)
+          : last.kind !== 'restored' && !from && !moved && !isOver(person, last.made_by, last.ended_at)))
     if (goesOn) await goOnWith(db, last.id)
     else
       await addRevision(db, person.brand.id, {

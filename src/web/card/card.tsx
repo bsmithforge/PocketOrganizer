@@ -24,6 +24,8 @@ export interface Shown {
   next?: string | undefined
   /** The language the entry opens in. */
   language?: string | undefined
+  /** It isn't here yet, such as one that bringing files in would add, so it leads nowhere. */
+  unlinked?: boolean | undefined
 }
 
 const sizes = {
@@ -70,6 +72,7 @@ function Title({
   title,
   titleIn,
   language,
+  unlinked,
   describedBy,
   className,
 }: Shown & { describedBy?: string | undefined; className: string }) {
@@ -77,6 +80,12 @@ function Title({
   // The whole card leads there. Only the samples in /parts have no entry to preview. A long name takes two lines
   // before it is cut short.
   const look = `line-clamp-2 break-words outline-none after:absolute after:inset-0 focus-visible:underline ${className}`
+  if (unlinked)
+    return (
+      <span data-slot="card-title" lang={titleIn} className={`line-clamp-2 break-words ${className}`}>
+        {title || t('entry.untitled')}
+      </span>
+    )
   if (type.id)
     return (
       <PeekLink

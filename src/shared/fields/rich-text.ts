@@ -1,4 +1,4 @@
-import type { Nodes, Paragraph, Root } from 'mdast'
+import type { Nodes, Paragraph } from 'mdast'
 import { toString as words } from 'mdast-util-to-string'
 import { parseMarkdown, writeMarkdown } from '../text/convert.ts'
 import type { Rules } from './rules.ts'
@@ -15,6 +15,44 @@ function plainWords(node: Nodes): string {
   if (node.type === 'paragraph')
     return node.children.map(each => (each.type === 'break' ? '\n' : words(each).replace(/\n/g, ' '))).join('')
   return 'children' in node || 'value' in node ? words(node) : ''
+}
+
+// Reading Markdown takes far longer the more marks stand together, and marks nobody would write could take hours.
+const most = { letters: 20_000, marks: 1500, inAll: 60_000 }
+const marksIn = (text: string) => text.match(/[^\p{L}\p{N}\s.,;:'"()/]|\n/gu)?.length ?? 0
+
+/**
+ * The words of a text. A long one is read a few blocks at a time, and what has more marks than anyone would write
+ * keeps them among its words. That is quick enough for every save.
+ */
+export function wordsOf(markdown: string) {
+  const read = (text: string) => {
+    try {
+      return plainWords(parseMarkdown(text))
+    } catch (error) {
+      // Quotes in quotes in quotes, thousands deep.
+      if (error instanceof RangeError) return text
+      throw error
+    }
+  }
+  if (markdown.length <= most.letters && marksIn(markdown) <= most.marks) return read(markdown)
+  const pieces: { text: string; marks: number }[] = []
+  for (const text of markdown.split(/(?<=\n)(?=\r?\n)/)) {
+    const marks = marksIn(text)
+    const last = pieces.at(-1)
+    if (last && last.text.length + text.length <= most.letters && last.marks + marks <= most.marks) {
+      last.text += text
+      last.marks += marks
+    } else pieces.push({ text, marks })
+  }
+  let left = most.inAll
+  return pieces
+    .map(({ text, marks }) => {
+      if (text.length > most.letters * 5 || marks > most.marks || marks > left) return text
+      left -= marks
+      return read(text)
+    })
+    .join('\n\n')
 }
 
 /** Writes plain text as Markdown that reads exactly the same, so that "1. one" doesn't become a list. */
@@ -47,6 +85,6 @@ const tidy = (markdown: string) =>
 export const richText: Rules<string> = {
   expected: 'Markdown with up to 1,000,000 characters',
   check: value => (typeof value === 'string' && value.length <= 1_000_000 ? tidy(value) : undefined),
-  toText: value => plainWords(parseMarkdown(value) as Root),
+  toText: wordsOf,
   fromText: fromPlain,
 }

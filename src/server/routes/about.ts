@@ -6,9 +6,10 @@ import type { z } from 'zod'
 
 /**
  * Who can use an address. "open" is everyone, "own" anyone who is signed in, about what they can see,
- * "edit" those who may change entries of that type, and "mine" only whoever made it. The others are permissions.
+ * "edit" those who may change entries of that type, "bring" those who may change entries of any type or change types,
+ * and "mine" only whoever made it. The others are permissions.
  */
-export const who = ['open', 'own', 'edit', 'mine', 'purge', 'types', 'people', 'settings', 'send'] as const
+export const who = ['open', 'own', 'edit', 'bring', 'mine', 'purge', 'types', 'people', 'settings', 'send'] as const
 export type Who = (typeof who)[number]
 
 export interface About {

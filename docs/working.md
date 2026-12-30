@@ -11,7 +11,7 @@ So nothing that matters stays only in a chat:
 | What | Where it goes |
 |---|---|
 | Where work under way stands: done, next, undecided | The description of its draft pull request, under "Where it stands" |
-| What was built, what it measured, and what was left for later | Its step in the phase's plan |
+| What was built, what it measured, and what was left for later | Its step in the phase's plan, or a page of its own that the step links to once it is long, as [export and import](phase-3-export.md) has, so that the plan stays quick to read |
 | A decision, with its date | The "Decided" table of its phase, and section 20 of the spec if it changes what the app does |
 | A rule everyone has to follow | [AGENTS.md](../AGENTS.md) |
 | Something that tripped us and will again | "What trips people up", below |

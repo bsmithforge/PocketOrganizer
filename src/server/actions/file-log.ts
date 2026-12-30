@@ -5,7 +5,7 @@ import { Refused } from '../../shared/errors.ts'
 import { isDay, localTime } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { plain } from '../../shared/keys.ts'
-import { same } from '../../shared/same.ts'
+import { inShort, same } from '../../shared/same.ts'
 import { entriesIn } from '../../shared/text/links.ts'
 import type { Translations } from '../../shared/translations.ts'
 import type { Field, Kind } from '../../shared/types.ts'
@@ -52,6 +52,7 @@ export async function compareLog(
   const running = fieldsOf(type, withExtra).filter(each => each.running)
   const read: ReadItem[] = []
   for (const [i, item] of items.entries()) {
+    await sides.pause?.()
     const at = `log.${i}`
     if (item.is !== 'names') {
       wrong(item.line, 'Each item of the log has its own lines, such as "at", "by" and "text".', at)
@@ -101,6 +102,7 @@ export async function compareLog(
     const linkNode = named(item, 'links')
     const links: string[] = []
     for (const each of linkNode ? (itemsIn(linkNode) ?? [linkNode]) : []) {
+      if (context.left?.has(wordIn(each) ?? '')) continue
       const id = context.ids.get(wordIn(each) ?? '')
       if (!id) wrong(each.line, "The note links to something that isn't there.", `${at}.links`)
       else links.push(id)
@@ -147,12 +149,15 @@ export async function compareLog(
   const keyOf = (state: EntryState) => (each: ItemState) =>
     itemKey(each.at, each.by, each.field ? (fieldName(part, state.extra, each.field) ?? '') : undefined)
   const against = base ? base.state.log : now.log
+  // Looked up by what they say, since a log can have thousands of them on both sides.
   const keys = against.map(keyOf(base ? base.state : now))
+  const alike = Map.groupBy(keys.keys(), i => keys[i]!)
   const matched = new Map<ReadItem, number>()
   const taken = new Set<number>()
   for (const item of read) {
-    const i = keys.findIndex((key, n) => key === item.key && !taken.has(n))
-    if (i >= 0) {
+    await sides.pause?.()
+    const i = alike.get(item.key)?.shift()
+    if (i !== undefined) {
       matched.set(item, i)
       taken.add(i)
     }
@@ -173,13 +178,14 @@ export async function compareLog(
     id === undefined ? undefined : fieldsOf(type, withExtra).find(each => each.id === id)?.called
 
   const linksNowhere = (text: string) => {
-    const seen = new Set(context.ids.values())
-    if (entriesIn(text).some(id => !seen.has(id)) || /\]\(entry:[a-z0-9_-]+\//.test(text))
+    if (entriesIn(text).some(id => !context.ids.leadsTo(id)) || /\]\(entry:[a-z0-9_-]+\//.test(text))
       notices.add("A link in a note leads to something that isn't there, so it is only words.")
   }
   const addItem = (item: ReadItem, clash: boolean) => {
     const { state } = item
-    if (state.by && plain(state.by).trim() !== plain(person.name).trim())
+    // An entry brought in from a file keeps who wrote each note. In one that is here, a file can't speak for others.
+    const writer = state.by && plain(state.by).trim() !== plain(person.name).trim() ? state.by : undefined
+    if (writer && !sides.bringing)
       notices.add(
         `What the file adds to the log is added as yours, since you bring the file, also where it says ${state.by} wrote it.`,
       )
@@ -201,6 +207,7 @@ export async function compareLog(
             text: state.text,
             ...(state.field ? {} : { links: state.links }),
             ...(state.translations ? { translations: translationsOut(state.translations) } : {}),
+            ...(writer && sides.bringing ? { writer } : {}),
           },
         },
       ],
@@ -243,16 +250,18 @@ export async function compareLog(
   // one, whoever the file says wrote it. Each counts once.
   const used = new Set([...taken].map(i => against[i]!.id))
   for (const each of base?.state.log ?? []) used.add(each.id)
+  const others = Map.groupBy(
+    now.log.filter(each => !used.has(each.id)),
+    each => inShort(content(each)),
+  )
   const twins = new Set<string>()
   for (const item of read) {
+    await sides.pause?.()
     const i = matched.get(item)
     if (i === undefined) {
-      const twin = now.log.find(each => !used.has(each.id) && same(content(each), content(item.state)))
+      const twin = others.get(inShort(content(item.state)))?.shift()
       if (!twin) addItem(item, false)
-      else {
-        used.add(twin.id)
-        twins.add(twin.id)
-      }
+      else twins.add(twin.id)
       continue
     }
     const was = against[i]!
@@ -276,12 +285,15 @@ export async function compareLog(
   }
 
   // The log's own checks, before anything is saved, so that each mistake can name its line.
+  if (sides.notesLater) return
   const nowAt = new Date().toISOString()
   const fields = fieldsOf(type, withExtra)
+  const stored = new Map(sides.items.map(each => [each.id, each]))
   for (const { change, steps } of planned) {
+    await sides.pause?.()
     const [step] = steps
     if (!step || !('add' in step || 'correct' in step)) continue
-    const item = 'correct' in step ? sides.items.find(each => each.id === step.correct) : undefined
+    const item = 'correct' in step ? stored.get(step.correct) : undefined
     const input = 'add' in step ? step.add : step.input
     const field =
       'add' in step ? fields.find(each => each.called === step.add.field) : fields.find(each => each.id === item?.field)

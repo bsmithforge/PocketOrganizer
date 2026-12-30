@@ -10,7 +10,7 @@ import { findItems } from '../data/log.ts'
 import { readReleases } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
-import { changeOne, languageIn, markerOf, openEntry, storedValue } from './entries.ts'
+import { type ByFile, changeOne, languageIn, markerOf, openEntry, storedValue } from './entries.ts'
 import type { ExtraInput } from './entry-check.ts'
 import type { Step } from './file-compare.ts'
 import { nowOf, type Side } from './file-now.ts'
@@ -48,8 +48,18 @@ export async function takeSteps(
   type: StoredType,
   code: string,
   steps: Step[],
-  /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
-  exactly?: Record<string, string[]>,
+  {
+    exactly,
+    adding = false,
+    file,
+  }: {
+    /** For Undo: the links each field had, by its ID, which come back exactly. See changeOne. */
+    exactly?: Record<string, string[]> | undefined
+    /** The entry is being added from a file, so this is part of adding it, as for one made on the page. */
+    adding?: boolean
+    /** The file or import that changes it, whose changes are one version. */
+    file?: ByFile | undefined
+  } = {},
 ): Promise<Made> {
   const { db } = tools
   // Values first, since the log and where it goes may need what they add.
@@ -61,7 +71,7 @@ export async function takeSteps(
       person,
       id,
       { marker: markerOf(entry), values, extra, language: code },
-      exactly ? { back: exactly } : {},
+      { ...(exactly ? { back: exactly } : {}), adding, file },
     )
   }
   const translations = new Map<string, ExtraInput[]>()
@@ -70,16 +80,25 @@ export async function takeSteps(
       translations.set(step.translation, [...(translations.get(step.translation) ?? []), step.extra])
   for (const [language, inputs] of translations) {
     const entry = (await findEntry(db, person.brand.id, id, languageIn(person, type, language)))!
-    await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language })
+    await changeOne(db, person, id, { marker: markerOf(entry), values: {}, extra: inputs, language }, { file })
   }
-  const added = await changeLogAtOnce(tools, person, id, {
-    remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
-    restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
-    correct: steps.flatMap(each =>
-      'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
-    ),
-    add: steps.flatMap(each => ('add' in each ? [each.add] : [])),
-  })
+  // A file lists the log newest first, and the log puts what was added later first among those at the same moment.
+  const added = (
+    await changeLogAtOnce(
+      tools,
+      person,
+      id,
+      {
+        remove: steps.flatMap(each => ('remove' in each ? [each.remove] : [])),
+        restore: steps.flatMap(each => ('restore' in each ? [each.restore] : [])),
+        correct: steps.flatMap(each =>
+          'correct' in each ? [{ id: each.correct, marker: each.marker, input: each.input }] : [],
+        ),
+        add: steps.flatMap(each => ('add' in each ? [each.add] : [])).reverse(),
+      },
+      file,
+    )
+  ).reverse()
   // Where it goes is read again before each change, since each one moves the marker of its cell.
   const markersOf = async () => {
     const here = (await readReleases(db, id)).filter(each => each.language === keyOf(type, code))
@@ -93,9 +112,10 @@ export async function takeSteps(
       await changeRelease(tools, person, id, code, step.cell, { marker: cellMarker(step.cell), ...step.input })
   }
   const sent: string[] = []
-  for (const { sent: channel, at, link, note } of steps.flatMap(each => ('sent' in each ? [each] : []))) {
+  for (const { sent: channel, at, link, note, writer } of steps.flatMap(each => ('sent' in each ? [each] : []))) {
     const marker = (await markersOf())(channel)
-    sent.push((await markSent(tools, person, id, code, channel, { marker, at, link, note, anyway: true })).id)
+    const input = { marker, at, link, note, anyway: true, writer }
+    sent.push((await markSent(tools, person, id, code, channel, input)).id)
   }
   return { added, sent }
 }
@@ -105,10 +125,12 @@ export async function takeSteps(
  * come back as they were kept, with what this person can't see in them, which Undo keeps on the server alone.
  */
 export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[], made: Made) {
-  const { state, items } = now
+  const { state, own, items } = now
   const { entry } = opened
   const back: Step[] = []
   const exactly: Record<string, string[]> = {}
+  const said = new Map(state.log.map(each => [each.id, each]))
+  const stored = new Map(items.map(each => [each.id, each]))
   let added = 0
   let sent = 0
   for (const step of steps)
@@ -119,14 +141,14 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
       const was = isExact ? storedValue(field, entry) : state.values[field.id]
       back.push({ value: step.value, to: isEmpty(was) ? null : was })
     } else if ('translation' in step) {
-      const old = state.extra.find(each => each.id === step.extra.id)
+      const old = own.find(each => each.id === step.extra.id)
       if (old)
         back.push({
           translation: step.translation,
           extra: { id: old.id, value: old.translations?.[step.translation] ?? '' },
         })
     } else if ('extra' in step) {
-      const old = state.extra.find(each => each.id === step.extra.id)
+      const old = own.find(each => each.id === step.extra.id)
       if (!old) {
         back.push({ extra: { id: step.extra.id, remove: true } })
         continue
@@ -137,7 +159,8 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
       back.push({
         extra: {
           id: old.id,
-          name: old.name,
+          // A name that didn't change isn't checked against the others, since the type may have one like it by now.
+          ...(remove || step.extra.name !== undefined ? { name: old.name } : {}),
           kind: old.kind,
           unit: old.unit ?? '',
           running: old.running ?? false,
@@ -149,15 +172,15 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
           back.push({ translation: code, extra: { id: old.id, value } })
     } else if ('add' in step) back.push({ remove: made.added[added++]! })
     else if ('correct' in step) {
-      const there = state.log.find(each => each.id === step.correct)!
-      const stored = items.find(each => each.id === step.correct)!
+      const there = said.get(step.correct)!
+      const { at, day } = stored.get(step.correct)!
       const { input } = step
       const codes = new Set([...Object.keys(there.translations ?? {}), ...Object.keys(input.translations ?? {})])
       back.push({
         correct: step.correct,
         marker: 0,
         input: {
-          ...('at' in input ? { at: stored.day ?? stored.at } : {}),
+          ...('at' in input ? { at: day ?? at } : {}),
           ...('value' in input ? { value: there.value ?? null } : {}),
           ...('text' in input ? { text: there.text } : {}),
           ...('links' in input ? { links: there.links } : {}),
@@ -227,6 +250,17 @@ export function keepUndo(undos: Undos, undo: Omit<Undo, 'until'>) {
   return key
 }
 
+/** Takes the steps that take back each language of an entry, in their order, with each note as it is now. */
+export async function takeSidesBack(tools: Tools, person: Person, id: string, type: StoredType, sides: Undo['sides']) {
+  for (const { code, steps, exactly } of sides) {
+    const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
+    const items = corrected.length ? await findItems(tools.db, person.brand.id, id, corrected) : []
+    const markers = new Map(items.map(each => [each.id, each.marker]))
+    const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
+    await takeSteps(tools, person, id, type, code, ready, { exactly })
+  }
+}
+
 /** Takes back a file that this person saved, unless anything changed since. */
 export async function takeBack(tools: Tools, person: Person, id: string, key: string) {
   await save(tools.db, async db => {
@@ -253,12 +287,7 @@ export async function takeBack(tools: Tools, person: Person, id: string, key: st
         code: 'changed',
         message: 'This changed since the file was saved, so it can’t be undone. Earlier versions has what it was.',
       })
-    for (const { code, steps, exactly } of undo.sides) {
-      const corrected = steps.flatMap(each => ('correct' in each ? [each.correct] : []))
-      const markers = new Map((await findItems(db, person.brand.id, id, corrected)).map(each => [each.id, each.marker]))
-      const ready = steps.map(each => ('correct' in each ? { ...each, marker: markers.get(each.correct) ?? 0 } : each))
-      await takeSteps(done, person, id, type, code, ready, exactly)
-    }
+    await takeSidesBack(done, person, id, type, undo.sides)
   })
   tools.undos.delete(key)
 }

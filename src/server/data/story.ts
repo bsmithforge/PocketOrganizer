@@ -15,6 +15,7 @@ export const storySends = (
     .selectFrom('sends')
     .innerJoin('users', 'users.id', 'sends.added_by')
     .select(['sends.id', 'sends.at', 'sends.channel_id', 'sends.language', 'sends.added_by', 'users.name'])
+    .select(['sends.added_at', 'sends.writer'])
     .where('sends.brand_id', '=', brand)
     .where('sends.entry_id', '=', entry)
     .where(({ or, and, eb }) =>

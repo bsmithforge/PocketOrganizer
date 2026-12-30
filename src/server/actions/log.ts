@@ -14,7 +14,7 @@ import { levelFor, needs, notFound, type Person } from '../access.ts'
 import { type Action, type Activity, record, recordAll } from '../data/activity.ts'
 import { forgetCopies } from '../data/as-file.ts'
 import { save } from '../data/database.ts'
-import { changeEntry, forget, nameEntries, type StoredEntry, touchEntry } from '../data/entries.ts'
+import { changeEntry, findEntry, forget, nameEntries, type StoredEntry, touchEntry } from '../data/entries.ts'
 import { describeFiles } from '../data/files.ts'
 import {
   addItems,
@@ -36,8 +36,8 @@ import { namesOf } from '../data/parts.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
 import { reprint } from './copy.ts'
-import { linkValue, openEntry, seenTypes, startsSession } from './entries.ts'
-import { checkLinks, checkOne, isIn, linksInText, seenAmong } from './entry-check.ts'
+import { type ByFile, isFirstOf, linkValue, openEntry, seenTypes, startsSession, usedOnce } from './entries.ts'
+import { checkLinks, checkOne, isIn, linksInText, lookIn, seenAmong } from './entry-check.ts'
 import { checkFiles, filesInText, removeUnused } from './files.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 
@@ -145,12 +145,13 @@ export async function showItems(
         links: field ? [] : (to ?? []),
       }
     }
-    const { id, marker, added, removed, earlier } = item
+    const { id, marker, added, removed, earlier, writer } = item
     return {
       id,
       ...say(item),
       ...(field ? { field: field.called } : {}),
       added,
+      ...(writer ? { writer } : {}),
       earlier: earlier.map(each => ({
         ...say(each),
         corrected: { at: each.on, by: { id: each.by, name: names.get(each.by) ?? '' } },
@@ -189,6 +190,8 @@ export interface SayingInput {
   text?: string | undefined
   translations?: Translations | undefined
   links?: string[] | undefined
+  /** Only for a note that comes with an entry brought in from a file: who wrote it there. Never from a request. */
+  writer?: string | undefined
 }
 
 interface Opened {
@@ -198,14 +201,14 @@ interface Opened {
 }
 
 /** Opens an entry to change its log. Nobody else can change it until the save is done. */
-async function open(db: Db, person: Person, id: string): Promise<Opened> {
+async function open(db: Db, person: Person, id: string, file?: ByFile): Promise<Opened> {
   const { entry: before } = await openEntry(db, person, id, 'edit')
   const now = new Date().toISOString()
   await touchEntry(db, person.brand.id, id, person.id, now)
   // Read again, because someone else may have been faster.
   const { entry, type } = await openEntry(db, person, id, 'edit')
   if (entry.trashed) throw new Refused({ code: 'in_trash', message: 'This is in the trash. Restore it first.' })
-  if (startsSession(before, person)) await note(db, person, 'entry_changed', entry)
+  if (isFirstOf(file, id) || startsSession(before, person)) await note(db, person, 'entry_changed', entry)
   return { entry, type, now }
 }
 
@@ -235,9 +238,9 @@ export const addToLog = (
   { field: name, once, ...input }: SayingInput & { field?: string | undefined; once?: string | undefined },
 ) =>
   change(tools, person, id, async (db, { entry, type, now }) => {
-    // The answer to an earlier try may have been lost on its way.
-    const earlier = once && (await findOnce(db, person.brand.id, id, once))
-    if (earlier) return earlier
+    const earlier = once && (await findOnce(db, person.brand.id, once))
+    if (earlier && (earlier.entry !== id || earlier.by !== person.id)) throw usedOnce()
+    if (earlier) return earlier.id
     const field = name === undefined ? undefined : findField(type, entry, name)
     if (field && !field.running) throw new Refused({ code: 'invalid_value', field: 'field', message: oneValue(field) })
     if (field && !('value' in input))
@@ -303,10 +306,11 @@ export async function changeLogAtOnce(
   person: Person,
   id: string,
   { add, correct, remove, restore = [] }: LogChanges,
+  file?: ByFile,
 ): Promise<string[]> {
   if (!add.length && !correct.length && !remove.length && !restore.length) return []
   return save(db, async db => {
-    const { entry, type, now } = await open(db, person, id)
+    const { entry, type, now } = await open(db, person, id, file)
     const brand = person.brand.id
     const found = await findItems(db, brand, id, [...correct.map(each => each.id), ...remove, ...restore])
     const touched = new Map<string, Field>()
@@ -353,12 +357,14 @@ export async function changeLogAtOnce(
       if (field) touched.set(field.id, field)
       const start: Saying = { at: now, day: null, text: '', links: [], files: [] }
       const said = await check(db, person, { entry, field, now }, input, start)
-      items.push({ ...said, entry: id, field, by: person.id, on: now })
+      items.push({ ...said, entry: id, field, by: person.id, on: now, writer: input.writer })
     }
     const added = await addItems(db, brand, items)
     for (const made of added) tell('log_added', made)
 
-    for (const field of touched.values()) await showNewest(db, person, type, entry, field)
+    // Each one moves the entry's marker, so the next one starts from what it left.
+    let shown = entry
+    for (const field of touched.values()) shown = await showNewest(db, person, type, shown, field)
     await recordAll(db, told)
     return added
   })
@@ -393,6 +399,8 @@ export async function check(
   { entry, field, now }: { entry: StoredEntry; field: Field | undefined; now: string },
   input: SayingInput,
   before: Saying,
+  /** What it looks up, which many new entries brought in at once ask for together. */
+  look = lookIn(db, person),
 ): Promise<Saying> {
   const problems: Problem[] = []
   const wrong = (code: Problem['code'], at: string, message: string) => problems.push({ code, field: at, message })
@@ -403,7 +411,8 @@ export async function check(
   const tidy = (text: string) => (rules[kind].check(text, {} as Field, zone) as string | undefined) ?? ''
   // Links to what this person wasn't shown go back where their words still are.
   const texts = [before.text, ...Object.values(before.translations ?? {}).map(each => each.text ?? '')]
-  const isSeen = !field && texts.some(each => each.includes('entry:')) && (await seenAmong(db, person, before.links))
+  const isSeen =
+    !field && texts.some(each => each.includes('entry:')) && (await seenAmong(db, person, before.links, look))
   const back = (had: string | undefined, text: string, mayKeep?: (id: string) => boolean) =>
     isSeen && had ? withUnseen(had, text, isSeen, mayKeep) : text
   const text = input.text === undefined ? before.text : back(before.text, tidy(input.text))
@@ -427,8 +436,14 @@ export async function check(
       )
   }
   const toEntries = async (given: unknown, at: string, to: Pick<Field, 'name' | 'to' | 'many'>) => {
-    next.links = await checkLinks(db, person, to, given, { had: before.links, self: entry.id }, message =>
-      wrong('invalid_value', at, message),
+    next.links = await checkLinks(
+      db,
+      person,
+      to,
+      given,
+      { had: before.links, self: entry.id },
+      message => wrong('invalid_value', at, message),
+      look,
     )
     // Only what was sent counts, since what it links to that this person can't see stays without being sent.
     if (new Set([given ?? []].flat()).size > mostInLog.links)
@@ -442,7 +457,14 @@ export async function check(
     if (input.links) wrong('unknown_name', 'links', 'Only a note can link to other entries.')
     if ('value' in input && field.kind === 'link') await toEntries(input.value, 'value', field)
     else if ('value' in input && field.kind === 'file')
-      next.files = await checkFiles(db, person, field, input.value, message => wrong('invalid_value', 'value', message))
+      next.files = await checkFiles(
+        db,
+        person,
+        field,
+        input.value,
+        message => wrong('invalid_value', 'value', message),
+        look.files,
+      )
     else if ('value' in input) {
       const value = isEmpty(input.value) ? undefined : checkOne(field, input.value, zone, before.value)
       if (!isEmpty(input.value) && value === undefined)
@@ -454,14 +476,14 @@ export async function check(
   if (problems.length) throw new Refused(...(problems as [Problem]))
   if (!field && (input.links || text !== before.text)) {
     // Links in the text count as well. Those that the text had before only stay when it still has them.
-    const inText = await linksInText(db, person, text, { had: before.links, self: entry.id })
+    const inText = await linksInText(db, person, text, { had: before.links, self: entry.id }, look)
     const were = entriesIn(before.text)
     const apart = input.links ? next.links : before.links.filter(each => !were.includes(each))
     const links = [...new Set([...apart, ...inText])]
     const isSame = links.length === before.links.length && links.every(each => before.links.includes(each))
     next.links = isSame ? before.links : links
   }
-  if (!field && text !== before.text) next.files = await filesInText(db, person, text)
+  if (!field && text !== before.text) next.files = await filesInText(db, person, text, look.files)
   if (input.translations) next.translations = translate(input.translations, next, tidy, back, person)
   return next
 }
@@ -526,7 +548,7 @@ function momentOf(given: string, zone: string, now: string): Pick<Saying, 'at' |
 
 /** Gives an entry the newest value of a running field, which is what lists and everything else go by. */
 async function showNewest(db: Db, person: Person, type: StoredType, entry: StoredEntry, field: Field) {
-  if (!field.running) return
+  if (!field.running) return entry
   const { value, links, files } = (await newestOf(db, { entry: entry.id }, field.id)).get(entry.id) ?? nothing
   const isExtra = entry.extra.some(each => each.id === field.id)
   const shared = { ...entry.shared }
@@ -538,11 +560,12 @@ async function showNewest(db: Db, person: Person, type: StoredType, entry: Store
     return value === undefined ? same : { ...same, value }
   })
   const had = [entry.shared, entry.extra, entry.links[field.id] ?? [], entry.files[field.id] ?? []]
-  if (same([shared, extra, links, files], had)) return
+  if (same([shared, extra, links, files], had)) return entry
   const { key, keyFollows, own } = entry
   const only = { links: { [field.id]: links }, files: { [field.id]: files } }
   const writing = { key, keyFollows, shared, own, extra, texts: {}, ...only }
   const raises = { shared: true, own: false }
   if (!(await changeEntry(db, person.brand.id, type.fields, entry, writing, { raises }))) throw changed()
   await reprint(db, type, { entries: [entry.id] })
+  return (await findEntry(db, person.brand.id, entry.id))!
 }

@@ -127,6 +127,15 @@ Any entry can go out as a Markdown file, to read or change in any text editor, o
 - **A link to an entry you can't see** isn't in your file, and stays when the file comes back.
 - **Someone who may only look** can download an entry, but not update it from a file.
 
+## A list as files
+
+- **To take a list out,** choose **Download as files** in the list's "⋯" menu. You get a zip of Markdown files with the entries as the list shows them.
+- **To bring files in,** choose **Bring in files…** in the same menu, or drop files, a folder or a zip on the list. You see what would be new, changed or missing first, and choose which to keep where both changed. Nothing is saved until you press the button at the bottom, or Ctrl or Cmd and Enter.
+- **To take back what you brought in,** press **Undo** in the notice, or choose **Undo bringing in…** in the list's "⋯" menu. That works for 10 minutes, for whoever brought it in, as long as nothing it brought was changed or used by something else since.
+- **To make a type from a folder you have,** choose **Bring in a folder…** under **Add a type**. You can rename what it suggests, change the kind of a field, or leave fields and folders out before it is made. The folder itself isn't changed.
+- **When a folder comes into a list that sends,** you are asked once for each channel whether its entries were already sent, aren't planned, or aren't going. Nothing is sent.
+- **To take everything out,** choose **Download everything** in Settings, and **Bring in everything…** to bring such a zip back, with its Undo beside it. In a place with no types yet, **Add a type** offers it too. Someone who has no Settings finds both on their account page, and gets only what they can see. The zip doesn't hold members, history, the trash or the place's name and look. A [backup](running.md) keeps everything.
+
 ## Find things again
 
 - **Search** in the menu looks through everything you can see, also in notes.

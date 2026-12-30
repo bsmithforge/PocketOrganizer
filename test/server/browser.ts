@@ -36,6 +36,9 @@ export function toolsFor(db: Database, address = ''): Tools {
     openings: new Map(),
     undos: new Map(),
     mostUpload: 1024 * 1024,
+    held: new Map(),
+    mostImport: 4 * 1024 * 1024,
+    imports: { reading: new Set<string>(), undos: new Map() },
   }
   folders.set(tools, folder)
   return tools
@@ -77,16 +80,17 @@ export function openBrowser(app: Hono, from = '10.0.0.1') {
       if (/max-age=0/i.test(rest!)) cookies.delete(name!)
       else cookies.set(name!, value!)
     }
-    const text = await answer.text()
-    // A file in words, such as an entry as Markdown, is read as it is.
-    const isWords = answer.headers.get('content-type')?.startsWith('text/')
+    const bytes = new Uint8Array(await answer.arrayBuffer())
+    const text = new TextDecoder().decode(bytes)
+    // A file, such as an entry as Markdown or a zip, is read as it is.
+    const isJson = answer.headers.get('content-type')?.includes('json')
     // biome-ignore lint/suspicious/noExplicitAny: tests look at whatever arrives
-    const json: any = text && !isWords ? JSON.parse(text) : undefined
+    const json: any = text && isJson ? JSON.parse(text) : undefined
     checkAnswer(app, method, path, answer.status, json)
     const codes = (json?.errors ?? []).map((each: { code: string; field?: string }) =>
       each.field ? `${each.code} ${each.field}` : each.code,
     )
-    return { status: answer.status, json, text, codes, headers: answer.headers }
+    return { status: answer.status, json, text, bytes, codes, headers: answer.headers }
   }
 
   return { ask, cookies }

@@ -9,7 +9,18 @@ import type { Translations } from '../../shared/translations.ts'
 import type { Field } from '../../shared/types.ts'
 import { fieldNamed, nameOf, type Shape, textField } from './shape.ts'
 import { type Context, valueOut } from './values.ts'
-import { find, mostInFile, type Names, type Node, names, type Out, type Pair, readTop, writeTop } from './yaml.ts'
+import {
+  find,
+  mostInFile,
+  type Names,
+  type Node,
+  names,
+  type Out,
+  type Pair,
+  readTop,
+  tooMany,
+  writeTop,
+} from './yaml.ts'
 
 /** A field that only this entry has. Links and files are their IDs. */
 export interface ExtraState {
@@ -110,7 +121,12 @@ function itemOut(part: Part, state: EntryState, item: ItemState): Names {
     ['field', named],
     ['value', field ? valueOut({ ...field, many: true }, item.value, context) : undefined],
     ['text', item.text || undefined],
-    ['links', item.links.length ? item.links.flatMap(id => context.names.get(id) ?? []) : undefined],
+    [
+      'links',
+      item.links.length
+        ? item.links.flatMap(id => context.within?.paths.get(id) ?? context.names.get(id) ?? [])
+        : undefined,
+    ],
     ['translations', translationsOut(item.translations)],
   ])
 }
@@ -240,6 +256,8 @@ export interface FileParts {
   log?: Node
   /** Names that are neither a field nor anything else the file may hold. */
   unknown: Pair[]
+  /** In a folder's file, those with names of their own inside them, which can't be one field. */
+  nested?: string[]
   /** The lines of the file that each name is on, for the mistakes the app's own checks find. */
   problems: Problem[]
   /**
@@ -275,7 +293,8 @@ export function readEntry(
   const { fields: top, text: below } = splitFile(file)
   const inside = top.replace(/^\uFEFF?---[ \t]*\n?/, '').replace(/(?:^|\n)---[ \t]*\n?$/, '')
   const read = top ? readTop(inside, 2) : { top: { is: 'names', line: 1, pairs: [] } as Node, problems: [] }
-  if (read.problems.length || !read.top) return { ...parts, problems: read.problems }
+  const problems = [...read.problems, ...tooMany(read.top)]
+  if (problems.length || !read.top) return { ...parts, problems }
   const { shape } = part
   const fields = part.type.fields.filter(each => !each.hidden)
   const codes = part.type.languages ? others : []
@@ -352,7 +371,7 @@ export function readEntry(
   for (const { code, from, to, line: marked } of pieces) {
     const piece = below.slice(from, to)
     const lead = /^(?:[ \t]*\n)*/.exec(piece)![0].length
-    const body = piece.slice(lead).replace(/\s+$/, '')
+    const body = piece.slice(lead).trimEnd()
     const line = lineOf(file, start + from + lead)
     if (code !== undefined && (!codes.includes(code) || told.has(code))) {
       const message = told.has(code)

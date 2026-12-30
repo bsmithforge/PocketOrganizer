@@ -27,6 +27,8 @@ export interface SendInput {
   note?: string | undefined
   /** Records it even with required fields that are empty. */
   anyway?: boolean | undefined
+  /** Only for a send that comes with an entry brought in from a file: who sent it. Never from a request. */
+  writer?: string | undefined
 }
 
 const changed = () => new Refused({ code: 'changed', message: 'Someone else has just changed this. Look again first.' })
@@ -143,6 +145,7 @@ export async function markSent(
         missing,
         cleared: release.planned,
         files,
+        writer: input.writer,
       },
       person.id,
     )

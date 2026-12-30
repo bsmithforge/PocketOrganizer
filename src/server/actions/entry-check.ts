@@ -2,7 +2,7 @@
 
 import { type ExtraField, extraKinds, isTranslatable, type Linked, mostExtra } from '../../shared/entries.ts'
 import type { Problem } from '../../shared/errors.ts'
-import { findOption } from '../../shared/fields/choice.ts'
+import { findOption, optionOf } from '../../shared/fields/choice.ts'
 import { endsBefore, type When } from '../../shared/fields/date.ts'
 import { isEmpty, rules } from '../../shared/fields/index.ts'
 import { plain } from '../../shared/keys.ts'
@@ -18,7 +18,7 @@ import { newId } from '../data/ids.ts'
 import { type InLanguage, inMain, mainLanguage } from '../data/languages.ts'
 import type { StoredType } from '../data/types.ts'
 import { placeOf } from '../data/values.ts'
-import { checkFiles, filesInText } from './files.ts'
+import { checkFiles, filesFor, filesInText } from './files.ts'
 
 /** A field of its own for one entry. Those that aren't mentioned stay as they are. */
 export interface ExtraInput {
@@ -38,6 +38,17 @@ export interface ValuesInput {
 }
 
 type Change = Pick<Writing, 'shared' | 'own' | 'extra' | 'texts' | 'links' | 'files'>
+
+/** Where the checks find the entries and files that values name: in the database, or among those a batch looked up. */
+export interface LookUp {
+  entries(ids: string[]): Promise<Linked[]>
+  files(ids: string[]): Promise<string[]>
+}
+export const lookIn = (db: Database, person: Person): LookUp => ({
+  entries: ids => nameEntries(db, person.brand.id, ids),
+  files: ids => filesFor(db, person, ids),
+})
+
 type Wrong = (code: Problem['code'], field: string, message: string) => void
 const isRunning = (name: string) => `"${name}" keeps every value with its date. Add the new one to the log instead.`
 
@@ -49,8 +60,14 @@ export async function checkValues(
   before: StoredEntry | undefined,
   /** The language it is written in. */
   at: InLanguage = inMain,
-  /** Texts that are exactly as they were once, so nothing they don't have goes back in. */
-  exact = false,
+  {
+    exact = false,
+    look = lookIn(db, person),
+  }: {
+    /** Texts that are exactly as they were once, so nothing they don't have goes back in. */
+    exact?: boolean
+    look?: LookUp
+  } = {},
 ): Promise<{ change: Change; problems: Problem[] }> {
   // Another language can do without its own name for now, and goes on using that of the first.
   const needsTitle = at.key === mainLanguage
@@ -88,15 +105,21 @@ export async function checkValues(
     seen.set(field.id, name)
     if (field.kind === 'link') {
       const had = before?.links[field.id] ?? []
-      const ids = await checkLinks(db, person, field, given, { had, self: before?.id }, message =>
-        wrong('invalid_value', at, message),
+      const ids = await checkLinks(
+        db,
+        person,
+        field,
+        given,
+        { had, self: before?.id },
+        message => wrong('invalid_value', at, message),
+        look,
       )
       if (field.running && before && !same(ids, had)) wrong('is_running', at, isRunning(field.name))
       links[field.id] = ids
       continue
     }
     if (field.kind === 'file') {
-      const ids = await checkFiles(db, person, field, given, message => wrong('invalid_value', at, message))
+      const ids = await checkFiles(db, person, field, given, message => wrong('invalid_value', at, message), look.files)
       if (field.running && before && !same(ids, before.files[field.id] ?? []))
         wrong('is_running', at, isRunning(field.name))
       files[field.id] = ids
@@ -114,21 +137,24 @@ export async function checkValues(
       const had = before?.texts[field.id]
       texts[field.id] = (value as string | undefined) ?? ''
       if (!exact && had?.includes('entry:')) {
-        isSeen ??= await seenAmong(db, person, Object.values(before!.links).flat())
+        isSeen ??= await seenAmong(db, person, Object.values(before!.links).flat(), look)
         texts[field.id] = withUnseen(had, texts[field.id]!, isSeen)
       }
-      links[field.id] = await linksInText(db, person, texts[field.id]!, {
-        had: before?.links[field.id] ?? [],
-        self: before?.id,
-      })
-      files[field.id] = await filesInText(db, person, texts[field.id]!)
+      links[field.id] = await linksInText(
+        db,
+        person,
+        texts[field.id]!,
+        { had: before?.links[field.id] ?? [], self: before?.id },
+        look,
+      )
+      files[field.id] = await filesInText(db, person, texts[field.id]!, look.files)
     } else set(place === 'versions' ? own : shared, field.id, isEmpty(value) ? undefined : value)
   }
 
   if (!before && !seen.has(title.id)) wrong('required', `values.${title.key}`, `"${title.name}" can't be empty.`)
   checkEnds(type, { shared, own }, seen, wrong)
 
-  const extras = await checkExtra(db, person, type, extra, { before, at }, { links, files }, wrong)
+  const extras = await checkExtra(db, person, type, extra, { before, at, look }, { links, files }, wrong)
   return { change: { shared, own, extra: extras, texts, links, files }, problems }
 }
 
@@ -159,8 +185,7 @@ export function checkOne(field: Field, given: unknown, zone: string, before: unk
   const value = rules[field.kind].check(Array.isArray(given) ? given.map(byName) : byName(given), field, zone)
   // An option that was removed can stay where it is, but can't be picked again.
   const had = [before ?? []].flat()
-  const removed = field.options.filter(each => each.hidden && !had.includes(each.id)).map(each => each.id)
-  return [value ?? []].flat().some(each => removed.includes(each as string)) ? undefined : value
+  return [value ?? []].flat().some(each => optionOf(field, each)?.hidden && !had.includes(each)) ? undefined : value
 }
 
 /** Whether an entry is one of these, to know which links in a text someone may see. */
@@ -173,8 +198,8 @@ export const isIn = (seen: Pick<Linked, 'id'>[]) => {
  * Which of the entries that something links to this person can see. A link in a text to any other was shown to them
  * as only its words, and goes back on save where those still are.
  */
-export async function seenAmong(db: Database, person: Person, ids: string[]) {
-  const known = ids.length ? await nameEntries(db, person.brand.id, [...new Set(ids)]) : []
+export async function seenAmong(db: Database, person: Person, ids: string[], look = lookIn(db, person)) {
+  const known = ids.length ? await look.entries([...new Set(ids)]) : []
   return isIn(known.filter(each => levelFor(person, each.type) !== 'none'))
 }
 
@@ -184,9 +209,10 @@ export async function linksInText(
   person: Person,
   text: string,
   { had, self }: { had: string[]; self: string | undefined },
+  look = lookIn(db, person),
 ): Promise<string[]> {
   const ids = entriesIn(text).filter(each => each !== self)
-  const known = await nameEntries(db, person.brand.id, ids)
+  const known = await look.entries(ids)
   // Something this person can't see counts if someone else linked to it.
   const counts = known.filter(each => levelFor(person, each.type) !== 'none' || had.includes(each.id))
   return ids.filter(id => counts.some(each => each.id === id))
@@ -204,13 +230,14 @@ export async function checkLinks(
   given: unknown,
   { had, self }: { had: string[]; self: string | undefined },
   wrong: (message: string) => void,
+  look = lookIn(db, person),
 ): Promise<string[]> {
   const sent = isEmpty(given) ? [] : [given].flat()
   if (!sent.every(each => typeof each === 'string')) {
     wrong(`"${field.name}" must be a list of the IDs of entries.`)
     return had
   }
-  const known = await nameEntries(db, person.brand.id, [...new Set([...had, ...sent])])
+  const known = await look.entries([...new Set([...had, ...sent])])
   const seen = known.filter(each => levelFor(person, each.type) !== 'none')
   const ids = [...new Set(sent)].filter(id => {
     if (had.includes(id)) return true
@@ -243,7 +270,7 @@ async function checkExtra(
   person: Person,
   type: StoredType,
   inputs: ExtraInput[],
-  { before, at: language }: { before: StoredEntry | undefined; at: InLanguage },
+  { before, at: language, look }: { before: StoredEntry | undefined; at: InLanguage; look: LookUp },
   { links, files }: Pick<Change, 'links' | 'files'>,
   wrong: Wrong,
 ): Promise<StoredExtra[]> {
@@ -302,8 +329,14 @@ async function checkExtra(
       if ('value' in input) {
         const had = before?.links[field.id] ?? []
         const to = { ...field, many: true }
-        const ids = await checkLinks(db, person, to, input.value, { had, self: before?.id }, message =>
-          wrong('invalid_value', `${at}.value`, message),
+        const ids = await checkLinks(
+          db,
+          person,
+          to,
+          input.value,
+          { had, self: before?.id },
+          message => wrong('invalid_value', `${at}.value`, message),
+          look,
         )
         if (isKept && !same(ids, had)) wrong('is_running', `${at}.value`, isRunning(name))
         links[field.id] = ids
@@ -311,8 +344,13 @@ async function checkExtra(
       value = undefined
     } else if (kind === 'file') {
       if ('value' in input) {
-        const ids = await checkFiles(db, person, { name, many: true }, input.value, message =>
-          wrong('invalid_value', `${at}.value`, message),
+        const ids = await checkFiles(
+          db,
+          person,
+          { name, many: true },
+          input.value,
+          message => wrong('invalid_value', `${at}.value`, message),
+          look.files,
         )
         if (isKept && !same(ids, before?.files[field.id] ?? [])) wrong('is_running', `${at}.value`, isRunning(name))
         files[field.id] = ids

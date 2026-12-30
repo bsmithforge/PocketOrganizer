@@ -152,8 +152,9 @@ export function compareCells(sides: Sides, { notices, planned, wrong }: Collect)
         continue
       }
       if (!canPlan(person.access, level)) wrong(item.line, mayNotPlan().message, `releases.${name}.sent`)
-      const by = wordIn(named(item, 'by'))
-      if (by && plain(by).trim() !== plain(person.name).trim())
+      const said = wordIn(named(item, 'by'))
+      const by = said && plain(said).trim() !== plain(person.name).trim() ? said : undefined
+      if (by && !sides.bringing)
         notices.add(
           `What the file records as sent is recorded by you, since you bring the file, also where it says ${by} sent it.`,
         )
@@ -165,7 +166,7 @@ export function compareCells(sides: Sides, { notices, planned, wrong }: Collect)
           line: item.line,
           becomes: { at: when, link, note },
         },
-        steps: [{ sent: channel.id, at: when, link, note }],
+        steps: [{ sent: channel.id, at: when, link, note, ...(by && sides.bringing ? { writer: by } : {}) }],
       })
     }
     for (const each of was?.sent ?? [])

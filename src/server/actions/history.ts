@@ -368,7 +368,9 @@ export async function restoreVersion(
     for (const each of part.extra)
       if (!staying.includes(each) && isNewIn(now)(each)) extra.push({ id: each.id, remove: true })
 
-    const { change, problems } = await checkValues(db, person, whole, { values, extra }, before, undefined, true)
+    const { change, problems } = await checkValues(db, person, whole, { values, extra }, before, undefined, {
+      exact: true,
+    })
     if (problems.length) throw new Refused(...(problems as [(typeof problems)[0]]))
     const writing = { ...change, key: entry.key, keyFollows: false }
     if (await saveChange(db, person, whole, entry, writing, { at, from: revision.at }))

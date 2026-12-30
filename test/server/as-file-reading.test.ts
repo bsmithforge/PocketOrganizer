@@ -62,6 +62,37 @@ describe('reading the top of a file', () => {
     expect(problemsOf(`a: ${'['.repeat(100_000)}`)).not.toEqual([])
   })
 
+  test('finds names twice at every level, and in a file with thousands of them', () => {
+    const twice = 'This name is there twice.'
+    expect(problemsOf('a: 1\n"a": 2\nb: { x: 1, x: 2 }\nc:\n  - y: 1\n    y: 2\n')).toEqual([
+      [2, twice],
+      [3, twice],
+      [6, twice],
+    ])
+    const many = Array.from({ length: 20_000 }, (_, i) => `a${i}: 1`)
+    expect(problemsOf([...many, 'a7: 2', ''].join('\n'))).toEqual([[20_001, twice]])
+  })
+
+  test('says what a placeholder of a template is, wherever it stands, and how to keep it', () => {
+    const left = (text: string) =>
+      `"${text}" is a placeholder that a template fills in, not a value. Put quotes around it to keep it as text.`
+    expect(problemsOf('created: {{date:YYYY-MM-DD}}\ntitle: {{title}}\n')).toEqual([
+      [1, left('{{date:YYYY-MM-DD}}')],
+      [2, left('{{title}}')],
+    ])
+    expect(problemsOf('tags:\n  - {{tag}}\nalso: [{{more}}, b]\n')).toEqual([
+      [2, left('{{tag}}')],
+      [3, left('{{more}}')],
+    ])
+    // Two of them on a line make what comes after unreadable too, which nobody needs to hear about.
+    expect(problemsOf('created: {{date}} {{time}}\ntitle: A\ntags: []\n')).toEqual([[1, left('{{date}} {{time}}')]])
+    expect(plainOf(readTop('created: "{{date}}"\nabout: on {{date}}\n').top)).toEqual([
+      ['created', '{{date}}'],
+      ['about', 'on {{date}}'],
+    ])
+    expect(problemsOf('{ a: 1 }: 2\n')).toEqual([[1, 'A name is a word or a few, followed by ":".']])
+  })
+
   test('refuses names that are not words, and a top that is not names', () => {
     expect(problemsOf('[a]: 1\n? |\n  b\n: 2\n')).toEqual([
       [1, 'A name is a word or a few, followed by ":".'],
@@ -106,6 +137,18 @@ describe('writing the top of a file', () => {
         ],
       ])
     }
+  })
+
+  test('a log longer than a file may bring in can still be taken out', () => {
+    const notes = Array.from({ length: 60_000 }, (_, i) =>
+      names([
+        ['at', '2026-01-01'],
+        ['text', `Note ${i}`],
+      ]),
+    )
+    const written = writeTop(names([['log', notes]]))
+    expect(written).toContain('- { at: 2026-01-01, text: Note 59999 }')
+    expect(readTop(written).problems).toHaveLength(1)
   })
 
   test('numbers and toggles stay what they are', () => {

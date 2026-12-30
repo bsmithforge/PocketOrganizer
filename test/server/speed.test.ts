@@ -1,15 +1,21 @@
 // The limits from the plan: 10,000 entries of one type, among 30,000.
 
+import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { sql } from 'kysely'
 import { expect, test } from 'vitest'
 import { copiesOf } from '../../src/server/data/copies.ts'
 import type { Database } from '../../src/server/data/database.ts'
 import { newId } from '../../src/server/data/ids.ts'
 import { listTypes } from '../../src/server/data/types.ts'
+import type { ImportPreview } from '../../src/shared/imports.ts'
 import { today } from '../../src/shared/sending.ts'
 import { cellPart, emptyShape, type Shape } from '../../src/shared/views.ts'
 import { setUpInstall } from './browser.ts'
-import { onBothEngines } from './engines.ts'
+import { makeChannel } from './channels-tools.ts'
+import { mostValuesInOneQuery, onBothEngines } from './engines.ts'
+import { asJson, send } from './file-tools.ts'
+import { zipOf } from './folder-tools.ts'
+import { brought, emptyInstall, sent, unzipped } from './import-tools.ts'
 
 const vocabulary =
   'harbour spring garden letter wooden bright early quiet river copper window paper salt lantern'.split(' ')
@@ -17,8 +23,19 @@ const pick = <T>(list: T[], i: number) => list[(i * 7919) % list.length]!
 const sentence = (i: number, words: number) =>
   Array.from({ length: words }, (_, at) => `${pick(vocabulary, i + at)}${(i * at) % 97}`).join(' ')
 
-/** Adds entries the way a save stores them, but many at once. */
-async function fill(db: Database, brand: string, user: string, typeId: string, count: number, targets: string[]) {
+/**
+ * Adds entries the way a save stores them, but many at once. Steady ones show the newest value of their log, as a save
+ * would, so that their files can be brought in again.
+ */
+async function fill(
+  db: Database,
+  brand: string,
+  user: string,
+  typeId: string,
+  count: number,
+  targets: string[],
+  { steady = false } = {},
+) {
   const [type] = await listTypes(db, brand, typeId)
   const id = (key: string) => type!.fields.find(each => each.key === key)!.id
   const options = type!.fields.find(each => each.key === 'status')!.options!
@@ -88,11 +105,12 @@ async function fill(db: Database, brand: string, user: string, typeId: string, c
     // Five things in each log: two notes and three values.
     const log = rows.flatMap(({ entry, i }) =>
       Array.from({ length: 5 }, (_, at) => {
-        const when = new Date(Date.UTC(2010 + ((i + at) % 17), (i * at) % 12, 1 + (i % 28), 9)).toISOString()
+        // Never later than now, which a note brought in can't be.
+        const when = new Date(Date.UTC(2010 + ((i + at) % 16), (i * at) % 12, 1 + (i % 28), 9)).toISOString()
         const text = at < 2 ? sentence(i + at, 20) : ''
         const about = { brand_id: brand, entry_id: entry, field_id: at < 2 ? null : id('size') }
         const added = { marker: 1, added_by: user, added_at: when }
-        const value = at < 2 ? null : JSON.stringify((i * at) % 1000)
+        const value = at < 2 ? null : JSON.stringify(steady ? (i * 7919) % 1000 : (i * at) % 1000)
         return { id: newId(), ...about, at: when, day: null, value, text, words: text, once: null, ...added }
       }),
     )
@@ -277,6 +295,8 @@ const farTooSlow = 3
 onBothEngines('with 10,000 entries', db => {
   /** Someone who changes 100 at once waits for it, but not long. */
   const mostForHundred = 1000
+  /** An export of everything is a wait, as a download is. */
+  const mostForExport = 10_000
 
   test('lists and searches stay quick', { timeout: 240_000 }, async () => {
     const { owner } = await setUpInstall(db())
@@ -497,9 +517,145 @@ onBothEngines('with 10,000 entries', db => {
     const best = Math.round(Math.min(...times))
     measured.push(`${best} ms changing 100 entries`)
     if (best > mostForHundred) slow.push(`changing 100 entries took ${best} ms, and the limit is ${mostForHundred}`)
+
+    // Every song in both languages as a zip, and the longest that anyone else would have waited meanwhile.
+    const paused = monitorEventLoopDelay({ resolution: 10 })
+    paused.enable()
+    const start = performance.now()
+    const exported = await owner.ask('GET', `/export?type=${main.id}`)
+    const took = Math.round(performance.now() - start)
+    paused.disable()
+    expect(exported.status).toBe(200)
+    const size = (exported.bytes.length / 1024 / 1024).toFixed(1)
+    const longest = Math.round(paused.max / 1e6)
+    measured.push(`${took} ms exporting 10,000 entries in two languages, ${size} MB, pausing up to ${longest} ms`)
+    if (took > mostForExport)
+      (onGitHub && took <= mostForExport * farTooSlow ? warnings : slow).push(
+        `exporting took ${took} ms, and the limit is ${mostForExport}`,
+      )
     if (process.env.SHOW_SPEED) console.info(measured.join('\n'))
     // GitHub shows these beside the run. Each has to start its own line, so the first one can't follow a color code.
     if (warnings.length) console.info(['', ...warnings.map(each => `::warning title=Slow::${each}`)].join('\n'))
     expect(slow).toEqual([])
+  })
+
+  /** Bringing in is a wait, as an export is, but in one save, so everyone else waits too. */
+  const mostForPreview = 10_000
+  const mostForBringing = 30_000
+
+  test('bringing in 10,000 entries with notes stays quick', { timeout: 600_000 }, async () => {
+    const { owner } = await setUpInstall(db())
+    const { id: brand } = await db().selectFrom('brands').select('id').executeTakeFirstOrThrow()
+    const { id: user } = await db().selectFrom('users').select('id').executeTakeFirstOrThrow()
+    const fields = [
+      { name: 'Name', kind: 'text', title: true },
+      { name: 'Text', kind: 'rich_text' },
+      { name: 'Size', kind: 'number', running: true },
+      { name: 'Day', kind: 'date' },
+      { name: 'Status', kind: 'choice', options: [{ name: 'To do' }, { name: 'Doing' }, { name: 'Done' }] },
+      { name: 'Tags', kind: 'tags' },
+      { name: 'Place', kind: 'text' },
+    ]
+    const look = { icon: 'music', color: 'purple', private: false, fields }
+    const song = (await owner.ask('POST', '/types', { name: 'Song', plural: 'Songs', ...look })).json
+    await fill(db(), brand, user, song.id, 10_000, [], { steady: true })
+    const zip = Buffer.from((await owner.ask('GET', `/export?type=${song.id}`)).bytes)
+
+    const empty = await emptyInstall(db())
+    // A test install takes less at once than a real one does, which this export is more than.
+    Object.assign(empty.tools, { mostUpload: 25 * 1024 * 1024, mostImport: 500 * 1024 * 1024 })
+    const timed = async <T>(work: () => Promise<T>) => {
+      const paused = monitorEventLoopDelay({ resolution: 10 })
+      paused.enable()
+      const start = performance.now()
+      const done = await work()
+      paused.disable()
+      return { done, took: Math.round(performance.now() - start), longest: Math.round(paused.max / 1e6) }
+    }
+    const listed = (await unzipped(zip)).get('.pocketorganizer/export.json')!.length
+    const read = await timed(() => sent(empty, empty.owner, zip))
+    expect(read.done.counts.added).toBe(10_000)
+    const bringing = await timed(() => brought(empty.owner, read.done))
+    expect(bringing.done.added).toBe(10_000)
+    const notes = await empty.db
+      .selectFrom('log')
+      .select(eb => eb.fn.countAll<number>().as('n'))
+      .executeTakeFirst()
+    expect(Number(notes?.n)).toBe(50_000)
+    const undoing = await timed(() => empty.owner.ask('POST', `/imports/${read.done.id}/undo`))
+    expect(undoing.done.status).toBe(204)
+
+    const measured = [
+      `${read.took} ms reading 10,000 entries with five notes and values each, pausing up to ${read.longest} ms`,
+      `${bringing.took} ms bringing them in, pausing up to ${bringing.longest} ms`,
+      `${undoing.took} ms undoing it`,
+      `${(zip.length / 1024 / 1024).toFixed(1)} MB zipped, of which the list of its files is ${(listed / 1024 / 1024).toFixed(1)} MB`,
+    ]
+    if (process.env.SHOW_SPEED) console.info(measured.join('\n'))
+    const over = (
+      [
+        ['reading', read.took, mostForPreview],
+        ['bringing in', bringing.took, mostForBringing],
+      ] as const
+    ).filter(([, took, limit]) => took > limit)
+    const said = (list: typeof over) =>
+      list.map(([what, took, limit]) => `${what} took ${took} ms, and the limit is ${limit}`)
+    if (onGitHub && over.length)
+      console.info(['', ...said(over).map(each => `::warning title=Slow::${each}`)].join('\n'))
+    expect(said(over.filter(([, took, limit]) => !onGitHub || took > limit * farTooSlow))).toEqual([])
+  })
+
+  test('bringing in a folder of 10,000 posts that were sent before stays quick', { timeout: 600_000 }, async () => {
+    const place = await setUpInstall(db())
+    const { owner } = place
+    const site = await makeChannel(owner, { name: 'Site' })
+    const fields = [
+      { name: 'Title', kind: 'text', title: true },
+      { name: 'Date', kind: 'date' },
+      { name: 'Text', kind: 'rich_text' },
+    ]
+    const look = { icon: 'star', color: 'blue', private: false, sending: true, channels: [{ id: site.id }] }
+    const post = (await owner.ask('POST', '/types', { name: 'Post', plural: 'Posts', ...look, fields })).json
+    // As a blog keeps them: the day each went out is in its file's name.
+    const files = new Map<string, string>()
+    for (let i = 0; i < 10_000; i++) {
+      const day = new Date(Date.UTC(2016, 0, 1) + i * 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      files.set(`${day}-post-${i}.md`, `---\ntitle: ${sentence(i, 4)}\n---\n\n${sentence(i + 1, 40)}\n`)
+    }
+    const zip = await zipOf(files, '_posts')
+    mostValuesInOneQuery()
+    const start = performance.now()
+    const answer = await send(place, owner, 'POST', `/imports?into=${post.id}`, new Uint8Array(zip))
+    const preview = (await asJson(answer)) as ImportPreview
+    const reading = Math.round(performance.now() - start)
+    expect([answer.status, preview.counts.added, preview.types[0]!.past]).toEqual([
+      201,
+      10_000,
+      [{ id: site.id, name: 'Site' }],
+    ])
+    const past = { [preview.types[0]!.key]: { [site.id]: 'sent' } }
+    const started = performance.now()
+    expect((await brought(owner, preview, { past })).added).toBe(10_000)
+    const bringing = Math.round(performance.now() - started)
+    // A query that took a value for each would be refused by SQLite past about 32,000 of them.
+    expect(mostValuesInOneQuery()).toBeLessThan(10_000)
+    const sends = await db()
+      .selectFrom('sends')
+      .select(eb => eb.fn.countAll<number>().as('n'))
+      .executeTakeFirst()
+    expect(Number(sends?.n)).toBe(10_000)
+    if (process.env.SHOW_SPEED)
+      console.info(`${reading} ms reading a folder of 10,000 posts\n${bringing} ms bringing them in as sent`)
+    const over = (
+      [
+        ['reading', reading, mostForPreview],
+        ['bringing in', bringing, mostForBringing],
+      ] as const
+    ).filter(([, took, limit]) => took > limit)
+    const said = (list: typeof over) =>
+      list.map(([what, took, limit]) => `${what} a folder took ${took} ms, and the limit is ${limit}`)
+    if (onGitHub && over.length)
+      console.info(['', ...said(over).map(each => `::warning title=Slow::${each}`)].join('\n'))
+    expect(said(over.filter(([, took, limit]) => !onGitHub || took > limit * farTooSlow))).toEqual([])
   })
 })

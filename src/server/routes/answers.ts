@@ -24,6 +24,14 @@ import { errorCodes } from '../../shared/errors.ts'
 import type { FileDetails, FileInfo } from '../../shared/files.ts'
 import type { History, Version, VersionItem } from '../../shared/history.ts'
 import { changes, type Home, type RecentChange, type Widget } from '../../shared/home.ts'
+import type {
+  ImportCard,
+  ImportCards,
+  ImportDone,
+  ImportPreview,
+  ImportSuggested,
+  ImportType,
+} from '../../shared/imports.ts'
 import type { Languages } from '../../shared/languages.ts'
 import type { Log, LogItem } from '../../shared/log.ts'
 import type { Invitation, LinkPurpose, Member, NewLink, Session } from '../../shared/people.ts'
@@ -122,7 +130,12 @@ export const linked = named<Linked>()(
 )
 const last = named<Last>()(
   'Last',
-  z.strictObject({ at: when, by, count: count.describe('How many there are altogether') }),
+  z.strictObject({
+    at: when,
+    by,
+    writer: text.optional().describe('Who wrote it, as a file brought in from elsewhere names them'),
+    count: count.describe('How many there are altogether'),
+  }),
 )
 
 const file = {
@@ -302,6 +315,9 @@ const changing = <S extends z.ZodType>(shape: S) => ({
   language: text
     .optional()
     .describe("In a file with every language, the code of the language it changes, when it doesn't change every one"),
+  file: text
+    .optional()
+    .describe('In an import, for an entry with more than one file: the path of the file it is in, which choices go by'),
 })
 const fileItem = named<FileItem>()(
   'FileItem',
@@ -346,6 +362,18 @@ const fileChange = named<FileChange>()(
     }),
   ]),
 )
+const fileUnknown = named<FileUnknown>()(
+  'FileUnknown',
+  z.strictObject({
+    name: text,
+    line: count,
+    kind: kind.describe('Guessed from the value'),
+    value,
+    file: text
+      .optional()
+      .describe('In an import, for an entry with more than one file: the path of the first file that has it'),
+  }),
+)
 export const filePreview = named<FilePreview>()(
   'FilePreview',
   z.strictObject({
@@ -368,17 +396,7 @@ export const filePreview = named<FilePreview>()(
     mistakes: z.array(problem).describe('Each keeps the whole file out'),
     changes: z.array(fileChange),
     unknown: z
-      .array(
-        named<FileUnknown>()(
-          'FileUnknown',
-          z.strictObject({
-            name: text,
-            line: count,
-            kind: kind.describe('Guessed from the value'),
-            value,
-          }),
-        ),
-      )
+      .array(fileUnknown)
       .describe("Names the type doesn't know. Say for each whether to keep it on this entry"),
     notices: z.array(text).describe('What is worth saying once, such as a time that was written with an offset'),
     linked: z.array(linked).describe('Everything the changes link to'),
@@ -395,6 +413,172 @@ export const fileSaved = named<FileSaved>()(
       .describe('Takes it all back for 10 minutes, if nothing changed since. Missing when nothing changed'),
   }),
 )
+/** What the card of an entry shows. */
+const carded = z.strictObject({
+  values,
+  linked: z.array(linked).describe('Everything its links point at'),
+  files: z.array(fileInfo).describe('The files in its fields'),
+  extra: z.array(extraField).describe('Fields that only this one has'),
+})
+const importCard = named<ImportCard>()(
+  'ImportCard',
+  z.strictObject({
+    path: text.describe('The path of its file in the zip, which stands for it in choices'),
+    is: z.enum(['added', 'changed', 'same', 'missing', 'unreadable']),
+    type: text.describe('The key in the zip of the type it is in'),
+    entry: id
+      .optional()
+      .describe(
+        "The entry here, for one that is changed, the same or missing. One you can't see any more is a card that can't be read, since it changed",
+      ),
+    title: text.describe('For one that is here, its name as it is now'),
+    values: z.record(z.string(), value).optional().describe('Its values that lists show, for one that is added'),
+    card: carded
+      .optional()
+      .describe('For one that is here, its card as it is now, with only summary fields and the first picture'),
+    changes: z.array(fileChange).optional().describe('What it changes. Those with clash wait for a choice'),
+    linked: z
+      .array(linked)
+      .optional()
+      .describe(
+        'Every entry that its changes and values link to, as far as you may see them. For one that comes in with it, the type can be its key in the zip',
+      ),
+    unknown: z.array(fileUnknown).optional().describe("Names its files have that its type doesn't"),
+    mistakes: z.array(problem).optional().describe("Why it can't be read. It stays out, and the rest come in"),
+    notices: z.array(text).optional(),
+    also: z.array(text).optional().describe('For a type with a file for each language, the other files of it'),
+  }),
+)
+const importSuggested = named<ImportSuggested>()(
+  'ImportSuggested',
+  z.strictObject({
+    fields: z.array(
+      z.strictObject({
+        key: text.describe('What choices name it by'),
+        name: text,
+        kind,
+        from: z
+          .union([
+            z.strictObject({ top: text }),
+            z.strictObject({ heading: z.literal(true) }),
+            z.strictObject({ file: z.literal(true) }),
+            z.strictObject({ day: z.literal(true) }),
+            z.strictObject({ folder: z.literal(true) }),
+            z.strictObject({ text: z.literal(true) }),
+          ])
+          .describe(
+            'Where each value comes from: a name at the top, the first heading, the file name, the day the name starts with, the folder, or the text',
+          ),
+        perLanguage: z.boolean(),
+        options: z.array(text).optional(),
+        files: count.describe('How many files have it'),
+        title: z.literal(true).optional().describe('It names each entry, so it is always text and stays'),
+        left: z.literal(true).optional().describe('It was left out, and can be brought back'),
+      }),
+    ),
+    folders: z.array(text).describe('The folders inside it, each of which can be left out'),
+    title: z.enum(['top', 'heading', 'file']).describe('Where the name of each entry comes from first'),
+    languages: z
+      .strictObject({ by: z.enum(['folder', 'name']), codes: z.array(text) })
+      .optional()
+      .describe('The languages of its files, the first first, and whether a folder or the end of a name says each'),
+    stays: z.array(text).describe('Names at the top that hold names of their own, which stay in the files as they are'),
+    private: z.boolean().describe('Whether it looks like it holds personal details, so it is private at first'),
+  }),
+)
+const importCards_ = {
+  cards: z.array(importCard),
+  next: text.nullable().describe('Gives the cards after these, as "after"'),
+}
+export const importPreview = named<ImportPreview>()(
+  'ImportPreview',
+  z.strictObject({
+    id: text.describe('What to ask for it by, for an hour, only for whoever sent it'),
+    marker: text.describe('Send it back to bring it in. Refused if anything changed in between'),
+    place: z.strictObject({
+      timeZone: text.optional().describe('The time zone it takes, for a place with nothing in it yet'),
+      languages: z.array(text).describe('The languages it adds'),
+      lacking: z
+        .array(text)
+        .describe(
+          'The languages of the files that the place lacks and that may be added or left out, whether or not they are being added',
+        ),
+      channels: z.array(text).describe('The channels it adds'),
+      refused: z.array(problem).optional().describe('What of these you may not do'),
+    }),
+    types: z.array(
+      named<ImportType>()(
+        'ImportType',
+        z.strictObject({
+          key: text.describe('Its key in the zip, which stands for it in choices'),
+          name: text,
+          plural: text,
+          id: id.optional().describe('The type here. Missing for one that would be made'),
+          icon: text.optional().describe('How one that would be made looks'),
+          color: text.optional(),
+          fields: z
+            .array(
+              field.pick({
+                key: true,
+                name: true,
+                kind: true,
+                title: true,
+                inList: true,
+                options: true,
+                unit: true,
+              }),
+            )
+            .optional()
+            .describe('The fields of one that would be made, as far as its cards need them'),
+          dates: z
+            .array(z.strictObject({ field: text, end: text.optional(), place: text.optional(), yearly: z.boolean() }))
+            .optional()
+            .describe('Which of those are on the calendar, by their keys'),
+          language: text.optional().describe('The code of the language it would be written in first'),
+          refused: z.array(problem).optional().describe("Why its entries can't come in"),
+          unknown: z
+            .array(z.strictObject({ name: text, kind, count }))
+            .describe("Names its entries have that it doesn't, with how many have each"),
+          canAdd: z.boolean().describe('Whether those names can be added to it as fields'),
+          suggested: importSuggested
+            .optional()
+            .describe('For a type suggested from a folder brought as it is: where each field comes from'),
+          past: z
+            .array(z.strictObject({ id, name: text }))
+            .optional()
+            .describe(
+              'For a folder brought into a type that sends, to someone who may send: its channels, to say where its new entries were sent before',
+            ),
+        }),
+      ),
+    ),
+    counts: z.strictObject({
+      added: count,
+      changed: count,
+      clashes: count,
+      same: count,
+      missing: count,
+      unreadable: count,
+    }),
+    ...importCards_,
+    files: count.describe('How many files that entries use come with it'),
+    brings: z.array(text).describe('The path of each of those files that is not here yet'),
+    stays: z.array(text).describe('What is neither an entry nor the place’s, which stays where it is'),
+    notices: z.array(text),
+  }),
+)
+export const importCards = named<ImportCards>()('ImportCards', z.strictObject(importCards_))
+export const importDone = named<ImportDone>()(
+  'ImportDone',
+  z.strictObject({
+    added: count,
+    changed: count,
+    trashed: count,
+    types: count.describe('The types it made'),
+    notices: z.array(text),
+    undo: text.optional().describe('Takes it all back for 10 minutes, if nothing changed since'),
+  }),
+)
 const groupValue = z.union([z.string(), z.number(), z.boolean(), z.null()])
 export const searchResult = named<SearchResult>()(
   'Found',
@@ -408,13 +592,7 @@ export const searchResult = named<SearchResult>()(
       })
       .optional()
       .describe('Where the words are, unless its title has them all'),
-    card: z
-      .strictObject({
-        values,
-        linked: z.array(linked).describe('Everything its links point at'),
-        files: z.array(fileInfo).describe('The files in its fields'),
-        extra: z.array(extraField).describe('Fields that only this one has'),
-      })
+    card: carded
       .optional()
       .describe(
         'List values without formatted text. With compact=true, only summary fields and the first picture, with long text cut after 200 characters. Omitted for titles alone',
@@ -456,6 +634,7 @@ export const logItem = named<LogItem>()(
     field: text.optional().describe('Missing for a note'),
     ...said,
     added: trace,
+    writer: text.optional().describe('Who wrote it, as a file brought in from elsewhere names them'),
     earlier: z.array(z.strictObject({ ...said, corrected: trace })),
     marker,
     removed: trace.optional(),
@@ -492,12 +671,22 @@ const storyItem = named<StoryItem>()(
       now: id.nullable(),
     }),
     z.strictObject({
-      kind: z.enum(['plan', 'send']),
+      kind: z.literal('plan'),
       id,
       at: when,
       by,
       channel: text.describe('The name of the channel'),
       language: text,
+    }),
+    z.strictObject({
+      kind: z.literal('send'),
+      id,
+      at: when.describe('When it went out'),
+      by,
+      channel: text.describe('The name of the channel'),
+      language: text,
+      recorded: time.describe('When "by" wrote it down, which can be long after it went out'),
+      writer: text.optional().describe('Who sent it, as a file brought in from elsewhere names them'),
     }),
   ]),
 )
@@ -741,6 +930,7 @@ export const send = named<Send>()(
     marker,
     added: trace,
     changed: trace,
+    writer: text.optional().describe('Who sent it, as a file brought in from elsewhere names them'),
   }),
 )
 export const post = named<Post>()(

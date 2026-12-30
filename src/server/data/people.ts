@@ -140,3 +140,10 @@ export async function addBrand(db: Database, { name, timeZone }: { name: string;
 
 export const firstBrand = (db: Database) =>
   db.selectFrom('brands').select(['id', 'name', 'color', 'logo']).orderBy('id').limit(1).executeTakeFirst()
+
+/** What these people are called, by their IDs. */
+export async function namesOf(db: Database, ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map()
+  const rows = await db.selectFrom('users').select(['id', 'name']).where('id', 'in', ids).execute()
+  return new Map(rows.map(each => [each.id, each.name]))
+}

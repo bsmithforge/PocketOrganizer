@@ -64,7 +64,7 @@ export async function searchEntries(
 }
 
 /** A search row shows just the summary and a picture. Choose both after the entry has been shown to this person. */
-function shortCard(type: StoredType, entry: Entry): Carded {
+export function shortCard(type: StoredType, entry: Entry): Carded {
   const values: Entry['values'] = {}
   const links = new Set<string>()
   for (const field of summaryOf(entry, type)) {
@@ -177,7 +177,8 @@ async function fromLog(
   const options = running.flatMap(field => words.flatMap(word => optionsWith(field, word)))
   const hidden = entries.flatMap(({ type }) => type.fields.filter(each => each.hidden).map(each => each.id))
   const ids = entries.map(each => each.entry.id)
-  for (const item of await itemsWith(db, person.brand.id, ids, { words, options: [...new Set(options)], hidden })) {
+  const asked = { words, options: [...new Set(options)], hidden, seen: seenTypes(person) }
+  for (const item of await itemsWith(db, person.brand.id, ids, asked)) {
     const { entry, type, words } = entries.find(each => each.entry.id === item.entry)!
     const extras = entry.extra as unknown as StoredType['fields']
     const field = [...type.fields, ...extras].find(each => each.id === item.field)

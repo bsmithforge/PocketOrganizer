@@ -23,37 +23,122 @@ const unsafe = new Set(['__proto__', 'constructor', 'prototype'])
 // The tags of YAML 1.2 itself. Any other could mean something to another program.
 const ownTags = new Set(['str', 'int', 'float', 'bool', 'null', 'map', 'seq'].map(each => `tag:yaml.org,2002:${each}`))
 
-/** Reads YAML 1.2, with every mistake named with its line. Gives nothing at all if there is one. */
+/** The most names a file can have at its top, which is far more than a type can have fields. */
+export const mostNames = 1000
+const mostMistakes = 20
+
+/** The first mistakes of a file, and how many more there are, so that a small file never gets a huge answer. */
+export const few = (problems: Problem[]): Problem[] =>
+  problems.length <= mostMistakes + 1
+    ? problems
+    : [
+        ...problems.slice(0, mostMistakes),
+        { code: 'invalid_value', message: `There are ${problems.length - mostMistakes} more mistakes after these.` },
+      ]
+
+/** What is wrong with a top that has more names than anyone would write. */
+export const tooMany = (top: Node | undefined): Problem[] =>
+  top?.is === 'names' && top.pairs.length > mostNames
+    ? [
+        {
+          code: 'invalid_value',
+          line: top.line,
+          message: `A file can have up to ${mostNames} names at its top, and this one has ${top.pairs.length}.`,
+        },
+      ]
+    : []
+
+/** The most parts a top can have, by the commas and lines that part them: a small file could hold half a million. */
+const mostParts = 100_000
+
+/** What is wrong with a top that would take seconds and hundreds of megabytes to read. */
+export function tooLarge(text: string, line: number): Problem[] {
+  let parts = 0
+  for (let i = 0; i < text.length; i++) if (text[i] === ',' || text[i] === '\n') parts++
+  return parts <= mostParts
+    ? []
+    : [{ code: 'invalid_value', line, message: `The top of a file can have up to ${mostParts} values and lines.` }]
+}
+
+/** How many names and values a top holds, however deep, since a small zip can hold millions of them. */
+export const sizeOf = (node: Node): number =>
+  node.is === 'value'
+    ? 1
+    : node.is === 'list'
+      ? node.items.reduce((sum, each) => sum + sizeOf(each), 1)
+      : node.pairs.reduce((sum, each) => sum + sizeOf(each.node), 1)
+
+/** Where each name is that stands beside another of the same. */
+function repeatedIn(node: Parsed | null): number[] {
+  if (isSeq(node)) return node.items.flatMap(each => repeatedIn(each as Parsed | null))
+  if (!isMap(node)) return []
+  const names = new Set<unknown>()
+  return node.items.flatMap(({ key, value }) => {
+    const inside = repeatedIn(value as Parsed | null)
+    if (!isScalar(key)) return inside
+    const isThere = names.has(key.value)
+    names.add(key.value)
+    return isThere ? [key.range?.[0] ?? 0, ...inside] : inside
+  })
+}
+
+/** The rest of a line, as far as anything here looks. */
+const lineFrom = (text: string, at: number) => text.slice(at, at + 200).split('\n')[0]!
+
+/** What notes apps' templates hold until one is used, which YAML reads as names in braces. */
+const isPlaceholder = (text: string) =>
+  `"${text}" is a placeholder that a template fills in, not a value. Put quotes around it to keep it as text.`
+
+/** Reads YAML 1.2, with its first mistakes, each with its line. Gives nothing at all if there is one. */
 export function readTop(text: string, firstLine = 1): { top?: Node; problems: Problem[] } {
+  const large = tooLarge(text, firstLine)
+  if (large.length) return { problems: large }
+  const read = readAll(text, firstLine)
+  return { ...read, problems: few(read.problems) }
+}
+
+function readAll(text: string, firstLine: number): { top?: Node; problems: Problem[] } {
   const problems: Problem[] = []
   const lines = new LineCounter()
   const lineAt = (offset = 0) => lines.linePos(offset).line + firstLine - 1
   const wrong = (offset: number | undefined, message: string, field?: string) =>
     problems.push({ code: 'invalid_value', line: lineAt(offset), ...(field ? { field } : {}), message })
   let doc: Document.Parsed
+  let twice: number[]
   try {
     doc = parseDocument(text, {
       version: '1.2',
       schema: 'core',
-      uniqueKeys: true,
+      // Looked for below, since the library compares each name with every one before it.
+      uniqueKeys: false,
       prettyErrors: false,
       keepSourceTokens: true,
       lineCounter: lines,
     })
+    twice = repeatedIn(doc.contents as Parsed | null)
   } catch {
     // Such as something nested so deep that reading it runs out of room.
     return { problems: [{ code: 'invalid_value', line: firstLine, message: "This can't be read as YAML." }] }
   }
-  for (const error of doc.errors) {
-    const said =
-      error.code === 'DUPLICATE_KEY'
-        ? 'This name is there twice.'
-        : error.code === 'MULTIPLE_DOCS'
-          ? 'Only one set of fields can be at the top.'
-          : error.code === 'TAB_AS_INDENT'
-            ? 'Lines start with spaces here, not tabs.'
-            : `This isn't YAML: ${error.message.split('\n')[0]!.replace(/\.?$/, '.')}`
-    wrong(error.pos[0], said)
+  const found = doc.errors.map(error => ({
+    at: error.pos[0],
+    said:
+      error.code === 'MULTIPLE_DOCS'
+        ? 'Only one set of fields can be at the top.'
+        : error.code === 'TAB_AS_INDENT'
+          ? 'Lines start with spaces here, not tabs.'
+          : `This isn't YAML: ${error.message.split('\n')[0]!.replace(/\.?$/, '.')}`,
+  }))
+  for (const at of twice) found.push({ at, said: 'This name is there twice.' })
+  // The braces of a placeholder can make the rest of the file unreadable too, so after one, only others like it count.
+  const told = new Set<number>()
+  for (const { at, said } of found.sort((a, b) => a.at - b.at)) {
+    const { line } = lines.linePos(at)
+    if (told.has(line)) continue
+    const [, left] = /^(?:.*?[:-]\s+|\s*)(\{\{.*?)\s*$/.exec(lineFrom(text, lines.lineStarts[line - 1]!)) ?? []
+    if (left) told.add(line)
+    else if (told.size) continue
+    wrong(at, left ? isPlaceholder(left) : said)
   }
   if (doc.directives?.docStart || doc.directives?.yaml.explicit)
     wrong(0, 'Lines such as "%YAML" or "---" have no place inside the fields.')
@@ -80,6 +165,8 @@ export function readTop(text: string, firstLine = 1): { top?: Node; problems: Pr
       return items.every(Boolean) ? { is: 'list', line: lineAt(at), items: items as Node[] } : undefined
     }
     if (isMap(node)) {
+      const [left] = /^\{\{.*?\}\}/.exec(lineFrom(text, at ?? 0)) ?? []
+      if (left) return void wrong(at, isPlaceholder(left), field)
       const pairs: Pair[] = []
       let fine = true
       for (const { key, value } of node.items) {
@@ -167,10 +254,10 @@ function word(text: string, inFlow: boolean) {
 }
 
 const escapes: Record<string, string> = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\t': '\\t', '\r': '\\r' }
-const quote = (text: string) =>
+export const quote = (text: string) =>
   `"${text.replace(new RegExp(`["\\\\\\n\\t\\r]|${unprintable.source}`, 'g'), each => escapes[each] ?? `\\u${each.charCodeAt(0).toString(16).padStart(4, '0')}`)}"`
 
-const scalar = (out: Out, inFlow = false) =>
+export const scalar = (out: Out, inFlow = false) =>
   typeof out === 'string' ? word(out, inFlow) : typeof out === 'number' ? String(out) : String(out)
 
 const flowList = (items: Out[]) => `[${items.map(each => scalar(each, true)).join(', ')}]`
@@ -192,7 +279,7 @@ function block(text: string, indent: number): string[] | undefined {
   return text.split('\n').map(line => (line ? pad(indent) + line : ''))
 }
 
-function pairLines(name: string, value: Out, indent: number): string[] {
+export function pairLines(name: string, value: Out, indent: number): string[] {
   const start = `${pad(indent)}${word(name, false)}:`
   // Only a language with nothing yet is empty at the top. It is left open, ready for what is written in it.
   if (isNames(value))
@@ -226,10 +313,13 @@ function itemLines(item: Out, indent: number): string[] {
   return lines ? [`${start}|-`, ...lines] : [start + scalar(item)]
 }
 
-/** The top of a file. It is read back at once, so that nothing could ever be written that reads otherwise. */
+/**
+ * The top of a file. It is read back at once, so that nothing could ever be written that reads otherwise. That goes
+ * for one too long to bring in as well, since everything can be taken out.
+ */
 export function writeTop(top: Names): string {
   const text = top.pairs.flatMap(([name, value]) => pairLines(name, value, 0)).join('\n')
-  const read = readTop(text)
+  const read = readAll(text, 1)
   const out = (value: Out): unknown =>
     isNames(value)
       ? value.pairs.map(([name, inside]) => [name, out(inside)])

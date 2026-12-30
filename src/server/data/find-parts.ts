@@ -10,7 +10,7 @@ import type { PartKind, Shape, Test } from '../../shared/views.ts'
 import { isPostgres } from './column-types.ts'
 import type { Database } from './database.ts'
 import { mainLanguage } from './languages.ts'
-import { itemsOf } from './log.ts'
+import { isUnseen, itemsOf } from './log.ts'
 import type { StoredType } from './types.ts'
 
 /** Where to find something that entries can be compared by. */
@@ -35,6 +35,8 @@ export interface Column {
   varies?: true
   /** The title, which falls back to the first language's while another has none. */
   title?: true
+  /** For the log of a field that holds links, of which only those that lead to something seen count. */
+  links?: true
   /** For a cell of the grid, whose key is the ID of its channel. */
   cell?: CellColumn
 }
@@ -370,6 +372,7 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
         select 1 from log where log.entry_id = entries.id and log.removed_at is null
         and ${has(sql.ref('log.words'), word)}
         ${hidden.length ? sql`and (log.field_id is null or log.field_id not in (${listOf(hidden)}))` : sql``}
+        and not ${isUnseen(db, seen)}
       )`
       return sql`(${sql.join([written, logged, ...inOptions], sql` or `)})`
     })
@@ -522,12 +525,12 @@ export function pieces(db: Database, { brand, zone, today, now, seen, languages,
   }
 
   /** Asking for each entry apart is quickest in one database, and for all of them together in the other. */
-  const joinLast = ({ place, key }: Column, i: number, types: string[]) => {
+  const joinLast = ({ place, key, links }: Column, i: number, types: string[]) => {
     const name = sql.ref(`last${i}`)
     const extra = sql`${sql.ref('entries.extra_values')} ->> cast(${`id:${key}`} as text)`
     const field = place === 'log' ? sql`${key}` : extra
     const values = sql`select log.entry_id as entry, log.field_id as field, log.at as at from log
-      where log.removed_at is null and log.entry_id`
+      where log.removed_at is null ${links ? sql`and not ${isUnseen(db, seen)}` : sql``} and log.entry_id`
     if (onPostgres) {
       const items = key
         ? sql`${values} = entries.id and log.field_id = ${field}`

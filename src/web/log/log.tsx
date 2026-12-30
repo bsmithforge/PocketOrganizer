@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { can } from '../../shared/access.ts'
 import { addDays } from '../../shared/calendar.ts'
 import type { Entry, Linked } from '../../shared/entries.ts'
+import { localTime } from '../../shared/fields/date.ts'
 import { isEmpty } from '../../shared/fields/index.ts'
 import type { LogItem, Said } from '../../shared/log.ts'
 import { type Event, type Story, type StoryItem, storyFilters } from '../../shared/story.ts'
@@ -226,11 +227,21 @@ function Row({
 }
 
 /** Who did it, after what they did. */
-const By = ({ children }: { children: ReactNode }) => (
-  <span data-slot="story-by" className="text-muted-foreground">
+const By = ({ children, title }: { children: ReactNode; title?: string }) => (
+  <span data-slot="story-by" title={title} className="text-muted-foreground">
     {children}
   </span>
 )
+
+/** Who a file says wrote or sent it. Who brought the file in shows when it is pointed at. */
+function Writer({ name, by, at }: { name: string; by: { name: string }; at: string }) {
+  const { t } = useTranslation()
+  return (
+    <By title={t('fromFile.broughtBy', { name: by.name, when: formatTime(at) })}>
+      {t('story.by', { name: t('fromFile.writer', { name }) })}
+    </By>
+  )
+}
 
 function Happened({ event, type }: { event: Event; type: EntryType }) {
   const { t } = useTranslation()
@@ -242,6 +253,16 @@ function Happened({ event, type }: { event: Event; type: EntryType }) {
     : event.at.includes('T')
       ? formatMoment({ at: event.at, zone: timeZone }, timeZone)
       : formatDay(event.at)
+  // Whoever wrote down that something was sent, on another day than it went out, may not be who sent it.
+  const isLater = event.kind === 'send' && dayAt(event.recorded, timeZone) !== dayAt(event.at, timeZone)
+  const by = () => {
+    if (event.kind === 'send' && event.writer) return <Writer name={event.writer} by={event.by} at={event.recorded} />
+    if (event.kind === 'send' && isLater) {
+      const day = shortDay(dayAt(event.recorded, timeZone))
+      return <By>{t('story.recordedLater', { name: event.by.name, day })}</By>
+    }
+    return <By>{t('story.by', { name: event.by.name })}</By>
+  }
   const what = () => {
     if (event.kind === 'edit') {
       if (event.added) return t('story.added')
@@ -260,14 +281,16 @@ function Happened({ event, type }: { event: Event; type: EntryType }) {
     const channel = type.languages
       ? t('story.channelIn', { channel: event.channel, language: languageName(event.language) })
       : event.channel
-    const time = event.at.includes('T') ? formatClock(event.at, timeZone) : undefined
+    // A send that only has a day is kept as noon, and one written down later may be no more exact than that.
+    const isOnlyDay = isLater && localTime(event.at, timeZone).endsWith(' 12:00')
+    const time = event.at.includes('T') && !isOnlyDay ? formatClock(event.at, timeZone) : undefined
     const said = event.kind === 'plan' ? 'story.planned' : 'story.sent'
     return t(time ? `${said}At` : said, { channel, time })
   }
   return (
     <Row kind={event.kind} at={event.at} {...(isPlace ? { zone: timeZone } : {})} full={full}>
       <p className="break-words">
-        {what()} <By>{t('story.by', { name: event.by.name })}</By>
+        {what()} {by()}
       </p>
     </Row>
   )
@@ -290,7 +313,7 @@ function Item({ kind, entry, item, field, linked, form, onChanged, language }: I
   const row = useRef<HTMLLIElement>(null)
   // As it was when someone started correcting it, so that the server notices a faster person.
   const [correcting, setCorrecting] = useState<LogItem>()
-  const { at, added, removed, earlier, from } = item
+  const { at, added, removed, earlier, from, writer } = item
   const path = `/entries/${entry}/log/${item.id}`
   const changed = () => Promise.all([refreshLog(), onChanged()])
   // What was clicked is gone by then, so the next place to go on from is the item itself.
@@ -300,11 +323,13 @@ function Item({ kind, entry, item, field, linked, form, onChanged, language }: I
     onSuccess: changed,
     onSettled: stay,
   })
-  const names = { time: formatWhen(at), name: added.by.name }
+  const names = { time: formatWhen(at), name: writer ?? added.by.name }
   // Written down on another day than it happened. That day is named, because "today" under an older one reads as
   // if it said the other was wrong.
   const written = dayAt(added.at)
-  const by = (
+  const by = writer ? (
+    <Writer name={writer} by={added.by} at={added.at} />
+  ) : (
     <By>
       {written === dayAt(at)
         ? t('story.by', { name: added.by.name })

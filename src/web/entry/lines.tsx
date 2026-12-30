@@ -293,15 +293,18 @@ function ExtraLine({
   const change = (more: Partial<ExtraPart>) => form.onChange(part, { ...value, ...more })
   const newest = value.running ? form.newest(id) : undefined
   const remove = async () => {
-    // The values it kept go from the story with it, and can't come back, so that asks first.
-    const count = saved.find(each => each.id === id)?.last?.count ?? 0
+    // The values it kept go from the story with it, and can't come back, so that asks first. Links always ask, since
+    // some may lead to what is hidden from this person, and nothing here says so.
+    const kept = saved.find(each => each.id === id)
+    const count = kept?.last?.count ?? 0
+    const asks = count > 0 || (kept?.running && kept.kind === 'link')
     const ask = { title: t('page.removeValues', { name }), text: t('page.removeValuesHint', { count }) }
-    if (count && !(await askFirst({ ...ask, stay: t('page.keepIt'), leave: t('field.remove', { name }) }))) return
+    if (asks && !(await askFirst({ ...ask, stay: t('page.keepIt'), leave: t('field.remove', { name }) }))) return
     form.onChange(part, undefined)
     form.onSave?.()
     notify({
       text: t('thing.removed', { name }),
-      ...(count
+      ...(asks
         ? {}
         : {
             undo: async () => {

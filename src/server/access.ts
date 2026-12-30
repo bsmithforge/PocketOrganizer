@@ -55,6 +55,12 @@ export function levelFor(person: Person, type: string): Level {
   return found ? levelOn(person.access, found) : 'none'
 }
 
+/** Whether someone may see an entry. One in the trash is seen only by those who may change its type. */
+export function seesEntry(person: Person, entry: { type: string; trashed: boolean }) {
+  const level = levelFor(person, entry.type)
+  return level === 'edit' || (level === 'view' && !entry.trashed)
+}
+
 /** Someone's access without any sign of types that the person asking can't see. */
 export function showAccess(person: Person, access: Access): Access {
   const seen = Object.entries(access.types).filter(([type]) => levelFor(person, type) !== 'none')

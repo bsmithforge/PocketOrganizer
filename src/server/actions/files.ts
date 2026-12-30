@@ -95,12 +95,22 @@ async function eyesOf(db: Database, person: Person): Promise<Eyes> {
 /** Which of these files this person may open, in the same order. */
 export async function filesFor(db: Database, person: Person, ids: string[]): Promise<string[]> {
   if (!ids.length) return []
-  const may = await openable(db, person.brand.id, [...new Set(ids)], await eyesOf(db, person))
-  return [...new Set(ids)].filter(each => may.includes(each))
+  const asked = [...new Set(ids)]
+  const eyes = await eyesOf(db, person)
+  const may = new Set<string>()
+  // A query can only take so many values.
+  for (let i = 0; i < asked.length; i += 1000)
+    for (const each of await openable(db, person.brand.id, asked.slice(i, i + 1000), eyes)) may.add(each)
+  return asked.filter(each => may.has(each))
 }
 
 /** The files a text uses. A file that this person can't open is left out, and the text then leads nowhere. */
-export const filesInText = (db: Database, person: Person, text: string) => filesFor(db, person, filesIn(text))
+export const filesInText = (
+  db: Database,
+  person: Person,
+  text: string,
+  mayOpen = (ids: string[]) => filesFor(db, person, ids),
+) => mayOpen(filesIn(text))
 
 /** Checks the files someone puts in a field. Using a file lets others open it, so they must be able to as well. */
 export async function checkFiles(
@@ -109,13 +119,14 @@ export async function checkFiles(
   field: Pick<Field, 'name' | 'many'>,
   given: unknown,
   wrong: (message: string) => void,
+  mayOpen = (ids: string[]) => filesFor(db, person, ids),
 ): Promise<string[]> {
   const sent = [...new Set([given ?? []].flat())]
   if (!sent.every(each => typeof each === 'string')) {
     wrong(`"${field.name}" must be a list of the IDs of files.`)
     return []
   }
-  const found = await filesFor(db, person, sent)
+  const found = await mayOpen(sent)
   if (found.length < sent.length) wrong(`"${field.name}" has a file that isn't there.`)
   if (!field.many && sent.length > 1) wrong(`"${field.name}" can only have one file.`)
   if (sent.length > most.files) wrong(`"${field.name}" can have up to ${most.files} files.`)

@@ -673,7 +673,7 @@ Decisions made along the way:
 - **A link, a web address, an email and a phone number change through a small button of their own,** named for the field, such as "Change Vet", because clicking the value itself follows it.
 - **Leaving the name saves it,** like every other value.
 - **Leaving with something unsaved asks in the app,** rather than with the browser's own question, which only closing the tab still uses.
-- **Removing a field of one entry that keeps every value asks first** when it has values, because they leave the story with it and Undo couldn't bring them back. Without values it goes at once, with Undo.
+- **Removing a field of one entry that keeps every value asks first** when it has values, because they leave the story with it and Undo couldn't bring them back. Without values it goes at once, with Undo. One that holds links always asks, since some may lead to what this person can't see.
 - **Mark sent records it at once,** at the moment it was marked. Another time, a link and a note are added afterwards with Correct, in the channel's own window, so the usual case takes one click.
 - **Planning or holding one channel has no notice.** The button's words show the change, and the same menu changes it back.
 - **On hold is offered** only when a channel is planned or on hold already, because holding something unplanned changes nothing.

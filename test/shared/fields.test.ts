@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { checkMoment, endsBefore, localTime, momentAt, moveEnd } from '../../src/shared/fields/date.ts'
 import { convert, inWords, rules } from '../../src/shared/fields/index.ts'
-import { freeKey, isKey, makeKey } from '../../src/shared/keys.ts'
+import { freeKey, isEntryKey, isKey, keyGiver, makeKey } from '../../src/shared/keys.ts'
 import { isIcon } from '../../src/shared/looks.ts'
 import { canConvert, type Field, type Kind, kinds } from '../../src/shared/types.ts'
 
@@ -217,6 +217,19 @@ describe('changing a kind', () => {
     expect(canConvert('link', 'text')).toBe(false)
   })
 
+  test('the words of a text are found quickly, whatever it repeats, and a long one keeps all of them', () => {
+    const wordsOf = (text: string) => inWords(text, make('rich_text'), zone)
+    // Each took from seconds to minutes when read as a whole, with everyone else waiting.
+    for (const piece of ['*a_', '[', '**a*', '<a ', '`a``', '[a][', '> ', '- - ']) {
+      const started = performance.now()
+      wordsOf(piece.repeat(20_000 / piece.length))
+      expect(performance.now() - started, piece).toBeLessThan(1000)
+    }
+    const line = 'Some **bold** words and [a link](https://example.com/).'
+    const long = Array.from({ length: 3000 }, (_, i) => `${i}. ${line}`).join('\n\n')
+    expect(wordsOf(long).match(/Some bold words and a link/g)).toHaveLength(3000)
+  })
+
   test('words stay readable', () => {
     expect(inWords(['o1', 'o3'], make('choices'), zone)).toBe('Idea, Élan')
   })
@@ -227,6 +240,12 @@ test('keys come from names, in any language', () => {
   expect(makeKey('Arrival date', '_')).toBe('arrival_date')
   expect(makeKey('歌', '-')).toBe('')
   expect(freeKey('sam-lee', ['sam-lee', 'sam-lee-2'], '-')).toBe('sam-lee-3')
+  const keyFor = keyGiver(['sam', 'sam-3'], '-')
+  expect(['sam', 'sam', 'jo', 'sam-2', 'jo'].map(keyFor)).toEqual(['sam-2', 'sam-4', 'jo', 'sam-2-2', 'jo-2'])
+  // A number still fits when the name is as long as one can be, so that no two become the same.
+  const long = keyGiver([], '-')
+  const given = Array.from({ length: 12 }, () => long('a'.repeat(60)))
+  expect([new Set(given).size, given.every(isEntryKey)]).toEqual([12, true])
   for (const [key, valid] of [
     ['blog-post', true],
     ['arrival_date', true],
