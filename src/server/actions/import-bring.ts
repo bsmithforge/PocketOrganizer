@@ -369,7 +369,7 @@ async function bring(
     // compared with.
     const reads: ReadBack[] = []
     if (!adding) for (const file of entry.files) reads.push(await readAgain(file))
-    if (reads.some((read, i) => read.marker !== entry.files[i]!.read?.marker)) throw changed()
+    if (reads.some((read, i) => read.marker !== entry.files[i]!.marker)) throw changed()
     const sides: Undo['sides'] = []
     for (const [i, file] of entry.files.entries()) {
       const read = !adding && !sides.length ? reads[i]! : await readAgain(file)

@@ -9,12 +9,13 @@ import { levelFor, notFound, type Person } from '../access.ts'
 import { changeBrand } from '../data/brand.ts'
 import { deleteCollection, putBack, shapeCollection } from '../data/collections.ts'
 import { type Database, save } from '../data/database.ts'
-import { anythingElseAt, forget, readMany } from '../data/entries.ts'
+import { forget, readMany } from '../data/entries.ts'
 import { inMain, writeLanguages } from '../data/languages.ts'
 import { deleteEntries } from '../data/many.ts'
 import { brandsOf, findMember } from '../data/people.ts'
-import { deleteChannel, listChannels } from '../data/sending.ts'
+import { deleteChannel } from '../data/sending.ts'
 import { listTypes, typesIn } from '../data/types.ts'
+import { anythingElseAt, entriesWith, markersOf } from '../data/undo.ts'
 import { removeView } from '../data/views.ts'
 import type { Tools } from '../tools.ts'
 import { languageIn, markerOf } from './entries.ts'
@@ -68,7 +69,7 @@ export async function again(db: Database, person: Person): Promise<Person> {
   return { ...person, brand, access: member.access, types: await typesIn(db, brand.id) }
 }
 
-type Done = Pick<ImportUndo, 'added' | 'changed' | 'trashed' | 'types' | 'fields' | 'channels' | 'place'>
+type Done = Omit<ImportUndo, 'brand' | 'user' | 'until' | 'marker' | 'within'>
 
 const touchedBy = ({ added, changed, trashed }: Done) => [...added, ...changed.map(each => each.entry), ...trashed]
 
@@ -90,10 +91,8 @@ export async function fingerprintAll(db: Database, person: Person, done: Done) {
   const { timeZone, languages, language } = person.brand
   if (done.place.timeZone) hash.update(JSON.stringify(timeZone))
   if (done.place.languages) hash.update(JSON.stringify([languages, language]))
-  if (done.channels.length) {
-    const channels = (await listChannels(db, person.brand.id)).filter(each => done.channels.includes(each.id))
-    hash.update(JSON.stringify(channels.map(each => [each.id, each.marker])))
-  }
+  const collections = [...done.collections, ...done.folders.map(each => each.collection)]
+  hash.update(JSON.stringify(await markersOf(db, person.brand.id, { ...done, collections })))
   const types = await listTypes(db, person.brand.id)
   // The types it made, as they were, so that what someone changed in one since isn't lost.
   hash.update(JSON.stringify(types.filter(each => made.includes(each.id)).map(each => [each.id, each.marker])))
@@ -169,7 +168,11 @@ export async function undoImport(tools: Tools, person: Person, key: string) {
         !undo.types.includes(id) &&
         (!kept.includes(language) || channels.some(each => undo.channels.includes(each.id))),
     )
-    if (isUsed || (await anythingElseAt(db, person.brand.id, added)))
+    const ours = new Set([...undo.added, ...back])
+    let isFilled = false
+    for (const [type, fields] of Object.entries(undo.fields))
+      isFilled ||= (await entriesWith(db, person.brand.id, type, fields)).some(each => !ours.has(each))
+    if (isUsed || isFilled || (await anythingElseAt(db, person.brand.id, added)))
       throw new Refused({
         code: 'changed',
         message: 'Something now links to what it brought in, or was added to it, so it can’t be undone.',

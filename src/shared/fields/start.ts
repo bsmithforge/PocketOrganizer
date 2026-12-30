@@ -1,4 +1,5 @@
 import type { Field } from '../types.ts'
+import { localTime } from './date.ts'
 
 type Start = Pick<Field, 'kind' | 'default' | 'options'>
 
@@ -15,5 +16,5 @@ export function startValue({ kind, default: start, options }: Start, zone: strin
     const minute = new Date(Math.floor(now.getTime() / 60_000) * 60_000)
     return { at: minute.toISOString(), zone }
   }
-  return kind === 'date' ? new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(now) : start
+  return kind === 'date' ? localTime(now.toISOString(), zone).slice(0, 10) : start
 }

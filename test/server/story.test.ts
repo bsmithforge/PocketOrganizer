@@ -196,4 +196,46 @@ onBothEngines('a value that leads only to something hidden', db => {
     }
     expect(await without(pip.id)).toEqual(await without(pop.id))
   })
+
+  test('says nothing in what a list is narrowed or sorted by, or in what search finds', async () => {
+    const { sam, ed, vault } = await setUpGoats(db())
+    const box = await make(sam, vault, { name: 'Box' })
+    const pens = await makeType(sam, {
+      ...{ name: 'Pen', plural: 'Pens' },
+      fields: [
+        { name: 'Name', kind: 'text', title: true },
+        { name: 'Lair', kind: 'link', many: true, running: true },
+      ],
+    })
+    const own = { extra: [{ name: 'Den', kind: 'link', running: true }] }
+    const pip = await edit(sam, await make(sam, pens, { name: 'Pip' }), {}, own)
+    await edit(sam, await make(sam, pens, { name: 'Pop' }), {}, own)
+    const lair = pens.fields.find(each => each.key === 'lair')!.id
+    for (const [field, text] of [
+      ['lair', 'Moved to Zanzibar'],
+      [pip.extra[0]!.id, 'Moved to Quebec'],
+    ])
+      expect((await sam.ask('POST', `/entries/${pip.id}/log`, { field, value: [box.id], text })).status).toBe(201)
+
+    const listed = async (who: Browser, shape: object) => {
+      const query = new URLSearchParams({ type: pens.id, shape: JSON.stringify(shape) })
+      const { status, json } = await who.ask('GET', `/entries?${query}`)
+      expect(status).toBe(200)
+      return json.items.map((each: { title: string }) => each.title)
+    }
+    const searched = async (who: Browser, text: string) =>
+      (await who.ask('GET', `/search?text=${text}`)).json.items.map((each: { title: string }) => each.title)
+    for (const field of [`log:${lair}`, 'log:extra:link:den']) {
+      const has = { conditions: [{ field, is: 'not_empty' }] }
+      const lately = { conditions: [{ field, is: 'last_days', value: 7 }] }
+      expect([await listed(sam, has), await listed(ed, has)]).toEqual([['Pip'], []])
+      expect([await listed(sam, lately), await listed(ed, lately)]).toEqual([['Pip'], []])
+      expect(await listed(ed, { conditions: [{ field, is: 'empty' }] })).toHaveLength(2)
+    }
+    // Both come in the same place whichever way they are sorted, as two that have no value at all do.
+    const sorted = (down: boolean) => listed(ed, { sort: [{ field: `log:${lair}`, down }] })
+    expect(await sorted(true)).toEqual(await sorted(false))
+    for (const word of ['Zanzibar', 'Quebec'])
+      expect([await searched(sam, word), await searched(ed, word)]).toEqual([['Pip'], []])
+  })
 })

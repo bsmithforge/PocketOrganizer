@@ -139,6 +139,18 @@ describe('writing the top of a file', () => {
     }
   })
 
+  test('a log longer than a file may bring in can still be taken out', () => {
+    const notes = Array.from({ length: 60_000 }, (_, i) =>
+      names([
+        ['at', '2026-01-01'],
+        ['text', `Note ${i}`],
+      ]),
+    )
+    const written = writeTop(names([['log', notes]]))
+    expect(written).toContain('- { at: 2026-01-01, text: Note 59999 }')
+    expect(readTop(written).problems).toHaveLength(1)
+  })
+
   test('numbers and toggles stay what they are', () => {
     const written = writeTop(
       names([

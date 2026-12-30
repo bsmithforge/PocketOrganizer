@@ -48,6 +48,18 @@ export const tooMany = (top: Node | undefined): Problem[] =>
       ]
     : []
 
+/** The most parts a top can have, by the commas and lines that part them: a small file could hold half a million. */
+const mostParts = 100_000
+
+/** What is wrong with a top that would take seconds and hundreds of megabytes to read. */
+export function tooLarge(text: string, line: number): Problem[] {
+  let parts = 0
+  for (let i = 0; i < text.length; i++) if (text[i] === ',' || text[i] === '\n') parts++
+  return parts <= mostParts
+    ? []
+    : [{ code: 'invalid_value', line, message: `The top of a file can have up to ${mostParts} values and lines.` }]
+}
+
 /** How many names and values a top holds, however deep, since a small zip can hold millions of them. */
 export const sizeOf = (node: Node): number =>
   node.is === 'value'
@@ -79,6 +91,8 @@ const isPlaceholder = (text: string) =>
 
 /** Reads YAML 1.2, with its first mistakes, each with its line. Gives nothing at all if there is one. */
 export function readTop(text: string, firstLine = 1): { top?: Node; problems: Problem[] } {
+  const large = tooLarge(text, firstLine)
+  if (large.length) return { problems: large }
   const read = readAll(text, firstLine)
   return { ...read, problems: few(read.problems) }
 }
@@ -299,10 +313,13 @@ function itemLines(item: Out, indent: number): string[] {
   return lines ? [`${start}|-`, ...lines] : [start + scalar(item)]
 }
 
-/** The top of a file. It is read back at once, so that nothing could ever be written that reads otherwise. */
+/**
+ * The top of a file. It is read back at once, so that nothing could ever be written that reads otherwise. That goes
+ * for one too long to bring in as well, since everything can be taken out.
+ */
 export function writeTop(top: Names): string {
   const text = top.pairs.flatMap(([name, value]) => pairLines(name, value, 0)).join('\n')
-  const read = readTop(text)
+  const read = readAll(text, 1)
   const out = (value: Out): unknown =>
     isNames(value)
       ? value.pairs.map(([name, inside]) => [name, out(inside)])

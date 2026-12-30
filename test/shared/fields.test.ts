@@ -217,6 +217,19 @@ describe('changing a kind', () => {
     expect(canConvert('link', 'text')).toBe(false)
   })
 
+  test('the words of a text are found quickly, whatever it repeats, and a long one keeps all of them', () => {
+    const wordsOf = (text: string) => inWords(text, make('rich_text'), zone)
+    // Each took from seconds to minutes when read as a whole, with everyone else waiting.
+    for (const piece of ['*a_', '[', '**a*', '<a ', '`a``', '[a][', '> ', '- - ']) {
+      const started = performance.now()
+      wordsOf(piece.repeat(20_000 / piece.length))
+      expect(performance.now() - started, piece).toBeLessThan(1000)
+    }
+    const line = 'Some **bold** words and [a link](https://example.com/).'
+    const long = Array.from({ length: 3000 }, (_, i) => `${i}. ${line}`).join('\n\n')
+    expect(wordsOf(long).match(/Some bold words and a link/g)).toHaveLength(3000)
+  })
+
   test('words stay readable', () => {
     expect(inWords(['o1', 'o3'], make('choices'), zone)).toBe('Idea, Élan')
   })

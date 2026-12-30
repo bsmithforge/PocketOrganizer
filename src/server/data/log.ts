@@ -1,10 +1,11 @@
 // The log: notes, and every value that running fields have had.
 
-import { sql } from 'kysely'
+import { type SqlBool, sql } from 'kysely'
 import type { Last, Trace } from '../../shared/entries.ts'
 import { same } from '../../shared/same.ts'
 import { isTranslated, type Translations } from '../../shared/translations.ts'
 import type { Field, Kind } from '../../shared/types.ts'
+import { isPostgres } from './column-types.ts'
 import { logWords } from './copies.ts'
 import type { Database } from './database.ts'
 import { type LetGo, settle } from './files.ts'
@@ -516,7 +517,7 @@ export async function itemsWith(
   db: Database,
   brand: string,
   entries: string[],
-  { words, options, hidden }: { words: string[]; options: string[]; hidden: string[] },
+  { words, options, hidden, seen }: { words: string[]; options: string[]; hidden: string[]; seen: string[] },
 ): Promise<StoredItem[]> {
   const like = (text: ReturnType<typeof sql>, word: string) =>
     sql<boolean>`${text} like ${`%${word.replace(/[\\%_]/g, '\\$&')}%`} escape '\\'`
@@ -527,6 +528,7 @@ export async function itemsWith(
     .where('entry_id', 'in', entries)
     .where('removed_at', 'is', null)
     .where(({ eb, or }) => or([eb('field_id', 'is', null), eb('field_id', 'not in', [...hidden, ''])]))
+    .where(sql<boolean>`not ${isUnseen(db, seen)}`)
     .where(({ or }) =>
       or([
         ...words.map(each => like(sql.ref('words'), each)),
@@ -540,25 +542,38 @@ export async function itemsWith(
   return readItems(db, rows)
 }
 
+/** Whether an item of the log has links, and none that leads to an entry of these types. */
+const leadsNowhere = (seen: string[]) => sql`(exists (select 1 from log_links where log_links.log_id = log.id)
+    and not exists (
+      select 1 from log_links inner join entries as target on target.id = log_links.to_id
+      where log_links.log_id = log.id and target.type_id in (${sql.join([...seen, ''])})))`
+
 /**
- * When something was last added to the log of each entry, by field, and under "" for its notes. A value of one of the
- * link fields in `links` that leads only to what this person can't see doesn't count, as in the log itself.
+ * Whether an item of the log is a value of a link field that leads only to what this person can't see. The log itself
+ * leaves those out, so whatever asks about it says nothing of them either. See isUnseenItem.
  */
+export const isUnseen = (db: Database, seen: string[]) => {
+  /** Whether one of these fields, as JSON, is the one of this item, and holds links. */
+  const isLink = (fields: string) =>
+    isPostgres(db)
+      ? sql`exists (select 1 from jsonb_array_elements(${sql.ref(fields)}) as own(field)
+          where own.field ->> 'id' = log.field_id and own.field ->> 'kind' = 'link')`
+      : sql`exists (select 1 from json_each(${sql.ref(fields)}) as own
+          where own.value ->> 'id' = log.field_id and own.value ->> 'kind' = 'link')`
+  return sql<SqlBool>`(log.field_id is not null and ${leadsNowhere(seen)} and exists (
+    select 1 from entries as holder inner join types on types.id = holder.type_id
+    where holder.id = log.entry_id and (${isLink('holder.extra')} or ${isLink('types.fields')})))`
+}
+
+/** When something was last added to the log of each entry, by field, and under "" for its notes. */
 export async function lastOf(
   db: Database,
   brand: string,
   entries: string[],
   seen: string[],
-  links: string[],
 ): Promise<Map<string, Map<string, Last>>> {
   const found = new Map<string, Map<string, Last>>()
   if (!entries.length) return found
-  const unseen = sql`
-        and not (log.field_id in (${sql.join(links)})
-          and exists (select 1 from log_links where log_links.log_id = log.id)
-          and not exists (
-            select 1 from log_links inner join entries as target on target.id = log_links.to_id
-            where log_links.log_id = log.id and target.type_id in (${sql.join(seen)})))`
   const { rows } = await sql<{
     entry: string
     field: string
@@ -577,7 +592,7 @@ export async function lastOf(
         count(*) over (partition by items.entry, items.field) as count
       from (${itemsOf(sql`in (${sql.join(entries)})`, seen)}) as items
       inner join log on log.id = items.id
-      where log.brand_id = ${brand}${links.length && seen.length ? unseen : sql``}
+      where log.brand_id = ${brand} and not ${isUnseen(db, seen)}
     ) as numbered
     inner join users on users.id = numbered.by
     where numbered.place = 1`.execute(db)

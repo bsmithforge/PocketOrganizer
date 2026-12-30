@@ -129,6 +129,8 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
   const { entry } = opened
   const back: Step[] = []
   const exactly: Record<string, string[]> = {}
+  const said = new Map(state.log.map(each => [each.id, each]))
+  const stored = new Map(items.map(each => [each.id, each]))
   let added = 0
   let sent = 0
   for (const step of steps)
@@ -170,15 +172,15 @@ export function stepsBack(type: StoredType, { now, opened }: Side, steps: Step[]
           back.push({ translation: code, extra: { id: old.id, value } })
     } else if ('add' in step) back.push({ remove: made.added[added++]! })
     else if ('correct' in step) {
-      const there = state.log.find(each => each.id === step.correct)!
-      const stored = items.find(each => each.id === step.correct)!
+      const there = said.get(step.correct)!
+      const { at, day } = stored.get(step.correct)!
       const { input } = step
       const codes = new Set([...Object.keys(there.translations ?? {}), ...Object.keys(input.translations ?? {})])
       back.push({
         correct: step.correct,
         marker: 0,
         input: {
-          ...('at' in input ? { at: stored.day ?? stored.at } : {}),
+          ...('at' in input ? { at: day ?? at } : {}),
           ...('value' in input ? { value: there.value ?? null } : {}),
           ...('text' in input ? { text: there.text } : {}),
           ...('links' in input ? { links: there.links } : {}),

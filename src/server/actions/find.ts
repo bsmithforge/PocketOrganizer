@@ -39,7 +39,7 @@ import { extrasOf, peopleOf } from '../data/parts.ts'
 import { listChannels } from '../data/sending.ts'
 import type { StoredType } from '../data/types.ts'
 import type { Tools } from '../tools.ts'
-import { filesOf, inOther, languageIn, linkFields, linksOf, otherThanFirst, seenTypes, show } from './entries.ts'
+import { filesOf, inOther, languageIn, linksOf, otherThanFirst, seenTypes, show } from './entries.ts'
 import { type Page, readPage, writePlace, wrongPlace } from './page.ts'
 import { gridsOf, keyOf, rowsOf } from './sending.ts'
 import { findType } from './types.ts'
@@ -169,7 +169,7 @@ export async function checkShape(db: Database, person: Person, type: StoredType,
       const name = (field ?? extra)!.name
       return {
         part: { ref: `log:${field?.id ?? of}`, kind: 'last', name },
-        column: { kind: 'last', place, key, order: [] },
+        column: { kind: 'last', place, key, order: [], ...((field ?? extra)!.kind === 'link' ? { links: true } : {}) },
       }
     }
     const extra = extras.find(each => each.ref === ref)
@@ -381,8 +381,7 @@ export async function showMany(
     entries.flatMap(each => filesOf(typeOf(each), each)),
   )
   const ids = entries.map(each => each.id)
-  const links = [...new Set(entries.flatMap(each => linkFields(typeOf(each), [each])))]
-  const lasts = await lastOf(db, person.brand.id, ids, seenTypes(person), links)
+  const lasts = await lastOf(db, person.brand.id, ids, seenTypes(person))
   return entries.map(each =>
     inOther(typeOf(each), each, show(person, typeOf(each), each, { targets, files }, lasts.get(each.id)), at),
   )

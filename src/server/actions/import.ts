@@ -15,12 +15,23 @@ import { heldWith, hold, letGo } from './held.ts'
 import { changed, oneAtATime } from './import-bring.ts'
 import { checkChoices } from './import-choices.ts'
 import { folderLook } from './import-folder.ts'
-import { namedInBatches, type Plan, type PlannedEntry, planImport } from './import-plan.ts'
+import { fewNotices, namedInBatches, type Plan, type PlannedEntry, planImport } from './import-plan.ts'
 import { isId } from './import-read.ts'
 import { shortCard } from './search.ts'
 
-/** How many cards each page has. */
-const page = 50
+/** How many cards each page has, and how many letters they have together, unless one alone has more. */
+const page = { cards: 50, letters: 1_000_000 }
+
+function pageOf(cards: ImportCard[], after: number) {
+  let end = after
+  let letters = 0
+  while (end < cards.length && end - after < page.cards) {
+    letters += JSON.stringify(cards[end]).length
+    if (end > after && letters > page.letters) break
+    end++
+  }
+  return { some: cards.slice(after, end), next: end < cards.length ? String(end) : null }
+}
 
 /** Takes in a zip, and gives what bringing it in would do. */
 export async function sendImport(
@@ -51,6 +62,7 @@ export async function previewImport(
   const plan = await oneAtATime(tools, person, () => planImport(tools, person, key, choices))
   if (choices) checkChoices(person, plan, choices, { choosing: true })
   const cards = cardsOf(plan)
+  const first = pageOf(cards, 0)
   heldWith(tools, person, key).cards = cards
   const count = (is: ImportCard['is']) => cards.filter(each => each.is === is).length
   return {
@@ -72,8 +84,8 @@ export async function previewImport(
       missing: count('missing'),
       unreadable: count('unreadable'),
     },
-    cards: await withCards(tools.db, person, cards.slice(0, page)),
-    next: cards.length > page ? String(page) : null,
+    cards: await withCards(tools.db, person, first.some),
+    next: first.next,
     files: plan.bring.length,
     brings: plan.bring.map(each => plan.bundle.files.get(each)?.file.path ?? each),
     stays: plan.bundle.others,
@@ -88,11 +100,8 @@ export async function importCards(
   key: string,
   after: number,
 ): Promise<ImportCards> {
-  const cards = heldWith(tools, person, key).cards ?? []
-  return {
-    cards: await withCards(tools.db, person, cards.slice(after, after + page)),
-    next: cards.length > after + page ? String(after + page) : null,
-  }
+  const { some, next } = pageOf(heldWith(tools, person, key).cards ?? [], after)
+  return { cards: await withCards(tools.db, person, some), next }
 }
 
 /** The ID of everything that a card's changes and values point at. */
@@ -200,7 +209,7 @@ function cardsOf(plan: Plan): ImportCard[] {
       ...(linked.length ? { linked } : {}),
       ...(entry.unknown.length ? { unknown: entry.unknown } : {}),
       ...(entry.mistakes.length ? { mistakes: entry.mistakes } : {}),
-      ...(entry.notices.length ? { notices: [...new Set(entry.notices)] } : {}),
+      ...(entry.notices.length ? { notices: fewNotices([...new Set(entry.notices)]) } : {}),
       ...(entry.files.length > 1 ? { also: entry.files.slice(1).map(each => each.path) } : {}),
     }
   })

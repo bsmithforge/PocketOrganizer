@@ -197,7 +197,7 @@ Typing a letter into every block that can be changed, one at a time, and saving 
 
 - An entry with sends or where it goes, or whose file in another language translates its notes, still comes in by itself. It isn't common, and is as quick as before. What is said of the past is recorded many at a time since then.
 - The list of an export's files, `.pocketorganizer/export.json`, is about 140 bytes for each file, and is held to `MAX_UPLOAD_MB` as any file in a zip is. At the default of 25 MB that is about 180,000 files, far past the 10,000 entries the app is measured with. Giving it a limit of its own would be a small change in the zip reader.
-- Exporting 10,000 entries in two languages took 10.1 seconds on PostgreSQL in the test before part 7 and 10.8 after, just over the aim of 10. The test runs it in PGlite, which is slower than a PostgreSQL server, and GitHub only warns about it. SQLite takes 5.6.
+- Exporting 10,000 entries in two languages took 10.1 seconds on PostgreSQL in the test before part 7, 10.8 after and 10.3 since the security review, just over the aim of 10. The test runs it in PGlite, which is slower than a PostgreSQL server, and GitHub only warns about it. SQLite takes 5.6.
 
 **Left for later from part 6:**
 
@@ -342,13 +342,21 @@ It read the whole step on 29 December 2026, and found four things to fix and sev
 
 While fixing those, a 9 KB zip was found to take 1.9 GB of memory. The tops of a folder's files can now hold up to 500,000 names and values together, which is 50 in each of 10,000 files, and a zip with more is refused. A type is asked about the 1,000 names that the most entries have, and the preview says how many others are left out.
 
+**A third look,** again by someone new to the code, read those fixes and the parts of the app they lean on. Some of what it found is older than this step. These are fixed, each with a test that fails without the fix, in the same files and `test/shared/fields.test.ts`. Only the memory that changed files take was measured instead:
+
+- **Search and lists told of hidden links.** Search found and quoted a note kept with a link that someone can't see, and a list could be narrowed or sorted by it. Both now treat such a value as if it weren't there.
+- **A short text could stop the server for minutes** while its words were found for search, by repeating what starts bold or a link. A long text is now read in pieces, and one made of little but such marks is kept as it is written.
+- **Undo removed what others had added** to a view, a Folder or a field that the import made. It is now refused once someone changed one of these, brought more into it, or filled in the field.
+- **A long log took minutes to compare** with another long log. 3,000 notes against 3,000 took 14 seconds, and now take less than one.
+- **A small zip could get a very large answer, or fill the memory.** Notices are named like mistakes, the first 20 and then how many more. Long cards come fewer at a time. A file's top can have up to 100,000 values and lines, and what was read from each file is let go of once it is compared.
+
 **How long others wait** depends on the largest file, since each is read in one go: a hundredth of a second for ordinary notes, half a second for one file with 30,000 notes in its log, and just over a second for the slowest 1 MB that could be made.
 
 Bugs found on the way, each fixed with a test: an entry that is here and gained a file from the same zip showed as one that can't be read; `about.md` beside `about.fr.md` was taken as French; two long names could get one key; a choice about a file that stays out was refused; and a folder without Markdown, or with two files for one language of an entry, gave an error with no reason. An import could also make a type with more than 100 fields or a choice with more than 300 options, which its own page then refused to save. Now the names that the fewest files use are left out of a suggested type, the preview says how many, and any can be brought back in place of another. A Folder with more than 300 folders is words instead, so changing it leaves the file where it is.
 
 **Left for later from it:**
 
-- Bringing in 8,000 notes holds up everyone else for 3.3 seconds on SQLite, since all of it is one save.
+- Bringing in many notes holds up everyone else, since all of it is one save: about a second for 8,000 notes on SQLite, and longer for more. It was 3.3 seconds until the third look, because today's date was worked out from scratch for every note.
 - Someone who sees less than the person who took the files out may be asked about a clash that isn't one, about a link they can't see being gone.
 
 ## What is measured

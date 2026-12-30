@@ -24,7 +24,7 @@ import { ownShape } from '../markdown/shape.ts'
 import { type Context, valueIn } from '../markdown/values.ts'
 import { few, mostNames } from '../markdown/yaml.ts'
 import type { Tools } from '../tools.ts'
-import { changesIn, type FromZip, type ReadBack, readBack, saidIn } from './as-file.ts'
+import { changesIn, type FromZip, readBack, saidIn } from './as-file.ts'
 import { checkOne } from './entry-check.ts'
 import { askedAs, byIdIn, byNameIn, type Compared, kindForBoth, mentionedIn } from './file-compare.ts'
 import { othersOf } from './file-now.ts'
@@ -48,7 +48,8 @@ export interface PlannedFile {
   left: Set<string>
   /** The names at its top that someone is asked about. Any other that its type doesn't have is left out. */
   asks: Set<string>
-  read?: ReadBack
+  /** The marker of what was read, to see whether it is still so when it comes in. */
+  marker?: string
   /** For a folder brought as it is: its path in the folder, what its place says about it, and the file of the zip each path in it shows. */
   within?: string
   where?: Where
@@ -307,17 +308,21 @@ export async function planImport(
       each.is,
       each.there ? each.id : null,
       each.key,
-      each.files.map(one => [one.path, one.read?.marker]),
+      each.files.map(one => [one.path, one.marker]),
     ]),
     missing.map(each => each.id),
     [[...files.keys()], bring],
   ])
   const marker = createHash('sha256').update(said).digest('hex').slice(0, 16)
   for (const each of entries) for (const notice of each.notices) notices.add(notice)
-  return { bundle, place, types, entries, missing, unreadable, files, bring, marker, notices: [...notices] }
+  return { bundle, place, types, entries, missing, unreadable, files, bring, marker, notices: fewNotices([...notices]) }
 }
 
 // ---------------------------------------------------------------- entries
+
+/** The first of many notices, and how many more there are, so that a small file never gets a huge answer. */
+export const fewNotices = (notices: string[]) =>
+  notices.length <= 21 ? notices : [...notices.slice(0, 20), `There are ${notices.length - 20} more like these.`]
 
 /** A mistake in a file after an entry's first, of a type with a file for each language, says which file it is in. */
 const inFile = (entry: PlannedEntry, file: PlannedFile, problem: Problem): Problem =>
@@ -390,7 +395,7 @@ async function readChanged(
   for (const file of entry.files) {
     file.asks.clear()
     const read = await readBack(db, person, entry.id, file.text, { ...zippedAs(entry, file, files), ...arriving })
-    file.read = read
+    file.marker = read.marker
     entry.mistakes.push(...read.mistakes.map(each => inFile(entry, file, each)))
     if (read.mistakes.length) continue
     const changes = changesIn(read.reads)
@@ -486,8 +491,11 @@ async function checkNew(
       entry.mistakes.push(...few(part.problems).map(where))
       // The suggestion of a new type says so once, for the whole folder.
       if (entry.type.here)
-        for (const name of part.nested ?? [])
-          entry.notices.push(`"${name}" is left out, since it has names of its own inside it.`)
+        entry.notices.push(
+          ...fewNotices(
+            (part.nested ?? []).map(name => `"${name}" is left out, since it has names of its own inside it.`),
+          ),
+        )
       const { said } = part
       // As bringing it in would say, so that the preview shows it first.
       const { code, mistakes } = saidIn(type, person, part, zipTypeOf(entry))

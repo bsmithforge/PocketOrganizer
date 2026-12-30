@@ -3,7 +3,7 @@
 
 import { parse, TomlDate, TomlError } from 'smol-toml'
 import type { Problem } from '../../shared/errors.ts'
-import type { Node, Pair } from './yaml.ts'
+import { type Node, type Pair, tooLarge } from './yaml.ts'
 
 const deepest = 20
 const unsafe = new Set(['__proto__', 'constructor', 'prototype'])
@@ -15,6 +15,8 @@ export function readToml(text: string, firstLine = 1): { top?: Node; problems: P
   const wrong = (line: number, message: string, field?: string): { problems: Problem[] } => ({
     problems: [{ code: 'invalid_value', line, ...(field ? { field } : {}), message }],
   })
+  const large = tooLarge(text, firstLine)
+  if (large.length) return { problems: large }
   let read: Record<string, unknown>
   try {
     read = parse(text)

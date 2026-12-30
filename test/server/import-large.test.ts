@@ -123,12 +123,32 @@ onBothEngines('looking at a large folder', db => {
     expect(preview.counts).toMatchObject({ added: 1, unreadable: 0 })
     expect(longest).toBeLessThan(1500)
   })
+
+  test('takes seconds to compare a long log with a long log', { timeout: 120_000 }, async () => {
+    const world = await setUp(db())
+    const { ed, goats } = world
+    const settings = (await unzipped(await exported(ed))).get('settings.md')!
+    const file = (word: string) =>
+      `---\nname: Juniper\nlog:\n${some(3000, i => `- { at: 20${10 + (i % 15)}-01-01, text: ${word} ${i} }`).join('\n')}\n---\n`
+    const zip = await ownZip(
+      new Map([
+        ['settings.md', settings],
+        ['content/goat/juniper.md', file('Ate')],
+      ]),
+    )
+    await brought(ed, (await timed(world, ed, zip)).preview)
+    const [{ id }] = (await ed.ask('GET', `/entries?type=${goats.id}`)).json.items
+    const started = performance.now()
+    const { status } = await ed.ask('POST', `/entries/${id}/file/preview`, { file: file('Slept') })
+    expect(status).toBe(200)
+    expect(performance.now() - started).toBeLessThan(3000)
+  })
 })
 
 onBothEngines('what a small zip can ask for', db => {
   test('is refused once the tops of its files hold more than can be kept at once', async () => {
     const place = await setUpInstall(db())
-    const list = `---\na: [${'a,'.repeat(200_000)}]\n---\n`
+    const list = `---\na: [${'a,'.repeat(90_000)}]\n---\n`
     const zip = await zipOf(
       files(
         100,
@@ -141,6 +161,53 @@ onBothEngines('what a small zip can ask for', db => {
     expect(zip.length).toBeLessThan(100_000)
     const answer = await send(place, place.owner, 'POST', '/imports', new Uint8Array(zip))
     expect([answer.status, (await asJson(answer)).errors[0].code]).toEqual([413, 'too_large'])
+  })
+
+  test('is never a file with more values than anyone would write', async () => {
+    const place = await setUpInstall(db())
+    for (const [top, mark] of [
+      [`a: [${'a,'.repeat(150_000)}]`, '---'],
+      [`a = [${'1,'.repeat(150_000)}]`, '+++'],
+    ]) {
+      const zip = await zipOf(new Map([['a.md', `${mark}\n${top}\n${mark}\nHi\n`]]), 'folder')
+      const { preview, longest } = await timed(place, place.owner, zip)
+      expect(preview.cards[0]!.mistakes!.map(each => each.message)).toEqual([
+        'The top of a file can have up to 100000 values and lines.',
+      ])
+      expect(longest).toBeLessThan(500)
+    }
+  })
+
+  test('is never answered with far more than it says', async () => {
+    const world = await setUp(db())
+    const { ed } = world
+    const settings = (await unzipped(await exported(ed))).get('settings.md')!
+    const send = async (count: number, text: (i: number) => string) => {
+      const goats = files(count, i => `content/goat/g${i}.md`, text)
+      return timed(world, ed, await ownZip(new Map([['settings.md', settings], ...goats])))
+    }
+    const nested = await send(
+      3,
+      i => `---\nname: G${i}\n${some(900, each => `k${i}x${each}${'a'.repeat(900)}: {b: 1}\n`).join('')}---\n`,
+    )
+    expect(nested.preview.notices.at(-1)).toMatch(/^There are \d+ more like these\.$/)
+    expect(JSON.stringify(nested.preview).length).toBeLessThan(200_000)
+
+    // Long cards come fewer at a time, and each of them comes once.
+    const long = await send(12, i => `---\nname: G${i}\n---\n`)
+    expect(await brought(ed, long.preview)).toMatchObject({ added: 12 })
+    const { preview } = await send(
+      12,
+      i => `---\nname: G${i}\nlog:\n${'- { at: 2026-01-01, text: Ate }\n'.repeat(3000)}---\n`,
+    )
+    const paths = preview.cards.map(each => each.path)
+    expect(paths.length).toBeLessThan(12)
+    for (let next = preview.next; next; ) {
+      const { json } = await ed.ask('GET', `/imports/${preview.id}/cards?after=${next}`)
+      paths.push(...json.cards.map((each: { path: string }) => each.path))
+      next = json.next
+    }
+    expect(paths.sort()).toEqual(some(12, i => `content/goat/g${i}.md`).sort())
   })
 
   test('is never about more names than anyone would go through, and keeps those that most files use', async () => {
